@@ -157,13 +157,30 @@ impl Game {
         }
     }
 
+    /// 工具列各鈕的文字。Go 有同一個鈕的，非繁中語系照 Go 的各語系文字（`player_toolbar.go:187`
+    /// `playerThemeLabels`、`:225` 介面、`:241` 全螢幕、`:251` 按鍵，`player_poster_controls.go:34`
+    /// `posterLabels().button`）；Rust 的格式（不帶 F2／F11 提示、介面與模式間用空白）不變。
+    /// 繁中維持 Rust 的文字。Go 沒有的鈕（音源、音樂）與 Go 本身不分語系的鈕（能力、事件／祕店）不換。
     fn toolbar_labels(&self) -> [String; 13] {
-        let interface = if self.hd_title_menu.is_some() { "HD" } else { "原版" };
+        let locale = self.locale_id.as_str();
+        let hd_interface = self.hd_title_menu.is_some();
+        let interface = if hd_interface { "HD" } else { "原版" };
         let audio = if self.bgm_source == "mt32" { "MT-32" } else { "FM" };
+        let pick = |en: &'static str, ja: &'static str, hans: &'static str, hant: &'static str| match locale {
+            "en" => en,
+            "ja" => ja,
+            "zh-Hans" => hans,
+            _ => hant,
+        };
         [
-            "原版".into(),
+            pick("Original", "原版", "原版", "原版").into(),
             if self.modern_theme_loading.is_some() { "載入中".into() } else { "HD".into() },
-            format!("介面 {interface}"),
+            match locale {
+                "en" => format!("UI {}", if hd_interface { "HD" } else { "Original" }),
+                "ja" => format!("UI {interface}"),
+                "zh-Hans" => format!("界面 {interface}"),
+                _ => format!("介面 {interface}"),
+            },
             format!("音源 {audio}"),
             match self.locale_id.as_str() {
                 "zh-Hans" => "简中",
@@ -172,12 +189,16 @@ impl Game {
                 _ => "繁中",
             }
             .into(),
-            format!("字級 {:.0}%", self.font_scale * 100.0),
+            // Go 的字級鈕在每個語系都是 `A+ N%`（`player_toolbar.go:234`）；繁中維持 Rust 的「字級」。
+            match locale {
+                "en" | "ja" | "zh-Hans" => format!("A+ {:.0}%", self.font_scale * 100.0),
+                _ => format!("字級 {:.0}%", self.font_scale * 100.0),
+            },
             format!("{}×", self.effective_player_speed()),
             if self.current_native_system_options().music_enabled() { "音樂 開" } else { "音樂 關" }.into(),
-            "全螢幕".into(),
-            "海報".into(),
-            "按鍵".into(),
+            pick("Full", "全画面", "全屏", "全螢幕").into(),
+            pick("Video", "表示", "影像", "海報").into(),
+            pick("Keys", "キー", "按键", "按鍵").into(),
             "能力".into(),
             match self.chapter_toolbar_kind() {
                 "battle" => "事件",
@@ -230,7 +251,7 @@ impl Game {
             font.draw(surface, &label, x, 18.0, scale, ColorRgba { r: 245, g: 245, b: 245, a: 255 });
         }
         if self.posters.menu_open() {
-            self.posters.draw_menu(surface, &mut font);
+            self.posters.draw_menu(surface, &mut font, &self.locale_id);
         }
         self.draw_speed_menu(surface);
     }

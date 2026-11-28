@@ -25,9 +25,9 @@
     "types_hd": 87,
     "vars": 19,
     "functions_by_status": {
-      "ported": 1128,
+      "ported": 1143,
       "r6": 59,
-      "r8": 735
+      "r8": 720
     },
     "status_updated": "2026-11-15 階段 2 整合：本體不是單一 todo!() 的標 ported，整個本體是 todo!(\"R5/R6/R8: …\") 的依標記標 r5／r6／r8；R5 階段 1：開場與第一章執行到的非 HD 繪圖函式標 r5、HD 檔的 r8 改 r6（tools/rust_r5_skeleton.sh）；R5 階段 2：移植完成的 r5 函式改 ported（tools/rust_r5_mark_ported.py）；R5 階段 4：外殼移植的函式改 ported（tools/rust_r5_mark_ported.py --stage4）；R8 逐章重播：章重播用到的函式移植後改 ported，統計重算（2026-11-26）"
   },
@@ -17931,7 +17931,7 @@
           "name": "composeNativeShopEquipRoster",
           "recv": "Game",
           "rust": "fd2_game::game::Game::compose_native_shop_equip_roster",
-          "status": "r8",
+          "status": "ported",
           "go_line": 123
         },
         {
@@ -18033,21 +18033,21 @@
           "name": "drawLocalizedEquipmentRecipientNames",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_localized_equipment_recipient_names",
-          "status": "r8",
+          "status": "ported",
           "go_line": 27
         },
         {
           "name": "composeLocalizedNativeRoster",
           "recv": "Game",
           "rust": "fd2_game::game::Game::compose_localized_native_roster",
-          "status": "r8",
+          "status": "ported",
           "go_line": 64
         },
         {
           "name": "composeLocalizedNativeShopItemIDs",
           "recv": "Game",
           "rust": "fd2_game::game::Game::compose_localized_native_shop_item_ids",
-          "status": "r8",
+          "status": "ported",
           "go_line": 103
         },
         {
@@ -18079,14 +18079,14 @@
           "name": "composeLocalizedNativeShopPurchaseQuestion",
           "recv": "Game",
           "rust": "fd2_game::game::Game::compose_localized_native_shop_purchase_question",
-          "status": "r8",
+          "status": "ported",
           "go_line": 178
         },
         {
           "name": "composeLocalizedNativeShopPlainMessage",
           "recv": "Game",
           "rust": "fd2_game::game::Game::compose_localized_native_shop_plain_message",
-          "status": "r8",
+          "status": "ported",
           "go_line": 203
         },
         {
@@ -18108,13 +18108,13 @@
           "name": "composeLocalizedNativeShopPurchaseList",
           "recv": "Game",
           "rust": "fd2_game::game::Game::compose_localized_native_shop_purchase_list",
-          "status": "r8",
+          "status": "ported",
           "go_line": 257
         },
         {
           "name": "localizedShopItemScale",
           "rust": "fd2_game::game::localized_shop_item_scale",
-          "status": "r8",
+          "status": "ported",
           "go_line": 307
         }
       ],
@@ -18179,7 +18179,7 @@
           "name": "composeNativeShopRecipient",
           "recv": "Game",
           "rust": "fd2_game::game::Game::compose_native_shop_recipient",
-          "status": "r8",
+          "status": "ported",
           "go_line": 191
         },
         {
@@ -18206,7 +18206,7 @@
           "name": "composeNativeShopRecipientFull",
           "recv": "Game",
           "rust": "fd2_game::game::Game::compose_native_shop_recipient_full",
-          "status": "r8",
+          "status": "ported",
           "go_line": 251
         },
         {
@@ -18227,7 +18227,7 @@
           "name": "composeNativeShopNoEligibleRecipient",
           "recv": "Game",
           "rust": "fd2_game::game::Game::compose_native_shop_no_eligible_recipient",
-          "status": "r8",
+          "status": "ported",
           "go_line": 323
         },
         {
@@ -18430,7 +18430,7 @@
           "name": "composeNativeShopEquipQuestion",
           "recv": "Game",
           "rust": "fd2_game::game::Game::compose_native_shop_equip_question",
-          "status": "r8",
+          "status": "ported",
           "go_line": 22
         },
         {
@@ -18838,7 +18838,7 @@
           "name": "composeNativeShopPurchaseList",
           "recv": "Game",
           "rust": "fd2_game::game::Game::compose_native_shop_purchase_list",
-          "status": "r8",
+          "status": "ported",
           "go_line": 1165
         },
         {
@@ -18852,7 +18852,7 @@
           "name": "composeNativeShopPurchaseQuestion",
           "recv": "Game",
           "rust": "fd2_game::game::Game::compose_native_shop_purchase_question",
-          "status": "r8",
+          "status": "ported",
           "go_line": 1214
         },
         {
@@ -18873,7 +18873,7 @@
           "name": "composeNativeShopInsufficientGold",
           "recv": "Game",
           "rust": "fd2_game::game::Game::compose_native_shop_insufficient_gold",
-          "status": "r8",
+          "status": "ported",
           "go_line": 1268
         },
         {

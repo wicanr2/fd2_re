@@ -73,8 +73,10 @@ impl Game {
         Ok(frame)
     }
 
+    /// 販賣、裝備與轉讓共用的兩欄隊員名冊。非繁中語系或 HD 擷取文字時照 Go 三個呼叫端
+    /// （`native_shop_sell_ui.go:88`、`native_shop_equip_ui.go:161`、`native_shop_transfer_ui.go:234`）改畫譯名。
     fn compose_native_shop_party_roster(
-        &self,
+        &mut self,
         stable: &[u8],
         ids: &[i64],
         selection: i64,
@@ -85,6 +87,7 @@ impl Game {
         let shop = self.native_shop_state().0.ok_or_else(|| game_err!("缺少商店素材"))?;
         let shared = self.native_class_ui.as_ref().ok_or_else(|| game_err!("缺少設施素材"))?;
         let icons = shared.units.as_ref().ok_or_else(|| game_err!("缺少角色圖示"))?;
+        let mut identities = Vec::new();
         let rows = ids[start as usize..(start + visible) as usize]
             .iter()
             .map(|id| {
@@ -94,9 +97,15 @@ impl Game {
                     .filter(|unit| unit.has_native_identity && unit.has_map_selector_key)
                     .ok_or_else(|| game_err!("缺少角色資料"))?;
                 let sprite = icons.sprite_for(unit.map_selector_key, 0, cycle)?.clone();
+                identities.push(unit.native_identity);
                 Ok(campaign::NativeRosterRow { sprite, name_text_index: unit.native_identity + 1 })
             })
             .collect::<Result<Vec<_>>>()?;
+        if self.native_shop_text_localized() {
+            let panel = shop.panel.clone();
+            let frame = self.compose_localized_native_roster(stable, &panel, &rows, &identities, selection - start)?;
+            return Ok((frame, start));
+        }
         let frame = campaign::compose_native_roster_frame(
             stable,
             &shop.panel,
@@ -312,12 +321,12 @@ impl Game {
     ///
     /// Go：`native_shop_ui.go:1164`，`func (g *Game) composeNativeShopPurchaseList() ([]byte, bool)`
     ///
-    /// 在地化分支（`composeLocalizedNativeShopPurchaseList`）屬另一條工單，這裡只走原版字模。
     pub(crate) fn compose_native_shop_purchase_list(&mut self) -> Option<Vec<u8>> {
         if self.native_shop_mode != "purchase" {
             return None;
         }
-        let ids: Vec<_> = self.camp.as_ref()?.shop_goods().iter().map(|good| good.id).collect();
+        let goods = self.camp.as_ref()?.shop_goods();
+        let ids: Vec<_> = goods.iter().map(|good| good.id).collect();
         let (stable, stable_ok) = self.compose_native_shop_stable();
         let ok = self.native_shop_state().3;
         if !ok || !stable_ok || ids.is_empty() || self.shop_sel < 0 || self.shop_sel >= ids.len() as i64 {
@@ -329,6 +338,9 @@ impl Game {
             return None;
         }
         self.native_shop_item_start = start;
+        if self.native_shop_text_localized() {
+            return self.compose_localized_native_shop_purchase_list(&stable, &goods, &ids, start).ok();
+        }
         let assets = self.native_shop_state().0;
         let ui = self.native_shop_ui.as_ref()?;
         campaign::compose_native_shop_item_list_frame(
@@ -348,7 +360,7 @@ impl Game {
     ///
     /// Go：`native_shop_ui.go:1213`，`func (g *Game) composeNativeShopPurchaseQuestion() ([]byte, bool)`
     ///
-    /// 在地化分支（`composeLocalizedNativeShopPurchaseQuestion`）屬另一條工單，這裡只走原版字模。
+    /// 在地化分支（`composeLocalizedNativeShopPurchaseQuestion`）在 `native_shop_purchase_message`。
     pub(crate) fn compose_native_shop_purchase_question(&mut self) -> Option<Vec<u8>> {
         self.compose_native_shop_purchase_message_frame(campaign::NATIVE_SHOP_PURCHASE_QUESTION)
     }
@@ -366,7 +378,7 @@ impl Game {
     ///
     /// Go：`native_shop_ui.go:1267`，`func (g *Game) composeNativeShopInsufficientGold() ([]byte, bool)`
     ///
-    /// 在地化分支屬另一條工單；原版分支由 `compose_native_secret_purchase` 合成。
+    /// 原版與在地化分支都由 `compose_native_secret_purchase` 合成。
     pub(crate) fn compose_native_shop_insufficient_gold(&mut self) -> Option<Vec<u8>> {
         if self.native_shop_mode != "insufficient" {
             return None;

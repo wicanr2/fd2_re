@@ -208,7 +208,7 @@ impl Game {
     /// 以目前模式合成轉讓畫面；模式不在 `modes` 或合成失敗時回傳 `None`。
     ///
     /// Go `composeNativeShopTransferMessage`／`composeNativeShopTransferRoster`／`composeNativeShopTransferItems` 的模式
-    /// 檢查；本體在 `compose_native_shop_transfer`，在地化分支屬另一條工單。
+    /// 檢查；本體與在地化分支在 `compose_native_shop_transfer`（名冊在 `compose_native_shop_party_roster`）。
     fn compose_native_shop_transfer_frame(&mut self, modes: &[&str]) -> Option<Vec<u8>> {
         if !modes.contains(&self.native_shop_mode.as_str()) {
             return None;
@@ -349,8 +349,8 @@ impl Game {
         let selected = self.native_shop_transfer_sel;
         let top = self.native_shop_transfer_top;
         if matches!(self.native_shop_mode.as_str(), "transfer_source" | "transfer_dest") {
-            let (frame, start) =
-                self.compose_native_shop_party_roster(stable, &self.native_shop_transfer_ids, selected, top, 0)?;
+            let ids = self.native_shop_transfer_ids.clone();
+            let (frame, start) = self.compose_native_shop_party_roster(stable, &ids, selected, top, 0)?;
             self.native_shop_transfer_top = start;
             return Ok(frame);
         }
@@ -367,6 +367,18 @@ impl Game {
                 .collect::<Option<Vec<_>>>()
                 .ok_or_else(|| game_err!("轉讓道具索引無效"))?;
             let (start, _) = campaign::native_two_column_window(items.len() as i64, selected, top);
+            if self.native_shop_text_localized() {
+                // Go `composeNativeShopTransferItems`（`native_shop_transfer_ui.go:347`）的在地化分支。
+                let frame = self.compose_localized_native_shop_item_ids(
+                    stable,
+                    &items,
+                    start,
+                    selected,
+                    battle::NATIVE_FACILITY_THREE_QUARTER_PRICE,
+                )?;
+                self.native_shop_transfer_top = start;
+                return Ok(frame);
+            }
             let ui = self.native_shop_ui.as_ref().ok_or_else(|| game_err!("轉讓缺少物品素材"))?;
             let frame = campaign::compose_native_shop_item_list_frame(
                 stable,
@@ -380,6 +392,9 @@ impl Game {
             )?;
             self.native_shop_transfer_top = start;
             return Ok(frame);
+        }
+        if self.native_shop_text_localized() {
+            return self.compose_localized_native_shop_transfer_message(stable, &portrait, portrait_id);
         }
         let shared = self.native_class_ui.as_ref().ok_or_else(|| game_err!("轉讓缺少設施素材"))?;
         if self.native_shop_mode == "transfer_full" {
@@ -418,5 +433,40 @@ impl Game {
             message,
             name_index,
         )?)
+    }
+
+    /// 轉讓訊息的在地化分支：來源提示、目的提示、來源沒有可轉道具、目的滿欄。
+    ///
+    /// Go `composeNativeShopTransferMessage`（`native_shop_transfer_ui.go:57`）四個模式的在地化分支
+    /// （`:65`、`:78`、`:95`、`:117`）。與原版分支相同，模式以外的值當成來源提示。
+    fn compose_localized_native_shop_transfer_message(
+        &mut self,
+        stable: &[u8],
+        portrait: &dato::Frame,
+        portrait_id: i64,
+    ) -> Result<Vec<u8>> {
+        let named = |g: &Game, id: i64, what: &str| -> Result<String> {
+            let unit = g.party_roster.get(&id).ok_or_else(|| game_err!("轉讓缺少{what}角色"))?;
+            if !unit.has_native_identity {
+                return Err(game_err!("轉讓{what}角色缺少原版身分"));
+            }
+            Ok(g.locale_entities
+                .as_ref()
+                .ok_or_else(|| game_err!("localized character catalog is unavailable"))?
+                .character_name(unit.native_identity)?)
+        };
+        let (key, args) = match self.native_shop_mode.as_str() {
+            "transfer_dest_prompt" => ("shop.transfer.destination_prompt", Vec::new()),
+            "transfer_empty" => (
+                "shop.transfer.empty_source",
+                vec![localization::FormatArg::Str(named(self, self.native_shop_transfer_source, "來源")?)],
+            ),
+            "transfer_full" => (
+                "shop.recipient.full",
+                vec![localization::FormatArg::Str(named(self, self.native_shop_transfer_dest, "目的")?)],
+            ),
+            _ => ("shop.transfer.source_prompt", Vec::new()),
+        };
+        self.compose_localized_native_shop_plain_message(stable, portrait, portrait_id, key, &args)
     }
 }

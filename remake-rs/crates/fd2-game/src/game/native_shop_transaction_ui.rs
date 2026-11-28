@@ -288,7 +288,10 @@ impl Game {
 
     /// 收件人名冊（消耗品兩欄或裝備單欄）畫面；模式不符或合成失敗時回傳 `None`。
     ///
-    /// Go `composeNativeShopRecipient`（`native_shop_recipient_ui.go:191`）的模式分派；本體在 `compose_native_secret_purchase`。
+    /// Go：`native_shop_recipient_ui.go:191`，`func (g *Game) composeNativeShopRecipient() ([]byte, bool)`
+    ///
+    /// 模式分派；消耗品（`composeNativeShopConsumableRecipient`）與裝備（`composeNativeShopEquipmentRecipient`）
+    /// 的本體與在地化分支在 `compose_native_secret_purchase`。
     fn compose_native_shop_recipient(&mut self) -> Option<Vec<u8>> {
         if !matches!(self.native_shop_mode.as_str(), "recipient_consumable" | "recipient_equipment") {
             return None;
@@ -296,7 +299,9 @@ impl Game {
         self.compose_native_shop_purchase_mode_frame()
     }
 
-    /// Go `composeNativeShopRecipientFull`（`native_shop_recipient_ui.go:251`）的模式檢查；本體在 `compose_native_secret_purchase`。
+    /// Go：`native_shop_recipient_ui.go:251`，`func (g *Game) composeNativeShopRecipientFull() ([]byte, bool)`
+    ///
+    /// 模式檢查；本體與在地化分支在 `compose_native_secret_purchase`。
     fn compose_native_shop_recipient_full(&mut self) -> Option<Vec<u8>> {
         if self.native_shop_mode != "recipient_full" {
             return None;
@@ -304,8 +309,9 @@ impl Game {
         self.compose_native_shop_purchase_mode_frame()
     }
 
-    /// Go `composeNativeShopNoEligibleRecipient`（`native_shop_recipient_ui.go:323`）的模式檢查；本體在
-    /// `compose_native_secret_purchase`。
+    /// Go：`native_shop_recipient_ui.go:323`，`func (g *Game) composeNativeShopNoEligibleRecipient() ([]byte, bool)`
+    ///
+    /// 模式檢查；本體在 `compose_native_secret_purchase`，在地化分支在 `native_shop_purchase_message`。
     fn compose_native_shop_no_eligible_recipient(&mut self) -> Option<Vec<u8>> {
         if self.native_shop_mode != "no_recipient" {
             return None;
@@ -323,7 +329,9 @@ impl Game {
 
     /// 「要裝備嗎」的對話框（不含選項）；沒有暫存交易時回傳 `None`。
     ///
-    /// Go `composeNativeShopEquipQuestion`（`native_shop_transaction_ui.go:22`）的原版分支；在地化分支屬另一條工單。
+    /// Go：`native_shop_transaction_ui.go:22`，`func (g *Game) composeNativeShopEquipQuestion() ([]byte, bool)`
+    ///
+    /// 在地化分支在 `native_shop_purchase_message`。
     fn compose_native_shop_equip_question(&mut self) -> Option<Vec<u8>> {
         if !self.native_shop_has_pending_unit {
             return None;
@@ -345,13 +353,29 @@ impl Game {
         self.native_shop_purchase_message(&stable, message, &good).ok()
     }
 
+    /// 店員的購買訊息（不含選項）。非繁中語系或 HD 擷取文字時照 Go 各呼叫端改走在地化分支：
+    /// 購買詢問 `native_shop_ui.go:1222`、要裝備嗎 `native_shop_transaction_ui.go:33`、無人可收
+    /// `native_shop_recipient_ui.go:337`。
     fn native_shop_purchase_message(
-        &self,
+        &mut self,
         stable: &[u8],
         message: campaign::NativeShopPurchaseMessage,
         good: &campaign::Good,
     ) -> Result<Vec<u8>> {
         let (_, portrait, portrait_id, _) = self.native_shop_state();
+        if self.native_shop_text_localized() {
+            if message == campaign::NATIVE_SHOP_PURCHASE_QUESTION {
+                return self.compose_localized_native_shop_purchase_question(stable, &portrait, portrait_id, good);
+            }
+            let key = if message == campaign::NATIVE_SHOP_PURCHASE_EQUIP_QUESTION {
+                String::from("shop.purchase.equip_question")
+            } else if message == campaign::NATIVE_SHOP_PURCHASE_NO_ELIGIBLE_RECIPIENT {
+                self.localized_shop_key("shop.purchase.no_recipient.weapon", "shop.purchase.no_recipient.item")
+            } else {
+                return Err(game_err!("localized shop purchase message is unsupported"));
+            };
+            return self.compose_localized_native_shop_plain_message(stable, &portrait, portrait_id, &key, &[]);
+        }
         let shared = self.native_class_ui.as_ref().ok_or_else(|| game_err!("購買缺少設施素材"))?;
         Ok(campaign::compose_native_shop_purchase_message(
             stable,
@@ -626,10 +650,12 @@ impl Game {
             let icons = shared.units.as_ref().ok_or_else(|| game_err!("購買缺少角色圖示"))?;
             let mut consumable_rows = Vec::new();
             let mut equipment_rows = Vec::new();
+            let mut identities = Vec::new();
             for id in &self.shop_recipients[start as usize..(start + visible) as usize] {
                 let unit = self.party_roster.get(id).ok_or_else(|| game_err!("隊伍缺少收件者"))?;
                 let sprite = icons.sprite_for(unit.map_selector_key, 0, self.native_shop_recipient_cycle)?.clone();
                 let name_text_index = unit.native_identity + 1;
+                identities.push(unit.native_identity);
                 if equipment {
                     let ui = self.native_shop_ui.as_ref().ok_or_else(|| game_err!("購買缺少商品素材"))?;
                     let record = campaign::native_shop_equipment_record_for_unit(Some(unit))?;
@@ -643,7 +669,24 @@ impl Game {
                     consumable_rows.push(campaign::NativeRosterRow { sprite, name_text_index });
                 }
             }
-            let frame = if equipment {
+            let localized = self.native_shop_text_localized();
+            let frame = if equipment && localized {
+                // Go `composeNativeShopEquipmentRecipient`（`native_shop_recipient_ui.go:172`）的在地化分支。
+                self.clear_modern_hd_shop_text();
+                let ui = self.native_shop_ui.as_ref().ok_or_else(|| game_err!("購買缺少商品素材"))?;
+                let frame = campaign::compose_native_shop_equipment_recipient_frame_without_names(
+                    stable,
+                    self.native_shop_state().0,
+                    &ui.item_assets,
+                    &equipment_rows,
+                    selected - start,
+                )?;
+                self.draw_localized_equipment_recipient_names(&frame, &identities, selected - start)?
+            } else if localized {
+                // Go `composeNativeShopConsumableRecipient`（`native_shop_recipient_ui.go:104`）的在地化分支。
+                let panel = assets.ok_or_else(|| game_err!("購買缺少商店素材"))?.panel.clone();
+                self.compose_localized_native_roster(stable, &panel, &consumable_rows, &identities, selected - start)?
+            } else if equipment {
                 let ui = self.native_shop_ui.as_ref().ok_or_else(|| game_err!("購買缺少商品素材"))?;
                 campaign::compose_native_shop_equipment_recipient_frame(
                     stable,
@@ -668,13 +711,31 @@ impl Game {
         }
         if self.native_shop_mode == "recipient_full" {
             // Go `composeNativeShopRecipientFull`：姓名索引是 `BattleFig + 1`，不是名冊鍵。
-            let fig = self
+            let unit = self
                 .shop_recipients
                 .get(self.shop_recipient_sel as usize)
                 .and_then(|id| self.party_roster.get(id))
-                .map(|unit| unit.battle_fig)
-                .filter(|fig| (0..=0xff).contains(fig))
+                .filter(|unit| (0..=0xff).contains(&unit.battle_fig))
                 .ok_or_else(|| game_err!("購買缺少收件者"))?;
+            let (fig, has_identity, identity) = (unit.battle_fig, unit.has_native_identity, unit.native_identity);
+            if self.native_shop_text_localized() {
+                // Go `native_shop_recipient_ui.go:266` 的在地化分支。
+                if !has_identity {
+                    return Err(game_err!("購買收件者缺少原版身分"));
+                }
+                let name = self
+                    .locale_entities
+                    .as_ref()
+                    .ok_or_else(|| game_err!("localized character catalog is unavailable"))?
+                    .character_name(identity)?;
+                return self.compose_localized_native_shop_plain_message(
+                    stable,
+                    &portrait,
+                    portrait_id,
+                    "shop.recipient.full",
+                    &[localization::FormatArg::Str(name)],
+                );
+            }
             return Ok(campaign::compose_native_shop_purchase_recipient_full(
                 stable,
                 &shared.dialogue,
@@ -692,6 +753,21 @@ impl Game {
             _ => campaign::NATIVE_SHOP_PURCHASE_QUESTION,
         };
         let mut question = self.native_shop_purchase_message(stable, message, &good)?;
+        if self.native_shop_mode == "insufficient" && self.native_shop_text_localized() {
+            // Go `composeNativeShopInsufficientGold`（`native_shop_ui.go:1275`）的在地化分支：回覆只佔一列，
+            // 畫在 y=157；等待標記 FDOTHER#5 第 18 格缺席時失敗。
+            let key = self.localized_shop_key("shop.purchase.insufficient.weapon", "shop.purchase.insufficient.item");
+            let (message, ok) = self.locale_message(&key, &[]);
+            if !ok {
+                return Err(game_err!("localized shop insufficient message is unavailable"));
+            }
+            let mut frame = self.draw_localized_shop_message(&question, &message, 157, 1)?;
+            let shared = self.native_class_ui.as_ref().ok_or_else(|| game_err!("購買缺少設施素材"))?;
+            let marker = shared.dialogue.get(18).ok_or_else(|| game_err!("購買缺少等待標記"))?;
+            marker.blit_opaque_at_offset(&mut frame, 320, 181 * 320 + 143)?;
+            return Ok(frame);
+        }
+        let shared = self.native_class_ui.as_ref().ok_or_else(|| game_err!("購買缺少設施素材"))?;
         match self.native_shop_mode.as_str() {
             "no_recipient" => Ok(question),
             "insufficient" => {

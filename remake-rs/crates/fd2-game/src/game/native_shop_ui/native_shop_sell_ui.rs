@@ -189,7 +189,7 @@ impl Game {
     /// 以目前模式合成販賣畫面；模式不是 `mode` 或合成失敗時回傳 `None`。
     ///
     /// Go `composeNativeShopSellRoster`／`composeNativeShopSellItems`／`composeNativeShopSellEmpty` 的模式檢查；本體在
-    /// `compose_native_secret_sale`，在地化分支屬另一條工單。
+    /// `compose_native_secret_sale`；名冊與道具清單的在地化分支在 `compose_native_shop_party_roster` 與 `sell_items` 段。
     fn compose_native_shop_sell_frame(&mut self, mode: &str) -> Option<Vec<u8>> {
         if self.native_shop_mode != mode {
             return None;
@@ -410,9 +410,10 @@ impl Game {
         let shared = self.native_class_ui.as_ref().ok_or_else(|| game_err!("販賣缺少設施素材"))?;
         match self.native_shop_mode.as_str() {
             "sell_roster" => {
+                let ids = self.party_join_order.clone();
                 let (frame, start) = self.compose_native_shop_party_roster(
                     stable,
-                    &self.party_join_order,
+                    &ids,
                     self.shop_sell_unit_sel,
                     self.native_shop_sell_roster_top,
                     self.native_shop_sell_roster_cycle,
@@ -421,12 +422,25 @@ impl Game {
                 Ok(frame)
             }
             "sell_items" => {
-                let ui = self.native_shop_ui.as_ref().ok_or_else(|| game_err!("販賣缺少道具素材"))?;
                 let (start, _) = campaign::native_two_column_window(
                     self.native_shop_sell_item_ids.len() as i64,
                     self.shop_sell_slot_sel,
                     self.native_shop_sell_item_top,
                 );
+                if self.native_shop_text_localized() {
+                    // Go `composeNativeShopSellItems`（`native_shop_sell_ui.go:198`）的在地化分支。
+                    let ids = self.native_shop_sell_item_ids.clone();
+                    let frame = self.compose_localized_native_shop_item_ids(
+                        stable,
+                        &ids,
+                        start,
+                        self.shop_sell_slot_sel,
+                        battle::NATIVE_FACILITY_THREE_QUARTER_PRICE,
+                    )?;
+                    self.native_shop_sell_item_top = start;
+                    return Ok(frame);
+                }
+                let ui = self.native_shop_ui.as_ref().ok_or_else(|| game_err!("販賣缺少道具素材"))?;
                 let frame = campaign::compose_native_shop_item_list_frame(
                     stable,
                     assets,

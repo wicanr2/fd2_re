@@ -40,6 +40,7 @@ impl Game {
                     self.church_roster_start,
                 );
                 let icons = a.units.as_ref().ok_or_else(|| game_err!("缺少角色圖示"))?;
+                let mut identities = Vec::new();
                 let rows = self.church_ids[start as usize..(start + visible) as usize]
                     .iter()
                     .map(|id| {
@@ -47,20 +48,30 @@ impl Game {
                         if !unit.has_native_identity || !unit.has_map_selector_key {
                             return Err(game_err!("角色缺少原版名冊資料"));
                         }
+                        identities.push(unit.native_identity);
                         Ok(campaign::NativeRosterRow {
                             sprite: icons.sprite_for(unit.map_selector_key, 0, 0)?.clone(),
                             name_text_index: unit.native_identity + 1,
                         })
                     })
                     .collect::<Result<Vec<_>>>()?;
-                let frame = campaign::compose_native_roster_frame(
-                    &background,
-                    &a.panel,
-                    &rows,
-                    selected - start,
-                    Some(strings),
-                    Some(font),
-                )?;
+                // Go `composeNativeChurchRosterFrame`（`native_church_roster_ui.go:46`）先清 HD 擷取文字，
+                // 只在非繁中語系改畫譯名；教會名冊的條件不看 `modernHDShopText`。
+                self.clear_modern_hd_shop_text();
+                let a = self.native_class_ui.as_ref().ok_or_else(|| game_err!("缺少教會素材"))?;
+                let frame = if !self.locale_id.is_empty() && self.locale_id != "zh-Hant" {
+                    let panel = a.panel.clone();
+                    self.compose_localized_native_roster(&background, &panel, &rows, &identities, selected - start)?
+                } else {
+                    campaign::compose_native_roster_frame(
+                        &background,
+                        &a.panel,
+                        &rows,
+                        selected - start,
+                        a.strings.as_ref(),
+                        a.font.as_ref(),
+                    )?
+                };
                 self.church_roster_start = start;
                 Ok(frame)
             }

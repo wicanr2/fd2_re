@@ -217,9 +217,10 @@ impl Game {
     }
 
     pub(super) fn compose_native_shop_equip_roster(&mut self, stable: &[u8]) -> Result<Vec<u8>> {
+        let ids = self.party_join_order.clone();
         let (frame, start) = self.compose_native_shop_party_roster(
             stable,
-            &self.party_join_order,
+            &ids,
             self.native_shop_equip_unit_sel,
             self.native_shop_equip_roster_top,
             0,

@@ -11,6 +11,58 @@ pub const POSTER_SIDE_WIDTH: u32 = 132;
 const MODES: [&str; 3] = ["off", "hd", "classic"];
 const DURATIONS: [i64; 4] = [0, 300, 600, 1200];
 const SETS: [&str; 3] = ["關閉", "HD 第一組", "原稿第二組"];
+
+/// 海報選單的文字。
+///
+/// Go `posterLabels`（`player_poster_controls.go:34`）的 `title`、`unavailable`、`sets`、`edge`、`replay`、`close`；
+/// `button` 在工具列（`toolbar_labels`）。
+struct PosterMenuLabels {
+    title: &'static str,
+    unavailable: &'static str,
+    sets: [&'static str; 3],
+    edge: &'static str,
+    replay: &'static str,
+    close: &'static str,
+}
+
+/// 非繁中語系照 Go 的各語系文字；繁中維持 Rust 的文字。Rust 的格式不變：標題不帶「· F10」，
+/// 素材不可用時只顯示 Go `unavailable` 的前綴（去掉結尾冒號；Rust 不保存錯誤訊息）。
+fn poster_menu_labels(locale: &str) -> PosterMenuLabels {
+    match locale {
+        "en" => PosterMenuLabels {
+            title: "Posters",
+            unavailable: "Posters unavailable",
+            sets: ["Off", "HD 1", "Classic 2"],
+            edge: "Blend",
+            replay: "Replay",
+            close: "Close",
+        },
+        "ja" => PosterMenuLabels {
+            title: "ポスター",
+            unavailable: "ポスターを読めません",
+            sets: ["なし", "HD 1", "原画 2"],
+            edge: "境界",
+            replay: "再生",
+            close: "閉じる",
+        },
+        "zh-Hans" => PosterMenuLabels {
+            title: "海报",
+            unavailable: "海报不可用",
+            sets: ["关闭", "HD 第一组", "原稿第二组"],
+            edge: "渐层",
+            replay: "重播",
+            close: "收起",
+        },
+        _ => PosterMenuLabels {
+            title: "海報",
+            unavailable: "海報素材不可用",
+            sets: SETS,
+            edge: "內緣漸層",
+            replay: "重播淡入",
+            close: "收合",
+        },
+    }
+}
 const MENU: Rectangle = rect(362, 26, 634, 157);
 const SLIDER: Rectangle = rect(380, 84, 620, 104);
 const REPLAY: Rectangle = rect(374, 134, 496, 154);
@@ -263,7 +315,8 @@ impl PlayerPosters {
         }
     }
 
-    pub(crate) fn draw_menu(&self, surface: &mut Picture, font: &mut Font) {
+    pub(crate) fn draw_menu(&self, surface: &mut Picture, font: &mut Font, locale: &str) {
+        let labels = poster_menu_labels(locale);
         let fill = |surface: &mut Picture, r: Rectangle, color| {
             surface.sub_image_mut(rect(r.min.x * 3, r.min.y * 3, r.max.x * 3, r.max.y * 3)).fill(color);
         };
@@ -280,13 +333,13 @@ impl PlayerPosters {
         };
         fill(surface, MENU, ColorRgba { r: 88, g: 104, b: 126, a: 255 });
         fill(surface, rect(363, 27, 633, 156), ColorRgba { r: 17, g: 24, b: 37, a: 255 });
-        let title = if self.failed { "海報素材不可用" } else { "海報" };
+        let title = if self.failed { labels.unavailable } else { labels.title };
         button(surface, font, rect(374, 28, 622, 46), title, false);
         for (index, r) in choices::<3>(49, 19, 84).into_iter().enumerate() {
-            button(surface, font, r, SETS[index], self.settings.set == MODES[index]);
+            button(surface, font, r, labels.sets[index], self.settings.set == MODES[index]);
         }
         let edge = self.settings.edge;
-        button(surface, font, rect(374, 69, 622, 84), &format!("內緣漸層 {edge}"), false);
+        button(surface, font, rect(374, 69, 622, 84), &format!("{} {edge}", labels.edge), false);
         fill(surface, rect(380, 93, 620, 94), ColorRgba { r: 110, g: 124, b: 142, a: 255 });
         let x = 380 + edge * 239 / 96;
         fill(surface, rect(x - 1, 87, x + 2, 102), ColorRgba { r: 220, g: 185, b: 112, a: 255 });
@@ -294,8 +347,8 @@ impl PlayerPosters {
             let duration = DURATIONS[index];
             button(surface, font, r, &format!("{:.1}s", duration as f64 / 1000.0), self.settings.fade_ms == duration);
         }
-        button(surface, font, REPLAY, "重播淡入", false);
-        button(surface, font, CLOSE, "收合", false);
+        button(surface, font, REPLAY, labels.replay, false);
+        button(surface, font, CLOSE, labels.close, false);
     }
 }
 

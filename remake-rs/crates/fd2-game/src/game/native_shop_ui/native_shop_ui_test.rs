@@ -1016,3 +1016,49 @@ fn test_native_shop_production_owner_transition_frame_counts() {
     assert!(g.begin_native_shop_transfer_message_closing(None));
     assert_eq!((frames(&g), restore(&g)), (5, 320 * 200), "transfer message closing");
 }
+
+/// 重製端新增，沒有 Go 對應：`en`、`ja` 語系下，商品清單（`composeLocalizedNativeShopPurchaseList`）、
+/// 裝備收件人名冊（`drawLocalizedEquipmentRecipientNames`）、滿欄訊息（`composeLocalizedNativeShopPlainMessage`）
+/// 與販賣名冊（`composeLocalizedNativeRoster`）都合成成功，且與繁中畫格不同。
+#[test]
+fn localized_shop_lists_recipients_and_full_message_differ_from_traditional_chinese() {
+    let Some(mut g) = new_native_shop_recipient_path_game() else { return };
+    if !test_support::cjk_font_available() || test_support::remake_asset("locales").is_none() {
+        return;
+    }
+    let font = load_font().expect("official CJK font unavailable");
+    let compose = |g: &mut Game| -> Vec<(&'static str, Vec<u8>)> {
+        fn fail(what: &str, e: GameError) -> Vec<u8> {
+            panic!("{what}: {}", e.message())
+        }
+        g.native_shop_ui_job = None;
+        g.native_shop_mode = "purchase".into();
+        g.shop_sel = 0;
+        let list = g.compose_native_shop_purchase_list().expect("purchase list");
+        assert!(g.setup_native_shop_recipients(), "recipient setup");
+        assert_eq!(g.native_shop_mode, "recipient_equipment");
+        let (stable, ok) = g.compose_native_shop_stable();
+        assert!(ok, "stable shop frame");
+        let recipients = g.compose_native_secret_purchase(&stable).unwrap_or_else(|e| fail("recipients", e));
+        g.native_shop_mode = "recipient_full".into();
+        g.shop_recipient_sel = 1;
+        let full = g.compose_native_secret_purchase(&stable).unwrap_or_else(|e| fail("full", e));
+        g.native_shop_mode = "sell_roster".into();
+        g.shop_sell_unit_sel = 0;
+        let sell = g.compose_native_secret_sale(&stable).unwrap_or_else(|e| fail("sell roster", e));
+        vec![("purchase", list), ("recipient", recipients), ("full", full), ("sell", sell)]
+    };
+    let traditional = compose(&mut g);
+    for locale in ["en", "ja"] {
+        g.locale_id = locale.into();
+        g.locale_catalog = load_official_locale(locale).unwrap_or_else(|e| panic!("{locale}: {}", e.message()));
+        g.locale_entities =
+            load_official_locale_entities(locale).unwrap_or_else(|e| panic!("{locale}: {}", e.message()));
+        g.font = Some(font.clone());
+        assert!(g.native_shop_text_localized());
+        for ((name, original), (_, localized)) in traditional.iter().zip(compose(&mut g)) {
+            assert_eq!(localized.len(), 320 * 200, "{locale} {name}");
+            assert_ne!(*original, localized, "{locale} {name} frame equals the traditional Chinese frame");
+        }
+    }
+}

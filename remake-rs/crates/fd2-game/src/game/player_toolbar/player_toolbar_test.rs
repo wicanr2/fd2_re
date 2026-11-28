@@ -80,3 +80,38 @@ fn toolbar_balance_button_opens_editor() {
     assert!(!busy.balance_ui.open);
     assert_eq!(busy.msg, "請在操作空檔開啟能力設定");
 }
+
+/// 重製端新增，沒有 Go 對應：四個語系的工具列文字都放得進各自的鈕（`draw_toolbar` 的字級與 3 倍座標），
+/// 非繁中語系換成 Go 的各語系文字，繁中維持 Rust 的文字。
+#[test]
+fn toolbar_labels_follow_locale_and_fit_buttons() {
+    if !crate::test_support::cjk_font_available() {
+        return;
+    }
+    let mut font = load_font().expect("official CJK font unavailable");
+    font.set_user_scale(1.0);
+    let mut g = Game { font_scale: 1.0, ..Default::default() };
+    let expect = [
+        ("zh-Hant", ["原版", "介面 原版", "字級 100%", "全螢幕", "海報", "按鍵"]),
+        ("zh-Hans", ["原版", "界面 原版", "A+ 100%", "全屏", "影像", "按键"]),
+        ("ja", ["原版", "UI 原版", "A+ 100%", "全画面", "表示", "キー"]),
+        ("en", ["Original", "UI Original", "A+ 100%", "Full", "Video", "Keys"]),
+    ];
+    for (locale, want) in expect {
+        g.locale_id = locale.into();
+        let labels = g.toolbar_labels();
+        assert_eq!(
+            [&labels[0], &labels[2], &labels[5], &labels[8], &labels[9], &labels[10]],
+            want.map(String::from).each_ref()
+        );
+        for ((left, right, _), label) in BUTTONS.into_iter().zip(&labels) {
+            let scale = if right - left < 26 { 1.45 } else { 1.6 };
+            let width = font.width(label, scale);
+            assert!(
+                width <= ((right - left) * 3) as f64,
+                "{locale} {label:?} is {width:.1} wide, button {}",
+                (right - left) * 3
+            );
+        }
+    }
+}
