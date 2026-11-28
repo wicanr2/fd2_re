@@ -1,6 +1,6 @@
 //! Go 來源：`remake/cmd/fd2/player_battle_speed.go`（56 行）。
 //!
-//! 骨架：Go 檔的 6 個函式中產生 1 個（階段 0 清單），其餘標 `r8`，見 `PORTING.json`。
+//! Go 檔的函式已移植。
 
 use super::*;
 
@@ -60,6 +60,25 @@ impl Game {
             self.player_clock.sample(now);
             self.player_clock.speed = speed;
         }
+    }
+
+    /// 戰鬥動畫速度（0 跟隨遊戲速度，1～4 倍），寫進設定檔。
+    ///
+    /// Go：`player_battle_speed.go:43`，`func (g *Game) setBattleAnimationSpeed(speed int)`
+    pub(crate) fn set_player_battle_speed(&mut self, speed: i64) {
+        self.player_battle_speed = normalize_battle_animation_speed(speed);
+        self.sync_player_clock_speed_at(self.virtual_now);
+        let mut configured = load_settings();
+        configured.battle_animation_speed = self.player_battle_speed;
+        save_settings(&configured);
+    }
+
+    /// Go：`player_battle_speed.go:50`，`func (g *Game) chooseGeneralSpeed(speed int)`
+    pub(crate) fn choose_general_speed(&mut self, speed: i64) {
+        self.set_player_speed_at(speed, self.virtual_now);
+        let mut configured = load_settings();
+        configured.game_speed = self.player_speed;
+        save_settings(&configured);
     }
 }
 

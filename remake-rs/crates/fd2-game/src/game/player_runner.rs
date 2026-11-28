@@ -118,6 +118,10 @@ impl PlayerRunner {
             self.game.sample_input(false, &devices.snapshot);
             return Ok(RunnerStep::Continue);
         }
+        if self.game.update_speed_menu(&physical, raw.devices.focused) {
+            self.game.sample_input(false, &devices.snapshot);
+            return Ok(RunnerStep::Continue);
+        }
         let guide_was_open = self.game.chapter_guide_open;
         let toolbar_pointer = self.game.update_toolbar(&physical, raw.devices.focused);
         if guide_was_open || self.game.chapter_guide_open {

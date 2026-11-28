@@ -623,7 +623,7 @@ impl PanelPainter<'_> {
     }
 
     /// Go：`player_toolbar.go:318`，`func (p *modernHDPresentation) drawCompactToolbarButton(surface *ebiten.Image, rect image.Rectangle, label string, selected bool)`
-    fn compact_toolbar_button(&mut self, r: Rectangle, label: &str, selected: bool) {
+    pub(crate) fn compact_toolbar_button(&mut self, r: Rectangle, label: &str, selected: bool) {
         let (fill, border) = if selected {
             (ColorRgba { r: 67, g: 57, b: 38, a: 255 }, ColorRgba { r: 220, g: 185, b: 112, a: 255 })
         } else {

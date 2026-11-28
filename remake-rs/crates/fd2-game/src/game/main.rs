@@ -892,6 +892,8 @@ pub struct Game {
     pub(crate) player_theme_requested: bool,
     pub(crate) toolbar_ticks: i64,
     pub(crate) chapter_guide_open: bool,
+    /// Go `modernHDPresentation.speedMenuOpen`：工具列速度鈕展開的遊戲／戰鬥速度選單。
+    pub(crate) speed_menu_open: bool,
     pub(crate) chapter_guide_detail: bool,
     pub(crate) chapter_guide_page: usize,
     pub(crate) player_interface_requested: bool,
