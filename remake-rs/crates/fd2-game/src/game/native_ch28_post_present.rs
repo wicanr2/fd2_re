@@ -175,14 +175,23 @@ impl Game {
             job.retained_state = true;
         }
         if map_index == 23 {
-            todo!("R8: native_ch28_post_present.go:hdStage（map 23 的同幀舞台；第一章沒有執行到）")
+            // map 23 的同幀舞台：每次合成前以第 23 章 staging 鋪底（`seed`），這一步也決定忠實模式的畫面。
+            let Some(stage) = self.native_ch23_state.clone() else {
+                return Err(GameError::new("native death: same-compose stage unavailable"));
+            };
+            job.hd_stage = Some(ModernHDDeathStageSource {
+                stage: Some(stage),
+                baseline_work: self.native_map_work.clone(),
+                baseline_vga: self.native_map_vga.clone(),
+                ..Default::default()
+            });
         }
         if self.native_map_dac.len() == 256 * 3
             && let Ok(current) = fdother::vga_palette_from_dac(&self.native_map_dac)
         {
             job.palette = color_palette_from_nrgba(&current);
         }
-        // Go 的 appendFrame 閉包（hdStage 為 nil 時的部分；HD 輸入不收）。
+        // Go 的 appendFrame 閉包。map 23 時 Go 另以 `freezeCompoundMapInput` 凍結 HD 輸入，只給 HD 讀，Rust 不收（R6）。
         fn append_frame(
             job: &mut NativeCh28PostPresentJob,
             work: &[u8],
@@ -260,9 +269,9 @@ impl Game {
         {
             return Err(GameError::new("native 0x1DB65 preflight produced an invalid 13+6+6+steady schedule"));
         }
-        if job.hd_stage.is_some() {
-            todo!("R8: modern_hd_death_stage.go:deathStageDigest／validateModernHDDeathStageSource（map 23）")
-        }
+        // Go 在 map 23 另凍結每幀的 HD 輸入（`freezeCompoundMapInput`）、算 `deathStageDigest` 並以
+        // `validateModernHDDeathStageSource` 重組比對；這些只給 HD 死亡畫面讀，重組必然與上面的畫面相同。Rust 留到 R6
+        // （PORTING.md「D 組：HD 預凍結延後」），`seed` 已照 Go 套在原生合成上。
         if has_modern_hd_death_bank(self.modern_story_portraits.as_ref()) {
             todo!("R6: modern_hd_death_runtime.go:prepareModernHDDeathFrames（HD 死亡素材）")
         }

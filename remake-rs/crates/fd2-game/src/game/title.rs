@@ -696,8 +696,11 @@ impl Game {
                         let frame = frames.and_then(|f| f[self.cut_tick.min(f.len() as i64 - 1) as usize].as_ref());
                         if let Some(frame) = frame {
                             screen.draw_image(frame, &op);
-                        } else if ta.is_some_and(|t| t.scroll.is_some()) {
-                            todo!("r8:title.go:titlePaletteBlend（ColorM 後備：預建紅幕調色盤幀缺漏時）")
+                        } else if let Some(scroll) = ta.and_then(|t| t.scroll.as_ref()) {
+                            let factor = (40 - title_palette_phase(self.cut_tick)) as f64 / 40.0;
+                            let blended =
+                                title_palette_blend(scroll, factor, ColorRgba { r: 0xff, g: 0, b: 0, a: 0xff });
+                            screen.draw_image(&blended, &op);
                         }
                     }
                     "redhold" => screen.fill(RED),
@@ -706,8 +709,10 @@ impl Game {
                         let frame = frames.and_then(|f| f[self.cut_tick.min(f.len() as i64 - 1) as usize].as_ref());
                         if let Some(frame) = frame {
                             screen.draw_image(frame, &op);
-                        } else if ta.is_some_and(|t| t.title.is_some()) {
-                            todo!("r8:title.go:titlePaletteBlend（ColorM 後備：預建標題調色盤幀缺漏時）")
+                        } else if let Some(title) = ta.and_then(|t| t.title.as_ref()) {
+                            let factor = title_palette_phase(self.cut_tick) as f64 / 40.0;
+                            let base = ColorRgba { r: 0xe3, g: 0xf3, b: 0xff, a: 0xff };
+                            screen.draw_image(&title_palette_blend(title, factor, base), &op);
                         }
                     }
                     _ => {
@@ -813,3 +818,25 @@ impl Game {
 #[cfg(test)]
 #[path = "title/title_test.rs"]
 mod title_test;
+
+/// 預建調色盤幀缺漏時的後備：每個顏色乘 `factor`、再加 `(1−factor)×base`，即 Go 以 `ColorM.Scale`＋`Translate`
+/// 疊在 `DrawImage` 上的同一個矩陣。Rust 的畫布沒有 `ColorM`，這裡在 CPU 上先算好一張混色後的圖：照 Ebiten 先把
+/// 預乘值還原、套矩陣、夾在 0..1、再預乘。Ebiten 在 GPU 以 float32 計算，最後一位的捨入可能差 1。
+///
+/// Go：`title.go:494`，`func titlePaletteBlend(op *ebiten.DrawImageOptions, factor float64, base color.RGBA)`
+pub(crate) fn title_palette_blend(src: &Picture, factor: f64, base: ColorRgba) -> Picture {
+    let b = src.bounds();
+    let (w, h) = (b.max.x - b.min.x, b.max.y - b.min.y);
+    let translate = [base.r, base.g, base.b].map(|c| (1.0 - factor) * c as f64 / 255.0);
+    let mut pix = Vec::with_capacity((w * h * 4) as usize);
+    for p in src.read_pixels().chunks(4) {
+        let a = p[3] as f64 / 255.0;
+        for (i, &c) in p[..3].iter().enumerate() {
+            let straight = if a > 0.0 { c as f64 / 255.0 / a } else { 0.0 };
+            let v = (straight * factor + translate[i]).clamp(0.0, 1.0);
+            pix.push((v * 255.0).round() as u8);
+        }
+        pix.push(p[3]);
+    }
+    Picture::from_nrgba(w, h, &pix)
+}

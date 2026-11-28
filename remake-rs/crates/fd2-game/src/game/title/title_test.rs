@@ -311,3 +311,15 @@ fn title_update_menu_reads_tick_input() {
     assert!(g.title_phase == "menu" && g.title_sel == 0);
     assert!(!Game::default().title_update(), "unknown phase must leave title flow");
 }
+
+/// Rust 補充：Go `titlePaletteBlend` 的矩陣在兩端點分別是原圖與底色，中間是線性混合。
+#[test]
+fn title_palette_blend_interpolates_between_source_and_base() {
+    let mut src = Picture::new_image(1, 1);
+    src.fill(ColorRgba { r: 0x20, g: 0x40, b: 0x80, a: 0xff });
+    let red = ColorRgba { r: 0xff, g: 0, b: 0, a: 0xff };
+    assert_eq!(title_palette_blend(&src, 1.0, red).read_pixels(), &[0x20, 0x40, 0x80, 0xff]);
+    assert_eq!(title_palette_blend(&src, 0.0, red).read_pixels(), &[0xff, 0, 0, 0xff]);
+    // 0.5：(0x20+0xff)/2、0x40/2、0x80/2，四捨五入。
+    assert_eq!(title_palette_blend(&src, 0.5, red).read_pixels(), &[0x90, 0x20, 0x40, 0xff]);
+}
