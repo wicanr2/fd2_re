@@ -384,9 +384,9 @@ impl Game {
     fn acknowledge_battle_scene(&mut self) {
         let wanted = self.modern_hd_battle_wanted(self.atk.as_ref().and_then(|a| a.native_scene.as_ref()));
         let Some(scene) = self.atk.as_mut().and_then(|a| a.native_scene.as_mut()) else {
-            todo!(
-                "R8: main.go:11236 沒有原生場景的攻擊畫面（drawNativePhysicalBase 失敗寫 loadErr；R5 r5b 依階段 0 覆蓋率改標，開場與第一章沒有走到）"
-            )
+            // 沒有原生場景：`drawBattleScene` 的近似畫面沒有流程狀態（`drawNativePhysicalBase` 回 false、不寫 loadErr），
+            // 只有紅色剪影快取，與流程無關。
+            return;
         };
         if scene.prelude_frame < scene.prelude_images.len() as i64 {
             if wanted {
@@ -404,9 +404,13 @@ impl Game {
                 return;
             }
         } else if scene.body.is_none() {
-            todo!(
-                "R8: main.go:11236 原生前奏與本體之後的攻擊畫面（drawNativePhysicalBase；R5 r5b 依階段 0 覆蓋率改標，開場與第一章沒有走到）"
-            )
+            // 原生前奏與本體之後的攻擊畫面：`drawNativePhysicalBase` 依目前顯示的守方 HP 重組底圖，失敗寫 loadErr。
+            let a = self.atk.as_ref().unwrap();
+            let dhp = battle_impact_hp(a.total - a.timer, self.battle_scene_impact_start(), a.def_hp0, a.def_hp1);
+            if let Err(err) = self.draw_native_physical_base(None, dhp) {
+                self.load_err = format!("native physical panel: {}", err.message());
+            }
+            return;
         }
         if let Err(err) = self.acknowledge_native_physical_body(wanted) {
             self.load_err = format!("native physical body: {err}");

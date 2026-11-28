@@ -253,6 +253,91 @@ impl Game {
         Ok(base)
     }
 
+    /// 有分開背景（0x29C90／0x29DED）時的守方 base：明確清除，貼目標背景，raw side 為 0 才貼台座，再畫目標面板。
+    ///
+    /// Go：`native_physical_scene.go:272`，`func (g *Game) nativePhysicalTargetBase(scene *nativePhysicalScene, record []byte) ([]byte, error)`
+    pub(crate) fn native_physical_target_base(
+        &mut self,
+        scene: &mut NativePhysicalScene,
+        record: &[u8],
+    ) -> Result<Vec<u8>> {
+        let mut base = vec![0u8; 320 * 200]; // 29C90／29DED 明確清除 base。
+        let mut bg = scene.target_background.clone();
+        (bg.x, bg.y) = (0, 50);
+        bg.blit(&mut base, 320, -1)?;
+        if scene.raw_side == 0 {
+            let mut platform = scene.platform_frame.clone();
+            (platform.x, platform.y) = (164, 157);
+            platform.blit(&mut base, 320, -1)?;
+        }
+        let target_index = scene.target_index;
+        self.render_physical_battle_panel(scene, record, &mut base, target_index)?;
+        Ok(base)
+    }
+
+    /// 原生前奏與本體之外的攻擊畫面底圖：兩邊紀錄寫入目前 HP 後重組 base，HP 沒變就沿用快取。沒有原生場景時回
+    /// `Ok(false)`，呼叫端改畫 TTF 狀態欄。
+    ///
+    /// Go：`native_physical_scene.go:424`，`func (g *Game) drawNativePhysicalBase(screen *ebiten.Image, defenderHP int) (bool, error)`
+    /// Rust 的 `screen` 是 `None` 時只做狀態部分（呈現回報）。
+    pub(crate) fn draw_native_physical_base(&mut self, screen: Option<&mut Picture>, defender_hp: i64) -> Result<bool> {
+        let Some(a) = self.atk.as_mut() else {
+            return Ok(false);
+        };
+        if a.native_scene.as_ref().is_none_or(|scene| scene.prelude.is_empty()) {
+            return Ok(false);
+        }
+        let atk_hp = a.atk_hp;
+        let mut scene = a.native_scene.take().unwrap();
+        let result = self.native_physical_base_image(&mut scene, atk_hp, defender_hp);
+        self.atk.as_mut().unwrap().native_scene = Some(scene);
+        let image = result?;
+        if let Some(screen) = screen {
+            let mut op = DrawImageOptions::default();
+            op.geo_m.scale(2.0, 2.0);
+            screen.draw_image(&image, &op);
+        }
+        Ok(true)
+    }
+
+    fn native_physical_base_image(
+        &mut self,
+        scene: &mut NativePhysicalScene,
+        atk_hp: i64,
+        defender_hp: i64,
+    ) -> Result<Arc<Picture>> {
+        let (actor_hp, target_hp) = if scene.counter_active { (defender_hp, atk_hp) } else { (atk_hp, defender_hp) };
+        if let Some(image) = scene.base_image.as_ref()
+            && scene.base_actor_hp == actor_hp
+            && scene.base_target_hp == target_hp
+        {
+            return Ok(image.clone());
+        }
+        let (mut actor_record, mut target_record) = (scene.actor_record.clone(), scene.target_record.clone());
+        if actor_record.len() < 0x42 || target_record.len() < 0x42 {
+            return Err(game_err!("native physical base record is incomplete"));
+        }
+        let (current_actor, current_target) = if scene.counter_active {
+            (&mut target_record, &mut actor_record)
+        } else {
+            (&mut actor_record, &mut target_record)
+        };
+        // Go `uint16(int16(hp))`：截成 16 位元再以小端寫入 +0x40。
+        current_actor[0x40..0x42].copy_from_slice(&(atk_hp as i16 as u16).to_le_bytes());
+        current_target[0x40..0x42].copy_from_slice(&(defender_hp as i16 as u16).to_le_bytes());
+        let base = if scene.selection.has_separate_backgrounds {
+            self.native_physical_target_base(scene, &target_record)?
+        } else {
+            self.native_physical_base(scene, &actor_record, &target_record)?
+        };
+        let images = native_command24_indexed_images(&[base], &self.native_ui_palette)?;
+        let image =
+            images.into_iter().next().flatten().ok_or_else(|| game_err!("native physical base image unavailable"))?;
+        scene.base_image = Some(image.clone());
+        (scene.base_actor_hp, scene.base_target_hp) = (actor_hp, target_hp);
+        Ok(image)
+    }
+
     /// Go：`native_physical_scene.go:211`，`func (g *Game) prepareNativePhysicalPrelude(scene *nativePhysicalScene, actor, target *battle.Unit, attack *figani.Animation, bg, tai fdother.Frame) error`
     pub(crate) fn prepare_native_physical_prelude(
         &mut self,

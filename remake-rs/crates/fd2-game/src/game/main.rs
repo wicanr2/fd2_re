@@ -846,8 +846,9 @@ pub struct Game {
     pub(crate) native_battle_values: BTreeMap<NativeBattlePanelValueKey, Option<Arc<Picture>>>,
     /// 狀態欄數字 0-9(LMI1 #31-40 原版 digit cell,白/藍影)
     pub(crate) digits: [Option<Arc<Picture>>; 10],
-    /// E1 紅色剪影近似快取；不是 raw DAC 脈衝本身
-    pub(crate) red_sil: BTreeMap<Option<Arc<Picture>>, Option<Arc<Picture>>>,
+    /// E1 紅色剪影近似快取；不是 raw DAC 脈衝本身。Go 以 `*ebiten.Image` 指標當鍵；Rust 以來源 `Arc` 的位址當鍵，
+    /// 值另存來源本身，讓位址在快取期間不被重用。
+    pub(crate) red_sil: BTreeMap<usize, (Arc<Picture>, Option<Arc<Picture>>)>,
     /// 全螢幕暗化/底板共用(回合橫幅、單位面板)
     pub(crate) dim: Option<Arc<Picture>>,
     /// FIGANI 每幀內嵌絕對螢幕座標 (dx,dy)@320(doc06;動畫走位全靠它)
@@ -9599,19 +9600,260 @@ impl Game {
 
     /// drawBattleScene 全螢幕戰鬥演出(對照原版 orig_05:守方左面右/攻方右土台/斬擊弧/血條/命中閃紅抽血)。
     ///
-    /// Go：`main.go:11231`，`func (g *Game) drawBattleScene(screen *ebiten.Image)`
+    /// Go：`main.go:11246`，`func (g *Game) drawBattleScene(screen *ebiten.Image)`
     ///
-    /// R5 階段 2 r5b：開場與第一章每次都在原生前奏／本體（`drawNativePhysicalPrelude`）返回（階段 0 覆蓋率 6488 次，
-    /// 其後 0 次）。其後的近似畫面（黑底、背景、`drawNativePhysicalBase` 與失敗時的 `loadErr`、TTF 狀態欄、FIGANI 守方／
-    /// 台座／攻方圖層、紅色剪影）用到的 `drawNativePhysicalBase`、`battleSceneLayerOrder`、`redSilhouette` 等都是 r8，
-    /// 整段 `todo!("r8:…")`。
+    /// 原生前奏與本體之外（沒有原生場景，或場景演完前奏與本體）的近似畫面：黑底、背景、原生 base 或 TTF 狀態欄，
+    /// 再依陣營畫守方、我方台座與攻方三個 FIGANI 圖層，命中時守方換成紅色剪影。
     pub(crate) fn draw_battle_scene(&mut self, screen: &mut Picture) {
         if self.draw_native_physical_prelude(screen) {
             return;
         }
-        todo!(
-            "r8:main.go:11240..11391 drawBattleScene 原生前奏與本體之外的戰鬥畫面（drawNativePhysicalBase、TTF 狀態欄、FIGANI 圖層；開場與第一章沒有走到）"
-        )
+        let a = self.atk.as_ref().expect("Go：a := g.atk");
+        let prog = a.total - a.timer;
+        // 原版 320×200 精確 layout(網格量測)→ 本畫布 ×2。黑底(畫面外圍黑邊)
+        screen.fill(ColorRgba { r: 0, g: 0, b: 0, a: 0xff });
+        let background = match a.native_scene.as_ref() {
+            Some(scene) => scene.background.clone(),
+            None => self.bg.clone(),
+        };
+        if let Some(background) = background {
+            // BG 原生貼 (0,50) → ×2 貼 (0,100)
+            let mut op = DrawImageOptions::default();
+            op.geo_m.scale(2.0, 2.0);
+            op.geo_m.translate(0.0, 100.0);
+            screen.draw_image(&background, &op);
+        }
+        // 繪製順序(doc35 §4 RE)：狀態欄先畫、figure 後畫，figure z-order 高於狀態欄。
+        const SC: f64 = 2.0;
+        let a = self.atk.as_ref().unwrap();
+        let atk_frames = self.figani.get(&a.atk_fig).cloned().unwrap_or_default();
+        let mut atk_fi = a.frame_index.max(0);
+        if !atk_frames.is_empty() && atk_fi >= atk_frames.len() as i64 {
+            atk_fi = atk_frames.len() as i64 - 1;
+        }
+        let impact_s = self.battle_scene_impact_start();
+        let impact_e = impact_s + 8;
+        // (1) 狀態欄先畫(會被 figure 蓋住一部分,如原版)
+        let dhp = battle_impact_hp(prog, impact_s, a.def_hp0, a.def_hp1);
+        let native_base = match self.draw_native_physical_base(Some(screen), dhp) {
+            Ok(drawn) => drawn,
+            Err(err) => {
+                self.load_err = format!("native physical panel: {}", err.message());
+                return;
+            }
+        };
+        let a = self.atk.as_ref().unwrap();
+        if !native_base && self.font.is_some() {
+            // 位置=模板匹配 orig:我方 (171,4)@320、敵方 (0,154)@320；欄位按「陣營」分。
+            let attacker = (a.atk_name.clone(), a.atk_lv, a.atk_hp, a.atk_max, a.atk_mp, a.atk_max_mp);
+            let defender = (a.def_name.clone(), a.def_lv, dhp, a.def_max, a.def_mp, a.def_max_mp);
+            let (top, bottom) = if a.atk_own { (attacker, defender) } else { (defender, attacker) };
+            self.draw_battle_panel(screen, 342.0, 8.0, &top.0, top.1, top.2, top.3, top.4, top.5);
+            self.draw_battle_panel(screen, 0.0, 308.0, &bottom.0, bottom.1, bottom.2, bottom.3, bottom.4, bottom.5);
+        }
+        // (2)(2.5)(3) 三個圖層的順序由陣營決定（`battle_scene_layer_order`）。守方幀先解析完才開始畫任何一層：排程
+        // 解不出來時整幀都不畫。
+        let a = self.atk.as_ref().unwrap();
+        let (atk_own, def_fig, atk_fig, fpt) = (a.atk_own, a.def_fig, a.atk_fig, a.fpt);
+        let mut def_img = None;
+        let (mut def_x, mut def_y) = (16.0, 41.0);
+        if let Some(fr) = self.figani.get(&def_fig).filter(|fr| !fr.is_empty()).cloned() {
+            let delays = self.figani_delays.get(&def_fig).cloned().unwrap_or_default();
+            let Some(fi) = figani_frame_at_display_tick(&delays, fpt, prog).filter(|&fi| (fi as usize) < fr.len())
+            else {
+                return;
+            };
+            let mut img = fr[fi as usize].clone();
+            // E1 紅色剪影近似；原版 DAC 條件尚未由 raw presentation adapter 提供。
+            let impact_silhouette = prog >= impact_s && prog < impact_e && (prog / 2) % 2 == 0;
+            if impact_silhouette {
+                img = self.red_silhouette(img);
+            }
+            if let Some(m) = self.fig_meta.get(&def_fig).and_then(|m| m.get(fi as usize)) {
+                (def_x, def_y) = (m[0] as f64, m[1] as f64);
+            }
+            if impact_silhouette && let Some((ox, oy)) = native_impact_displacement(5, atk_own) {
+                // 只重播原版命中錨點已觀察到的第一個 phase5 present；完整 5→0 生命週期待 raw owner。
+                (def_x, def_y) = (def_x + ox as f64, def_y + oy as f64);
+            }
+            def_img = img;
+        }
+        let blit = |screen: &mut Picture, img: &Picture, dx: f64, dy: f64| {
+            let mut op = DrawImageOptions::default();
+            op.geo_m.scale(SC, SC);
+            op.geo_m.translate(dx * SC, dy * SC);
+            screen.draw_image(img, &op);
+        };
+        for layer in battle_scene_layer_order(atk_own) {
+            match layer {
+                BATTLE_LAYER_DEFENDER_FIGURE => {
+                    if let Some(img) = def_img.as_ref() {
+                        blit(screen, img, def_x, def_y);
+                    }
+                }
+                BATTLE_LAYER_OWN_PEDESTAL => {
+                    let scene = self.atk.as_ref().unwrap().native_scene.as_ref();
+                    if let Some(scene) = scene {
+                        // 0x28F6B／0x29164 固定座標，不按 TAI 寬高重新置中。
+                        if !scene.selection.has_separate_backgrounds
+                            && let Some(pedestal) = scene.pedestal.as_ref()
+                        {
+                            blit(screen, pedestal, 164.0, 157.0);
+                        }
+                    } else if let Some(tai) = self.tai.as_ref() {
+                        let b = tai.bounds();
+                        let (tw, th) = ((b.max.x - b.min.x) as f64 * SC, (b.max.y - b.min.y) as f64 * SC);
+                        let mut op = DrawImageOptions::default();
+                        op.geo_m.scale(SC, SC);
+                        op.geo_m.translate(482.0 - tw / 2.0, 356.0 - th / 2.0);
+                        screen.draw_image(tai, &op);
+                    }
+                }
+                BATTLE_LAYER_ATTACKER_FIGURE => {
+                    // 攻方 figure(蓋住狀態欄):攻擊幀序播放，位置=各幀內嵌 (dx,dy)；攻方不染紅。
+                    if let Some(img) = atk_frames.get(atk_fi as usize).cloned().flatten() {
+                        let (mut dx, mut dy) = (141.0, 3.0);
+                        if let Some(m) = self.fig_meta.get(&atk_fig).and_then(|m| m.get(atk_fi as usize)) {
+                            (dx, dy) = (m[0] as f64, m[1] as f64);
+                        }
+                        blit(screen, &img, dx, dy);
+                    }
+                }
+                _ => {}
+            }
+        }
+        // (4) 原版的 VGA DAC 脈衝不能以 RGBA 全畫面紅罩替代；保持失敗即關閉，不繪製未證實的全畫面效果。
+        if !self.shot_series.is_empty() {
+            // 逐幀截圖(GIF/分鏡素材)
+            save_shot(screen, &format!("{}/frame_{prog:02}.png", self.shot_series));
+        }
+    }
+
+    /// 命中演出的起點：攻方倒數第四幀（至少第 1 幀）的顯示 tick，FIGANI 排程有該幀起點時以它為準。
+    pub(crate) fn battle_scene_impact_start(&self) -> i64 {
+        let a = self.atk.as_ref().expect("Go：a := g.atk");
+        let frames = self.figani.get(&a.atk_fig).map_or(0, |f| f.len() as i64);
+        let impact_fi = (frames - 4).max(1);
+        a.figani_timeline.as_ref().and_then(|t| t.frame_start(impact_fi)).unwrap_or(impact_fi * a.fpt)
+    }
+
+    /// redSilhouette 全紅剪影（快取）：目前只作 E1 視覺近似，原版 0x2939D 的命中 DAC 分支尚未接入。
+    ///
+    /// Go：`main.go:11209`，`func (g *Game) redSilhouette(src *ebiten.Image) *ebiten.Image`
+    pub(crate) fn red_silhouette(&mut self, src: Option<Arc<Picture>>) -> Option<Arc<Picture>> {
+        let src = src?;
+        let key = Arc::as_ptr(&src) as usize;
+        if let Some((_, cached)) = self.red_sil.get(&key) {
+            return cached.clone();
+        }
+        let b = src.bounds();
+        let (w, h) = (b.max.x - b.min.x, b.max.y - b.min.y);
+        let mut pix = vec![0u8; (w * h * 4) as usize];
+        let c = NATIVE_IMPACT_SILHOUETTE_COLOR;
+        for (dst, px) in pix.chunks_mut(4).zip(src.read_pixels().chunks(4)) {
+            // Go `al > 0x4000`（16 位元 alpha）即 8 位元 alpha ≥ 0x40。
+            if px[3] >= 0x40 {
+                dst.copy_from_slice(&[c.r, c.g, c.b, c.a]);
+            }
+        }
+        let out = Some(Arc::new(Picture::from_nrgba(w, h, &pix)));
+        self.red_sil.insert(key, (src, out.clone()));
+        out
+    }
+
+    /// drawBattlePanel 原版戰鬥狀態欄：FDOTHER#5 LMI1 #22 框素材（149×42），只疊上名字、LV 數字、血條填充與 HP／MP
+    /// 數值。原生數值核心能畫時改用它（`draw_native_battle_panel_values`）。
+    ///
+    /// Go：`main.go:11407`，`func (g *Game) drawBattlePanel(screen *ebiten.Image, x, y float64, name string, lv, hp, mx, mp, maxMP int)`
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn draw_battle_panel(
+        &mut self,
+        screen: &mut Picture,
+        x: f64,
+        y: f64,
+        name: &str,
+        lv: i64,
+        hp: i64,
+        mx: i64,
+        mp: i64,
+        max_mp: i64,
+    ) {
+        // Go 在 HD 主題帶 `battleHUDPanel` 時改用 HD 框；Rust 的主題還沒有這個欄位，有主題就停在 R6。
+        if self.modern_story_portraits.is_some() {
+            todo!("R6: main.go:11409 modernStoryPortraits.battleHUDPanel（HD 戰鬥狀態欄）")
+        }
+        // orig 是 149×42 原生尺寸 blit → 固定 ×2
+        const SC: f64 = 2.0;
+        let fill_rect = |screen: &mut Picture, bx: f64, by: f64, bw: f64, bh: f64, c: ColorRgba| {
+            if bw < 1.0 {
+                return;
+            }
+            let mut im = Picture::new_image(bw as i64, bh as i64);
+            im.fill(c);
+            let mut op = DrawImageOptions::default();
+            op.geo_m.translate(bx, by);
+            screen.draw_image(&im, &op);
+        };
+        let values = battle::NativeBattlePanelValues { level: lv, hp, max_hp: mx, mp, max_mp };
+        let native_values_drawn = self.draw_native_battle_panel_values(screen, x, y, values);
+        if !native_values_drawn && let Some(panel) = self.panel.as_ref() {
+            let mut op = DrawImageOptions::default();
+            op.geo_m.scale(SC, SC);
+            op.geo_m.translate(x, y);
+            screen.draw_image(panel, &op);
+        }
+        // 血條填充(槽 native 量測:x21–123 寬102、HP y22–26、MP y31–35 各5列;靠左對齊槽左端)
+        let rnd = |v: f64| (v + 0.5).trunc();
+        let (slot_x, slot_w) = (x + 21.0 * SC, 102.0 * SC);
+        let (slot_h, light_h) = (rnd(5.0 * SC), rnd(SC));
+        let draw_fill = |screen: &mut Picture, slot_y: f64, frac: f64, light: ColorRgba, body: ColorRgba| {
+            let frac = frac.clamp(0.0, 1.0);
+            let w = rnd(slot_w * frac);
+            fill_rect(screen, slot_x, slot_y, w, light_h, light); // 頂邊亮(orig 漸層)
+            fill_rect(screen, slot_x, slot_y + light_h, w, slot_h - light_h, body); // 本體
+        };
+        if !native_values_drawn {
+            let (light, body) =
+                (ColorRgba { r: 0xf8, g: 0xe8, b: 0x80, a: 0xff }, ColorRgba { r: 0xf0, g: 0xc8, b: 0x30, a: 0xff });
+            draw_fill(screen, rnd(y + 22.0 * SC), hp as f64 / mx as f64, light, body); // HP 黃
+            let mpmx = mp.max(1);
+            let (light, body) =
+                (ColorRgba { r: 0xf0, g: 0x70, b: 0x60, a: 0xff }, ColorRgba { r: 0xc8, g: 0x28, b: 0x20, a: 0xff });
+            draw_fill(screen, rnd(y + 31.0 * SC), mp as f64 / mpmx as f64, light, body); // MP 紅
+        }
+        // 名字：原版 0x15f84→0x4ea2a 使用 FDOTHER#4 16×16 glyph；字模缺時才退回現代字型。
+        if !self.draw_native_battle_name(screen, x, y, name)
+            && let Some(font) = self.font_nm.as_mut()
+        {
+            let (nx, ny) = (rnd(x + 8.0 * SC), rnd(y + 2.0 * SC) - 2.0);
+            let dk = ColorRgba { r: 0x20, g: 0x30, b: 0x60, a: 0xff };
+            for o in [(-2.0, 0.0), (2.0, 0.0), (0.0, -2.0), (0.0, 2.0), (2.0, 2.0)] {
+                font.draw(screen, name, nx + o.0, ny + o.1, 1.0, dk);
+            }
+            font.draw(screen, name, nx, ny, 1.0, ColorRgba { r: 0xe0, g: 0xee, b: 0xff, a: 0xff });
+        }
+        if native_values_drawn {
+            return;
+        }
+        // 數字使用原版 6×8 digit cell 與 native 7px advance。
+        let digits = self.digits.clone();
+        let draw_num = |screen: &mut Picture, s: &str, nx: f64, ny: f64| {
+            for (k, ch) in s.chars().enumerate() {
+                let Some(img) = ch.to_digit(10).and_then(|d| digits[d as usize].as_ref()) else {
+                    continue;
+                };
+                let mut op = DrawImageOptions::default();
+                op.geo_m.scale(SC, SC);
+                op.geo_m.translate(x + (nx + k as f64 * 7.0) * SC, y + ny * SC);
+                screen.draw_image(img, &op);
+            }
+        };
+        // 位置=模板匹配 orig 定位(LV/HP/MP 首位數字 local (132,4)/(126,21)/(126,30),advance 7)
+        if lv > 0 {
+            draw_num(screen, &format!("{lv:02}"), 132.0, 4.0);
+        }
+        draw_num(screen, &format!("{hp:03}"), 126.0, 21.0);
+        draw_num(screen, &format!("{mp:03}"), 126.0, 30.0);
     }
 }
 
@@ -12552,5 +12794,90 @@ impl Game {
     fn locale_message_ok(&mut self, key: &str, args: &[localization::FormatArg]) -> Option<String> {
         let (message, ok) = self.locale_message(key, args);
         ok.then_some(message)
+    }
+}
+
+/// nativeImpactSilhouetteColor 是目前 E1 影像證據中的原版紅色（RGB 190,0,0）。它只約束剪影近似的顏色，不代表已接上
+/// 0x2939D 的 DAC 脈衝。
+///
+/// Go：`main.go:11142`
+pub(crate) const NATIVE_IMPACT_SILHOUETTE_COLOR: ColorRgba = ColorRgba { r: 0xbe, g: 0x00, b: 0x00, a: 0xff };
+
+/// Go：`main.go:11144`
+const NATIVE_IMPACT_HORIZONTAL_DISPLACEMENT: [i64; 6] = [0, 4, 9, 14, 18, 14];
+const NATIVE_IMPACT_VERTICAL_DISPLACEMENT: [i64; 6] = [0, 2, 4, 6, 8, 10];
+
+/// nativeImpactDisplacement 保存 0x2939D 對 0x5255F／0x52577 的直接消費契約。phase 是原始 5→0 位移相位；negative
+/// 對應第一筆 runtime record raw +6 非零的分支。
+///
+/// Go：`main.go:11151`，`func nativeImpactDisplacement(phase int, negative bool) (dx, dy int, ok bool)`
+pub(crate) fn native_impact_displacement(phase: i64, negative: bool) -> Option<(i64, i64)> {
+    let index = usize::try_from(phase).ok().filter(|&i| i < NATIVE_IMPACT_HORIZONTAL_DISPLACEMENT.len())?;
+    let (dx, dy) = (NATIVE_IMPACT_HORIZONTAL_DISPLACEMENT[index], NATIVE_IMPACT_VERTICAL_DISPLACEMENT[index]);
+    Some(if negative { (-dx, -dy) } else { (dx, dy) })
+}
+
+/// battleImpactHP 對應 orig_05 可見的命中邊界：命中演出開始前保留原 HP，開始後立即顯示扣血後 HP。
+///
+/// Go：`main.go:11166`，`func battleImpactHP(prog, impactStart, before, after int) int`
+pub(crate) fn battle_impact_hp(prog: i64, impact_start: i64, before: i64, after: i64) -> i64 {
+    if prog < impact_start { before } else { after }
+}
+
+/// figaniFrameAtDisplayTick 依 FIGANI descriptor +6 與顯示倍率選出指定 tick 的幀（延遲 0 當 1）。
+///
+/// Go：`main.go:11175`，`func figaniFrameAtDisplayTick(delays []int, ticksPerNative, tick int) (int, bool)`
+pub(crate) fn figani_frame_at_display_tick(delays: &[i64], ticks_per_native: i64, tick: i64) -> Option<i64> {
+    if delays.is_empty() || ticks_per_native <= 0 || tick < 0 || delays.iter().any(|&d| d < 0) {
+        return None;
+    }
+    let span = |delay: i64| delay.max(1) * ticks_per_native;
+    let total: i64 = delays.iter().map(|&d| span(d)).sum();
+    if total <= 0 {
+        return None;
+    }
+    let mut remaining = tick % total;
+    for (i, &delay) in delays.iter().enumerate() {
+        if remaining < span(delay) {
+            return Some(i as i64);
+        }
+        remaining -= span(delay);
+    }
+    Some(delays.len() as i64 - 1)
+}
+
+/// saveShot 把畫面存成 PNG（截圖模式）。不透明時寫 RGB，否則反預乘成 NRGBA，與 Go `image/png` 編
+/// `*ebiten.Image` 相同；失敗只記錄。
+///
+/// Go：`main.go:11231`，`func saveShot(img *ebiten.Image, path string)`
+pub(crate) fn save_shot(img: &Picture, path: &str) {
+    let b = img.bounds();
+    let (w, h) = ((b.max.x - b.min.x) as u32, (b.max.y - b.min.y) as u32);
+    let pix = img.read_pixels();
+    let opaque = pix.chunks(4).all(|p| p[3] == 0xff);
+    let data: Vec<u8> = if opaque {
+        pix.chunks(4).flat_map(|p| [p[0], p[1], p[2]]).collect()
+    } else {
+        pix.chunks(4)
+            .flat_map(|p| {
+                let a = u32::from(p[3]);
+                if a == 0 {
+                    return [0, 0, 0, 0];
+                }
+                // Go `color.NRGBAModel`：16 位元 (c*0xffff)/a 再取高位元組。
+                let un = |c: u8| (((u32::from(c) * 0x101 * 0xffff) / (a * 0x101)) >> 8) as u8;
+                [un(p[0]), un(p[1]), un(p[2]), p[3]]
+            })
+            .collect()
+    };
+    let result = std::fs::File::create(path).map_err(|e| e.to_string()).and_then(|file| {
+        let mut encoder = png::Encoder::new(std::io::BufWriter::new(file), w, h);
+        encoder.set_color(if opaque { png::ColorType::Rgb } else { png::ColorType::Rgba });
+        encoder.set_depth(png::BitDepth::Eight);
+        encoder.write_header().and_then(|mut writer| writer.write_image_data(&data)).map_err(|e| e.to_string())
+    });
+    match result {
+        Ok(()) => eprintln!("screenshot -> {path}"),
+        Err(err) => eprintln!("shot: {err}"),
     }
 }
