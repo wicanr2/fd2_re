@@ -79,9 +79,10 @@ impl Game {
                 }
             }
             TITLE_MENU_CONTINUE => {
-                // Go：`g.loadNativeContinueFromCurrentSnapshot(os.Getenv("FD2_NATIVE_SAVE"))`；第一章重播走
-                // START，`native_continue_handoff.go` 的這個函式是 `r8`。
-                todo!("R8: native_continue_handoff.go:loadNativeContinueFromCurrentSnapshot（標題 CONTINUE）")
+                let path = std::env::var("FD2_NATIVE_SAVE").unwrap_or_default();
+                if let Err(err) = self.load_native_continue_from_current_snapshot(&path) {
+                    self.msg = err.to_string();
+                }
             }
             TITLE_MENU_START => {
                 self.balance = None;

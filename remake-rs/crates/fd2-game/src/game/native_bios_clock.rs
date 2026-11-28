@@ -1,6 +1,6 @@
 //! Go 來源：`remake/cmd/fd2/native_bios_clock.go`（95 行）。
 //!
-//! 骨架：Go 檔的 6 個函式中產生 4 個（階段 0 清單），其餘標 `r8`，見 `PORTING.json`。
+//! Go 檔的函式已移植。
 
 use super::*;
 
@@ -33,6 +33,19 @@ impl NativeBIOSClock {
     /// Go：`native_bios_clock.go:20`，`func (c *nativeBIOSClock) Reset()`
     pub(crate) fn reset(&mut self) {
         *self = NativeBIOSClock::default();
+    }
+
+    /// Seed installs a captured signed BIOS low word at an explicit host-time
+    /// boundary. Title CONTINUE uses this to preserve main's 0x25D83 sample while
+    /// allowing later 0x11CAC redraws to observe elapsed ticks.
+    ///
+    /// Go：`native_bios_clock.go:27`，`func (c *nativeBIOSClock) Seed(rawTick int, now time.Time) bool`
+    pub(crate) fn seed(&mut self, raw_tick: i64, now: GameInstant) -> bool {
+        if now.is_zero() || !(-0x8000..=0x7fff).contains(&raw_tick) {
+            return false;
+        }
+        *self = NativeBIOSClock { last: now, elapsed_ticks: u64::from(raw_tick as i16 as u16), ..Default::default() };
+        true
     }
 
     /// 戰場快照還原地圖動畫計時：只接受 16 位元有號範圍，之後從這個 low word 繼續累加。

@@ -338,7 +338,9 @@ impl Game {
     }
 
     /// 巢狀選單 selector2：讀回目前戰況存檔。Go 先以 `prepareNativeContinueFromCurrentSnapshot` 建好整份候選
-    /// 狀態再開確認框；那條還原鏈（`native_continue_handoff.go`）尚未移植，這裡失敗即關閉，戰場保持不變。
+    /// `Game`，等確認框答「是」、關框動畫跑完才 `*g = candidate`，候選以外的欄位（選單、確認框、畫格計數）也一併
+    /// 回到準備當下的值。準備函式已移植（標題 CONTINUE 用它），但 Rust 的 `Game` 不能複製，候選只帶發布會寫的值，
+    /// 那些「回到準備當下」的欄位還沒有逐項對照；在對照完成前這裡失敗即關閉，戰場保持不變。
     ///
     /// Go：`action_overlay_runtime.go:418`，`func (g *Game) beginNativeNestedCurrentLoad() bool`
     pub(crate) fn begin_native_nested_current_load(&mut self) -> bool {
