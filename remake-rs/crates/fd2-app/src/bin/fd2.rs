@@ -16,6 +16,8 @@ fn main() -> ExitCode {
             .expect("重新啟動");
         return ExitCode::from(status.code().unwrap_or(1).clamp(0, 255) as u8);
     }
+    // Go `main` 在建立視窗前呼叫 `openRunLog()`（`main.go:13506`）。
+    fd2_game::open_run_log(env!("CARGO_PKG_VERSION"));
     match fd2_app::shell::run() {
         bevy::app::AppExit::Success => ExitCode::SUCCESS,
         bevy::app::AppExit::Error(code) => ExitCode::from(code.get()),

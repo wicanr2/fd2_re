@@ -440,6 +440,7 @@ opentype face、`text.BoundString`、`sfnt.GlyphIndex`、`text.DrawWithOptions`�
 | `load-game-seed-no-wall-clock` | 沒有 `FD2_SEED` 時 Go 用 `time.Now().UnixNano()`，Rust 用 `VIRTUAL_CLOCK_ORIGIN` 的奈秒值 | 不讀主機時間；要不同種子的外殼設 `FD2_SEED` 或替換 `rng` |
 | `audio-decode-deferred` | Go 在載入時把 OGG／WAV 解成 PCM，解不開就拒收；Rust 只檢查編碼位元組非空 | 損壞音檔改在 R5 播放時才發現 |
 | `run-log-no-wall-timestamp` | Go `log.Printf` 帶主機時間前綴，Rust 不寫 | 只影響 run log 文字 |
+| `run-log-panic-hook` | Go 在 Windows 以 `SetStdHandle` 把行程 stderr 導向 `fd2-run.log`，runtime 崩潰堆疊因此入檔；Rust 改裝 panic hook 寫 panic 訊息與回溯，不轉向 stderr，`eprintln!` 仍寫原本的 stderr；啟動行也不寫主機時間與 Go runtime 版本 | 只影響 run log 內容 |
 | `hd-title-seal-bytes` | HD 標題與讀檔槽的 `seal` 是 Rust 自訂位元組序列的 SHA-256，不是 Go `json.Marshal` 的 | `seal` 只和自己比對 |
 | `locale-contract-map-order`、`figani-delays-map-order`、`party-roster-map-order` | Go `range` map 隨機，Rust 依鍵排序 | 只在同時有多個錯誤或名冊 identity 重複時，回報的項目不同 |
 | `figani-meta-pair-length` | Go `[2]int` 接受長度不是 2 的 JSON 陣列，Rust 整份視為解碼失敗 | 正式匯出檔都是長度 2 |
@@ -2798,7 +2799,7 @@ Go 實際讀的輸入（`cmd/fd2` 非測試檔逐一 grep）與 Rust 的對應�
 | 名稱 | 差異 | 影響 |
 |---|---|---|
 | `window-integer-scale-letterbox` | Go 的視窗倍率可為小數（Ebiten `screenScaleAndOffsets` 取 `min(w/640, h/400)`，非整數倍時用 screen shader 混色，`ebiten_screen_filter.go:52`）；Rust 只用整數倍、留黑邊（121 定案）；視窗小於 640×400 時倍率 1、超出部分裁掉 | 只在視窗不是 640×400 整數倍時看得出來；觸控座標依實際顯示的位置換算 |
-| `player-toolbar-deferred-r6` | Go 預設有浮動工具列（游標移到頂端 4 像素出現），可點選主題、語系、介面、字級、速度、海報、全螢幕；Rust 沒有工具列，`playerToolbarTouchBlocked` 恆為 false | 工具列出現時 Go 會擋掉 y<24 的觸控；Rust 不擋。功能鍵仍照 Go（F2、F10、F11 是 R6，F3～F9 是 R8，按下停在 `todo!`） |
+| `player-toolbar-redesigned` | Go 的浮動工具列在 `modernHDPresentation`；Rust 在 `player_toolbar.rs` 重新排過（2026-11-29 加「能力」鈕與速度選單），按鈕位置與 Go 不同，功能依 119「R6 工具列設定入口」的定案：F2～F11 的功能移到工具列，只保留 F5／F9 | 點選座標與 Go 不同；工具列展開時同樣擋掉 y<24 的觸控 |
 | `bevy-keycode-universe` | `other_keys` 依 Bevy `KeyCode` 判斷，Ebiten 與 Bevy 的鍵集合在罕用鍵（多媒體鍵、`Fn` 等）不一致 | 只影響「任意鍵」對罕用鍵的反應 |
 | `packaged-defaults-reexec` | Go 以 `os.Setenv` 補 `FD2_CAMPAIGN`；Rust 外殼補上後重新啟動自己 | 多一個父行程 |
 

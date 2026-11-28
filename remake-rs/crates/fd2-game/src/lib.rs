@@ -20,4 +20,4 @@ mod go_x_image_font;
 #[allow(dead_code)]
 mod test_support;
 
-pub use game::{Game, PlayerRunner, RunnerStep};
+pub use game::{Game, PlayerRunner, RunnerStep, open_run_log};
