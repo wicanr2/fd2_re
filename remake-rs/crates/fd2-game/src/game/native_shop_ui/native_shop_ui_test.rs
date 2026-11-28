@@ -112,12 +112,18 @@ fn chapter_two_secret_shop_purchase_and_save() {
     assert_eq!(game.native_shop_mode, "recipient_full");
     assert_eq!(game.party_roster[&recipient], full);
     assert_eq!(game.gold, initial_gold);
+    // Go 關掉滿欄訊息回商品清單（`native_shop_recipient_input.go:95`），要重選商品與收件人。
     game.handle_native_shop_input(&confirm, true);
+    assert_eq!(game.native_shop_mode, "purchase");
     game.party_roster.insert(recipient, original[&recipient].clone());
     game.handle_native_shop_input(&confirm, true);
+    game.handle_native_shop_input(&confirm, true);
+    assert_eq!(game.native_shop_mode, "recipient_consumable");
+    game.handle_native_shop_input(&confirm, true);
     assert_eq!(game.native_shop_mode, "success", "{}", game.msg);
+    // Go 在排入成功演出前寫回名冊、演出後才扣金幣（`native_shop_transaction_ui.go:178`）。
     assert_eq!(game.gold, initial_gold);
-    assert_eq!(game.party_roster, original);
+    assert_eq!(game.party_roster[&recipient].inventory.last(), Some(&192));
     drain(&mut game, &mut screen, &mut clock);
     assert_eq!(game.native_shop_mode, "purchase");
     assert_eq!(game.gold, initial_gold - 10);
@@ -317,5 +323,56 @@ fn chapter_two_secret_shop_purchase_and_save() {
         drain(&mut game, &mut screen, &mut clock);
         game.camp_input();
         assert_eq!(game.camp.as_ref().unwrap().node_id(), "town_ch02");
+    }
+}
+
+/// Go：`native_shop_recipient_input_test.go:5` `TestNativeShopEquipmentRecipientObservedInputTrace`
+#[test]
+fn test_native_shop_equipment_recipient_observed_input_trace() {
+    let (mut selected, mut start) = (0, 0);
+    for (name, up, down, want_selected, want_start) in [
+        ("down", false, true, 1, 0),
+        ("up", true, false, 0, 0),
+        ("left-no-op", false, false, 0, 0),
+        ("right-no-op", false, false, 0, 0),
+        ("bounded-up", true, false, 0, 0),
+        ("simultaneous-up-then-down", true, true, 1, 0),
+    ] {
+        (selected, start) = advance_native_shop_equipment_recipient(3, selected, start, up, down)
+            .unwrap_or_else(|| panic!("{name} rejected"));
+        assert_eq!((selected, start), (want_selected, want_start), "{name}");
+    }
+}
+
+/// Go：`native_shop_recipient_input_test.go:29` `TestNativeShopEquipmentRecipientStatefulThreeRowWindow`
+#[test]
+fn test_native_shop_equipment_recipient_stateful_three_row_window() {
+    let (mut selected, mut start) = (0, 0);
+    for (step, (up, down, want_selected, want_start)) in [
+        (false, true, 1, 0),
+        (false, true, 2, 0),
+        (false, true, 3, 1),
+        (false, true, 4, 2),
+        (true, false, 3, 2),
+        (true, false, 2, 2),
+        (true, false, 1, 1),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        (selected, start) = advance_native_shop_equipment_recipient(6, selected, start, up, down)
+            .unwrap_or_else(|| panic!("step{step} rejected"));
+        assert_eq!((selected, start), (want_selected, want_start), "step{step}");
+    }
+}
+
+/// Go：`native_shop_recipient_input_test.go:56` `TestNativeShopEquipmentRecipientRejectsInvalidState`
+#[test]
+fn test_native_shop_equipment_recipient_rejects_invalid_state() {
+    for (count, selected, start) in [(0, 0, 0), (3, -1, 0), (3, 3, 0), (3, 0, -1)] {
+        assert!(
+            advance_native_shop_equipment_recipient(count, selected, start, false, false).is_none(),
+            "invalid state accepted: count={count} selected={selected} start={start}"
+        );
     }
 }

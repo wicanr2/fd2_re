@@ -11838,6 +11838,7 @@ impl Game {
             2 => self.execute_native_ai_command2(plan),
             8 => self.execute_native_ai_command8(plan),
             9 => self.execute_native_ai_command9(plan),
+            10..=12 => self.execute_native_ai_command1012(plan),
             6 => self.execute_native_ai_command6(plan),
             7 => self.execute_native_ai_command7(plan),
             3 => self.execute_native_ai_command3(plan),

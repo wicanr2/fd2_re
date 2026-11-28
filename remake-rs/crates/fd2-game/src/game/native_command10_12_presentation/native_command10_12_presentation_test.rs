@@ -7,6 +7,7 @@ use crate::game::native_command1_presentation::native_command1_presentation_test
     ACTOR, TARGET, callback_counter, command_record, command_test_state, count, resist, unit,
 };
 use crate::test_support;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// Go：`native_command10_12_presentation_test.go:180` `nativeCommand10TestPlan`
 fn test_plan() -> (battle::State, battle::NativeCommandDamagePlan) {
@@ -205,4 +206,141 @@ fn test_native_command1012_formal_player_confirm_and_return() {
         assert!(!g.native_command0_targeting && g.sel.is_none());
         assert_eq!(g.st.as_ref().unwrap().native_map_range_mode, 1);
     }
+}
+
+/// Go：`native_command10_12_presentation_test.go:69` `TestExecuteNativeAICommand10UsesOriginalIndexedOwner`
+///
+/// Go 另設 `FD2_ORIGINAL_*` 指到原版檔；Rust 的指令演出只讀分離素材包。
+#[test]
+fn test_execute_native_ai_command10_uses_original_indexed_owner() {
+    if test_support::input("FD2_ASSET_PACK", "sfx/FDOTHER_080/resource.json").is_none() {
+        return;
+    }
+    if f_child_env(module_path!(), "test_execute_native_ai_command10_uses_original_indexed_owner", |_| {
+        vec![("FD2_MUTE", "1".into())]
+    })
+    .is_none()
+    {
+        return;
+    }
+    let mut g = Game {
+        rng: Some(battle::GoMathRand::new(10)),
+        native_ui_palette: load_native_ui_palette(),
+        // Go 的地圖時鐘讀主機時間；Rust 用虛擬時鐘原點。
+        virtual_now: VIRTUAL_CLOCK_ORIGIN,
+        ..Default::default()
+    };
+    g.require_separated_command_sounds(80, &[2, 13]).unwrap();
+    g.load_map("assets/maps/map0").unwrap();
+    if g.native_map_assets.is_none() {
+        test_support::skip("原版地圖素材（FD2_FLAME2_DIR）");
+        return;
+    }
+    g.reset_battle("assets/maps/map0/map0_units.json", "assets/scenarios/ch01.json");
+    let st = g.st.as_mut().unwrap();
+    assert!(g.load_err.is_empty() && st.units.len() >= 5, "fixture err={} units={}", g.load_err, st.units.len());
+    let (actor, target) = (4, 0);
+    for (index, unit) in st.units.iter_mut().enumerate() {
+        if index != actor && index != target {
+            unit.on_field = false;
+        }
+    }
+    assert!(st.units[actor].set_map_placement(0, 0, 3) && st.units[target].set_map_placement(1, 0, 3));
+    st.units[actor].materialize_native_map_presentation().unwrap();
+    st.units[target].materialize_native_map_presentation().unwrap();
+    {
+        let a = &mut st.units[actor];
+        (a.camp, a.hp, a.max_hp, a.mp, a.acted) = (battle::ENEMY, 100, 100, 40, false);
+        let t = &mut st.units[target];
+        (t.camp, t.hp, t.max_hp, t.class_id) = (battle::OWN, 403, 403, 5);
+        t.native_record_class = 5;
+    }
+    let mut book: Vec<battle::NativeCommandRecord> = (0..battle::NATIVE_COMMAND_RECORD_COUNT)
+        .map(|id| battle::NativeCommandRecord { id, ..Default::default() })
+        .collect();
+    book[10] = battle::NativeCommandRecord {
+        id: 10,
+        damage: 999,
+        hit: 100,
+        selection_mode: 1,
+        effect_mode: 0,
+        mp_cost: 30,
+        target_code: 1,
+    };
+    st.native_command_book = book;
+    st.native_command_resistances = BTreeMap::from([(5, 10)]);
+    st.native_composition_event_bytes = vec![0; (st.w * st.h) as usize];
+    st.materialize_native_map_view_state(battle::NativeMapViewState {
+        camera_x: 0,
+        camera_y: 0,
+        cursor_x: 1,
+        cursor_y: 0,
+        visible_cursor_x: 1,
+        visible_cursor_y: 0,
+    })
+    .unwrap();
+    assert!(st.materialize_native_map_hud_state(1, 1, 1) && st.materialize_native_map_range_mode(1), "HUD/range");
+    g.compose_native_map_frame().unwrap();
+    g.native_rng_state = 3;
+    let continued = Arc::new(AtomicUsize::new(0));
+    let counter = continued.clone();
+    g.native_ai_action_after = Some(Box::new(move |_: &mut Game| {
+        counter.fetch_add(1, Ordering::SeqCst);
+    }));
+    let plan = battle::AIPlan {
+        u: Some(actor),
+        target: Some(target),
+        native_action_kind: battle::NATIVE_AI_ACTION_COMMAND,
+        native_command_id: 10,
+        ..Default::default()
+    };
+    g.execute_native_ai_action(&plan).unwrap();
+    let unit = |g: &Game, i: UnitIdx| g.st.as_ref().unwrap().units[i].clone();
+    assert!(
+        g.native_cmd1012.is_some() && unit(&g, actor).mp == 40 && unit(&g, target).hp == 403 && !unit(&g, actor).acted,
+        "AI command10 crossed first Draw boundary"
+    );
+    let mut screen = Picture::new_image(640, 400);
+    for step in 0..512 {
+        if g.native_cmd1012.is_none() {
+            break;
+        }
+        if g.native2189_a.is_some() {
+            assert!(g.draw_native_2189a(Some(&mut screen)), "prelude did not draw");
+            g.step_native_2189a();
+        } else {
+            assert!(g.present_native_command1012(Some(&mut screen)), "draw failed at {step}: {}", g.load_err);
+        }
+        g.step_native_command1012_presentation();
+        if let Some(job) = g.native_cmd1012.as_mut().filter(|job| job.phase == NATIVE_COMMAND1012_HOLD) {
+            job.hold = 0;
+        }
+    }
+    assert!(
+        g.load_err.is_empty() && g.native_ch28_post_present.is_some() && continued.load(Ordering::SeqCst) == 0,
+        "command10 did not defer continuation to death presentation: {}",
+        g.load_err
+    );
+    let seed = g.native_rng_state;
+    for _ in 0..26 {
+        if g.native_ch28_post_present.is_none() {
+            break;
+        }
+        assert!(g.draw_native_ch28_post_present(&mut screen), "command10 death Draw failed");
+        g.native_ch28_post_present.as_mut().unwrap().wait = 0;
+        g.step_native_ch28_post_present();
+    }
+    assert!(
+        g.native_rng_state == seed && g.native_ch28_post_present.is_none(),
+        "death animation changed RNG or did not finish"
+    );
+    let (a, t) = (unit(&g, actor), unit(&g, target));
+    assert!(
+        g.native_cmd1012.is_none() && a.mp == 10 && a.acted && t.hp < 403 && continued.load(Ordering::SeqCst) == 1,
+        "AI command10 owner incomplete: mp={} acted={} hp={} continued={}",
+        a.mp,
+        a.acted,
+        t.hp,
+        continued.load(Ordering::SeqCst)
+    );
 }

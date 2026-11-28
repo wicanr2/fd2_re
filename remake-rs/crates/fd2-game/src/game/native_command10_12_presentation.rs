@@ -54,6 +54,41 @@ pub(crate) struct NativeCommand1012Job {
 }
 
 impl Game {
+    /// 敵方指令 10～12：與玩家施放同一演出，以 AI 計畫的目標建計畫。照 Go 先聚焦施放者再聚焦 0x15311 選定的
+    /// 目標格（`0x15360`／`0x153C2`），演出取的地圖基底是聚焦後的視圖。完成回呼對每個結果都發死亡獎勵（不限命中），
+    /// 訊息與其他敵方指令不同。
+    ///
+    /// Go：`native_ai_execute.go:197`（`case id >= 10 && id <= 12`）與 `native_command10_12_presentation.go:49`，`func (g *Game) startNativeCommand1012Presentation(actor, confirmed *battle.Unit, commandID int, then func([]battle.NativeCommandDamageResult)) error`
+    pub(crate) fn execute_native_ai_command1012(&mut self, action: &battle::AIPlan) -> Result<()> {
+        let state = self.st.as_ref().ok_or_else(|| game_err!("指令 10～12 缺少戰場"))?;
+        let actor =
+            action.u.filter(|&index| index < state.units.len()).ok_or_else(|| game_err!("指令 10～12 缺少施放者"))?;
+        let target = action
+            .target
+            .filter(|&index| index < state.units.len())
+            .ok_or_else(|| game_err!("指令 10～12 缺少目標"))?;
+        let (x, y) = (state.units[actor].x, state.units[actor].y);
+        let origin = action.native_action_destination;
+        self.ai_focus_cursor(x, y);
+        self.ai_focus_cursor(origin.x, origin.y);
+        let id = action.native_command_id;
+        let then = Box::new(move |g: &mut Game, results: Vec<battle::NativeCommandDamageResult>| {
+            for result in results {
+                g.award_death_reward(result.target, Some(actor));
+            }
+            let units = &mut g.st.as_mut().expect("指令 10～12 結算保留戰場").units;
+            let pose = dir_toward(units[actor].x, units[actor].y, units[target].x, units[target].y);
+            units[actor].set_map_pose(pose);
+            g.msg = format!("原始指令 {id}：完成敵方 indexed 演出");
+            let after = g.native_ai_action_after.take();
+            g.finish_successful_unit_action(Some(actor), after);
+            g.check_result();
+        });
+        self.start_native_command1012_presentation_target(actor, Some(target), None, id, then)?;
+        self.st.as_mut().unwrap().native_experience_accumulator = 0;
+        Ok(())
+    }
+
     /// Go：`native_command10_12_presentation.go:53`，`func (g *Game) startNativeCommand1012PresentationAtCursor(actor *battle.Unit, cursor battle.Cell, commandID int, then func([]battle.NativeCommandDamageResult)) error`
     pub(crate) fn start_native_command1012_presentation_at_cursor(
         &mut self,
