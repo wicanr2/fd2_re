@@ -166,7 +166,10 @@ impl Game {
             return PresentOwner::NativeCh28PostPresent;
         }
         if self.transition_reveal.is_some() {
-            self.draw_native_24b4d(None);
+            // Go main.go:9488：畫不出來就 failNative24B4D。
+            if !self.draw_native_24b4d(None) {
+                self.fail_native_24b4d("presentation unavailable");
+            }
             return PresentOwner::TransitionReveal;
         }
         if self.m.is_none() {

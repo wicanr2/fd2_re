@@ -8824,9 +8824,9 @@ impl Game {
         }
         if self.native_ch20_sky_key.is_some() {
             screen.fill(BLACK);
-            // Go main.go:9432：畫不出來就 fail；Go 另以 DebugPrint 印一行除錯字，Rust 由 `load_err` 顯示同一失敗。
             if !self.draw_native_ch20_sky_key(Some(screen)) {
                 self.fail_native_ch20_sky_key("presentation unavailable");
+                debug_print(screen, "native 0x24336 presentation unavailable");
             }
             self.draw_capture_shot_point(screen);
             return;
@@ -8835,6 +8835,7 @@ impl Game {
             screen.fill(BLACK);
             if !self.draw_native_ch23_loop(Some(screen)) {
                 self.fail_native_ch23_loop("presentation unavailable");
+                debug_print(screen, "native ch23 presentation unavailable");
             }
             self.draw_capture_shot_point(screen);
             return;
@@ -8843,6 +8844,7 @@ impl Game {
             screen.fill(BLACK);
             if !self.draw_native_2189a(Some(screen)) {
                 self.fail_native_2189a("indexed frame unavailable");
+                debug_print(screen, "native 0x2189A presentation unavailable");
             }
             self.draw_capture_shot_point(screen);
             return;
@@ -8851,15 +8853,16 @@ impl Game {
             screen.fill(BLACK);
             if !self.draw_native_unit_present(Some(screen)) {
                 self.fail_native_unit_present(&game_err!("indexed frame unavailable"));
+                debug_print(screen, "native 0x22253 presentation unavailable");
             }
             self.draw_capture_shot_point(screen);
             return;
         }
         if self.native_ch28_post_present.is_some() {
-            // 第一章執行到（階段 0 覆蓋率 1064 次），失敗路徑沒有。
             screen.fill(BLACK);
             if !self.draw_native_ch28_post_present(screen) {
-                todo!("r8:native_ch28_post_present.go:failNativeCh28PostPresent 與 DebugPrint（第一章沒有走到）");
+                self.fail_native_ch28_post_present(&game_err!("presentation unavailable"));
+                debug_print(screen, "native 0x1DB65 presentation unavailable");
             }
             self.draw_capture_shot_point(screen);
             return;
@@ -8869,37 +8872,60 @@ impl Game {
             if self.transition_reveal.as_ref().is_some_and(|j| !j.hd_frames.is_empty()) {
                 todo!("R6: native_24b4d.go:146 HD 列震動幀");
             }
-            self.draw_native_24b4d(Some(screen));
+            if !self.draw_native_24b4d(Some(screen)) {
+                self.fail_native_24b4d("presentation unavailable");
+                debug_print(screen, "native 0x24B4D presentation unavailable");
+            }
             self.draw_capture_shot_point(screen);
             return;
         }
         if self.m.is_none() {
-            todo!("r8:main.go:9483 缺地圖時的 ebitenutil.DebugPrint");
+            // Go main.go:9498：缺地圖時只印除錯字（DebugPrint 不支援中文，非 Latin-1 字元畫不出來，與 Go 相同）。
+            let message = format!(
+                "FD2 重製 MVP\n缺 assets/(tileset.png + map.json)\n用 tools/export_engine_assets.py 產生\n{}",
+                self.load_err
+            );
+            debug_print(screen, &message);
+            self.draw_capture_shot_point(screen);
+            return;
         }
         if self.indexed_transition.is_some() {
             screen.fill(BLACK);
             if self.modern_story_portraits.as_ref().is_some_and(|set| set.map_sprites_hd.len() == 125) {
                 todo!("R6: native_indexed_transition.go:336 HD 索引轉場幀");
             }
-            self.draw_native_indexed_transition(screen);
+            // Go main.go:9505：畫不出來只印除錯字，工作留著。
+            if !self.draw_native_indexed_transition(screen) {
+                debug_print(screen, "native 0x24618 transition unavailable");
+            }
             self.draw_capture_shot_point(screen);
             return;
         }
         if self.native_heal_presentation.is_some() {
             screen.fill(BLACK);
             self.present_native_command_heal(Some(screen));
+            if self.native_heal_presentation.is_none() {
+                // 畫不出來時失敗路徑清掉工作；Go 另印一行除錯字。
+                debug_print(screen, "native 0x21EB1 presentation unavailable");
+            }
             self.draw_capture_shot_point(screen);
             return;
         }
         if self.native_modifier_presentation.is_some() {
             screen.fill(BLACK);
-            self.present_native_command_modifier(Some(screen));
+            if !self.present_native_command_modifier(Some(screen)) {
+                debug_print(screen, "native 0x1D6C8 presentation unavailable");
+            }
             self.draw_capture_shot_point(screen);
             return;
         }
         if self.native_ai_command_modifier.is_some() {
             screen.fill(BLACK);
             self.present_native_ai_command_modifier(Some(screen));
+            if self.native_ai_command_modifier.is_none() {
+                // 畫不出來時失敗路徑清掉工作；Go 另印一行除錯字。
+                debug_print(screen, "native AI modifier presentation unavailable");
+            }
             self.draw_capture_shot_point(screen);
             return;
         }
@@ -8907,49 +8933,81 @@ impl Game {
             screen.fill(BLACK);
             if !self.native_cmd0_presentation.as_mut().unwrap().present(Some(screen)) {
                 self.fail_native_command0_presentation(&game_err!("指令 0 演出畫面無效"));
+                debug_print(screen, "native command0 presentation unavailable");
             }
             self.draw_capture_shot_point(screen);
             return;
         }
         if self.native_cmd5_presentation.is_some() {
             screen.fill(BLACK);
+            let command_id = self.native_cmd5_presentation.as_ref().map_or(0, |job| job.command_id);
             self.present_native_indexed_damage_command(Some(screen));
+            if self.native_cmd5_presentation.is_none() {
+                // 畫不出來時失敗路徑清掉工作；Go 另印一行除錯字。
+                // Go 的指令 1 與指令 4／5 是兩個工作；Rust 合成一個，依指令編號選字串。
+                let which = if command_id == 1 { 1 } else { 5 };
+                debug_print(screen, &format!("native command{which} presentation unavailable"));
+            }
             self.draw_capture_shot_point(screen);
             return;
         }
         if self.native_cmd2_presentation.is_some() {
             screen.fill(BLACK);
             self.present_native_command2(Some(screen));
+            if self.native_cmd2_presentation.is_none() {
+                // 畫不出來時失敗路徑清掉工作；Go 另印一行除錯字。
+                debug_print(screen, "native command2 presentation unavailable");
+            }
             self.draw_capture_shot_point(screen);
             return;
         }
         if self.native_cmd8_presentation.is_some() {
             screen.fill(BLACK);
             self.present_native_command8(Some(screen));
+            if self.native_cmd8_presentation.is_none() {
+                // 畫不出來時失敗路徑清掉工作；Go 另印一行除錯字。
+                debug_print(screen, "native command8 presentation unavailable");
+            }
             self.draw_capture_shot_point(screen);
             return;
         }
         if self.native_cmd9_ai_presentation.is_some() {
             screen.fill(BLACK);
             self.present_native_command9_ai(Some(screen));
+            if self.native_cmd9_ai_presentation.is_none() {
+                // 畫不出來時失敗路徑清掉工作；Go 另印一行除錯字。
+                debug_print(screen, "native command9 AI presentation unavailable");
+            }
             self.draw_capture_shot_point(screen);
             return;
         }
         if self.native_cmd6_presentation.is_some() {
             screen.fill(BLACK);
             self.present_native_command6(Some(screen));
+            if self.native_cmd6_presentation.is_none() {
+                // 畫不出來時失敗路徑清掉工作；Go 另印一行除錯字。
+                debug_print(screen, "native command6 presentation unavailable");
+            }
             self.draw_capture_shot_point(screen);
             return;
         }
         if self.native_cmd7_presentation.is_some() {
             screen.fill(BLACK);
             self.present_native_command7(Some(screen));
+            if self.native_cmd7_presentation.is_none() {
+                // 畫不出來時失敗路徑清掉工作；Go 另印一行除錯字。
+                debug_print(screen, "native command7 presentation unavailable");
+            }
             self.draw_capture_shot_point(screen);
             return;
         }
         if self.native_cmd3_presentation.is_some() {
             screen.fill(BLACK);
             self.present_native_command3(Some(screen));
+            if self.native_cmd3_presentation.is_none() {
+                // 畫不出來時失敗路徑清掉工作；Go 另印一行除錯字。
+                debug_print(screen, "native command3 presentation unavailable");
+            }
             self.draw_capture_shot_point(screen);
             return;
         }
@@ -8985,6 +9043,7 @@ impl Game {
             screen.fill(BLACK);
             if !self.present_native_command32(Some(screen)) {
                 self.fail_native_command32_presentation(&game_err!("draw unavailable"));
+                debug_print(screen, "native command32 presentation unavailable");
             }
             self.draw_capture_shot_point(screen);
             return;
@@ -8994,6 +9053,7 @@ impl Game {
             screen.fill(BLACK);
             if !self.present_native_command29(Some(screen)) {
                 self.fail_native_command29_presentation(&game_err!("draw unavailable"));
+                debug_print(screen, "native command29 presentation unavailable");
             }
             self.draw_capture_shot_point(screen);
             return;
@@ -9003,6 +9063,7 @@ impl Game {
             screen.fill(BLACK);
             if !self.present_native_command24(Some(screen)) {
                 self.fail_native_command24_presentation(&game_err!("draw unavailable"));
+                debug_print(screen, "native 0x276EC presentation unavailable");
             }
             self.draw_capture_shot_point(screen);
             return;
@@ -9012,6 +9073,7 @@ impl Game {
             screen.fill(BLACK);
             if !self.present_native_command1012(Some(screen)) {
                 self.fail_native_command1012_presentation(&game_err!("draw unavailable"));
+                debug_print(screen, "native command10-12 presentation unavailable");
             }
             self.draw_capture_shot_point(screen);
             return;
@@ -9021,6 +9083,7 @@ impl Game {
             screen.fill(BLACK);
             if !self.present_native_command9_player(Some(screen)) {
                 self.fail_native_command9_player_presentation(&game_err!("draw unavailable"));
+                debug_print(screen, "native command9 player presentation unavailable");
             }
             self.draw_capture_shot_point(screen);
             return;
@@ -9042,35 +9105,39 @@ impl Game {
         if self.native_palette_ramp.is_some() {
             screen.fill(BLACK);
             if !self.draw_native_palette_ramp(screen) {
-                todo!("r8:main.go:9718 調色盤斜坡畫不出來時的 DebugPrint");
+                debug_print(screen, "native palette ramp unavailable");
             }
             self.draw_capture_shot_point(screen);
             return;
         }
         if self.native_palette_pulse.is_some() {
             screen.fill(BLACK);
-            self.draw_native_palette_pulse(screen);
+            if !self.draw_native_palette_pulse(screen) {
+                debug_print(screen, "native 0x35E5A palette pulse unavailable");
+            }
             self.draw_capture_shot_point(screen);
             return;
         }
         if self.spawn_intro_transition.is_some() {
             screen.fill(BLACK);
             if !self.draw_native_spawn_intro(screen) {
-                todo!("r8:main.go:9738 登場轉場畫不出來時的 DebugPrint");
+                debug_print(screen, "native 0x32999 spawn-intro unavailable");
             }
             self.draw_capture_shot_point(screen);
             return;
         }
         if self.native_turn_staging.as_ref().is_some_and(|j| j.indexed) {
             screen.fill(BLACK);
-            self.draw_native_turn_staging(Some(screen));
+            if !self.draw_native_turn_staging(Some(screen)) {
+                debug_print(screen, "native turn staging unavailable");
+            }
             self.draw_capture_shot_point(screen);
             return;
         }
         if self.native_field_event61.is_some() {
             screen.fill(BLACK);
             if !self.draw_native_field_event61(Some(screen)) {
-                todo!("r8:main.go:9773 ebitenutil.DebugPrint（事件 61 演出畫不出來）");
+                debug_print(screen, "native event61 presentation unavailable");
             }
             self.draw_capture_shot_point(screen);
             return;
@@ -9079,7 +9146,8 @@ impl Game {
             screen.fill(BLACK);
             if !self.draw_native_end_turn_recovery(screen) {
                 self.cancel_native_end_turn_recovery(&game_err!("native END recovery: Draw unavailable"));
-                todo!("r8:main.go:9769 ebitenutil.DebugPrint(loadErr)");
+                let message = self.load_err.clone();
+                debug_print(screen, &message);
             }
             self.draw_capture_shot_point(screen);
             return;
@@ -9094,7 +9162,7 @@ impl Game {
                 st.has_native_map_range_mode_state = job.before_has;
                 self.load_err = "native AI 0x13fd4 presentation unavailable".to_string();
                 self.ai_busy = false;
-                todo!("r8:main.go:9784 ebitenutil.DebugPrint");
+                debug_print(screen, "native AI 0x13fd4 presentation unavailable");
             }
             self.draw_capture_shot_point(screen);
             return;
@@ -9143,8 +9211,16 @@ impl Game {
                 && !native_map_presented
                 && st.unit_at(self.cur_x, self.cur_y).is_some()
             {
-                // main.go:9974..9984 游標格上方的單位中文名；開場與第一章條件成立時都沒有游標單位。
-                todo!("r8:main.go:9975 選中單位中文名（開場與第一章沒有走到）");
+                // 選中單位中文名(放游標格上方,避開頂部 DebugPrint)
+                let u = st.unit_at(self.cur_x, self.cur_y).map(|i| &st.units[i]).unwrap();
+                let name = if u.name.is_empty() { u.cls_name.clone() } else { u.name.clone() };
+                if !name.is_empty() {
+                    let (tw, th) = self.m.as_ref().map_or((0, 0), |m| (m.tile_w, m.tile_h));
+                    let nx = (self.cur_x * tw) as f64 - self.cam_x;
+                    let ny = (self.cur_y * th) as f64 - self.cam_y - 18.0;
+                    let c = ColorRgba { r: 0xff, g: 0xeb, b: 0x78, a: 0xff };
+                    self.font.as_mut().unwrap().draw(screen, &name, nx, ny, 1.0, c);
+                }
             }
             if !native_story_dialogue_drawn
                 && !self.dialog.is_empty()
@@ -9194,13 +9270,42 @@ impl Game {
         // HUD(對照原版 orig_04/08):游標單位資訊=左下面板(非常駐頂列);回合切換=中央大字橫幅。
         if self.st.is_some() && self.font.is_some() && !legacy_viewport {
             let cursor_unit = self.st.as_ref().unwrap().unit_at(self.cur_x, self.cur_y);
-            if cursor_unit.is_some() && !self.draw_native_map_hud(screen) {
-                todo!("r8:main.go:drawUnitHUD（原生左下面板畫不出來時的後備；開場與第一章沒有走到）");
+            if let Some(u) = cursor_unit
+                && !self.draw_native_map_hud(screen)
+            {
+                // 左下單位面板(orig 樣式)
+                self.draw_unit_hud(screen, u);
             }
             if self.debug {
-                todo!("r8:main.go:9939 F3 除錯字 ebitenutil.DebugPrintAt（開場與第一章沒有開）");
+                // F3:詳細除錯(回合/戰況/座標)
+                let st = self.st.as_ref().unwrap();
+                let line = format!(
+                    "T{} own{} ally{} enemy{} cur({},{})",
+                    st.turn,
+                    st.alive_count(battle::OWN),
+                    st.alive_count(battle::ALLY),
+                    st.alive_count(battle::ENEMY),
+                    self.cur_x,
+                    self.cur_y
+                );
+                debug_print_at(screen, &line, 6, 4);
             }
         }
+    }
+
+    /// drawUnitHUD 左下單位面板：原生左下面板畫不出來時的後備，沿用戰鬥狀態欄並在下方列 AP／DP／MV。
+    ///
+    /// Go：`main.go:12369`，`func (g *Game) drawUnitHUD(screen *ebiten.Image, u *battle.Unit)`
+    /// 所有權：`u` 是 `st.units` 的索引（Go 傳 `*battle.Unit`）。
+    pub(crate) fn draw_unit_hud(&mut self, screen: &mut Picture, u: UnitIdx) {
+        let unit = self.st.as_ref().expect("Go：u 指向 g.st.Units").units[u].clone();
+        let name = if unit.name.is_empty() { unit.cls_name.clone() } else { unit.name.clone() };
+        const BH: f64 = 84.0; // 149×42 原生 ×2
+        let (bx, by) = (6.0, LOGICAL_H as f64 - BH - 6.0 - 20.0);
+        self.draw_battle_panel(screen, bx, by, &name, unit.lv, unit.hp, unit.max_hp, unit.mp, unit.max_mp);
+        let line = format!("AP {}  DP {}  MV {}", unit.ap, unit.dp, unit.mv);
+        let c = ColorRgba { r: 0xc8, g: 0xe0, b: 0xff, a: 0xff };
+        self.font.as_mut().unwrap().draw(screen, &line, bx + 8.0, by + BH + 2.0, 0.9, c);
     }
 
     /// Go `Draw` 本體 `main.go:9964..9972`：原生整幀之後的移動面板與回合橫幅（TTF 後備）。
@@ -9380,7 +9485,13 @@ impl Game {
             screen.draw_image(&view, &op);
             self.story_view = Some(view);
             if self.unit_labels {
-                todo!("r8:main.go:9911 FD2_UNIT_LABELS 的 ebitenutil.DebugPrintAt（開場與第一章沒有開）");
+                // FD2_UNIT_LABELS：cutscene sprite 左上標 [idx]f編號(x,y)d方向，協助回報／對映原版 slot。
+                for (i, u) in self.story_actors.iter().enumerate() {
+                    let sx = ((u.x * tw) as f64 - self.cam_x + u.off_x) * STORY_ZOOM as f64;
+                    let sy = ((u.y * th) as f64 - self.cam_y + u.off_y) * STORY_ZOOM as f64;
+                    let label = format!("[{i}]f{}({},{})d{}", u.fig, u.x, u.y, u.dir);
+                    debug_print_at(screen, &label, sx as i64, sy as i64 - 14);
+                }
             }
         }
     }
@@ -11863,6 +11974,10 @@ mod main_cast_spell_test;
 mod main_postbattle_test;
 
 #[cfg(test)]
+#[path = "main/main_ring_test.rs"]
+mod main_ring_test;
+
+#[cfg(test)]
 #[path = "main/main_d_test.rs"]
 mod main_d_test;
 
@@ -11936,16 +12051,87 @@ impl Game {
         !self.msg.is_empty() && self.dialog.is_empty() && !self.native_command0_targeting
     }
 
+    /// 指令環的錨點：原生整幀承認時取原生視圖的游標格並放大兩倍，否則取選中單位（系統游標指令環取游標）。
+    ///
+    /// Go：`main.go:10333`，`func (g *Game) actionOverlayAnchor(u *battle.Unit) (x, y, scale float64)`
+    /// 所有權：`u` 是 `st.units` 的索引（Go 傳 `*battle.Unit`）。
+    pub(crate) fn action_overlay_anchor(&self, u: Option<UnitIdx>) -> (f64, f64, f64) {
+        let Some(m) = self.m.as_ref() else {
+            return (0.0, 0.0, 1.0);
+        };
+        let battle_view = self.camp.as_ref().is_none_or(|c| c.node().is_some_and(|n| n.r#type == "battle"));
+        if self.native_map_assets.is_some()
+            && self.st.as_ref().is_some_and(|st| st.has_native_map_view_state)
+            && (self.native_map_frame_admission(false, battle_view)
+                || self.modern_hd_map_frame_admission(false, battle_view))
+        {
+            let cursor = self.st.as_ref().unwrap().native_map_view_state;
+            let scale = 2.0;
+            return (
+                ((cursor.cursor_x * m.tile_w) as f64 - self.cam_x) * scale,
+                ((cursor.cursor_y * m.tile_h) as f64 - self.cam_y) * scale,
+                scale,
+            );
+        }
+        let (mut ax, mut ay) = (self.cur_x, self.cur_y);
+        if let Some(u) = u.filter(|_| !self.native_system_cursor_overlay) {
+            let unit = &self.st.as_ref().expect("Go：u 指向 g.st.Units").units[u];
+            (ax, ay) = (unit.x, unit.y);
+        }
+        (((ax * m.tile_w) as f64 - self.cam_x), ((ay * m.tile_h) as f64 - self.cam_y), 1.0)
+    }
+
+    /// 原版 FDOTHER #2 指令環：依 0x1741C 的展開幀（穩態用 0x179D5 的停留位置）逐方向畫圖格，選中方向加閃爍
+    /// 相位。某一格缺件就回 false（Go 同樣已畫上前面的方向，呼叫端再疊後備環）。
+    ///
+    /// Go：`main.go:10494`，`func (g *Game) drawNativeActionOverlay(screen *ebiten.Image, cursorX, cursorY float64) bool`
+    pub(crate) fn draw_native_action_overlay(&mut self, screen: &mut Picture, cursor_x: f64, cursor_y: f64) -> bool {
+        let state = self.native_action_overlay_state();
+        let (frame, closing) = self.action_overlay_render_state();
+        let Ok(mut offsets) = fdother::action_overlay_frame_offsets(frame, closing) else {
+            return false;
+        };
+        let steady = !self.action_overlay_blocks_input();
+        if steady {
+            // 0x179D5 的停留位置與 0x1741C 最後一張展開幀不同。
+            offsets = [-0x23a0, 0x378, 0x3a8, 0x2ac0];
+        }
+        for (direction, &offset) in offsets.iter().enumerate() {
+            let direction = direction as i64;
+            let mut index = state.cell_index(direction);
+            // 0x17A7D..0x17A8B：穩態重繪只對「等於 [0x53c57] 的方向」加上閃爍相位；不可用的方向不套用。
+            if steady
+                && direction == self.ring_sel
+                && fdother::action_overlay_accepts_direction(state.availability, direction)
+            {
+                index = state.selected_cell_index(direction, self.action_overlay_blink.phase);
+            }
+            let Some(cell) = index
+                .ok()
+                .and_then(|i| usize::try_from(i).ok())
+                .and_then(|i| self.native_action_cells.get(i))
+                .cloned()
+                .flatten()
+            else {
+                return false;
+            };
+            let (dx, dy) = native_action_offset_xy(offset);
+            let mut op = DrawImageOptions::default();
+            op.geo_m.scale(2.0, 2.0);
+            op.geo_m.translate(cursor_x + (dx * 2) as f64, cursor_y + (dy * 2) as f64);
+            screen.draw_image(&cell, &op);
+        }
+        true
+    }
+
     /// drawRing shows the native FDOTHER #2 action overlay in the faithful theme.
     /// A fully admitted modern theme deliberately bypasses that original overlay so
     /// its catalog-verified action icons remain visible in local complete packages.
     ///
     /// Go：`main.go:10221`，`func (g *Game) drawRing(screen *ebiten.Image)`
     ///
-    /// R5 階段 2 r5h。開場與第一章只走到開頭的守門（階段 0 覆蓋率 8408／6355 次全部在守門返回；第一章指令環
-    /// 開著的幀都由 `nativeActionOverlayInMapFrame` 承認，不呼叫本函式）。守門之後：HD 指令環兩條是
-    /// `todo!("r6:…")`；原版 `drawNativeActionOverlay` 與 `actionOverlayAnchor`（`r8`）之後的重製端後備環
-    /// 標 `todo!("r8:…")`，不輸出近似畫面。
+    /// 第一章指令環開著的幀都由 `nativeActionOverlayInMapFrame` 承認，不呼叫本函式；原生整幀不成立時才在這裡畫
+    /// 原版指令環（`draw_native_action_overlay`），圖格缺件時退回重製端的四向圖示環。HD 指令環屬 R6。
     pub(crate) fn draw_ring(&mut self, screen: &mut Picture) {
         if !self.ring || self.m.is_none() || (self.sel.is_none() && !self.native_system_cursor_overlay) {
             return;
@@ -11956,10 +12142,64 @@ impl Game {
         if self.native_map_presented && self.uses_modern_battle_action_icons() {
             todo!("r6:modern_hd_action_icon.go:drawModernNativeMapRing");
         }
-        let _ = screen;
-        todo!(
-            "r8:main.go:10237..10303 actionOverlayAnchor、drawNativeActionOverlay 與重製端後備環（開場與第一章沒有走到）"
-        )
+        let (tw, th) = self.m.as_ref().map(|m| (m.tile_w, m.tile_h)).unwrap();
+        let (ux, uy, _) = self.action_overlay_anchor(self.sel);
+        if !self.uses_modern_battle_action_icons() && self.draw_native_action_overlay(screen, ux, uy) {
+            self.mark_action_overlay_drawn();
+            return;
+        }
+        let Some(sel) = self.sel else {
+            // 游標命令格只能使用使用者提供的原始 indexed cell；缺資產時不以現代圖示或虛構選取單位取代。
+            return;
+        };
+        // 行動中單位標記 + 補畫其 sprite 在最上層：鄰格友軍的 sprite 可能探進環的中央空隙（playfix #5）。
+        let mut mark = Picture::new_image(tw, th);
+        mark.fill(ColorRgba { r: 0xff, g: 0xa8, b: 0x20, a: 0x50 });
+        let mut mop = DrawImageOptions::default();
+        mop.geo_m.translate(ux, uy);
+        screen.draw_image(&mark, &mop);
+        let unit = self.st.as_ref().expect("Go：g.sel 指向 g.st.Units").units[sel].clone();
+        self.draw_unit_sprite(screen, ux, uy, tw as f64, th as f64, &unit, self.map_sprite_group(sel));
+        const IW: f64 = 56.0; // 28×26 ×2
+        const IH: f64 = 52.0;
+        let (twf, thf) = (tw as f64, th as f64);
+        let pos = [
+            // 0上 1左 2右 3下
+            (ux + twf / 2.0 - IW / 2.0, uy - IH - 6.0),
+            (ux - IW - 6.0, uy + thf / 2.0 - IH / 2.0),
+            (ux + twf + 6.0, uy + thf / 2.0 - IH / 2.0),
+            (ux + twf / 2.0 - IW / 2.0, uy + thf + 6.0),
+        ];
+        let border = |screen: &mut Picture, x: f64, y: f64, c: ColorRgba| {
+            for r in [
+                [x - 3.0, y - 3.0, IW + 6.0, 3.0],
+                [x - 3.0, y + IH, IW + 6.0, 3.0],
+                [x - 3.0, y, 3.0, IH],
+                [x + IW, y, 3.0, IH],
+            ] {
+                let mut b = Picture::new_image(r[2] as i64, r[3] as i64);
+                b.fill(c);
+                let mut op = DrawImageOptions::default();
+                op.geo_m.translate(r[0], r[1]);
+                screen.draw_image(&b, &op);
+            }
+        };
+        for (i, icon) in self.ring_icons.clone().iter().enumerate() {
+            let Some(icon) = icon else { continue };
+            let (x, y) = pos[i];
+            if self.uses_modern_battle_action_icons() {
+                todo!("r6:modern_hd_action_icon.go:drawModernActionIcon（HD 指令環圖示）");
+            }
+            if i as i64 == self.ring_sel {
+                // 選中:橘黃框(orig 選中樣式)
+                border(screen, x, y, ColorRgba { r: 0xff, g: 0xa8, b: 0x20, a: 0xff });
+            }
+            let mut op = DrawImageOptions::default();
+            op.geo_m.scale(2.0, 2.0);
+            op.geo_m.translate(x, y);
+            screen.draw_image(icon, &op);
+        }
+        self.mark_action_overlay_drawn();
     }
 
     /// drawSpellMenu 法術選單(名稱 + MP;↑↓選、Enter 施放、ESC 回環)。
@@ -12242,9 +12482,9 @@ impl Game {
             .map(Vec::as_slice)
             .unwrap_or_default();
         if frames.is_empty() {
-            // Go `drawUnit(screen, x, y, w, h, campColor(u.Camp), u)`：開場與第一章沒有走到（階段 0 覆蓋率 0）。
-            let _ = (w, h);
-            todo!("r8:main.go:drawUnit（fallback 色塊）");
+            // 沒有 sprite 時的後備色塊（陣營色＋HP 條）。
+            draw_unit(screen, x, y, w, h, camp_color(u.camp), u);
+            return;
         }
         // 方向走動幀:dir(0下1左2上3右)×3 + 走動相位;不足 12 幀(只導下方向)則退回
         let f = (self.frame / 8) % 3;
@@ -12880,4 +13120,48 @@ pub(crate) fn save_shot(img: &Picture, path: &str) {
         Ok(()) => eprintln!("screenshot -> {path}"),
         Err(err) => eprintln!("shot: {err}"),
     }
+}
+
+/// 單位後備色塊的陣營色：我方藍、友軍綠、其餘紅。
+///
+/// Go：`main.go:8361`，`func campColor(c battle.Camp) color.RGBA`
+pub(crate) fn camp_color(c: battle::Camp) -> ColorRgba {
+    match c {
+        battle::OWN => ColorRgba { r: 0x40, g: 0x80, b: 0xff, a: 0xff },
+        battle::ALLY => ColorRgba { r: 0x40, g: 0xc0, b: 0x40, a: 0xff },
+        _ => ColorRgba { r: 0xe0, g: 0x40, b: 0x40, a: 0xff },
+    }
+}
+
+/// 沒有 sprite 時的單位後備：內縮 3 像素的陣營色塊，上緣一條 HP 條。
+///
+/// Go：`main.go:11566`，`func drawUnit(dst *ebiten.Image, x, y, w, h float64, col color.RGBA, u *battle.Unit)`
+pub(crate) fn draw_unit(dst: &mut Picture, x: f64, y: f64, w: f64, h: f64, col: ColorRgba, u: &battle::Unit) {
+    let pad = 3.0;
+    let mut body = Picture::new_image((w - 2.0 * pad) as i64, (h - 2.0 * pad) as i64);
+    body.fill(col);
+    let mut op = DrawImageOptions::default();
+    op.geo_m.translate(x + pad, y + pad);
+    dst.draw_image(&body, &op);
+    // HP bar
+    let bw = w - 2.0 * pad;
+    let frac = (u.hp as f64 / u.max_hp as f64).max(0.0);
+    let mut bar = Picture::new_image((bw * frac) as i64 + 1, 2);
+    bar.fill(ColorRgba { r: 0x30, g: 0xff, b: 0x30, a: 0xff });
+    let mut op = DrawImageOptions::default();
+    op.geo_m.translate(x + pad, y + pad - 3.0);
+    dst.draw_image(&bar, &op);
+}
+
+/// 0x1C8 跨距的 VGA 位移換成 (x, y)：x 超過半個跨距時歸到下一列的負位移。
+///
+/// Go：`main.go:10484`，`func nativeActionOffsetXY(offset int) (int, int)`
+pub(crate) fn native_action_offset_xy(offset: i64) -> (i64, i64) {
+    const STRIDE: i64 = 0x1c8;
+    let (mut y, mut x) = (offset / STRIDE, offset % STRIDE);
+    if x > STRIDE / 2 {
+        x -= STRIDE;
+        y += 1;
+    }
+    (x, y)
 }
