@@ -6094,6 +6094,14 @@
       "rule": "在 remake-rs 新增 `<模組>/<模組>_test.rs` 前，先看模組檔尾有沒有 `#[path = ...]` 的測試模組、目錄裡有沒有同名檔；已有就用附加，不用 `cat >` 或 Write 整檔覆寫。",
       "why": "移植指令 33 的端到端測試時整檔覆寫了已移植 Go 三項步進測試的檔案，編譯報重複模組才發現，只能從 HEAD 還原。",
       "evidence": "remake-rs/crates/fd2-game/src/game/native_command33_presentation/native_command33_presentation_test.rs"
+    },
+    {
+      "id": "rust-porting-status-not-gap-evidence",
+      "date": "2026-11-28",
+      "area": "重製端",
+      "rule": "判斷 Rust 移植缺口時，對讀 Go 函式的行為（狀態寫入、畫格、錯誤字串、資料檔名）找 Rust 的實作，不以 PORTING.json 的 `r8` 狀態、檔頭「其餘標 r8」或函式同名與否下結論。先跑 `tools/rust_porting_r8_inventory.py` 改掉有 Go 來源註解卻還標 r8 的項目，再逐檔對讀其餘。",
+      "why": "2026-11-28 盤點時 PORTING.json 還有 949 個 r8，其中 87 個已有 Go 來源註解；其餘 361 個非 HD 非截圖的項目對讀後，多數是改名或併入（例如 evalBeatCondition 在 Rust 是 eval_story_condition），真缺口約七組。",
+      "evidence": "docs/goal/119-goal-rust-bevy-rewrite-20261113.md「R8 真缺口盤點」；tools/rust_porting_r8_inventory.py"
     }
   ]
 }

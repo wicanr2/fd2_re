@@ -6264,3 +6264,8 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 - 移植 Go 測試 7 項，另補 2 項。fd2-game 581 項、Clippy 通過，`todo!` 從 107 降到 88。
 - 在提交 `691bb965` 與 `cbed8876` 的獨立 worktree 各重跑第 1～30 章，全數通過，每章筆數與存檔 SHA-256 和 `0abad3d5` 相同（`work/rust-parity-all-691bb965/summary.tsv`、`work/rust-parity-all-cbed8876/summary.tsv`）。
 - PORTING.json 稽核：87 個已移植卻還標 `r8` 的函式改成 `ported`。新增唯讀工具 `tools/rust_porting_r8_inventory.py`；剩餘 `r8` 為 HD 469、截圖 32、其他 361（其他是上限，含改名重寫的函式）。
+
+## 2026-11-28 Rust R8：真缺口盤點
+
+- 對讀 PORTING.json 剩餘的非 HD、非截圖 `r8` 項目與 Go 行為，分三組派 sonnet 子代理唯讀對讀，主迴圈抽驗：滿欄訊息返回層、敵方指令 10～12、能力設定介面未接、執行紀錄未寫、教會收框缺、名冊譯名缺六項屬實；「戰敗清理欄位不全」一項不成立（`reset_action_overlay_lifecycle` 已涵蓋），不採用。結果見 119「R8 真缺口盤點」。
+- 新增教訓 `rust-porting-status-not-gap-evidence`：判斷移植缺口要對讀行為，不以 PORTING.json 狀態或同名與否下結論。
