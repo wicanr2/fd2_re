@@ -25,9 +25,9 @@
     "types_hd": 87,
     "vars": 19,
     "functions_by_status": {
-      "ported": 914,
+      "ported": 1001,
       "r6": 59,
-      "r8": 949
+      "r8": 862
     },
     "status_updated": "2026-11-15 階段 2 整合：本體不是單一 todo!() 的標 ported，整個本體是 todo!(\"R5/R6/R8: …\") 的依標記標 r5／r6／r8；R5 階段 1：開場與第一章執行到的非 HD 繪圖函式標 r5、HD 檔的 r8 改 r6（tools/rust_r5_skeleton.sh）；R5 階段 2：移植完成的 r5 函式改 ported（tools/rust_r5_mark_ported.py）；R5 階段 4：外殼移植的函式改 ported（tools/rust_r5_mark_ported.py --stage4）；R8 逐章重播：章重播用到的函式移植後改 ported，統計重算（2026-11-26）"
   },
@@ -629,14 +629,14 @@
           "name": "nativeSystemOptionsReady",
           "recv": "Game",
           "rust": "fd2_game::game::Game::native_system_options_ready",
-          "status": "r8",
+          "status": "ported",
           "go_line": 182
         },
         {
           "name": "toggleNativeSystemOption",
           "recv": "Game",
           "rust": "fd2_game::game::Game::toggle_native_system_option",
-          "status": "r8",
+          "status": "ported",
           "go_line": 194
         },
         {
@@ -650,14 +650,14 @@
           "name": "beginNativeSystemEndTurn",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_system_end_turn",
-          "status": "r8",
+          "status": "ported",
           "go_line": 242
         },
         {
           "name": "beginNativeNestedSystemExit",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_nested_system_exit",
-          "status": "r8",
+          "status": "ported",
           "go_line": 297
         },
         {
@@ -678,7 +678,7 @@
           "name": "beginNativeSystemGroupMarch",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_system_group_march",
-          "status": "r8",
+          "status": "ported",
           "go_line": 489
         },
         {
@@ -699,14 +699,14 @@
           "name": "confirmNativeSystemEndTurn",
           "recv": "Game",
           "rust": "fd2_game::game::Game::confirm_native_system_end_turn",
-          "status": "r8",
+          "status": "ported",
           "go_line": 614
         },
         {
           "name": "cancelNativeSystemEndTurn",
           "recv": "Game",
           "rust": "fd2_game::game::Game::cancel_native_system_end_turn",
-          "status": "r8",
+          "status": "ported",
           "go_line": 621
         },
         {
@@ -733,7 +733,7 @@
           "name": "startNextNativeSystemGroupMarchStep",
           "recv": "Game",
           "rust": "fd2_game::game::Game::start_next_native_system_group_march_step",
-          "status": "r8",
+          "status": "ported",
           "go_line": 755
         },
         {
@@ -1006,7 +1006,7 @@
           "name": "muteNativeSystemBGM",
           "recv": "Game",
           "rust": "fd2_game::game::Game::mute_native_system_bgm",
-          "status": "r8",
+          "status": "ported",
           "go_line": 106
         },
         {
@@ -1071,14 +1071,14 @@
           "name": "separatedCommandSound",
           "recv": "Game",
           "rust": "fd2_game::game::Game::separated_command_sound",
-          "status": "r8",
+          "status": "ported",
           "go_line": 209
         },
         {
           "name": "requireSeparatedCommandSounds",
           "recv": "Game",
           "rust": "fd2_game::game::Game::require_separated_command_sounds",
-          "status": "r8",
+          "status": "ported",
           "go_line": 216
         },
         {
@@ -1349,49 +1349,49 @@
           "name": "battleSnapshotBlocker",
           "recv": "Game",
           "rust": "fd2_game::game::Game::battle_snapshot_blocker",
-          "status": "r8",
+          "status": "ported",
           "go_line": 39
         },
         {
           "name": "battleSnapshotBlockerFor",
           "recv": "Game",
           "rust": "fd2_game::game::Game::battle_snapshot_blocker_for",
-          "status": "r8",
+          "status": "ported",
           "go_line": 43
         },
         {
           "name": "captureBattleSnapshot",
           "recv": "Game",
           "rust": "fd2_game::game::Game::capture_battle_snapshot",
-          "status": "r8",
+          "status": "ported",
           "go_line": 83
         },
         {
           "name": "battleSnapshotMapDigest",
           "recv": "Game",
           "rust": "fd2_game::game::Game::battle_snapshot_map_digest",
-          "status": "r8",
+          "status": "ported",
           "go_line": 108
         },
         {
           "name": "validateBattleSnapshotNode",
           "recv": "Game",
           "rust": "fd2_game::game::Game::validate_battle_snapshot_node",
-          "status": "r8",
+          "status": "ported",
           "go_line": 125
         },
         {
           "name": "applyBattleSnapshot",
           "recv": "Game",
           "rust": "fd2_game::game::Game::apply_battle_snapshot",
-          "status": "r8",
+          "status": "ported",
           "go_line": 141
         },
         {
           "name": "clearBattleSnapshotTransients",
           "recv": "Game",
           "rust": "fd2_game::game::Game::clear_battle_snapshot_transients",
-          "status": "r8",
+          "status": "ported",
           "go_line": 191
         }
       ],
@@ -1812,7 +1812,7 @@
           "name": "LineHeight",
           "recv": "Font",
           "rust": "fd2_game::game::Font::line_height",
-          "status": "r8",
+          "status": "ported",
           "go_line": 287
         }
       ],
@@ -3296,42 +3296,42 @@
           "name": "nativeCommandTargetSupported",
           "recv": "Game",
           "rust": "fd2_game::game::Game::native_command_target_supported",
-          "status": "r8",
+          "status": "ported",
           "go_line": 6096
         },
         {
           "name": "nativeCommandTargetUnits",
           "recv": "Game",
           "rust": "fd2_game::game::Game::native_command_target_units",
-          "status": "r8",
+          "status": "ported",
           "go_line": 6110
         },
         {
           "name": "nativeCommandTargetUnitsFor",
           "recv": "Game",
           "rust": "fd2_game::game::Game::native_command_target_units_for",
-          "status": "r8",
+          "status": "ported",
           "go_line": 6117
         },
         {
           "name": "materializeNativeCommandTargetField",
           "recv": "Game",
           "rust": "fd2_game::game::Game::materialize_native_command_target_field",
-          "status": "r8",
+          "status": "ported",
           "go_line": 6140
         },
         {
           "name": "beginNativeCommandTargetSelection",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_command_target_selection",
-          "status": "r8",
+          "status": "ported",
           "go_line": 6175
         },
         {
           "name": "cancelNativeCommandTargetSelection",
           "recv": "Game",
           "rust": "fd2_game::game::Game::cancel_native_command_target_selection",
-          "status": "r8",
+          "status": "ported",
           "go_line": 6192
         },
         {
@@ -6108,13 +6108,13 @@
         {
           "name": "modernHDCommandFrame",
           "rust": "fd2_game::game::modern_hd_command_frame",
-          "status": "r8",
+          "status": "ported",
           "go_line": 34
         },
         {
           "name": "modernHDCommandFigure",
           "rust": "fd2_game::game::modern_hd_command_figure",
-          "status": "r8",
+          "status": "ported",
           "go_line": 37
         },
         {
@@ -9136,7 +9136,7 @@
         {
           "name": "snapshotNativeStatusTransition",
           "rust": "fd2_game::game::snapshot_native_status_transition",
-          "status": "r8",
+          "status": "ported",
           "go_line": 27
         },
         {
@@ -10128,7 +10128,7 @@
         {
           "name": "modernSplitStrikeScenery",
           "rust": "fd2_game::game::modern_split_strike_scenery",
-          "status": "r8",
+          "status": "ported",
           "go_line": 86
         },
         {
@@ -11653,14 +11653,14 @@
           "name": "startNativeAICommand2022Presentation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::start_native_ai_command2022_presentation",
-          "status": "r8",
+          "status": "ported",
           "go_line": 70
         },
         {
           "name": "startNativeCommand2022Presentation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::start_native_command2022_presentation",
-          "status": "r8",
+          "status": "ported",
           "go_line": 74
         },
         {
@@ -11850,7 +11850,7 @@
           "name": "localizedNativeCommand24CapturedBase",
           "recv": "Game",
           "rust": "fd2_game::game::Game::localized_native_command24_captured_base",
-          "status": "r8",
+          "status": "ported",
           "go_line": 103
         }
       ],
@@ -11948,7 +11948,7 @@
           "name": "RestoreTick",
           "recv": "nativeBIOSClock",
           "rust": "fd2_game::game::NativeBIOSClock::restore_tick",
-          "status": "r8",
+          "status": "ported",
           "go_line": 40
         },
         {
@@ -13414,7 +13414,7 @@
           "name": "startNativeCommand0Presentation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::start_native_command0_presentation",
-          "status": "r8",
+          "status": "ported",
           "go_line": 172
         },
         {
@@ -13503,14 +13503,14 @@
           "name": "startNativeCommand1012PresentationAtCursor",
           "recv": "Game",
           "rust": "fd2_game::game::Game::start_native_command1012_presentation_at_cursor",
-          "status": "r8",
+          "status": "ported",
           "go_line": 53
         },
         {
           "name": "startNativeCommand1012PresentationTarget",
           "recv": "Game",
           "rust": "fd2_game::game::Game::start_native_command1012_presentation_target",
-          "status": "r8",
+          "status": "ported",
           "go_line": 57
         },
         {
@@ -13537,7 +13537,7 @@
           "name": "drawNativeCommand1012Presentation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_native_command1012_presentation",
-          "status": "r8",
+          "status": "ported",
           "go_line": 299
         }
       ],
@@ -13655,7 +13655,7 @@
         {
           "name": "nativeCommand24BGSelector",
           "rust": "fd2_game::game::native_command24_bg_selector",
-          "status": "r8",
+          "status": "ported",
           "go_line": 48
         },
         {
@@ -13670,7 +13670,7 @@
         {
           "name": "nativeCommand24IndexedImages",
           "rust": "fd2_game::game::native_command24_indexed_images",
-          "status": "r8",
+          "status": "ported",
           "go_line": 73
         },
         {
@@ -13692,7 +13692,7 @@
           "name": "startNativeCommand24Presentation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::start_native_command24_presentation",
-          "status": "r8",
+          "status": "ported",
           "go_line": 133
         },
         {
@@ -13725,7 +13725,7 @@
           "name": "drawNativeCommand24Presentation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_native_command24_presentation",
-          "status": "r8",
+          "status": "ported",
           "go_line": 464
         }
       ],
@@ -13755,28 +13755,28 @@
         {
           "name": "nativeCommand28Pixels",
           "rust": "fd2_game::game::native_command28_pixels",
-          "status": "r8",
+          "status": "ported",
           "go_line": 28
         },
         {
           "name": "startNativeCommand28Presentation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::start_native_command28_presentation",
-          "status": "r8",
+          "status": "ported",
           "go_line": 49
         },
         {
           "name": "stepNativeCommand28Presentation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::step_native_command28_presentation",
-          "status": "r8",
+          "status": "ported",
           "go_line": 344
         },
         {
           "name": "drawNativeCommand28Presentation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_native_command28_presentation",
-          "status": "r8",
+          "status": "ported",
           "go_line": 392
         }
       ],
@@ -13804,21 +13804,21 @@
         {
           "name": "nativeCommand29FinalIdleFrame",
           "rust": "fd2_game::game::native_command29_final_idle_frame",
-          "status": "r8",
+          "status": "ported",
           "go_line": 51
         },
         {
           "name": "startNativeCommand29Presentation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::start_native_command29_presentation",
-          "status": "r8",
+          "status": "ported",
           "go_line": 69
         },
         {
           "name": "startNativeCommand29PresentationAtCursor",
           "recv": "Game",
           "rust": "fd2_game::game::Game::start_native_command29_presentation_at_cursor",
-          "status": "r8",
+          "status": "ported",
           "go_line": 73
         },
         {
@@ -13832,7 +13832,7 @@
           "name": "startNativeDerivedStrikePresentationTarget",
           "recv": "Game",
           "rust": "fd2_game::game::Game::start_native_derived_strike_presentation_target",
-          "status": "r8",
+          "status": "ported",
           "go_line": 81
         },
         {
@@ -13859,7 +13859,7 @@
           "name": "drawNativeCommand29Presentation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_native_command29_presentation",
-          "status": "r8",
+          "status": "ported",
           "go_line": 506
         }
       ],
@@ -13971,21 +13971,21 @@
           "name": "startNativeCommand30PresentationAtCursor",
           "recv": "Game",
           "rust": "fd2_game::game::Game::start_native_command30_presentation_at_cursor",
-          "status": "r8",
+          "status": "ported",
           "go_line": 11
         },
         {
           "name": "preflightNativeCommand30Sources",
           "recv": "Game",
           "rust": "fd2_game::game::Game::preflight_native_command30_sources",
-          "status": "r8",
+          "status": "ported",
           "go_line": 24
         },
         {
           "name": "preflightNativeDerivedStrikeSources",
           "recv": "Game",
           "rust": "fd2_game::game::Game::preflight_native_derived_strike_sources",
-          "status": "r8",
+          "status": "ported",
           "go_line": 34
         }
       ],
@@ -14013,26 +14013,26 @@
         {
           "name": "nativeCommand32ClonedState",
           "rust": "fd2_game::game::native_command32_cloned_state",
-          "status": "r8",
+          "status": "ported",
           "go_line": 45
         },
         {
           "name": "nativeCompoundImagesWithDAC",
           "rust": "fd2_game::game::native_compound_images_with_dac",
-          "status": "r8",
+          "status": "ported",
           "go_line": 70
         },
         {
           "name": "appendNativeCompoundFrames",
           "rust": "fd2_game::game::append_native_compound_frames",
-          "status": "r8",
+          "status": "ported",
           "go_line": 93
         },
         {
           "name": "startNativeCommand32Presentation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::start_native_command32_presentation",
-          "status": "r8",
+          "status": "ported",
           "go_line": 106
         },
         {
@@ -14069,7 +14069,7 @@
           "name": "drawNativeCommand32Presentation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_native_command32_presentation",
-          "status": "r8",
+          "status": "ported",
           "go_line": 505
         }
       ],
@@ -14093,14 +14093,14 @@
         {
           "name": "nativeCommand33ClonedState",
           "rust": "fd2_game::game::native_command33_cloned_state",
-          "status": "r8",
+          "status": "ported",
           "go_line": 29
         },
         {
           "name": "startNativeCommand33Presentation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::start_native_command33_presentation",
-          "status": "r8",
+          "status": "ported",
           "go_line": 55
         },
         {
@@ -14137,7 +14137,7 @@
           "name": "drawNativeCommand33Presentation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_native_command33_presentation",
-          "status": "r8",
+          "status": "ported",
           "go_line": 470
         }
       ],
@@ -14161,14 +14161,14 @@
         {
           "name": "nativeCommand34ClonedState",
           "rust": "fd2_game::game::native_command34_cloned_state",
-          "status": "r8",
+          "status": "ported",
           "go_line": 31
         },
         {
           "name": "startNativeCommand34Presentation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::start_native_command34_presentation",
-          "status": "r8",
+          "status": "ported",
           "go_line": 57
         },
         {
@@ -14205,7 +14205,7 @@
           "name": "drawNativeCommand34Presentation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_native_command34_presentation",
-          "status": "r8",
+          "status": "ported",
           "go_line": 519
         }
       ],
@@ -14229,14 +14229,14 @@
         {
           "name": "nativeCommand35ClonedState",
           "rust": "fd2_game::game::native_command35_cloned_state",
-          "status": "r8",
+          "status": "ported",
           "go_line": 31
         },
         {
           "name": "startNativeCommand35Presentation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::start_native_command35_presentation",
-          "status": "r8",
+          "status": "ported",
           "go_line": 57
         },
         {
@@ -14273,7 +14273,7 @@
           "name": "drawNativeCommand35Presentation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_native_command35_presentation",
-          "status": "r8",
+          "status": "ported",
           "go_line": 536
         }
       ],
@@ -14929,70 +14929,70 @@
           "name": "awardNativePlayerCommandExperience",
           "recv": "Game",
           "rust": "fd2_game::game::Game::award_native_player_command_experience",
-          "status": "r8",
+          "status": "ported",
           "go_line": 16
         },
         {
           "name": "awardNativeCommandDamageExperience",
           "recv": "Game",
           "rust": "fd2_game::game::Game::award_native_command_damage_experience",
-          "status": "r8",
+          "status": "ported",
           "go_line": 30
         },
         {
           "name": "awardNativeCommandHealExperience",
           "recv": "Game",
           "rust": "fd2_game::game::Game::award_native_command_heal_experience",
-          "status": "r8",
+          "status": "ported",
           "go_line": 40
         },
         {
           "name": "awardNativeCommandDerivedStrikeExperience",
           "recv": "Game",
           "rust": "fd2_game::game::Game::award_native_command_derived_strike_experience",
-          "status": "r8",
+          "status": "ported",
           "go_line": 49
         },
         {
           "name": "awardNativeCommandModifierExperience",
           "recv": "Game",
           "rust": "fd2_game::game::Game::award_native_command_modifier_experience",
-          "status": "r8",
+          "status": "ported",
           "go_line": 59
         },
         {
           "name": "awardNativeCommand2022Experience",
           "recv": "Game",
           "rust": "fd2_game::game::Game::award_native_command2022_experience",
-          "status": "r8",
+          "status": "ported",
           "go_line": 64
         },
         {
           "name": "awardNativeCompoundCommand32Experience",
           "recv": "Game",
           "rust": "fd2_game::game::Game::award_native_compound_command32_experience",
-          "status": "r8",
+          "status": "ported",
           "go_line": 74
         },
         {
           "name": "awardNativeCompoundCommand33Experience",
           "recv": "Game",
           "rust": "fd2_game::game::Game::award_native_compound_command33_experience",
-          "status": "r8",
+          "status": "ported",
           "go_line": 84
         },
         {
           "name": "awardNativeCompoundCommand34Experience",
           "recv": "Game",
           "rust": "fd2_game::game::Game::award_native_compound_command34_experience",
-          "status": "r8",
+          "status": "ported",
           "go_line": 93
         },
         {
           "name": "awardNativeCompoundCommand35Experience",
           "recv": "Game",
           "rust": "fd2_game::game::Game::award_native_compound_command35_experience",
-          "status": "r8",
+          "status": "ported",
           "go_line": 104
         }
       ],
@@ -15062,14 +15062,14 @@
         {
           "name": "nativeCommandHealTailTargets",
           "rust": "fd2_game::game::native_command_heal_tail_targets",
-          "status": "r8",
+          "status": "ported",
           "go_line": 60
         },
         {
           "name": "startNativeCommandHealPresentation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::start_native_command_heal_presentation",
-          "status": "r8",
+          "status": "ported",
           "go_line": 85
         },
         {
@@ -15146,7 +15146,7 @@
           "name": "startNativeCommandPalettePresentation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::start_native_command_palette_presentation",
-          "status": "r8",
+          "status": "ported",
           "go_line": 30
         },
         {
@@ -15163,7 +15163,7 @@
           "name": "drawNativeCommandModifierPresentation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_native_command_modifier_presentation",
-          "status": "r8",
+          "status": "ported",
           "go_line": 117
         }
       ],
@@ -17430,7 +17430,7 @@
           "name": "cycleNativePlayerUnit",
           "recv": "Game",
           "rust": "fd2_game::game::Game::cycle_native_player_unit",
-          "status": "r8",
+          "status": "ported",
           "go_line": 12
         },
         {
@@ -19667,7 +19667,7 @@
         {
           "name": "nativeCurrentRuntimeSaveExists",
           "rust": "fd2_game::game::native_current_runtime_save_exists",
-          "status": "r8",
+          "status": "ported",
           "go_line": 43
         },
         {
@@ -19681,7 +19681,7 @@
           "name": "prepareNativeSystemInfoUI",
           "recv": "Game",
           "rust": "fd2_game::game::Game::prepare_native_system_info_ui",
-          "status": "r8",
+          "status": "ported",
           "go_line": 77
         },
         {
@@ -19698,7 +19698,7 @@
           "name": "closeNativeSystemInfoUI",
           "recv": "Game",
           "rust": "fd2_game::game::Game::close_native_system_info_ui",
-          "status": "r8",
+          "status": "ported",
           "go_line": 177
         },
         {
@@ -20814,7 +20814,7 @@
           "name": "cyclePlayerSpeed",
           "recv": "Game",
           "rust": "fd2_game::game::Game::cycle_player_speed",
-          "status": "r8",
+          "status": "ported",
           "go_line": 41
         }
       ],
@@ -21895,7 +21895,7 @@
           "name": "cycleFontScale",
           "recv": "Game",
           "rust": "fd2_game::game::Game::cycle_font_scale",
-          "status": "r8",
+          "status": "ported",
           "go_line": 202
         }
       ],

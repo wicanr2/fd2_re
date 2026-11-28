@@ -6249,3 +6249,18 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 - 查出既有的靜默差異：Rust 在原生商店沒有啟動時只接受 Esc，Go 的後備商店買賣流程沒有移植也沒有標記；本輪補上。
 - 移植 Go 測試 2 項並擴充 1 項，另補 7 項重製端測試。fd2-game 561 項、Clippy 通過，`todo!` 從 120 降到 107。
 - 在提交 `e9e30299`（流程缺口）與 `de96dfce`（含其後三個後備介面提交）的獨立 worktree 各重跑第 1～30 章，全數通過，每章筆數與存檔 SHA-256 和 `0abad3d5` 相同（`work/rust-parity-all-e9e30299/summary.tsv`、`work/rust-parity-all-de96dfce/summary.tsv`）。
+
+## 2026-11-28 Rust R8：除錯字、地圖與戰鬥的後備畫法
+
+- 移植 Ebiten 的 `DebugPrint`（原樣收錄 `text.png` 與 Apache 2.0 授權），補回 30 處演出失敗、缺地圖、F3 與 `FD2_UNIT_LABELS` 的除錯字；接上無原生場景的全螢幕攻擊畫面、地圖單位與指令環的後備畫法、標題調色盤後備混色與第 23 張地圖的死亡演出舞台。細節見 119「R8 除錯字、地圖與戰鬥的後備畫法」。
+- 查出既有差異：0x24B4D 演出畫不出來時 Rust 沒有呼叫 `failNative24B4D`；本輪補上。
+- 移植 Go 測試 8 項，另補 4 項重製端測試。
+- 在提交 `92115d33`（含 `3c65f52f`）的獨立 worktree 重跑第 1～30 章全數通過，每章筆數與存檔 SHA-256 和 `0abad3d5` 相同（`work/rust-parity-all-92115d33/summary.tsv`）。
+
+## 2026-11-28 Rust R8：原版目前戰況的 CONTINUE 與戰鬥中存讀
+
+- 標題 CONTINUE 從原版 `FD2.SAV` 接續戰鬥；Go 的整份 `Game` 複製改成「失敗步驟在區域值完成、`load_map` 欄位先移出保存」的交易。戰鬥中巢狀選單的存目前戰況與讀回目前戰況一併接上。細節見 119「R8 原版目前戰況：標題 CONTINUE 與戰鬥中存讀」。
+- 查出既有差異：存目前戰況在 Rust 只回「來源或資產不完整」，讀回目前戰況恆回失敗；兩者在 Go 都可用。本輪補上。
+- 移植 Go 測試 7 項，另補 2 項。fd2-game 581 項、Clippy 通過，`todo!` 從 107 降到 88。
+- 在提交 `691bb965` 與 `cbed8876` 的獨立 worktree 各重跑第 1～30 章，全數通過，每章筆數與存檔 SHA-256 和 `0abad3d5` 相同（`work/rust-parity-all-691bb965/summary.tsv`、`work/rust-parity-all-cbed8876/summary.tsv`）。
+- PORTING.json 稽核：87 個已移植卻還標 `r8` 的函式改成 `ported`。新增唯讀工具 `tools/rust_porting_r8_inventory.py`；剩餘 `r8` 為 HD 469、截圖 32、其他 361（其他是上限，含改名重寫的函式）。

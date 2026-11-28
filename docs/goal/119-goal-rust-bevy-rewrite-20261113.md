@@ -121,6 +121,51 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 
 ## 進度
 
+### R8 原版目前戰況：標題 CONTINUE 與戰鬥中存讀（RUNTIME-E1，2026-11-28）
+
+標題選單第三項 CONTINUE 從原版 `FD2.SAV` 的目前戰況接續戰鬥（Go `native_continue_handoff.go`）。由戰役圖找出唯一對應章節的戰鬥節點，載地圖與單位，物化存檔裡的場上單位、持續隊伍、地圖計時與待命群組，驗證後發布到戰場；對不上就拒絕，不猜。
+
+Go 以 `candidate := *g` 在副本上做完再整份換上。Rust 的 `Game` 不能複製，改成：
+- 可能失敗的步驟都在區域值上完成。只有 `load_map` 必須寫進 `Game`，它改寫的 13 個欄位先移出保存，失敗時放回。
+- 發布的檢查全部移到寫入之前，包括原生視圖狀態（Go 在最後的 `syncNativeMapView` 才檢查）。任何一步失敗，標題畫面維持原狀。
+
+從 CONTINUE 進戰後，戰鬥中巢狀系統選單的兩項也接上：
+- 存目前戰況（`buildNativeCurrentSaveStored`、`beginNativeNestedCurrentSave`）：在記憶體組好整份替換檔與確認框畫格，答「是」才原子替換並同步平衡側檔；寫入失敗改走「否」的回覆。先前 Rust 在這條路徑只回「來源或資產不完整，未寫入檔案」。
+- 讀回目前戰況（`beginNativeNestedCurrentLoad`）：以目前戰場時鐘為種子，用同一個準備函式建好候選；準備完就把新地圖欄位移進候選、放回舊地圖，答「是」且收框結束才換上。Go 換上的是準備當下的整份 `Game`；準備到確認之間改過的指令環、系統選單、確認框與延遲都被發布裡的 `resetActionOverlayLifecycle` 歸零，兩邊相同。只有畫格計數、虛擬時鐘、確認框脈動與嘴形擁有者這類逐幀值，Go 會倒回準備當下，Rust 保留現值。
+
+驗證：
+- 移植 Go 測試 7 項：標題 CONTINUE 以原版 `FD2.SAV` 發布第一章（節點 `battle_ch01`、第 1 回合、游標 (8,17)、鏡頭 (1,13)）、直接發布、計時種子、讀檔私有候選、目前戰況組檔往返、預檢失敗不動檔、取消不寫而確認才寫。另補兩項：載入新地圖後才失敗時標題與舊地圖放回原狀，以及讀檔答「是」才換上地圖與戰場。
+- 晚期與第 29 章候選的兩項 Go 測試需要外部存檔（`FD2_LATE_NATIVE_SAVE` 等），Go 同樣略過，沒有移植。
+- 30 章重播走 START，不經過這三條路徑，用來確認沒有影響既有流程：在提交 `691bb965`（含 `e26f5c88` 與標題 CONTINUE）與 `cbed8876`（含戰鬥中存讀）的獨立 worktree 各重跑第 1～30 章，全數通過，每章筆數與存檔 SHA-256 和 `0abad3d5` 相同（`work/rust-parity-all-691bb965/summary.tsv`、`work/rust-parity-all-cbed8876/summary.tsv`）。
+
+### R8 除錯字、地圖與戰鬥的後備畫法（RUNTIME-E1，2026-11-28）
+
+這一輪補的是原生素材或原生場景缺席時才走的畫法，以及 Go 的除錯字。
+
+- Ebiten 除錯字：移植 v2.6.6 的 `ebitenutil.DebugPrint`／`DebugPrintAt`，原樣收錄其 6×16 字圖 `text.png`（SHA-256 `b88c6afcc98cf3a58fbb7cc938f4d0d0ff353ef54b2d42980a71f41e5d60868a`，Apache 2.0，授權全文在 `remake-rs/crates/fd2-game/third_party/`）。補回 Go `Draw` 30 處演出畫不出來時的除錯字、缺地圖訊息、F3 除錯列與 `FD2_UNIT_LABELS`；先前 Rust 以「由 `load_err` 顯示」略過的也一併補上。
+- 0x24B4D 演出畫不出來時，Rust 原本沒有呼叫 `failNative24B4D`（Go 有）。`Draw` 與呈現回報兩邊都補上。
+- 全螢幕攻擊畫面：沒有原生場景，或場景演完前奏與本體時，照 Go `drawBattleScene` 畫黑底、背景、原生 base 或 TTF 狀態欄（原生數值核心、框、血條、原版名字字模），再依陣營畫守方、我方台座與攻方三個 FIGANI 圖層；命中期間守方換成紅色剪影並套 phase 5 位移。
+- 地圖：選中單位名稱、原生左下面板畫不出來時的 `drawUnitHUD`、沒有 sprite 時的 `drawUnit` 色塊。
+- 指令環：`actionOverlayAnchor`、`drawNativeActionOverlay`（逐方向畫，缺格就停）與圖格缺件時的重製端四向圖示環。
+- 標題：紅幕與標題淡入的預建調色盤幀缺漏時，照 `titlePaletteBlend` 的矩陣混色。Rust 畫布沒有 `ColorM`，改在 CPU 先算好一張圖。
+- 第 23 張地圖的單位死亡演出（0x1DB65）建立同幀舞台：每次合成前以第 23 章 staging 鋪底，這一步也決定忠實畫面。Go 另凍結的 HD 輸入與摘要只給 HD 讀，留到 R6。
+
+驗證：
+- 移植 Go 測試 8 項（戰鬥圖層順序 4 項、指令環錨點與位移 4 項），另補 4 項重製端測試（無原生場景的攻擊畫面、除錯字圖、單位色塊與後備指令環、標題混色）。第 23 張地圖的死亡舞台沒有測具能進到入口，沒有補測試。
+- 在提交 `92115d33`（含 `3c65f52f`）的獨立 worktree 重跑第 1～30 章全數通過，每章筆數與存檔 SHA-256 和 `0abad3d5` 相同（`work/rust-parity-all-92115d33/summary.tsv`）。
+
+### R8 移植盤點（2026-11-28）
+
+PORTING.json 的 `r8` 來自階段 0 骨架：沒有產生 Rust 函式的 Go 函式一律標 `r8`，之後移植的函式不一定回頭改狀態。本輪以 `tools/rust_porting_r8_inventory.py remake-rs` 比對 Rust 原始碼的 ``Go：`<檔>:<行>`，`func …(`` 註解，找出 87 個已移植卻還標 `r8` 的函式並改成 `ported`。目前狀態（同一工具，2026-11-28）：
+
+| 類別 | 數量 | 說明 |
+|---|---:|---|
+| `hd` | 469 | R6 範圍 |
+| `shot` | 32 | 截圖模式，120 範圍表歸 `fd2-tools` |
+| `other` | 361 | Rust 沒有同名註解；可能真的沒移植，也可能改名或併進別的函式 |
+
+`other` 是上限，不是缺口數。例如商店販賣在 `native_shop_ui/native_shop_sell_ui.rs` 重新組織，教會復活在 `native_church_ui/native_church_services.rs`，戰敗重開在 `restart_campaign_after_defeat`，名稱都與 Go 不同。要知道真正缺什麼，得逐檔對照 Go 的行為。`todo!` 從 107 降到 88，其餘多為 HD（R6）、截圖工具與重播測具。
+
 ### R8 後備介面與小型流程缺口（RUNTIME-E1，2026-11-28）
 
 這一輪補的是缺原版素材時才會走的 TTF 後備介面，以及幾個只有晚期章節走得到的小流程。
