@@ -337,6 +337,42 @@ impl Game {
         )
     }
 
+    /// beginNativeNestedCurrentSave owns sub_19DF7 selector1. It prebuilds both
+    /// the exact encoded replacement and every indexed confirmation frame before
+    /// closing the nested overlay. Only the later YES publication touches disk.
+    ///
+    /// Go：`action_overlay_runtime.go:352`，`func (g *Game) beginNativeNestedCurrentSave() bool`
+    pub(crate) fn begin_native_nested_current_save(&mut self) -> bool {
+        if !self.native_system_cursor_overlay
+            || !self.native_system_nested_open
+            || !self.native_system_confirmation_context(1)
+        {
+            return false;
+        }
+        let (path, stored) = match self.build_native_current_save_stored() {
+            Ok(built) => built,
+            Err(err) => {
+                self.load_err = err.to_string();
+                return false;
+            }
+        };
+        let ui = self.native_preparation_ui.as_ref().unwrap();
+        let (portrait, portraits) = (ui.portrait.clone(), ui.portraits.clone());
+        self.begin_native_system_confirmation(
+            portrait,
+            portraits,
+            campaign::compose_native_battle_current_save_question,
+            campaign::native_battle_current_save_response_frames,
+            NativeSystemEndTurnUIState {
+                save_current: true,
+                save_path: path,
+                save_stored: stored,
+                ..Default::default()
+            },
+            |g| (g.native_system_nested_open, g.native_system_cursor_overlay) = (false, false),
+        )
+    }
+
     /// 巢狀選單 selector2：讀回目前戰況存檔。Go 先以 `prepareNativeContinueFromCurrentSnapshot` 建好整份候選
     /// `Game`，等確認框答「是」、關框動畫跑完才 `*g = candidate`，候選以外的欄位（選單、確認框、畫格計數）也一併
     /// 回到準備當下的值。準備函式已移植（標題 CONTINUE 用它），但 Rust 的 `Game` 不能複製，候選只帶發布會寫的值，
@@ -395,8 +431,8 @@ impl Game {
     ///
     /// Go：`action_overlay_runtime.go:552`，`func (g *Game) activateNativeSystemDirectionOne() bool`
     ///
-    /// 巢狀存檔在有原版目前戰況基底時走 `beginNativeNestedCurrentSave`（`buildNativeCurrentSaveStored` 尚未移植，
-    /// 先回報失敗）；一般劇情進戰沒有基底，改存重製端戰場快照到第一槽（56「#303 戰場JSON快照」）。
+    /// 巢狀存檔在有原版目前戰況基底（只有 CONTINUE 進戰才有）時走 `beginNativeNestedCurrentSave`；一般劇情進戰
+    /// 沒有基底，改存重製端戰場快照到第一槽（56「#303 戰場JSON快照」）。
     pub(crate) fn activate_native_system_direction_one(&mut self) -> bool {
         if !self.native_system_cursor_overlay || !self.ring || self.ring_sel != 1 {
             return false;
@@ -411,7 +447,9 @@ impl Game {
                 }
                 return true;
             }
-            self.msg = String::from("原版目前戰況存檔來源或資產不完整，未寫入檔案");
+            if !self.begin_native_nested_current_save() {
+                self.msg = String::from("原版目前戰況存檔來源或資產不完整，未寫入檔案");
+            }
             return true;
         }
         if !self.begin_native_system_group_march() {
@@ -476,7 +514,7 @@ impl Game {
     ///
     /// Go：`action_overlay_runtime.go:627`，`func (g *Game) finishNativeSystemEndTurnChoice(accepted bool)`
     ///
-    /// 寶箱問句走 `finish_native_treasure_choice`；原版目前戰況存檔一支的入口尚未移植，不會走到這裡。
+    /// 寶箱問句走 `finish_native_treasure_choice`。
     fn finish_native_system_end_turn_choice(&mut self, accepted: bool) {
         let (Some(state), Some(ui)) = (self.native_system_end_turn_ui.as_ref(), self.native_preparation_ui.as_ref())
         else {
@@ -523,6 +561,24 @@ impl Game {
                     g.bind_native_system_end_turn_hd(FULL_REWARD_BLANK_CLOSING);
                     return;
                 }
+                let mut accepted = accepted;
+                if accepted && state.save_current {
+                    // 答「是」才寫檔；寫入或寫入後解碼失敗都改走「否」的回覆，基底維持原狀。
+                    let (path, stored) = (state.save_path.clone(), state.save_stored.clone());
+                    if let Err(err) = g.replace_native_save_with_balance(&path, &stored, -1) {
+                        g.load_err = err.to_string();
+                        accepted = false;
+                    } else {
+                        match fdsave::decode(&stored) {
+                            Ok(plain) => g.native_current_save_plain = plain,
+                            Err(err) => {
+                                g.load_err = format!("原版目前戰況存檔：寫入後 baseline 解碼失敗：{err}");
+                                accepted = false;
+                            }
+                        }
+                    }
+                }
+                let state = g.native_system_end_turn_ui.as_mut().unwrap();
                 state.accepted_outcome = accepted;
                 let response = if accepted { state.accepted.clone() } else { state.canceled.clone() };
                 g.native_class_ui_job = Some(NativeClassUIJob {
