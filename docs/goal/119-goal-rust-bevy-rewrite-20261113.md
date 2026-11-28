@@ -158,7 +158,10 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 
 - 執行紀錄（#328）：照 Go `openRunLog`，Windows 預設啟用（`FD2_RUN_LOG=0` 關閉），其他平台 `FD2_RUN_LOG=1` 才啟用；舊檔改名 `fd2-run.prev.log`，新檔寫啟動行，之後記錄錯誤與狀態訊息的變化。Go 在 Windows 以 `SetStdHandle` 把行程 stderr 導進紀錄檔；Rust 改裝 panic hook，把 panic 訊息與回溯寫進同一檔（`PORTING.md` 的 `run-log-panic-hook`）。
 
-在地化面板與名冊（#325）由子代理移植中。
+- 在地化（#325，提交 `12c1bdb2`）：移植 Go `native_shop_locale.go` 其餘 7 個函式，接上 Go 的 16 處呼叫點。切到簡中、日文、英文（或 HD 擷取文字）時，商品清單、購買問句、要裝備嗎、滿欄、無人可收、金幣不足、販賣與轉讓訊息，以及收件人、販賣、裝備、轉讓與教會名冊都改畫譯名與譯文。教會名冊照 Go 只看語系。工具列與海報選單在非繁中語系改用 Go 的各語系文字。
+  - 繁中下 Rust 工具列有三個標籤與 Go 不同（海報鈕「海報」對 Go「影像」、「內緣漸層」對「漸層」、「重播淡入」對「重播」），暫時保留 Rust 文字，待使用者決定。
+  - 合成函式在 Rust 併進別的函式的，PORTING 仍標 `r8`（例如 `composeNativeShopSellRoster` 併進 `compose_native_secret_sale`）；Go 只在 HD 文字時換字型的販賣詢問屬 R6。
+  - 驗證：移植 Go 測試 5 項（官方譯名放得進商品、名冊、轉職與訊息框，查無譯名時失敗），另補 3 項（en／ja 合成結果與繁中不同、商品名縮放、工具列標籤寬度）。fd2-game 626 項通過，三個探針通過；`12c1bdb2` 重跑第 1～30 章全數通過，與 `0abad3d5` 相同（`work/rust-parity-all-12c1bdb2/summary.tsv`）。
 
 ### R8 真缺口盤點（2026-11-28）
 
