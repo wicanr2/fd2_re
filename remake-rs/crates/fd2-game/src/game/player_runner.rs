@@ -7,10 +7,10 @@
 //!
 //! # 與 Go runner 的差異
 //!
-//! - 工具列、速度選單、海報與數值編輯器（`toolbar`、`speedMenuOpen`、`poster`、`balanceUI`）在 R6：runner 以
+//! - 工具列、速度選單與海報（`toolbar`、`speedMenuOpen`、`poster`）在 R6：runner 以
 //!   `toolbar == false` 的形狀執行，`toolbarOffset`／`posterOffset` 都是 0，所以 `Layout` 是 640×400、`Draw` 直接畫進
-//!   畫面（`player_toolbar.go:159`）、`playerViewportLeft／Top` 是 0、`playerToolbarTouchBlocked` 是 false。數值編輯器已開啟、
-//!   F10 要求切換海報時停在 `todo!("r6:…")`。
+//!   畫面（`player_toolbar.go:159`）、`playerViewportLeft／Top` 是 0、`playerToolbarTouchBlocked` 是 false。F10 要求切換海報時
+//!   停在 `todo!("r6:…")`。能力設定編輯器（`balanceUI`）已移植，見 `player_balance.rs`。
 //! - HD 呈現（`hdPresentationEnabled`）改變視窗大小的部分在 R6；忠實模式下它是 false。
 //!
 //! - 工具列在 R6，所以 Go `sampleInput` 的 `gameInput` 只剩「設定面板沒開」一個條件（海報與數值編輯器不會吃掉輸入）。
@@ -108,8 +108,10 @@ impl PlayerRunner {
             self.game.sample_input(false, &devices.snapshot);
             return Ok(RunnerStep::Continue);
         }
-        if self.game.balance_ui.open {
-            todo!("r6:player_balance.go:412 updateBalanceEditor（數值編輯器由工具列開啟，R6）")
+        // modern_hd_presentation.go 的 updateBalanceEditor：面板開著時吃掉這一次 Update。
+        if self.game.update_balance_editor(now, &physical, raw.devices.focused) {
+            self.game.sample_input(false, &devices.snapshot);
+            return Ok(RunnerStep::Continue);
         }
         let allowed = self.game.player_poster_controls_allowed();
         if self.game.posters.update_menu(&physical, raw.devices.focused, allowed) {
@@ -210,15 +212,24 @@ impl PlayerRunner {
     /// 沒變時沿用上次畫好的疊層；第一個回傳值是決定內容的面板狀態（外殼據此判斷要不要重新上傳貼圖）。
     pub fn controls_panel_surface(&mut self) -> Option<(&str, &Picture)> {
         let controls = self.game.controls.open;
-        if !controls && !self.game.chapter_guide_open && self.game.toolbar_ticks <= 0 {
+        let balance = self.game.balance_ui.open;
+        if !controls && !balance && !self.game.chapter_guide_open && self.game.toolbar_ticks <= 0 {
             self.controls_surface = None;
             return None;
         }
-        let key = if controls { self.game.controls_panel_render_key() } else { self.game.toolbar_render_key() };
+        let key = if controls {
+            self.game.controls_panel_render_key()
+        } else if balance {
+            self.game.balance_editor_render_key()
+        } else {
+            self.game.toolbar_render_key()
+        };
         if self.controls_surface.as_ref().is_none_or(|(k, _)| *k != key) {
             let mut s = Picture::new_image(CONTROLS_SURFACE_W, CONTROLS_SURFACE_H);
             if controls {
                 self.game.draw_controls_panel_surface(&mut s, None, true);
+            } else if balance {
+                self.game.draw_balance_editor_surface(&mut s);
             } else if self.game.chapter_guide_open {
                 self.game.draw_chapter_guide(&mut s);
             } else {

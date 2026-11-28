@@ -20,21 +20,25 @@ enum ToolbarAction {
     Fullscreen,
     Controls,
     Posters,
+    Balance,
     Chapter,
 }
 
-const BUTTONS: [(i64, i64, ToolbarAction); 12] = [
-    (8, 78, ToolbarAction::Art(false)),
-    (82, 130, ToolbarAction::Art(true)),
-    (134, 226, ToolbarAction::Interface),
-    (230, 282, ToolbarAction::Audio),
-    (286, 314, ToolbarAction::Locale),
-    (318, 376, ToolbarAction::Font),
-    (380, 424, ToolbarAction::Speed),
-    (428, 482, ToolbarAction::Music),
-    (486, 543, ToolbarAction::Fullscreen),
-    (547, 582, ToolbarAction::Posters),
-    (586, 609, ToolbarAction::Controls),
+/// 2026-11-29 加入「能力」鈕（使用者決定把能力設定放進工具列）：前面 11 個鈕左移 27 點，「原版」鈕縮窄，
+/// 「事件／祕店」留在原位（`chapter_parity_replay_test.rs` 的祕密商店以 x=624 點它）。
+const BUTTONS: [(i64, i64, ToolbarAction); 13] = [
+    (8, 51, ToolbarAction::Art(false)),
+    (55, 103, ToolbarAction::Art(true)),
+    (107, 199, ToolbarAction::Interface),
+    (203, 255, ToolbarAction::Audio),
+    (259, 287, ToolbarAction::Locale),
+    (291, 349, ToolbarAction::Font),
+    (353, 397, ToolbarAction::Speed),
+    (401, 455, ToolbarAction::Music),
+    (459, 516, ToolbarAction::Fullscreen),
+    (520, 555, ToolbarAction::Posters),
+    (559, 582, ToolbarAction::Controls),
+    (586, 609, ToolbarAction::Balance),
     (613, 636, ToolbarAction::Chapter),
 ];
 
@@ -112,6 +116,7 @@ impl Game {
             ToolbarAction::Speed => self.cycle_player_speed(),
             ToolbarAction::Fullscreen => self.fullscreen_toggle_requested = true,
             ToolbarAction::Controls => self.open_controls_panel(),
+            ToolbarAction::Balance => self.open_balance_editor(),
             ToolbarAction::Locale => {
                 if self.dialog.is_empty() && self.player_poster_controls_allowed() {
                     self.cycle_player_locale();
@@ -133,7 +138,7 @@ impl Game {
         }
     }
 
-    fn toolbar_labels(&self) -> [String; 12] {
+    fn toolbar_labels(&self) -> [String; 13] {
         let interface = if self.hd_title_menu.is_some() { "HD" } else { "原版" };
         let audio = if self.bgm_source == "mt32" { "MT-32" } else { "FM" };
         [
@@ -154,6 +159,7 @@ impl Game {
             "全螢幕".into(),
             "海報".into(),
             "按鍵".into(),
+            "能力".into(),
             match self.chapter_toolbar_kind() {
                 "battle" => "事件",
                 "town" => "祕店",

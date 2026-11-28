@@ -67,3 +67,16 @@ fn test_player_poster_touch_geometry_and_blocking() {
         assert!(!g.player_touch_coordinates(132 + 400, 120).2, "menu touch entered the game");
     }
 }
+
+/// 工具列「能力」鈕（586..609）開能力設定；忙碌時不開並提示。
+#[test]
+fn toolbar_balance_button_opens_editor() {
+    assert!(BUTTONS.iter().any(|&(l, r, a)| (l, r) == (586, 609) && matches!(a, ToolbarAction::Balance)));
+    let mut g = Game { camp: Some(campaign::Runner::default()), ..Default::default() };
+    g.activate_toolbar(ToolbarAction::Balance);
+    assert!(g.balance_ui.open && g.balance_ui.ack == 0);
+    let mut busy = Game { camp: Some(campaign::Runner::default()), ring: true, ..Default::default() };
+    busy.activate_toolbar(ToolbarAction::Balance);
+    assert!(!busy.balance_ui.open);
+    assert_eq!(busy.msg, "請在操作空檔開啟能力設定");
+}

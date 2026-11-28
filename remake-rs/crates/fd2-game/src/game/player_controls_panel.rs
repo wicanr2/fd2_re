@@ -639,16 +639,17 @@ pub(crate) struct ControlsTextDraw {
 }
 
 /// 畫面板用的工具：Go `drawControlsPanel` 裡的 `rect`、`frame`、`label`、`measure`、`chip` 五個閉包。
-struct PanelPainter<'a> {
-    s: &'a mut Picture,
-    f: Option<Font>,
-    record: Option<&'a mut Vec<ControlsTextDraw>>,
-    draw_text: bool,
+/// 1920×1200 疊層的畫筆（Go 面板裡的 `rect`、`label` 閉包）。按鍵設定與能力設定兩個面板共用。
+pub(crate) struct PanelPainter<'a> {
+    pub(crate) s: &'a mut Picture,
+    pub(crate) f: Option<Font>,
+    pub(crate) record: Option<&'a mut Vec<ControlsTextDraw>>,
+    pub(crate) draw_text: bool,
 }
 
 impl PanelPainter<'_> {
     /// `vector.DrawFilledRect(s, x, y, w, h, fill, false)`：整數座標、不透明色，等於覆蓋像素中心落在矩形內的像素。
-    fn fill_px(&mut self, x: i64, y: i64, w: i64, h: i64, fill: ColorRgba) {
+    pub(crate) fn fill_px(&mut self, x: i64, y: i64, w: i64, h: i64, fill: ColorRgba) {
         debug_assert_eq!(fill.a, 255, "面板只用不透明色，source-over 等於覆蓋");
         if w <= 0 || h <= 0 {
             return;
@@ -656,18 +657,18 @@ impl PanelPainter<'_> {
         self.s.sub_image_mut(rect(x, y, x + w, y + h)).fill(fill);
     }
 
-    fn rect(&mut self, rr: Rectangle, fill: ColorRgba) {
+    pub(crate) fn rect(&mut self, rr: Rectangle, fill: ColorRgba) {
         let (dx, dy) = (rr.max.x - rr.min.x, rr.max.y - rr.min.y);
         self.fill_px(rr.min.x * 3, rr.min.y * 3, dx * 3, dy * 3, fill);
     }
 
-    fn frame(&mut self, rr: Rectangle, fill: ColorRgba, line: ColorRgba) {
+    pub(crate) fn frame(&mut self, rr: Rectangle, fill: ColorRgba, line: ColorRgba) {
         self.rect(rr, line);
         let (dx, dy) = (rr.max.x - rr.min.x, rr.max.y - rr.min.y);
         self.fill_px(rr.min.x * 3 + 2, rr.min.y * 3 + 2, dx * 3 - 4, dy * 3 - 4, fill);
     }
 
-    fn face(&mut self, size: i64) -> Option<(Arc<FontFace>, Arc<dyn TextMeasure>)> {
+    pub(crate) fn face(&mut self, size: i64) -> Option<(Arc<FontFace>, Arc<dyn TextMeasure>)> {
         let f = self.f.as_mut()?;
         let (face, _) = f.face_for(size);
         let face = face?;
@@ -675,7 +676,7 @@ impl PanelPainter<'_> {
         Some((face, measure))
     }
 
-    fn label(&mut self, caption: &str, x: i64, baseline: i64, size: i64, ink: ColorRgba) -> i64 {
+    pub(crate) fn label(&mut self, caption: &str, x: i64, baseline: i64, size: i64, ink: ColorRgba) -> i64 {
         if self.f.is_none() || caption.is_empty() {
             return 0;
         }
@@ -703,7 +704,7 @@ impl PanelPainter<'_> {
         rect_dx(&bound) / 3
     }
 
-    fn measure(&mut self, caption: &str, size: i64) -> i64 {
+    pub(crate) fn measure(&mut self, caption: &str, size: i64) -> i64 {
         if self.f.is_none() || caption.is_empty() {
             return 0;
         }

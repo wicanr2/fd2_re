@@ -25,9 +25,9 @@
     "types_hd": 87,
     "vars": 19,
     "functions_by_status": {
-      "ported": 1006,
+      "ported": 1023,
       "r6": 59,
-      "r8": 857
+      "r8": 840
     },
     "status_updated": "2026-11-15 階段 2 整合：本體不是單一 todo!() 的標 ported，整個本體是 todo!(\"R5/R6/R8: …\") 的依標記標 r5／r6／r8；R5 階段 1：開場與第一章執行到的非 HD 繪圖函式標 r5、HD 檔的 r8 改 r6（tools/rust_r5_skeleton.sh）；R5 階段 2：移植完成的 r5 函式改 ported（tools/rust_r5_mark_ported.py）；R5 階段 4：外殼移植的函式改 ported（tools/rust_r5_mark_ported.py --stage4）；R8 逐章重播：章重播用到的函式移植後改 ported，統計重算（2026-11-26）"
   },
@@ -20583,35 +20583,35 @@
           "name": "balanceAllowed",
           "recv": "Game",
           "rust": "fd2_game::game::Game::balance_allowed",
-          "status": "r8",
+          "status": "ported",
           "go_line": 32
         },
         {
           "name": "openBalanceEditor",
           "recv": "Game",
           "rust": "fd2_game::game::Game::open_balance_editor",
-          "status": "r8",
+          "status": "ported",
           "go_line": 38
         },
         {
           "name": "balanceIDs",
           "recv": "Game",
           "rust": "fd2_game::game::Game::balance_ids",
-          "status": "r8",
+          "status": "ported",
           "go_line": 59
         },
         {
           "name": "balanceUnit",
           "recv": "Game",
           "rust": "fd2_game::game::Game::balance_unit",
-          "status": "r8",
+          "status": "ported",
           "go_line": 80
         },
         {
           "name": "balanceSelected",
           "recv": "Game",
           "rust": "fd2_game::game::Game::balance_selected",
-          "status": "r8",
+          "status": "ported",
           "go_line": 94
         },
         {
@@ -20624,34 +20624,34 @@
         {
           "name": "balanceRateValues",
           "rust": "fd2_game::game::balance_rate_values",
-          "status": "r8",
+          "status": "ported",
           "go_line": 122
         },
         {
           "name": "balanceValuesRate",
           "rust": "fd2_game::game::balance_values_rate",
-          "status": "r8",
+          "status": "ported",
           "go_line": 123
         },
         {
           "name": "balanceCommands",
           "recv": "Game",
           "rust": "fd2_game::game::Game::balance_commands",
-          "status": "r8",
+          "status": "ported",
           "go_line": 127
         },
         {
           "name": "loadBalanceValues",
           "recv": "Game",
           "rust": "fd2_game::game::Game::load_balance_values",
-          "status": "r8",
+          "status": "ported",
           "go_line": 140
         },
         {
           "name": "applyBalanceEditor",
           "recv": "Game",
           "rust": "fd2_game::game::Game::apply_balance_editor",
-          "status": "r8",
+          "status": "ported",
           "go_line": 182
         },
         {
@@ -20668,35 +20668,35 @@
           "name": "balanceFieldLimit",
           "recv": "Game",
           "rust": "fd2_game::game::Game::balance_field_limit",
-          "status": "r8",
+          "status": "ported",
           "go_line": 259
         },
         {
           "name": "setBalanceNumber",
           "recv": "Game",
           "rust": "fd2_game::game::Game::set_balance_number",
-          "status": "r8",
+          "status": "ported",
           "go_line": 276
         },
         {
           "name": "balancePoint",
           "recv": "Game",
           "rust": "fd2_game::game::Game::balance_point",
-          "status": "r8",
+          "status": "ported",
           "go_line": 291
         },
         {
           "name": "updateBalanceEditor",
           "recv": "modernHDPresentation",
           "rust": "fd2_game::game::ModernHDPresentation::update_balance_editor",
-          "status": "r8",
+          "status": "ported",
           "go_line": 412
         },
         {
           "name": "drawBalanceEditor",
           "recv": "modernHDPresentation",
           "rust": "fd2_game::game::ModernHDPresentation::draw_balance_editor",
-          "status": "r8",
+          "status": "ported",
           "go_line": 462
         }
       ],
@@ -21462,14 +21462,14 @@
         {
           "name": "playerToolbarLabelLayout",
           "rust": "fd2_game::game::player_toolbar_label_layout",
-          "status": "r8",
+          "status": "ported",
           "go_line": 253
         },
         {
           "name": "drawCompactToolbarButton",
           "recv": "modernHDPresentation",
           "rust": "fd2_game::game::ModernHDPresentation::draw_compact_toolbar_button",
-          "status": "r8",
+          "status": "ported",
           "go_line": 285
         },
         {
