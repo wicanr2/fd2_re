@@ -7,8 +7,9 @@
 //! `load_map` 必須寫進 `Game`，它改寫的欄位先移出保存、失敗時放回；最後的寫入（`publish_native_continue_battle`
 //! 的指派、隊伍欄位、平衡設定）都不會失敗。結果與 Go 相同：任何一步失敗，標題畫面維持原狀。
 //!
-//! 巢狀選單的「讀回目前戰況」（`beginNativeNestedCurrentLoad`）在 Go 也走同一個準備函式，但要把整份候選
-//! `Game` 留到確認框答「是」才換上；那條仍失敗即關閉，見 `action_overlay_runtime.rs`。
+//! 巢狀選單的「讀回目前戰況」（`beginNativeNestedCurrentLoad`）走同一個準備函式，但戰場要等確認框答「是」
+//! 才換掉：準備完就把新地圖欄位移進 `NativeContinueLoadCandidate`、放回舊地圖，答「是」時再換上（見
+//! `publish_native_continue_load`）。
 
 use super::*;
 
@@ -37,6 +38,12 @@ pub(crate) struct NativeContinueCandidate {
     roster: BTreeMap<i64, battle::Unit>,
     balance_state: BalanceSavedState,
     plain: Vec<u8>,
+}
+
+/// 巢狀讀檔等待確認期間保存的候選：準備時載入的新地圖欄位與要發布的值。
+pub(crate) struct NativeContinueLoadCandidate {
+    map: LoadedMapFields,
+    candidate: NativeContinueCandidate,
 }
 
 /// `load_map` 改寫的欄位。CONTINUE 在載入新地圖後才可能失敗，失敗時把舊值放回。
@@ -167,6 +174,35 @@ impl Game {
             return Err(err);
         }
         Ok(())
+    }
+
+    /// 巢狀讀檔的準備：與標題 CONTINUE 同一個準備函式，成功時把新地圖欄位連同候選一起移出，`Game` 維持
+    /// 讀檔前的戰場。
+    pub(crate) fn prepare_native_continue_load(
+        &mut self,
+        path: &str,
+        timer: i64,
+    ) -> Result<NativeContinueLoadCandidate> {
+        let saved = LoadedMapFields::take(self);
+        let prepared = self.prepare_native_continue_from_current_snapshot(path, timer);
+        let map = LoadedMapFields::take(self);
+        saved.restore(self);
+        Ok(NativeContinueLoadCandidate { map, candidate: prepared? })
+    }
+
+    /// 巢狀讀檔答「是」、收框結束後換上候選：Go `action_overlay_runtime.go:731` 的 `*g = candidate`。
+    ///
+    /// Go 換上的是準備當下的整份 `Game`。準備到確認之間改過的欄位，指令環、系統選單、確認框與延遲都已被發布裡的
+    /// `resetActionOverlayLifecycle` 歸零，兩邊相同；不同的只有逐幀的值（`frame`、虛擬時鐘、確認框脈動與嘴形
+    /// 擁有者），Go 會倒回準備當下，Rust 保留現值。
+    pub(crate) fn publish_native_continue_load(&mut self, load: NativeContinueLoadCandidate) {
+        let NativeContinueLoadCandidate { map, candidate } = load;
+        let old = LoadedMapFields::take(self);
+        map.restore(self);
+        if let Err(err) = self.commit_native_continue(candidate) {
+            old.restore(self);
+            self.load_err = format!("原版目前戰況讀檔：{err}");
+        }
     }
 
     /// prepareNativeContinueFromCurrentSnapshot builds the complete native current

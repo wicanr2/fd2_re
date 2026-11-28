@@ -25,7 +25,7 @@ pub(crate) struct NativeSystemEndTurnUIState {
     pub(crate) save_path: String,
     pub(crate) save_stored: Vec<u8>,
     pub(crate) load_current: bool,
-    pub(crate) load_candidate: Option<Box<Game>>,
+    pub(crate) load_candidate: Option<Box<NativeContinueLoadCandidate>>,
     pub(crate) treasure: Option<NativeTreasurePrompt>,
     pub(crate) death_reward: Option<NativeDeathRewardUIState>,
     pub(crate) reward_message: Option<NativeDeathRewardMessageState>,
@@ -373,14 +373,46 @@ impl Game {
         )
     }
 
-    /// 巢狀選單 selector2：讀回目前戰況存檔。Go 先以 `prepareNativeContinueFromCurrentSnapshot` 建好整份候選
-    /// `Game`，等確認框答「是」、關框動畫跑完才 `*g = candidate`，候選以外的欄位（選單、確認框、畫格計數）也一併
-    /// 回到準備當下的值。準備函式已移植（標題 CONTINUE 用它），但 Rust 的 `Game` 不能複製，候選只帶發布會寫的值，
-    /// 那些「回到準備當下」的欄位還沒有逐項對照；在對照完成前這裡失敗即關閉，戰場保持不變。
+    /// beginNativeNestedCurrentLoad owns sub_19DF7 selector2. It builds the whole
+    /// restore candidate before closing the nested overlay. The live battle is not
+    /// replaced until the later YES response and dialogue lifecycle complete.
     ///
     /// Go：`action_overlay_runtime.go:418`，`func (g *Game) beginNativeNestedCurrentLoad() bool`
+    ///
+    /// 所有權：Go 的候選是整份 `Game`；Rust 是 `NativeContinueLoadCandidate`（新地圖欄位與發布值），差異見
+    /// `publish_native_continue_load`。
     pub(crate) fn begin_native_nested_current_load(&mut self) -> bool {
-        false
+        if !self.native_system_cursor_overlay
+            || !self.native_system_nested_open
+            || !self.native_system_confirmation_context(2)
+        {
+            return false;
+        }
+        let (timer, true) = self.native_map_clock.current() else {
+            self.load_err = String::from("原版目前戰況讀檔：目前戰場時鐘尚未物化");
+            return false;
+        };
+        let candidate = match self.prepare_native_continue_load(&native_current_save_path(), timer) {
+            Ok(candidate) => candidate,
+            Err(err) => {
+                self.load_err = err.to_string();
+                return false;
+            }
+        };
+        let ui = self.native_preparation_ui.as_ref().unwrap();
+        let (portrait, portraits) = (ui.portrait.clone(), ui.portraits.clone());
+        self.begin_native_system_confirmation(
+            portrait,
+            portraits,
+            campaign::compose_native_battle_current_load_question,
+            campaign::native_battle_current_load_response_frames,
+            NativeSystemEndTurnUIState {
+                load_current: true,
+                load_candidate: Some(Box::new(candidate)),
+                ..Default::default()
+            },
+            |g| (g.native_system_nested_open, g.native_system_cursor_overlay) = (false, false),
+        )
     }
 
     /// 外層 selector1 全軍移動：收命令框前預演逐單位尋路與事件，任一未知事件整批不動。
@@ -734,7 +766,7 @@ impl Game {
                                 g.load_err = String::from("原版目前戰況讀檔：私有候選狀態遺失");
                                 return;
                             };
-                            *g = *candidate;
+                            g.publish_native_continue_load(*candidate);
                         } else if state.exit_program {
                             g.native_system_exit_requested = true;
                         } else if state.group_march {

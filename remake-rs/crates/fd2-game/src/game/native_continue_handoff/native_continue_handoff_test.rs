@@ -173,3 +173,31 @@ fn native_continue_failure_after_map_load_restores_title_state() {
     assert!(g.tiles.is_empty() && g.native_map_assets.is_none());
     assert!(g.st.is_none() && g.title_phase == "menu" && g.camp.as_ref().unwrap().cur == "battle_ch01");
 }
+
+/// Go：`native_continue_handoff_test.go:707` `TestNativeCurrentLoadPreparesPrivateCandidate`。Go 檢查
+/// `prepareNativeContinueFromCurrentSnapshot` 回傳的私有 `Game`；Rust 的巢狀讀檔準備是
+/// `prepare_native_continue_load`，另檢查舊地圖仍在、答「是」後才換上。
+#[test]
+fn test_native_current_load_prepares_private_candidate() {
+    let Some(save_path) = real_current_save() else { return };
+    let graph = campaign::load(&asset_path("assets/scenarios/campaign_full.json")).unwrap();
+    let sentinel = MapData { w: 3, h: 2, tile_w: 24, tile_h: 24, ..Default::default() };
+    let mut g = Game {
+        camp: Some(campaign::new_runner(&graph)),
+        title_phase: String::from("unchanged"),
+        m: Some(sentinel.clone()),
+        ..Default::default()
+    };
+    let candidate = g.prepare_native_continue_load(&save_path, 0).unwrap();
+    assert!(
+        g.title_phase == "unchanged" && g.st.is_none() && g.m.as_ref() == Some(&sentinel),
+        "private current LOAD preflight mutated the live Game"
+    );
+    assert_eq!(candidate.candidate.plain.len(), fdsave::FILE_SIZE, "current LOAD candidate is incomplete");
+    assert_eq!(candidate.candidate.source.node_id, "battle_ch01");
+    g.publish_native_continue_load(candidate);
+    assert!(g.load_err.is_empty(), "{}", g.load_err);
+    assert!(g.st.is_some() && g.sc.is_some() && g.camp.as_ref().unwrap().node_id() == "battle_ch01");
+    assert_ne!(g.m.as_ref(), Some(&sentinel), "YES publication must install the prepared map");
+    assert_eq!(g.native_current_save_plain.len(), fdsave::FILE_SIZE);
+}
