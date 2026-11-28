@@ -9,6 +9,9 @@ use super::*;
 /// 編輯的結果就永遠進不了遊戲，而兩邊看起來都正常。
 pub(crate) const CANONICAL_CAMPAIGN_REFERENCE: &str = "canonical";
 
+/// Go：`packaged_startup.go:16`，`const legacyPlayerCampaign = "assets/scenarios/campaign_full.json"`
+pub(crate) const LEGACY_PLAYER_CAMPAIGN: &str = "assets/scenarios/campaign_full.json";
+
 /// loadPlayerCampaign 依 FD2_CAMPAIGN 的值取得戰役圖。
 ///
 /// `canonical` 走編輯器 bundle：編譯回 legacy 形狀之後交給 campaign.Decode，與直接

@@ -274,6 +274,7 @@ mod title_menu_state;
 
 pub(crate) use action_overlay_runtime::*;
 pub(crate) use ai_spell_execute::*;
+pub use assets::package_self_check;
 pub(crate) use assets::*;
 pub(crate) use assets_glob_native::*;
 pub(crate) use audio::*;

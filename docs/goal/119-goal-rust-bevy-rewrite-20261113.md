@@ -121,6 +121,16 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 
 ## 進度
 
+### R8 封包自我檢查（RUNTIME-E1，2026-11-29）
+
+使用者同意先做工具類 #329 的封包自我檢查。`fd2` 以 `FD2_PACKAGE_SELF_CHECK=1` 啟動時不開視窗，照 Go `packageSelfCheck`（`assets.go:135`）驗證封包帶的資料：編輯器 canonical bundle、四個官方語系的字串、全量內容與實體名稱、`assets/scenarios/campaign_full.json` 起點為 `story_ch00_handler`、法術表 36 筆且 ID 不重複、戰役引用的每個腳本存在且是有效 JSON。通過時印「FD2 <版本> 封裝自我檢查通過」並回 0，失敗時印原因並回 1。這是 R7 改用 Rust 版做三平台封包驗收的前提。
+
+驗證：
+- 移植 Go `TestPackageSelfCheckUsesMacBundleAndFailsClosed`。Rust 測試行程不能改執行檔位置，最小戰役資料改放在資產解析的第一層（使用者資料夾）。另補一項：受版控資產本身通過。fd2-game 628 項、fd2-app 建置與 Clippy 通過。
+- release 版 `fd2` 掛 `remake/assets` 實跑通過；掛空目錄時回 1 並指出缺 `assets/editor-canonical/bundle-summary.json`。
+
+#329 其餘三項（輸入與死亡稽核 JSONL、效能追蹤、截圖模式）綁著 Go 的 Ebiten 與 HD 呈現層：效能追蹤讀 Ebiten 的 FPS、GPU 計數與 `pprof`，輸入稽核大半是 HD 狀態，截圖模式有 32 個狀態設定函式。在 Bevy 架構下需要重新設計，範圍待使用者決定。
+
 ### R8 缺口修正：敵方指令、商店與教會流程、能力設定、速度選單與執行紀錄（RUNTIME-E1，2026-11-29）
 
 接續「R8 真缺口盤點」。使用者 2026-11-29 決定：能力設定編輯器要做並放進工具列；缺口每組開一條 worklist issue（#322～#329）；先修玩法，再做轉場與語系。
@@ -159,7 +169,7 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 - 執行紀錄（#328）：照 Go `openRunLog`，Windows 預設啟用（`FD2_RUN_LOG=0` 關閉），其他平台 `FD2_RUN_LOG=1` 才啟用；舊檔改名 `fd2-run.prev.log`，新檔寫啟動行，之後記錄錯誤與狀態訊息的變化。Go 在 Windows 以 `SetStdHandle` 把行程 stderr 導進紀錄檔；Rust 改裝 panic hook，把 panic 訊息與回溯寫進同一檔（`PORTING.md` 的 `run-log-panic-hook`）。
 
 - 在地化（#325，提交 `12c1bdb2`）：移植 Go `native_shop_locale.go` 其餘 7 個函式，接上 Go 的 16 處呼叫點。切到簡中、日文、英文（或 HD 擷取文字）時，商品清單、購買問句、要裝備嗎、滿欄、無人可收、金幣不足、販賣與轉讓訊息，以及收件人、販賣、裝備、轉讓與教會名冊都改畫譯名與譯文。教會名冊照 Go 只看語系。工具列與海報選單在非繁中語系改用 Go 的各語系文字。
-  - 繁中下 Rust 工具列有三個標籤與 Go 不同（海報鈕「海報」對 Go「影像」、「內緣漸層」對「漸層」、「重播淡入」對「重播」），暫時保留 Rust 文字，待使用者決定。
+  - 繁中下 Rust 工具列原有三個標籤與 Go 不同，使用者 2026-11-29 同意改回 Go 的文字：海報鈕「影像」、「漸層」、「重播」。海報選單標題維持「海報」，不加 Go 的「· F10」（功能鍵依定案移到工具列）。
   - 合成函式在 Rust 併進別的函式的，PORTING 仍標 `r8`（例如 `composeNativeShopSellRoster` 併進 `compose_native_secret_sale`）；Go 只在 HD 文字時換字型的販賣詢問屬 R6。
   - 驗證：移植 Go 測試 5 項（官方譯名放得進商品、名冊、轉職與訊息框，查無譯名時失敗），另補 3 項（en／ja 合成結果與繁中不同、商品名縮放、工具列標籤寬度）。fd2-game 626 項通過，三個探針通過；`12c1bdb2` 重跑第 1～30 章全數通過，與 `0abad3d5` 相同（`work/rust-parity-all-12c1bdb2/summary.tsv`）。
 

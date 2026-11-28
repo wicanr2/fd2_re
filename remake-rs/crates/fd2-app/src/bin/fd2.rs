@@ -7,6 +7,19 @@
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
+    // Go `main` 的第一步（`main.go:13499`）：FD2_PACKAGE_SELF_CHECK=1 時只驗封包資料，不開視窗。
+    if std::env::var("FD2_PACKAGE_SELF_CHECK").as_deref() == Ok("1") {
+        return match fd2_game::package_self_check() {
+            Ok(()) => {
+                println!("FD2 {} 封裝自我檢查通過", env!("CARGO_PKG_VERSION"));
+                ExitCode::SUCCESS
+            }
+            Err(err) => {
+                eprintln!("封裝自我檢查失敗: {err}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     if std::env::var_os("FD2_CAMPAIGN").is_none() {
         let exe = std::env::current_exe().expect("取得執行檔路徑");
         let status = std::process::Command::new(exe)

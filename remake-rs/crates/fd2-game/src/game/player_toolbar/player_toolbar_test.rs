@@ -92,7 +92,7 @@ fn toolbar_labels_follow_locale_and_fit_buttons() {
     font.set_user_scale(1.0);
     let mut g = Game { font_scale: 1.0, ..Default::default() };
     let expect = [
-        ("zh-Hant", ["原版", "介面 原版", "字級 100%", "全螢幕", "海報", "按鍵"]),
+        ("zh-Hant", ["原版", "介面 原版", "字級 100%", "全螢幕", "影像", "按鍵"]),
         ("zh-Hans", ["原版", "界面 原版", "A+ 100%", "全屏", "影像", "按键"]),
         ("ja", ["原版", "UI 原版", "A+ 100%", "全画面", "表示", "キー"]),
         ("en", ["Original", "UI Original", "A+ 100%", "Full", "Video", "Keys"]),

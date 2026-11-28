@@ -197,7 +197,7 @@ impl Game {
             format!("{}×", self.effective_player_speed()),
             if self.current_native_system_options().music_enabled() { "音樂 開" } else { "音樂 關" }.into(),
             pick("Full", "全画面", "全屏", "全螢幕").into(),
-            pick("Video", "表示", "影像", "海報").into(),
+            pick("Video", "表示", "影像", "影像").into(),
             pick("Keys", "キー", "按键", "按鍵").into(),
             "能力".into(),
             match self.chapter_toolbar_kind() {

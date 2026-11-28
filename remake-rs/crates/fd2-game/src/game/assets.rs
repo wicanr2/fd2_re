@@ -383,3 +383,107 @@ fn decode_png_checked(
     }
     Some(Picture { width: w as i64, height: h as i64, pix })
 }
+
+/// 封包自我檢查：驗證封包帶的編輯器 canonical bundle、四個官方語系、完整戰役、法術表與戰役引用的腳本都在且讀得懂。
+/// 三平台 CI 以 `FD2_PACKAGE_SELF_CHECK=1` 執行封包驗收。
+///
+/// Go：`assets.go:135`，`func packageSelfCheck() error`
+///
+/// 這裡驗的是封包帶的資料完不完整，所以讀封包裡那一份戰役 JSON；玩家實際跑的戰役由 `load_player_campaign`
+/// 從 canonical 文件編出來，兩者不漂移由回歸守住，不在這裡比對（封包自檢會被套用到只放了最小測試資料的假
+/// bundle 上）。
+pub fn package_self_check() -> Result<()> {
+    editorcanonical::validate_bundle(&asset_path("assets/editor-canonical"))
+        .map_err(|err| game_err!("載入編輯器 canonical bundle: {err}"))?;
+    for locale_id in ["zh-Hant", "zh-Hans", "ja", "en"] {
+        load_official_locale(locale_id).map_err(|err| game_err!("載入官方語系 {locale_id}: {err}"))?;
+        load_official_locale_content(locale_id).map_err(|err| game_err!("載入官方全量內容 {locale_id}: {err}"))?;
+        load_official_locale_entities(locale_id).map_err(|err| game_err!("載入官方實體名稱 {locale_id}: {err}"))?;
+    }
+    let graph = campaign::load(&asset_path(LEGACY_PLAYER_CAMPAIGN)).map_err(|err| game_err!("載入完整戰役: {err}"))?;
+    if graph.start != "story_ch00_handler" {
+        return Err(game_err!("完整戰役起點為 {}，應為 story_ch00_handler", battle::go_quote(&graph.start)));
+    }
+    let spells =
+        battle::load_spells(&asset_path("assets/spells.json")).map_err(|err| game_err!("載入法術表: {err}"))?;
+    if spells.len() != 36 {
+        return Err(game_err!("法術表筆數為 {}，應為 36", spells.len()));
+    }
+    let mut seen = [false; 36];
+    for spell in &spells {
+        if !(0..36).contains(&spell.id) || seen[spell.id as usize] {
+            return Err(game_err!("法術表含無效或重複 ID {}", spell.id));
+        }
+        seen[spell.id as usize] = true;
+    }
+    let scripts: BTreeSet<&str> = graph
+        .nodes
+        .values()
+        .flat_map(|node| [node.script.as_str(), node.handler_binding.as_str()])
+        .filter(|rel| !rel.is_empty())
+        .collect();
+    for rel in scripts {
+        let raw = std::fs::read(asset_path(rel)).map_err(|err| game_err!("讀取戰役引用 {rel}: {err}"))?;
+        if serde_json::from_slice::<serde_json::Value>(&raw).is_err() {
+            return Err(game_err!("戰役引用 {rel} 不是有效 JSON"));
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod package_self_check_test {
+    use super::*;
+
+    /// Go：`assets_test.go:71` `TestPackageSelfCheckUsesMacBundleAndFailsClosed`
+    ///
+    /// Go 用假的 `.app` 執行檔目錄放最小戰役資料；Rust 測試行程的執行檔位置不能改，改放在資產解析的第一層
+    /// （使用者資料夾）。canonical bundle 與語系照常解析到受版控的資產。
+    #[test]
+    fn test_package_self_check_uses_bundle_and_fails_closed() {
+        if crate::test_support::remake_asset("editor-canonical").is_none() {
+            return;
+        }
+        let Some(_) = f_child_env(module_path!(), "test_package_self_check_uses_bundle_and_fails_closed", |dir| {
+            vec![("XDG_DATA_HOME", dir.into()), ("APPDIR", "".into())]
+        }) else {
+            return;
+        };
+        let write = |rel: &str, body: &str| {
+            let path = user_data_path(rel);
+            std::fs::create_dir_all(Path::new(&path).parent().unwrap()).unwrap();
+            std::fs::write(path, body).unwrap();
+        };
+        write(
+            LEGACY_PLAYER_CAMPAIGN,
+            r#"{"start":"story_ch00_handler","nodes":{"story_ch00_handler":{"type":"story","script":"assets/story/ch01.json"}}}"#,
+        );
+        let spells: Vec<String> = (0..36).map(|id| format!("{{\"id\":{id}}}")).collect();
+        write("assets/spells.json", &format!("[{}]", spells.join(",")));
+        write("assets/story/ch01.json", "{}");
+        package_self_check().unwrap_or_else(|err| panic!("package_self_check: {err}"));
+
+        write("assets/story/ch01.json", "not json");
+        assert!(package_self_check().is_err(), "accepted invalid bundled JSON");
+        write("assets/story/ch01.json", "{}");
+        write(
+            LEGACY_PLAYER_CAMPAIGN,
+            r#"{"start":"story_ch00_handler","nodes":{"story_ch00_handler":{"type":"story","script":"assets/story/missing.json"}}}"#,
+        );
+        assert!(package_self_check().is_err(), "accepted a missing campaign script");
+    }
+
+    /// 受版控的完整資產通過封包自我檢查（重製端測試，沒有 Go 對應；Go 的三平台 CI 對封包本身跑這項檢查）。
+    #[test]
+    fn package_self_check_accepts_versioned_assets() {
+        if crate::test_support::remake_asset("scenarios/campaign_full.json").is_none() {
+            return;
+        }
+        let Some(_) = f_child_env(module_path!(), "package_self_check_accepts_versioned_assets", |dir| {
+            vec![("XDG_DATA_HOME", dir.into()), ("APPDIR", "".into())]
+        }) else {
+            return;
+        };
+        package_self_check().unwrap_or_else(|err| panic!("package_self_check: {err}"));
+    }
+}

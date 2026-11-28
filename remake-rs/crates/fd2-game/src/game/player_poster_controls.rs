@@ -57,8 +57,8 @@ fn poster_menu_labels(locale: &str) -> PosterMenuLabels {
             title: "海報",
             unavailable: "海報素材不可用",
             sets: SETS,
-            edge: "內緣漸層",
-            replay: "重播淡入",
+            edge: "漸層",
+            replay: "重播",
             close: "收合",
         },
     }
