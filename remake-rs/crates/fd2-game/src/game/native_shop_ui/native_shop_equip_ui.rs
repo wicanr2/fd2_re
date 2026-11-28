@@ -167,7 +167,7 @@ impl Game {
         Ok(())
     }
 
-    fn native_shop_equip_unit(&self) -> Result<(i64, &battle::Unit)> {
+    pub(crate) fn native_shop_equip_unit(&self) -> Result<(i64, &battle::Unit)> {
         let id = *self
             .party_join_order
             .get(self.native_shop_equip_unit_sel as usize)

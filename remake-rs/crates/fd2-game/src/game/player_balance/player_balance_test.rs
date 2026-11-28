@@ -1,7 +1,5 @@
 //! `player_balance.go` 的測試。Go 來源：`balance_save_test.go` 中測 A 組編輯器的測試；另補重製端測試。
-//!
-//! 未移植：`balance_save_test.go:17` `TestBalanceAuditSelectionDoesNotNormalizeOrChangeState`，測的
-//! `balanceAuditState` 只給輸入稽核 JSONL 用（工具，#329）。
+//! `balanceAuditState`（`balance_save_test.go:17`）隨輸入稽核一起移植。
 
 use super::*;
 
@@ -13,6 +11,47 @@ fn editor_game() -> Game {
     }
     assert_eq!(g.balance_ui.ack, 3);
     g
+}
+
+/// Go：`balance_save_test.go:17` `TestBalanceAuditSelectionDoesNotNormalizeOrChangeState`
+#[test]
+fn test_balance_audit_selection_does_not_normalize_or_change_state() {
+    let mut u = battle::Unit::default();
+    u.native_command_mask[0] = 1;
+    let mut g = Game {
+        party_roster: BTreeMap::from([(0, battle::Unit::default()), (9, u)]),
+        rng: Some(battle::GoMathRand::new(1995)),
+        ..Default::default()
+    };
+    g.balance_ui =
+        BalanceEditor { open: true, ack: 3, tab: 2, person: -1, command: 99, field: -1, ..Default::default() };
+    let before = g.balance_ui.clone();
+    let state = g.balance_audit_state();
+    assert!(
+        state["identity"] == AuditValue::Int(9) && state["command_id"] == AuditValue::Int(0),
+        "audit did not describe the wrapped selection: {state:?}"
+    );
+    assert_eq!(state["person_index"], AuditValue::Int(-1), "索引被歸一了");
+    assert_eq!(state["ids"], AuditValue::ints([0, 9]));
+    assert!(
+        before == g.balance_ui && g.balance.is_none() && g.party_roster[&9].native_command_mask[0] == 1,
+        "read-only audit changed editor or party state"
+    );
+    assert_eq!(
+        g.rng.as_mut().unwrap().int63(),
+        battle::GoMathRand::new(1995).int63(),
+        "read-only audit consumed gameplay RNG"
+    );
+}
+
+/// 重製端新增，Go 沒有對應：沒有任何角色時 `ids` 寫 `null`（Go nil 切片）、選擇與特技都是 -1。
+#[test]
+fn balance_audit_state_without_party_reports_nil_ids() {
+    let g = Game::default();
+    let state = g.balance_audit_state();
+    assert_eq!(state["ids"], AuditValue::Null);
+    assert_eq!((&state["identity"], &state["command_id"]), (&AuditValue::Int(-1), &AuditValue::Int(-1)));
+    assert_eq!(state["values"], AuditValue::ints([0, 0, 0, 0, 0]));
 }
 
 /// Go：`balance_save_test.go:35` `TestBalanceWarningRequiresThreeSeparateClicksEveryOpening`

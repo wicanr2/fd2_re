@@ -6285,3 +6285,4 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 - 使用者同意 #329 先做封包自我檢查，並把繁中工具列三個標籤改回 Go 的文字（影像、漸層、重播）。
 - `FD2_PACKAGE_SELF_CHECK=1` 照 Go `packageSelfCheck` 驗封包資料；release 版 `fd2` 對受版控資產通過，對空目錄回 1。fd2-game 628 項、fd2-app 建置與 Clippy 通過。細節見 119「R8 封包自我檢查」。
 - #329 其餘三項綁 Ebiten 與 HD 呈現層，範圍待使用者決定。
+- 輸入與死亡稽核 JSONL 原版部分由 sonnet 子代理移植、主迴圈抽查後合併；HD 欄位 47 個留到 R6，效能追蹤與截圖模式留到 R6／R7（使用者同意）。fd2-game 637 項通過。

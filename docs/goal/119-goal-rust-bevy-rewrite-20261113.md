@@ -129,7 +129,13 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 - 移植 Go `TestPackageSelfCheckUsesMacBundleAndFailsClosed`。Rust 測試行程不能改執行檔位置，最小戰役資料改放在資產解析的第一層（使用者資料夾）。另補一項：受版控資產本身通過。fd2-game 628 項、fd2-app 建置與 Clippy 通過。
 - release 版 `fd2` 掛 `remake/assets` 實跑通過；掛空目錄時回 1 並指出缺 `assets/editor-canonical/bundle-summary.json`。
 
-#329 其餘三項（輸入與死亡稽核 JSONL、效能追蹤、截圖模式）綁著 Go 的 Ebiten 與 HD 呈現層：效能追蹤讀 Ebiten 的 FPS、GPU 計數與 `pprof`，輸入稽核大半是 HD 狀態，截圖模式有 32 個狀態設定函式。在 Bevy 架構下需要重新設計，範圍待使用者決定。
+#329 其餘三項綁著 Go 的 Ebiten 與 HD 呈現層。使用者同意先做輸入與死亡稽核的原版部分，效能追蹤與截圖模式留到 R6／R7。
+
+輸入與死亡稽核（Go `recordInputAuditState`、`recordNativeDeathAuditState`、`balanceAuditState`）：設 `FD2_INPUT_AUDIT_LOG` 時，每次有按鍵、放鍵、滑鼠，或每 `FD2_INPUT_AUDIT_INTERVAL`（1～120，預設 120）幀寫一行 JSON；能力設定或按鍵設定面板開著時只在有輸入時寫。由 sonnet 子代理在獨立 worktree 移植，主迴圈抽查寫列條件與死亡階段分界後合併。
+- Go 的 198 個頂層欄位寫 151 個，鍵名、型別與 `encoding/json` 的鍵排序、跳脫一致；略過的 47 個都是 HD 狀態（HD 圖層、HD 文字、金幣滾動 HD 文字、HD 開場等），留到 R6。
+- 稽核函式是 `&self`，型別上保證不改遊戲狀態、時鐘與亂數。
+- 與 Go 的差異：外殼不回報 `Key` 沒列出的鍵何時放開，所以那些鍵的放開不會出現在 `released_keys`；可移動格與指令目標格依座標排序（Go 依 map 迭代順序）。
+- 移植 Go 測試 3 項，另補 6 項；fd2-game 637 項通過。
 
 ### R8 缺口修正：敵方指令、商店與教會流程、能力設定、速度選單與執行紀錄（RUNTIME-E1，2026-11-29）
 

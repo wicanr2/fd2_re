@@ -134,6 +134,36 @@ impl Game {
         (id, self.balance_unit(id))
     }
 
+    /// 暫停中的編輯器仍回報收到的輸入。檢視索引取模後的選擇，不改選擇、數值、遊戲狀態，也不消耗亂數。
+    ///
+    /// Go：`player_balance.go:106`，`func (g *Game) balanceAuditState() map[string]any`
+    pub(crate) fn balance_audit_state(&self) -> AuditRow {
+        let b = &self.balance_ui;
+        let ids = self.balance_ids();
+        let (mut id, mut command) = (-1, -1);
+        if !ids.is_empty() {
+            let n = ids.len() as i64;
+            id = ids[((b.person % n + n) % n) as usize];
+            let commands = self.balance_commands(self.balance_unit(id).as_ref().map(|u| &u.unit));
+            if !commands.is_empty() {
+                let m = commands.len() as i64;
+                command = commands[((b.command % m + m) % m) as usize];
+            }
+        }
+        AuditRow::from([
+            ("open", b.open.into()),
+            ("ack", b.ack.into()),
+            ("tab", b.tab.into()),
+            ("person_index", b.person.into()),
+            ("ids", AuditValue::nil_ints(ids)),
+            ("identity", id.into()),
+            ("command_id", command.into()),
+            ("field", b.field.into()),
+            ("values", AuditValue::ints(b.values)),
+            ("message", b.message.as_str().into()),
+        ])
+    }
+
     /// Go：`player_balance.go:127`，`func (g *Game) balanceCommands(u *battle.Unit) []int`
     pub(crate) fn balance_commands(&self, u: Option<&battle::Unit>) -> Vec<i64> {
         let Some(u) = u else { return Vec::new() };
