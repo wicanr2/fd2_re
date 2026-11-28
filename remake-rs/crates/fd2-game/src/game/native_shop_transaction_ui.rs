@@ -34,60 +34,52 @@ pub(crate) fn advance_native_shop_equipment_recipient(
     (visible > 0).then_some((selected, start))
 }
 
+/// 收件人名冊與其回覆畫面每次更新讀到的輸入。
+///
+/// Go：`native_shop_recipient_input.go:11`
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct NativeShopRecipientInput {
+    pub(crate) enter: bool,
+    pub(crate) escape: bool,
+    pub(crate) left: bool,
+    pub(crate) right: bool,
+    pub(crate) up: bool,
+    pub(crate) down: bool,
+}
+
+/// 收件人的八格物品欄是否全滿；欄位長度不對時回 false。
+///
+/// Go：`native_shop_recipient_ui.go:238`，`func nativeShopInventoryFull(unit battle.Unit) bool`
+pub(crate) fn native_shop_inventory_full(unit: &battle::Unit) -> bool {
+    unit.inventory_slots.len() == 8
+        && unit.native_inventory_flags.len() == 8
+        && unit.native_inventory_flags.iter().all(|flag| flag & 0x80 == 0)
+}
+
 impl Game {
-    fn selected_native_shop_good(&self) -> Option<campaign::Good> {
+    pub(crate) fn selected_native_shop_good(&self) -> Option<campaign::Good> {
         self.camp.as_ref()?.shop_goods().get(usize::try_from(self.shop_sel).ok()?).cloned()
     }
 
-    pub(crate) fn handle_native_shop_purchase(&mut self, input: &TickInput, enter: bool) {
-        let just = |key| input.is_just_pressed(key);
-        let escape = just(Key::Escape);
-        if enter
-            && matches!(
-                self.native_shop_mode.as_str(),
-                "confirm" | "equip_confirm" | "recipient_consumable" | "recipient_equipment"
-            )
-        {
-            let (stable, _) = self.compose_native_shop_stable();
-            if let Err(err) = self.compose_native_secret_purchase(&stable) {
-                self.finish_native_secret_purchase();
-                self.msg = err.message().into();
-                return;
-            }
-        }
+    /// 收件人名冊、滿欄訊息與「無人可收」訊息的輸入；其他模式回 false。
+    ///
+    /// Go：`native_shop_recipient_input.go:16`，`func (g *Game) handleNativeShopRecipientInput( input nativeShopRecipientInput, ) bool`
+    pub(crate) fn handle_native_shop_recipient_input(&mut self, input: NativeShopRecipientInput) -> bool {
         match self.native_shop_mode.as_str() {
-            "confirm" | "equip_confirm" => {
-                let equip = self.native_shop_mode == "equip_confirm";
-                let selection = if equip { &mut self.native_shop_equip_sel } else { &mut self.native_shop_confirm_sel };
-                if just(Key::ArrowLeft) || just(Key::ArrowRight) {
-                    *selection = 1 - *selection;
-                    self.reset_native_shop_ui_pulse();
-                }
-                let yes = if equip { self.native_shop_equip_sel == 0 } else { self.native_shop_confirm_sel == 0 };
-                if equip && (enter || escape) {
-                    if let Err(err) = self.begin_native_secret_purchase_success(enter && yes && !escape) {
-                        self.finish_native_secret_purchase();
-                        self.msg = err.message().into();
-                    }
-                } else if !equip && (escape || enter && !yes) {
-                    self.finish_native_secret_purchase();
-                } else if !equip && enter {
-                    self.select_native_shop_recipients();
-                }
-            }
             "recipient_consumable" | "recipient_equipment" => {
-                if escape {
-                    self.finish_native_secret_purchase();
-                    return;
-                }
-                // Go `handleNativeShopRecipientInput`（`native_shop_recipient_input.go:19`）：消耗品兩欄名冊左右上下、
-                // 裝備單欄名冊只吃上下。
                 let count = self.shop_recipients.len() as i64;
                 if self.native_shop_mode == "recipient_consumable" {
-                    let delta = [(Key::ArrowLeft, -1), (Key::ArrowRight, 1), (Key::ArrowUp, -2), (Key::ArrowDown, 2)]
-                        .into_iter()
-                        .find_map(|(key, delta)| just(key).then_some(delta))
-                        .unwrap_or(0);
+                    let delta = if input.left {
+                        -1
+                    } else if input.right {
+                        1
+                    } else if input.up {
+                        -2
+                    } else if input.down {
+                        2
+                    } else {
+                        0
+                    };
                     if delta != 0 {
                         self.shop_recipient_sel =
                             campaign::advance_native_two_column_selection(self.shop_recipient_sel, count, delta);
@@ -103,68 +95,179 @@ impl Game {
                         count,
                         self.shop_recipient_sel,
                         self.native_shop_recipient_start,
-                        just(Key::ArrowUp),
-                        just(Key::ArrowDown),
+                        input.up,
+                        input.down,
                     ) else {
                         self.msg = "原版購買 recipient 游標狀態無效".into();
-                        self.finish_native_secret_purchase();
-                        return;
+                        self.return_to_native_shop_purchase_list();
+                        return true;
                     };
                     (self.shop_recipient_sel, self.native_shop_recipient_start) = (selected, start);
                 }
-                if enter && count != 0 && self.stage_native_secret_purchase().is_err() {
-                    self.finish_native_secret_purchase();
-                    self.msg = "原版購買交易缺少 raw 資料".into();
+                if input.escape {
+                    self.close_native_shop_then(
+                        Game::begin_native_shop_recipient_closing,
+                        Game::return_to_native_shop_purchase_list,
+                    );
+                    return true;
                 }
+                if input.enter && count != 0 {
+                    let id = self.shop_recipients[self.shop_recipient_sel as usize];
+                    // Go 以零值 `battle.Unit` 讀缺席的名冊鍵，零值不算滿欄。
+                    if self.party_roster.get(&id).is_some_and(native_shop_inventory_full) {
+                        self.close_native_shop_then(Game::begin_native_shop_recipient_closing, |g: &mut Game| {
+                            g.native_shop_mode = "recipient_full".into();
+                            if !g.begin_native_shop_recipient_full_opening() {
+                                g.msg = "原版購買滿欄訊息無法還原".into();
+                                g.return_to_native_shop_purchase_list();
+                            }
+                        });
+                        return true;
+                    }
+                    self.close_native_shop_then(Game::begin_native_shop_recipient_closing, |g: &mut Game| {
+                        if !g.stage_native_shop_purchase() {
+                            g.native_shop_has_pending_unit = false;
+                            g.native_shop_pending_unit = battle::Unit::default();
+                            g.msg = "原版購買交易缺少 raw 資料".into();
+                            g.return_to_native_shop_purchase_list();
+                        }
+                    });
+                }
+                true
             }
-            // Go 關掉滿欄訊息後回商品清單（`native_shop_recipient_input.go:95`），不回名冊。
-            "recipient_full" if escape || enter => self.finish_native_secret_purchase(),
-            "insufficient" | "no_recipient" if escape || enter => self.finish_native_secret_purchase(),
-            _ => {}
+            "recipient_full" => {
+                if input.enter || input.escape {
+                    self.close_native_shop_then(
+                        Game::begin_native_shop_recipient_full_closing,
+                        Game::return_to_native_shop_purchase_list,
+                    );
+                }
+                true
+            }
+            "no_recipient" => {
+                if input.enter || input.escape {
+                    self.close_native_shop_then(
+                        Game::begin_native_shop_no_eligible_recipient_closing,
+                        Game::return_to_native_shop_purchase_list,
+                    );
+                }
+                true
+            }
+            _ => false,
         }
     }
 
-    fn native_shop_recipient_mode(&self) -> &'static str {
-        if self.shop_item_types.get(&self.shop_pending.id).is_some_and(|ty| *ty < 0x20) {
-            "recipient_equipment"
-        } else {
-            "recipient_consumable"
-        }
-    }
-
-    fn select_native_shop_recipients(&mut self) {
-        let Some(good) = self.selected_native_shop_good() else { return };
+    /// 購買確認選「是」、選項收合後：金幣不足就留在對話框改顯示回覆，否則收掉對話框再開收件人名冊。
+    ///
+    /// Go：`native_shop_ui.go:1806`，`handleNativeShopInputState` 內 `afterChoiceClose := func()`
+    pub(crate) fn after_native_shop_purchase_choice_close(&mut self, good: &campaign::Good) {
         if self.gold < good.price {
             self.native_shop_mode = "insufficient".into();
             return;
         }
-        // Go `setupNativeShopRecipients` 失敗時回清單並顯示原因（`native_shop_ui.go:1813`）；「無人可收」只給資料
-        // 完整但沒有人能裝備的情形。
-        let Some(recipients) = self.native_shop_recipient_candidates(&good) else {
-            self.msg = "原版購買 recipient 缺少 raw 候選資料".into();
-            self.finish_native_secret_purchase();
-            return;
+        let open_recipient = |g: &mut Game| {
+            if !g.setup_native_shop_recipients() {
+                g.msg = "原版購買 recipient 缺少 raw 候選資料".into();
+                g.return_to_native_shop_purchase_list();
+                return;
+            }
+            if g.native_shop_mode == "no_recipient" {
+                if !g.begin_native_shop_no_eligible_recipient_opening() {
+                    g.msg = "原版購買無合適角色訊息無法還原".into();
+                    g.return_to_native_shop_purchase_list();
+                }
+                return;
+            }
+            if !g.begin_native_shop_recipient_opening() {
+                g.msg = "原版購買 recipient 面板無法還原".into();
+                g.return_to_native_shop_purchase_list();
+            }
         };
-        self.shop_pending = good;
+        match self.native_shop_post_choice_close_frame() {
+            Some(frame) if self.begin_native_shop_dialogue_closing(&frame, Some(Box::new(open_recipient))) => {}
+            _ => open_recipient(self),
+        }
+    }
+
+    /// 選購裝備後「要裝備嗎」的輸入：選「是」先在暫存角色上裝備；不論是否裝備，收框後都進成功演出。
+    ///
+    /// Go：`native_shop_ui.go:1870`，`handleNativeShopInputState` 的 `case "equip_confirm"`
+    pub(crate) fn handle_native_shop_equip_confirmation_input(&mut self, input: &TickInput, enter: bool) {
+        if input.is_just_pressed(Key::ArrowLeft) {
+            self.native_shop_equip_sel = campaign::advance_native_class_confirmation(self.native_shop_equip_sel, -1);
+            self.reset_native_shop_ui_pulse();
+        }
+        if input.is_just_pressed(Key::ArrowRight) {
+            self.native_shop_equip_sel = campaign::advance_native_class_confirmation(self.native_shop_equip_sel, 1);
+            self.reset_native_shop_ui_pulse();
+        }
+        let cancel = input.is_just_pressed(Key::Escape) || enter && self.native_shop_equip_sel == 1;
+        if !cancel && !enter {
+            return;
+        }
+        if enter && !cancel {
+            let mut staged = clone_native_shop_unit(&self.native_shop_pending_unit);
+            // 原生購買沿 0x1c142，只更新有效格；保留 ignored 格的旗標與殘留值。
+            if let Err(err) =
+                campaign::equip_native_compact_slot(Some(&mut staged), self.shop_equip_slot, &self.shop_item_stats)
+            {
+                self.native_shop_has_pending_unit = false;
+                self.native_shop_pending_unit = battle::Unit::default();
+                self.msg = err.to_string();
+                self.close_native_shop_then(
+                    Game::begin_native_shop_equip_confirmation_closing,
+                    Game::return_to_native_shop_purchase_list,
+                );
+                return;
+            }
+            self.native_shop_pending_unit = staged;
+        }
+        self.close_native_shop_then(Game::begin_native_shop_equip_confirmation_closing, |g: &mut Game| {
+            if !g.begin_native_shop_purchase_success() {
+                g.native_shop_has_pending_unit = false;
+                g.native_shop_pending_unit = battle::Unit::default();
+                g.msg = "原版購買成功演出無法還原".into();
+                g.return_to_native_shop_purchase_list();
+            }
+        });
+    }
+
+    /// 依選定商品列出可收貨的隊員並切到對應名冊模式；沒人能收時切到「無人可收」。隊伍或商品資料不全時回 false。
+    ///
+    /// Go：`native_shop_recipient_ui.go:8`，`func (g *Game) setupNativeShopRecipients() bool`
+    pub(crate) fn setup_native_shop_recipients(&mut self) -> bool {
+        let Some(good) = self.selected_native_shop_good() else {
+            return false;
+        };
+        let Some(recipients) = self.native_shop_recipient_candidates(&good) else {
+            return false;
+        };
+        let item_type = self.shop_item_types[&good.id];
         self.shop_recipient_sel = 0;
         self.native_shop_recipient_start = 0;
-        self.native_shop_recipient_cycle = 0;
+        self.native_shop_mode = if recipients.is_empty() {
+            "no_recipient"
+        } else if item_type < 0x20 {
+            "recipient_equipment"
+        } else {
+            "recipient_consumable"
+        }
+        .into();
         self.shop_recipients = recipients;
         if self.cutscene_log {
-            eprintln!("[shop] recipient selection item={}", self.shop_pending.id);
+            eprintln!("[shop] recipient selection item={}", good.id);
         }
-        self.native_shop_mode =
-            if self.shop_recipients.is_empty() { "no_recipient" } else { self.native_shop_recipient_mode() }.into();
+        true
     }
 
     /// 可收貨的隊員（依入隊順序）；隊伍或商品資料不全時回傳 `None`。
     ///
     /// Go：`native_shop_recipient_ui.go:8`，`func (g *Game) setupNativeShopRecipients() bool` 的候選段
     fn native_shop_recipient_candidates(&self, good: &campaign::Good) -> Option<Vec<i64>> {
-        let &item_type = self.shop_item_types.get(&good.id)?;
         if self.party_join_order.is_empty() {
             return None;
         }
+        let &item_type = self.shop_item_types.get(&good.id)?;
         let mut recipients = Vec::new();
         for id in &self.party_join_order {
             let unit = self.party_roster.get(id).filter(|unit| {
@@ -183,71 +286,277 @@ impl Game {
         Some(recipients)
     }
 
-    fn stage_native_secret_purchase(&mut self) -> Result<()> {
-        let id =
-            *self.shop_recipients.get(self.shop_recipient_sel as usize).ok_or_else(|| game_err!("找不到收件者"))?;
-        let source = self.party_roster.get(&id).ok_or_else(|| game_err!("隊伍缺少收件者"))?;
-        if source.native_inventory_flags.iter().all(|flag| flag & 0x80 == 0) {
-            self.native_shop_mode = "recipient_full".into();
-            return Ok(());
+    /// 收件人名冊（消耗品兩欄或裝備單欄）畫面；模式不符或合成失敗時回傳 `None`。
+    ///
+    /// Go `composeNativeShopRecipient`（`native_shop_recipient_ui.go:191`）的模式分派；本體在 `compose_native_secret_purchase`。
+    fn compose_native_shop_recipient(&mut self) -> Option<Vec<u8>> {
+        if !matches!(self.native_shop_mode.as_str(), "recipient_consumable" | "recipient_equipment") {
+            return None;
         }
-        let mut staged = clone_native_shop_unit(source);
-        self.shop_equip_slot = campaign::reserve_good(self.gold, Some(&mut staged), &self.shop_pending)?;
-        self.shop_equip_unit = id;
-        self.native_shop_pending_unit = staged;
-        self.native_shop_has_pending_unit = true;
-        if self.native_shop_recipient_mode() == "recipient_equipment" {
-            self.native_shop_mode = "equip_confirm".into();
-            self.native_shop_equip_sel = 0;
-            self.reset_native_shop_ui_pulse();
-            Ok(())
-        } else {
-            self.begin_native_secret_purchase_success(false)
-        }
+        self.compose_native_shop_purchase_mode_frame()
     }
 
-    fn begin_native_secret_purchase_success(&mut self, equip: bool) -> Result<()> {
+    /// Go `composeNativeShopRecipientFull`（`native_shop_recipient_ui.go:251`）的模式檢查；本體在 `compose_native_secret_purchase`。
+    fn compose_native_shop_recipient_full(&mut self) -> Option<Vec<u8>> {
+        if self.native_shop_mode != "recipient_full" {
+            return None;
+        }
+        self.compose_native_shop_purchase_mode_frame()
+    }
+
+    /// Go `composeNativeShopNoEligibleRecipient`（`native_shop_recipient_ui.go:323`）的模式檢查；本體在
+    /// `compose_native_secret_purchase`。
+    fn compose_native_shop_no_eligible_recipient(&mut self) -> Option<Vec<u8>> {
+        if self.native_shop_mode != "no_recipient" {
+            return None;
+        }
+        self.compose_native_shop_purchase_mode_frame()
+    }
+
+    fn compose_native_shop_purchase_mode_frame(&mut self) -> Option<Vec<u8>> {
+        let (stable, ok) = self.compose_native_shop_stable();
+        if !ok {
+            return None;
+        }
+        self.compose_native_secret_purchase(&stable).ok()
+    }
+
+    /// 「要裝備嗎」的對話框（不含選項）；沒有暫存交易時回傳 `None`。
+    ///
+    /// Go `composeNativeShopEquipQuestion`（`native_shop_transaction_ui.go:22`）的原版分支；在地化分支屬另一條工單。
+    fn compose_native_shop_equip_question(&mut self) -> Option<Vec<u8>> {
+        if !self.native_shop_has_pending_unit {
+            return None;
+        }
+        self.compose_native_shop_purchase_message_frame(campaign::NATIVE_SHOP_PURCHASE_EQUIP_QUESTION)
+    }
+
+    /// 以選定商品與穩定畫面合成店員的購買訊息（不含選項）。
+    pub(crate) fn compose_native_shop_purchase_message_frame(
+        &mut self,
+        message: campaign::NativeShopPurchaseMessage,
+    ) -> Option<Vec<u8>> {
+        let good = self.selected_native_shop_good()?;
+        let ok = self.native_shop_state().3;
+        let (stable, stable_ok) = self.compose_native_shop_stable();
+        if !ok || !stable_ok {
+            return None;
+        }
+        self.native_shop_purchase_message(&stable, message, &good).ok()
+    }
+
+    fn native_shop_purchase_message(
+        &self,
+        stable: &[u8],
+        message: campaign::NativeShopPurchaseMessage,
+        good: &campaign::Good,
+    ) -> Result<Vec<u8>> {
+        let (_, portrait, portrait_id, _) = self.native_shop_state();
+        let shared = self.native_class_ui.as_ref().ok_or_else(|| game_err!("購買缺少設施素材"))?;
+        Ok(campaign::compose_native_shop_purchase_message(
+            stable,
+            &shared.dialogue,
+            &portrait,
+            portrait_id,
+            shared.strings.as_ref(),
+            shared.font.as_ref(),
+            message,
+            self.native_shop_variant,
+            good.id,
+            good.price,
+        )?)
+    }
+
+    /// 收件人名冊的六幀展開。
+    ///
+    /// Go：`native_shop_recipient_ui.go:202`，`func (g *Game) beginNativeShopRecipientOpening() bool`
+    pub(crate) fn begin_native_shop_recipient_opening(&mut self) -> bool {
+        let composed = self.compose_native_shop_recipient();
+        self.begin_native_shop_list_opening(composed)
+    }
+
+    /// 收件人名冊的五幀收合，最後還原穩定畫面再執行 `after`。
+    ///
+    /// Go：`native_shop_recipient_ui.go:219`，`func (g *Game) beginNativeShopRecipientClosing(after func()) bool`
+    pub(crate) fn begin_native_shop_recipient_closing(&mut self, after: Option<NativeShopAfter>) -> bool {
+        let composed = self.compose_native_shop_recipient();
+        self.begin_native_shop_list_closing(composed, after)
+    }
+
+    /// 收件人滿欄訊息的六幀展開。
+    ///
+    /// Go：`native_shop_recipient_ui.go:287`，`func (g *Game) beginNativeShopRecipientFullOpening() bool`
+    pub(crate) fn begin_native_shop_recipient_full_opening(&mut self) -> bool {
+        let composed = self.compose_native_shop_recipient_full();
+        self.begin_native_shop_list_opening(composed)
+    }
+
+    /// 收件人滿欄訊息的五幀收合。
+    ///
+    /// Go：`native_shop_recipient_ui.go:304`，`func (g *Game) beginNativeShopRecipientFullClosing(after func()) bool`
+    pub(crate) fn begin_native_shop_recipient_full_closing(&mut self, after: Option<NativeShopAfter>) -> bool {
+        let composed = self.compose_native_shop_recipient_full();
+        self.begin_native_shop_list_closing(composed, after)
+    }
+
+    /// 「無人可收」訊息的六幀展開。
+    ///
+    /// Go：`native_shop_recipient_ui.go:351`，`func (g *Game) beginNativeShopNoEligibleRecipientOpening() bool`
+    pub(crate) fn begin_native_shop_no_eligible_recipient_opening(&mut self) -> bool {
+        let composed = self.compose_native_shop_no_eligible_recipient();
+        self.begin_native_shop_list_opening(composed)
+    }
+
+    /// 「無人可收」訊息的五幀收合。
+    ///
+    /// Go：`native_shop_recipient_ui.go:368`，`func (g *Game) beginNativeShopNoEligibleRecipientClosing(after func()) bool`
+    pub(crate) fn begin_native_shop_no_eligible_recipient_closing(&mut self, after: Option<NativeShopAfter>) -> bool {
+        let composed = self.compose_native_shop_no_eligible_recipient();
+        self.begin_native_shop_list_closing(composed, after)
+    }
+
+    /// 「要裝備嗎」的四幀選項展開。
+    ///
+    /// Go：`native_shop_transaction_ui.go:63`，`func (g *Game) beginNativeShopEquipConfirmationOpening() bool`
+    ///
+    /// HD 綁定 `bindModernFacilityConfirmation` 在 Rust 尚未移植（R6），只建原版索引色畫格。
+    pub(crate) fn begin_native_shop_equip_confirmation_opening(&mut self) -> bool {
+        let Some(question) = self.compose_native_shop_equip_question() else {
+            return false;
+        };
+        let Some(frames) = self.native_shop_confirmation_frames(&question, true) else {
+            return false;
+        };
+        self.reset_native_shop_ui_pulse();
+        self.native_shop_ui_job = Some(NativeClassUIJob { frames, ..Default::default() });
+        true
+    }
+
+    /// 「要裝備嗎」先收選項四幀，再以清單收合五幀收掉對話框，最後還原穩定畫面。
+    ///
+    /// Go：`native_shop_transaction_ui.go:79`，`func (g *Game) beginNativeShopEquipConfirmationClosing(after func()) bool`
+    ///
+    /// HD 綁定 `bindModernFacilityConfirmation` 在 Rust 尚未移植（R6）。
+    pub(crate) fn begin_native_shop_equip_confirmation_closing(&mut self, after: Option<NativeShopAfter>) -> bool {
+        let Some(question) = self.compose_native_shop_equip_question() else {
+            return false;
+        };
+        self.begin_native_shop_confirmation_dialogue_closing(&question, after)
+    }
+
+    /// Go `beginNativeShopEquipConfirmationClosing` 與 `beginNativeShopSellConfirmationClosing` 共用的九幀收合：
+    /// 選項收合四幀，接著從最後一幀做清單收合五幀，最後還原穩定畫面。
+    pub(crate) fn begin_native_shop_confirmation_dialogue_closing(
+        &mut self,
+        question: &[u8],
+        after: Option<NativeShopAfter>,
+    ) -> bool {
+        let Some(mut frames) = self.native_shop_confirmation_frames(question, false) else {
+            return false;
+        };
+        let (stable, ok) = self.compose_native_shop_stable();
+        if !ok {
+            return false;
+        }
+        let post_choice_close = frames.last().expect("四幀選項收合").clone();
+        match campaign::native_class_list_closing_frames(&stable, &post_choice_close) {
+            Ok(dialogue) if dialogue.len() == 5 => frames.extend(dialogue),
+            _ => return false,
+        }
+        self.native_shop_ui_job = Some(NativeClassUIJob { frames, restore: stable, after, ..Default::default() });
+        true
+    }
+
+    /// 以選定的收件人暫存一筆購買：裝備類先問要不要裝備，消耗品直接進成功演出。
+    ///
+    /// Go：`native_shop_transaction_ui.go:108`，`func (g *Game) stageNativeShopPurchase() bool`
+    pub(crate) fn stage_native_shop_purchase(&mut self) -> bool {
+        let Some(good) = self.selected_native_shop_good() else {
+            return false;
+        };
+        let Some(&recipient_id) =
+            usize::try_from(self.shop_recipient_sel).ok().and_then(|i| self.shop_recipients.get(i))
+        else {
+            return false;
+        };
+        let Some(source) = self.party_roster.get(&recipient_id) else {
+            return false;
+        };
+        let mut staged = clone_native_shop_unit(source);
+        let Ok(slot) = campaign::reserve_good(self.gold, Some(&mut staged), &good) else {
+            return false;
+        };
+        self.shop_pending = good.clone();
+        self.shop_equip_unit = recipient_id;
+        self.shop_equip_slot = slot;
+        self.native_shop_pending_unit = staged;
+        self.native_shop_has_pending_unit = true;
+        let Some(&item_type) = self.shop_item_types.get(&good.id) else {
+            self.native_shop_has_pending_unit = false;
+            return false;
+        };
+        if item_type < 0x20 {
+            self.native_shop_mode = "equip_confirm".into();
+            self.native_shop_equip_sel = 0;
+            if !self.begin_native_shop_equip_confirmation_opening() {
+                self.native_shop_has_pending_unit = false;
+                return false;
+            }
+            return true;
+        }
+        self.begin_native_shop_purchase_success()
+    }
+
+    /// 購買成功演出：名冊在排入演出前寫回，演出結束後扣金幣並播放金幣滾動，最後回商品清單。
+    ///
+    /// Go：`native_shop_transaction_ui.go:146`，`func (g *Game) beginNativeShopPurchaseSuccess() bool`
+    ///
+    /// HD 的 `snapshotNativeGoldRoll`、`shopEffectMask` 與 `inheritModernFacilitySuccess`（R6）不建立。
+    pub(crate) fn begin_native_shop_purchase_success(&mut self) -> bool {
+        self.try_begin_native_shop_purchase_success().is_ok()
+    }
+
+    fn try_begin_native_shop_purchase_success(&mut self) -> Result<()> {
         if !self.native_shop_has_pending_unit {
             return Err(game_err!("購買缺少已確認的商品"));
         }
-        let mut staged = clone_native_shop_unit(&self.native_shop_pending_unit);
-        if equip {
-            campaign::equip_native_compact_slot(Some(&mut staged), self.shop_equip_slot, &self.shop_item_stats)?;
-        }
         let timeline = self.native_secret_shop_success_effect()?;
+        let good = self.selected_native_shop_good().ok_or_else(|| game_err!("購買缺少商品"))?;
         let final_step = timeline.last().expect("shop success includes a final frame");
         let shop = self.native_shop_state().0.ok_or_else(|| game_err!("購買缺少商店素材"))?;
         let (debit, next_gold) = campaign::compose_native_gold_debit_frames(
             &final_step.frame,
             &shop.gold_roll_strip,
             self.gold,
-            self.shop_pending.price,
+            good.price,
         )?;
         let debit = Self::native_secret_shop_gold_timeline(debit, final_step);
         let id = self.shop_equip_unit;
-        let item_id = self.shop_pending.id;
+        let item_id = good.id;
         // Go 在排入成功演出前就寫回名冊（`native_shop_transaction_ui.go:178`），金幣在演出結束後才扣。
-        self.party_roster.insert(id, staged);
+        self.party_roster.insert(id, clone_native_shop_unit(&self.native_shop_pending_unit));
         self.native_shop_mode = "success".into();
         if self.cutscene_log {
             eprintln!("[shop] purchase staged item={item_id}");
         }
+        let finish = |g: &mut Game| {
+            g.native_shop_has_pending_unit = false;
+            g.native_shop_pending_unit = battle::Unit::default();
+            g.return_to_native_shop_purchase_list();
+        };
         self.native_shop_ui_job = Some(NativeClassUIJob {
             timeline,
             after: Some(Box::new(move |g| {
-                // 0x2d516 在成功演出之後才扣金幣。
+                // 0x2d516 在成功演出之後才扣金幣，接著開第一個 6x9 數字窗。
                 g.gold = next_gold;
                 if g.cutscene_log {
                     eprintln!("[shop] purchase committed item={item_id} recipient={id} gold={next_gold}");
                 }
                 if debit.is_empty() {
-                    g.finish_native_secret_purchase();
+                    finish(g);
                 } else {
-                    g.native_shop_ui_job = Some(NativeClassUIJob {
-                        timeline: debit,
-                        after: Some(Box::new(Game::finish_native_secret_purchase)),
-                        ..Default::default()
-                    });
+                    g.native_shop_ui_job =
+                        Some(NativeClassUIJob { timeline: debit, after: Some(Box::new(finish)), ..Default::default() });
                 }
             })),
             ..Default::default()
@@ -299,16 +608,6 @@ impl Game {
                 ..Default::default()
             })
             .collect()
-    }
-
-    fn finish_native_secret_purchase(&mut self) {
-        self.native_shop_has_pending_unit = false;
-        self.native_shop_pending_unit = battle::Unit::default();
-        self.shop_recipients.clear();
-        self.native_shop_mode = "purchase".into();
-        if self.cutscene_log {
-            eprintln!("[shop] purchase list ready");
-        }
     }
 
     pub(crate) fn compose_native_secret_purchase(&mut self, stable: &[u8]) -> Result<Vec<u8>> {
@@ -392,18 +691,7 @@ impl Game {
             "no_recipient" => campaign::NATIVE_SHOP_PURCHASE_NO_ELIGIBLE_RECIPIENT,
             _ => campaign::NATIVE_SHOP_PURCHASE_QUESTION,
         };
-        let mut question = campaign::compose_native_shop_purchase_message(
-            stable,
-            &shared.dialogue,
-            &portrait,
-            portrait_id,
-            shared.strings.as_ref(),
-            shared.font.as_ref(),
-            message,
-            self.native_shop_variant,
-            good.id,
-            good.price,
-        )?;
+        let mut question = self.native_shop_purchase_message(stable, message, &good)?;
         match self.native_shop_mode.as_str() {
             "no_recipient" => Ok(question),
             "insufficient" => {

@@ -25,9 +25,9 @@
     "types_hd": 87,
     "vars": 19,
     "functions_by_status": {
-      "ported": 1028,
+      "ported": 1126,
       "r6": 59,
-      "r8": 835
+      "r8": 737
     },
     "status_updated": "2026-11-15 階段 2 整合：本體不是單一 todo!() 的標 ported，整個本體是 todo!(\"R5/R6/R8: …\") 的依標記標 r5／r6／r8；R5 階段 1：開場與第一章執行到的非 HD 繪圖函式標 r5、HD 檔的 r8 改 r6（tools/rust_r5_skeleton.sh）；R5 階段 2：移植完成的 r5 函式改 ported（tools/rust_r5_mark_ported.py）；R5 階段 4：外殼移植的函式改 ported（tools/rust_r5_mark_ported.py --stage4）；R8 逐章重播：章重播用到的函式移植後改 ported，統計重算（2026-11-26）"
   },
@@ -3091,35 +3091,35 @@
           "name": "churchTransferSourceIDs",
           "recv": "Game",
           "rust": "fd2_game::game::Game::church_transfer_source_ids",
-          "status": "r8",
+          "status": "ported",
           "go_line": 4832
         },
         {
           "name": "churchRosterIDs",
           "recv": "Game",
           "rust": "fd2_game::game::Game::church_roster_ids",
-          "status": "r8",
+          "status": "ported",
           "go_line": 4868
         },
         {
           "name": "churchTransferItemSlots",
           "recv": "Game",
           "rust": "fd2_game::game::Game::church_transfer_item_slots",
-          "status": "r8",
+          "status": "ported",
           "go_line": 4878
         },
         {
           "name": "churchTransferDestinationIDs",
           "recv": "Game",
           "rust": "fd2_game::game::Game::church_transfer_destination_ids",
-          "status": "r8",
+          "status": "ported",
           "go_line": 4906
         },
         {
           "name": "churchCandidates",
           "recv": "Game",
           "rust": "fd2_game::game::Game::church_candidates",
-          "status": "r8",
+          "status": "ported",
           "go_line": 4916
         },
         {
@@ -3203,7 +3203,7 @@
           "name": "applyChurchClassChange",
           "recv": "Game",
           "rust": "fd2_game::game::Game::apply_church_class_change",
-          "status": "r8",
+          "status": "ported",
           "go_line": 5451
         },
         {
@@ -3223,7 +3223,7 @@
           "name": "reviveChurchUnit",
           "recv": "Game",
           "rust": "fd2_game::game::Game::revive_church_unit",
-          "status": "r8",
+          "status": "ported",
           "go_line": 5512
         },
         {
@@ -12564,42 +12564,42 @@
           "name": "handleNativeChurchMenuInput",
           "recv": "Game",
           "rust": "fd2_game::game::Game::handle_native_church_menu_input",
-          "status": "r8",
+          "status": "ported",
           "go_line": 42
         },
         {
           "name": "handleNativeChurchStatusInput",
           "recv": "Game",
           "rust": "fd2_game::game::Game::handle_native_church_status_input",
-          "status": "r8",
+          "status": "ported",
           "go_line": 98
         },
         {
           "name": "handleNativeChurchTransferInput",
           "recv": "Game",
           "rust": "fd2_game::game::Game::handle_native_church_transfer_input",
-          "status": "r8",
+          "status": "ported",
           "go_line": 157
         },
         {
           "name": "applyNativeChurchTransfer",
           "recv": "Game",
           "rust": "fd2_game::game::Game::apply_native_church_transfer",
-          "status": "r8",
+          "status": "ported",
           "go_line": 244
         },
         {
           "name": "handleNativeChurchReviveInput",
           "recv": "Game",
           "rust": "fd2_game::game::Game::handle_native_church_revive_input",
-          "status": "r8",
+          "status": "ported",
           "go_line": 290
         },
         {
           "name": "handleNativeChurchClassInput",
           "recv": "Game",
           "rust": "fd2_game::game::Game::handle_native_church_class_input",
-          "status": "r8",
+          "status": "ported",
           "go_line": 386
         }
       ],
@@ -12615,7 +12615,7 @@
           "name": "nativeReviveFeeForUnit",
           "recv": "Game",
           "rust": "fd2_game::game::Game::native_revive_fee_for_unit",
-          "status": "r8",
+          "status": "ported",
           "go_line": 12
         },
         {
@@ -12636,21 +12636,21 @@
           "name": "beginNativeChurchReviveListOpening",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_church_revive_list_opening",
-          "status": "r8",
+          "status": "ported",
           "go_line": 87
         },
         {
           "name": "beginNativeChurchReviveListClosing",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_church_revive_list_closing",
-          "status": "r8",
+          "status": "ported",
           "go_line": 104
         },
         {
           "name": "composeNativeChurchReviveQuestion",
           "recv": "Game",
           "rust": "fd2_game::game::Game::compose_native_church_revive_question",
-          "status": "r8",
+          "status": "ported",
           "go_line": 123
         },
         {
@@ -12671,21 +12671,21 @@
           "name": "beginNativeChurchReviveConfirmationOpening",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_church_revive_confirmation_opening",
-          "status": "r8",
+          "status": "ported",
           "go_line": 158
         },
         {
           "name": "beginNativeChurchReviveConfirmationClosing",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_church_revive_confirmation_closing",
-          "status": "r8",
+          "status": "ported",
           "go_line": 174
         },
         {
           "name": "beginNativeChurchReviveChoiceClosing",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_church_revive_choice_closing",
-          "status": "r8",
+          "status": "ported",
           "go_line": 208
         },
         {
@@ -12706,35 +12706,35 @@
           "name": "openNativeChurchReviveEmpty",
           "recv": "Game",
           "rust": "fd2_game::game::Game::open_native_church_revive_empty",
-          "status": "r8",
+          "status": "ported",
           "go_line": 267
         },
         {
           "name": "beginNativeChurchReviveMessageClosing",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_church_revive_message_closing",
-          "status": "r8",
+          "status": "ported",
           "go_line": 287
         },
         {
           "name": "beginNativeChurchReviveDialogueClosing",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_church_revive_dialogue_closing",
-          "status": "r8",
+          "status": "ported",
           "go_line": 306
         },
         {
           "name": "beginNativeChurchReviveSuccess",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_church_revive_success",
-          "status": "r8",
+          "status": "ported",
           "go_line": 325
         },
         {
           "name": "returnToNativeReviveList",
           "recv": "Game",
           "rust": "fd2_game::game::Game::return_to_native_revive_list",
-          "status": "r8",
+          "status": "ported",
           "go_line": 418
         }
       ],
@@ -12764,14 +12764,14 @@
           "name": "beginNativeChurchRosterOpening",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_church_roster_opening",
-          "status": "r8",
+          "status": "ported",
           "go_line": 66
         },
         {
           "name": "beginNativeChurchRosterClosing",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_church_roster_closing",
-          "status": "r8",
+          "status": "ported",
           "go_line": 83
         }
       ],
@@ -12787,7 +12787,7 @@
           "name": "prepareNativeChurchStatus",
           "recv": "Game",
           "rust": "fd2_game::game::Game::prepare_native_church_status",
-          "status": "r8",
+          "status": "ported",
           "go_line": 10
         },
         {
@@ -12808,28 +12808,28 @@
           "name": "beginNativeChurchStatus",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_church_status",
-          "status": "r8",
+          "status": "ported",
           "go_line": 69
         },
         {
           "name": "beginNativeChurchStatusCommandTransition",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_church_status_command_transition",
-          "status": "r8",
+          "status": "ported",
           "go_line": 99
         },
         {
           "name": "closeNativeChurchStatus",
           "recv": "Game",
           "rust": "fd2_game::game::Game::close_native_church_status",
-          "status": "r8",
+          "status": "ported",
           "go_line": 130
         },
         {
           "name": "returnToNativeStatusRoster",
           "recv": "Game",
           "rust": "fd2_game::game::Game::return_to_native_status_roster",
-          "status": "r8",
+          "status": "ported",
           "go_line": 147
         },
         {
@@ -12902,21 +12902,21 @@
           "name": "beginNativeChurchTransferItemOpening",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_church_transfer_item_opening",
-          "status": "r8",
+          "status": "ported",
           "go_line": 68
         },
         {
           "name": "beginNativeChurchTransferItemClosing",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_church_transfer_item_closing",
-          "status": "r8",
+          "status": "ported",
           "go_line": 85
         },
         {
           "name": "returnToNativeTransferSource",
           "recv": "Game",
           "rust": "fd2_game::game::Game::return_to_native_transfer_source",
-          "status": "r8",
+          "status": "ported",
           "go_line": 104
         },
         {
@@ -12937,14 +12937,14 @@
           "name": "beginNativeChurchTransferFullOpening",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_church_transfer_full_opening",
-          "status": "r8",
+          "status": "ported",
           "go_line": 149
         },
         {
           "name": "beginNativeChurchTransferFullClosing",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_church_transfer_full_closing",
-          "status": "r8",
+          "status": "ported",
           "go_line": 166
         }
       ],
@@ -13010,7 +13010,7 @@
           "name": "composeNativeChurchDialogueBase",
           "recv": "Game",
           "rust": "fd2_game::game::Game::compose_native_church_dialogue_base",
-          "status": "r8",
+          "status": "ported",
           "go_line": 129
         },
         {
@@ -13039,7 +13039,7 @@
           "name": "beginNativeChurchMenuClosing",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_church_menu_closing",
-          "status": "r8",
+          "status": "ported",
           "go_line": 169
         },
         {
@@ -13073,7 +13073,7 @@
           "name": "nativeChurchUIBlocksInput",
           "recv": "Game",
           "rust": "fd2_game::game::Game::native_church_ui_blocks_input",
-          "status": "r8",
+          "status": "ported",
           "go_line": 244
         },
         {
@@ -13100,7 +13100,7 @@
           "name": "returnToNativeChurchMenu",
           "recv": "Game",
           "rust": "fd2_game::game::Game::return_to_native_church_menu",
-          "status": "r8",
+          "status": "ported",
           "go_line": 269
         }
       ],
@@ -13154,14 +13154,14 @@
           "name": "nativeClassConfirmationState",
           "recv": "Game",
           "rust": "fd2_game::game::Game::native_class_confirmation_state",
-          "status": "r8",
+          "status": "ported",
           "go_line": 153
         },
         {
           "name": "composeNativeClassConfirmationQuestion",
           "recv": "Game",
           "rust": "fd2_game::game::Game::compose_native_class_confirmation_question",
-          "status": "r8",
+          "status": "ported",
           "go_line": 165
         },
         {
@@ -13229,28 +13229,28 @@
           "name": "beginNativeClassListOpening",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_class_list_opening",
-          "status": "r8",
+          "status": "ported",
           "go_line": 39
         },
         {
           "name": "beginNativeClassListClosing",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_class_list_closing",
-          "status": "r8",
+          "status": "ported",
           "go_line": 56
         },
         {
           "name": "beginNativeClassConfirmationOpening",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_class_confirmation_opening",
-          "status": "r8",
+          "status": "ported",
           "go_line": 75
         },
         {
           "name": "beginNativeClassConfirmationClosing",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_class_confirmation_closing",
-          "status": "r8",
+          "status": "ported",
           "go_line": 89
         },
         {
@@ -13327,7 +13327,7 @@
           "name": "returnToNativeClassList",
           "recv": "Game",
           "rust": "fd2_game::game::Game::return_to_native_class_list",
-          "status": "r8",
+          "status": "ported",
           "go_line": 279
         }
       ],
@@ -17910,14 +17910,14 @@
           "name": "setupNativeShopEquipRoster",
           "recv": "Game",
           "rust": "fd2_game::game::Game::setup_native_shop_equip_roster",
-          "status": "r8",
+          "status": "ported",
           "go_line": 75
         },
         {
           "name": "returnToNativeShopEquipRoster",
           "recv": "Game",
           "rust": "fd2_game::game::Game::return_to_native_shop_equip_roster",
-          "status": "r8",
+          "status": "ported",
           "go_line": 93
         },
         {
@@ -17938,14 +17938,14 @@
           "name": "beginNativeShopEquipRosterOpening",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_shop_equip_roster_opening",
-          "status": "r8",
+          "status": "ported",
           "go_line": 173
         },
         {
           "name": "beginNativeShopEquipRosterClosing",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_shop_equip_roster_closing",
-          "status": "r8",
+          "status": "ported",
           "go_line": 190
         },
         {
@@ -18135,7 +18135,7 @@
           "name": "handleNativeShopRecipientInput",
           "recv": "Game",
           "rust": "fd2_game::game::Game::handle_native_shop_recipient_input",
-          "status": "r8",
+          "status": "ported",
           "go_line": 16
         }
       ],
@@ -18186,20 +18186,20 @@
           "name": "beginNativeShopRecipientOpening",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_shop_recipient_opening",
-          "status": "r8",
+          "status": "ported",
           "go_line": 202
         },
         {
           "name": "beginNativeShopRecipientClosing",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_shop_recipient_closing",
-          "status": "r8",
+          "status": "ported",
           "go_line": 219
         },
         {
           "name": "nativeShopInventoryFull",
           "rust": "fd2_game::game::native_shop_inventory_full",
-          "status": "r8",
+          "status": "ported",
           "go_line": 238
         },
         {
@@ -18213,14 +18213,14 @@
           "name": "beginNativeShopRecipientFullOpening",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_shop_recipient_full_opening",
-          "status": "r8",
+          "status": "ported",
           "go_line": 287
         },
         {
           "name": "beginNativeShopRecipientFullClosing",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_shop_recipient_full_closing",
-          "status": "r8",
+          "status": "ported",
           "go_line": 304
         },
         {
@@ -18234,14 +18234,14 @@
           "name": "beginNativeShopNoEligibleRecipientOpening",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_shop_no_eligible_recipient_opening",
-          "status": "r8",
+          "status": "ported",
           "go_line": 351
         },
         {
           "name": "beginNativeShopNoEligibleRecipientClosing",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_shop_no_eligible_recipient_closing",
-          "status": "r8",
+          "status": "ported",
           "go_line": 368
         }
       ],
@@ -18257,14 +18257,14 @@
           "name": "setupNativeShopSellRoster",
           "recv": "Game",
           "rust": "fd2_game::game::Game::setup_native_shop_sell_roster",
-          "status": "r8",
+          "status": "ported",
           "go_line": 10
         },
         {
           "name": "returnToNativeShopSellRoster",
           "recv": "Game",
           "rust": "fd2_game::game::Game::return_to_native_shop_sell_roster",
-          "status": "r8",
+          "status": "ported",
           "go_line": 28
         },
         {
@@ -18278,14 +18278,14 @@
           "name": "beginNativeShopSellRosterOpening",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_shop_sell_roster_opening",
-          "status": "r8",
+          "status": "ported",
           "go_line": 100
         },
         {
           "name": "beginNativeShopSellRosterClosing",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_shop_sell_roster_closing",
-          "status": "r8",
+          "status": "ported",
           "go_line": 117
         },
         {
@@ -18298,14 +18298,14 @@
         {
           "name": "nativeShopActiveItemIDs",
           "rust": "fd2_game::game::native_shop_active_item_ids",
-          "status": "r8",
+          "status": "ported",
           "go_line": 146
         },
         {
           "name": "setupNativeShopSellItems",
           "recv": "Game",
           "rust": "fd2_game::game::Game::setup_native_shop_sell_items",
-          "status": "r8",
+          "status": "ported",
           "go_line": 160
         },
         {
@@ -18319,14 +18319,14 @@
           "name": "beginNativeShopSellItemsOpening",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_shop_sell_items_opening",
-          "status": "r8",
+          "status": "ported",
           "go_line": 214
         },
         {
           "name": "beginNativeShopSellItemsClosing",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_shop_sell_items_closing",
-          "status": "r8",
+          "status": "ported",
           "go_line": 231
         },
         {
@@ -18340,14 +18340,14 @@
           "name": "beginNativeShopSellEmptyOpening",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_shop_sell_empty_opening",
-          "status": "r8",
+          "status": "ported",
           "go_line": 269
         },
         {
           "name": "beginNativeShopSellEmptyClosing",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_shop_sell_empty_closing",
-          "status": "r8",
+          "status": "ported",
           "go_line": 286
         },
         {
@@ -18375,21 +18375,21 @@
           "name": "beginNativeShopSellConfirmationOpening",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_shop_sell_confirmation_opening",
-          "status": "r8",
+          "status": "ported",
           "go_line": 365
         },
         {
           "name": "beginNativeShopSellConfirmationClosing",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_shop_sell_confirmation_closing",
-          "status": "r8",
+          "status": "ported",
           "go_line": 381
         },
         {
           "name": "beginNativeShopSellSuccess",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_shop_sell_success",
-          "status": "r8",
+          "status": "ported",
           "go_line": 410
         }
       ],
@@ -18444,14 +18444,14 @@
           "name": "beginNativeShopEquipConfirmationOpening",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_shop_equip_confirmation_opening",
-          "status": "r8",
+          "status": "ported",
           "go_line": 63
         },
         {
           "name": "beginNativeShopEquipConfirmationClosing",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_shop_equip_confirmation_closing",
-          "status": "r8",
+          "status": "ported",
           "go_line": 79
         },
         {
@@ -18488,21 +18488,21 @@
           "name": "setupNativeShopTransfer",
           "recv": "Game",
           "rust": "fd2_game::game::Game::setup_native_shop_transfer",
-          "status": "r8",
+          "status": "ported",
           "go_line": 8
         },
         {
           "name": "returnToNativeShopTransferLoop",
           "recv": "Game",
           "rust": "fd2_game::game::Game::return_to_native_shop_transfer_loop",
-          "status": "r8",
+          "status": "ported",
           "go_line": 29
         },
         {
           "name": "beginNativeShopTransferDestinationCancel",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_shop_transfer_destination_cancel",
-          "status": "r8",
+          "status": "ported",
           "go_line": 44
         },
         {
@@ -18516,28 +18516,28 @@
           "name": "beginNativeShopTransferMessageOpening",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_shop_transfer_message_opening",
-          "status": "r8",
+          "status": "ported",
           "go_line": 137
         },
         {
           "name": "beginNativeShopTransferMessageClosing",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_shop_transfer_message_closing",
-          "status": "r8",
+          "status": "ported",
           "go_line": 154
         },
         {
           "name": "openNativeShopTransferSourceRoster",
           "recv": "Game",
           "rust": "fd2_game::game::Game::open_native_shop_transfer_source_roster",
-          "status": "r8",
+          "status": "ported",
           "go_line": 173
         },
         {
           "name": "openNativeShopTransferDestinationRoster",
           "recv": "Game",
           "rust": "fd2_game::game::Game::open_native_shop_transfer_destination_roster",
-          "status": "r8",
+          "status": "ported",
           "go_line": 183
         },
         {
@@ -18551,27 +18551,27 @@
           "name": "beginNativeShopTransferRosterOpening",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_shop_transfer_roster_opening",
-          "status": "r8",
+          "status": "ported",
           "go_line": 246
         },
         {
           "name": "beginNativeShopTransferRosterClosing",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_shop_transfer_roster_closing",
-          "status": "r8",
+          "status": "ported",
           "go_line": 263
         },
         {
           "name": "nativeShopTransferItemSlots",
           "rust": "fd2_game::game::native_shop_transfer_item_slots",
-          "status": "r8",
+          "status": "ported",
           "go_line": 282
         },
         {
           "name": "openNativeShopTransferItems",
           "recv": "Game",
           "rust": "fd2_game::game::Game::open_native_shop_transfer_items",
-          "status": "r8",
+          "status": "ported",
           "go_line": 301
         },
         {
@@ -18585,21 +18585,21 @@
           "name": "beginNativeShopTransferItemsOpening",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_shop_transfer_items_opening",
-          "status": "r8",
+          "status": "ported",
           "go_line": 363
         },
         {
           "name": "beginNativeShopTransferItemsClosing",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_shop_transfer_items_closing",
-          "status": "r8",
+          "status": "ported",
           "go_line": 380
         },
         {
           "name": "applyNativeShopTransfer",
           "recv": "Game",
           "rust": "fd2_game::game::Game::apply_native_shop_transfer",
-          "status": "r8",
+          "status": "ported",
           "go_line": 399
         }
       ],
@@ -18866,7 +18866,7 @@
           "name": "nativeShopPostChoiceCloseFrame",
           "recv": "Game",
           "rust": "fd2_game::game::Game::native_shop_post_choice_close_frame",
-          "status": "r8",
+          "status": "ported",
           "go_line": 1252
         },
         {
@@ -18896,49 +18896,49 @@
           "name": "beginNativeShopServiceClosing",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_shop_service_closing",
-          "status": "r8",
+          "status": "ported",
           "go_line": 1335
         },
         {
           "name": "beginNativeShopPurchaseOpening",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_shop_purchase_opening",
-          "status": "r8",
+          "status": "ported",
           "go_line": 1359
         },
         {
           "name": "beginNativeShopPurchaseClosing",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_shop_purchase_closing",
-          "status": "r8",
+          "status": "ported",
           "go_line": 1376
         },
         {
           "name": "beginNativeShopConfirmationOpening",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_shop_confirmation_opening",
-          "status": "r8",
+          "status": "ported",
           "go_line": 1395
         },
         {
           "name": "beginNativeShopConfirmationChoiceClosing",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_shop_confirmation_choice_closing",
-          "status": "r8",
+          "status": "ported",
           "go_line": 1411
         },
         {
           "name": "beginNativeShopDialogueClosing",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_native_shop_dialogue_closing",
-          "status": "r8",
+          "status": "ported",
           "go_line": 1426
         },
         {
           "name": "returnToNativeShopPurchaseList",
           "recv": "Game",
           "rust": "fd2_game::game::Game::return_to_native_shop_purchase_list",
-          "status": "r8",
+          "status": "ported",
           "go_line": 1444
         },
         {
@@ -18972,7 +18972,7 @@
           "name": "nativeShopUIBlocksInput",
           "recv": "Game",
           "rust": "fd2_game::game::Game::native_shop_ui_blocks_input",
-          "status": "r8",
+          "status": "ported",
           "go_line": 1613
         },
         {

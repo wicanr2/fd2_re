@@ -1,15 +1,14 @@
+//! 教會各模式的穩定畫格合成與呈現。
+//!
+//! Go 的 `drawNativeChurchStatus`、`drawNativeChurchRoster` 等各模式繪製在 Rust 合成一個依 `church_mode`
+//! 分派的 `compose_church_panel`。與 Go 相同，原生教會畫面不另畫 `g.msg`（Go 只在戰場短訊畫它）。
+
 use super::*;
-use crate::game::native_shop_ui::native_shop_equip_ui::composite_equip_panel;
 
 impl Game {
     pub(crate) fn draw_native_church_service(&mut self, screen: &mut Picture) {
         if let Ok(frame) = self.compose_church_panel() {
             self.present_native_class_frame(screen, &frame);
-        }
-        if !self.msg.is_empty()
-            && let Some(font) = self.font.as_mut()
-        {
-            font.draw(screen, &self.msg, 18.0, 370.0, 0.9, ColorRgba { r: 255, g: 240, b: 182, a: 255 });
         }
     }
 
@@ -21,24 +20,7 @@ impl Game {
         Ok(background)
     }
 
-    pub(super) fn open_church_panel(&mut self, mode: &str) -> Result<()> {
-        self.church_mode = mode.into();
-        let background = self.church_background()?;
-        let frames = if matches!(mode, "revive_confirm" | "class_confirm") {
-            let (question, assets) = self.church_question(&background)?;
-            campaign::native_class_confirmation_opening_frames(&question, &assets.choices)?
-        } else {
-            let panel = self.compose_church_panel()?;
-            if panel == background {
-                return Ok(());
-            }
-            campaign::native_class_list_opening_frames(&background, &panel)?
-        };
-        self.native_church_ui_job = Some(NativeChurchUIJob { frames, ..Default::default() });
-        Ok(())
-    }
-
-    fn compose_church_panel(&mut self) -> Result<Vec<u8>> {
+    pub(super) fn compose_church_panel(&mut self) -> Result<Vec<u8>> {
         let mut background = self.church_background()?;
         let a = self.native_class_ui.as_ref().ok_or_else(|| game_err!("缺少教會素材"))?;
         let strings = a.strings.as_ref().ok_or_else(|| game_err!("缺少教會文字素材"))?;
@@ -61,7 +43,7 @@ impl Game {
                 let rows = self.church_ids[start as usize..(start + visible) as usize]
                     .iter()
                     .map(|id| {
-                        let unit = &self.party_roster[id];
+                        let unit = self.party_roster.get(id).ok_or_else(|| game_err!("名冊角色不存在"))?;
                         if !unit.has_native_identity || !unit.has_map_selector_key {
                             return Err(game_err!("角色缺少原版名冊資料"));
                         }
@@ -82,13 +64,19 @@ impl Game {
                 self.church_roster_start = start;
                 Ok(frame)
             }
-            "status_view" => composite_equip_panel(&background, &self.church_status_panel, 0),
-            "status_commands" => composite_equip_panel(&background, &self.church_command_panel, 0),
+            "status_view" => native_church_panel_frame(&background, &self.church_status_panel, 0),
+            "status_commands" => native_church_panel_frame(&background, &self.church_command_panel, 0),
             "transfer_item" => {
                 let ui = self.native_shop_ui.as_ref().ok_or_else(|| game_err!("缺少設施物品素材"))?;
-                let unit = &self.party_roster[&self.church_transfer_source];
-                let items =
-                    self.church_transfer_items.iter().map(|slot| unit.inventory[*slot as usize]).collect::<Vec<_>>();
+                let unit = self
+                    .party_roster
+                    .get(&self.church_transfer_source)
+                    .ok_or_else(|| game_err!("轉讓來源角色不存在"))?;
+                let items = self
+                    .church_transfer_items
+                    .iter()
+                    .map(|slot| unit.inventory.get(*slot as usize).copied().ok_or_else(|| game_err!("轉讓物品格無效")))
+                    .collect::<Result<Vec<_>>>()?;
                 let (start, _) =
                     campaign::native_two_column_window(items.len() as i64, selected, self.church_item_start);
                 a.panel.blit_opaque_at(&mut background, 320, 5, 112, false)?;
@@ -122,7 +110,8 @@ impl Game {
                 let mut dialogue =
                     campaign::compose_native_church_dialogue_overlay(&background, &a.dialogue, &a.portrait)?;
                 if self.church_mode == "transfer_full" {
-                    let unit = &self.party_roster[&self.church_transfer_dest];
+                    let unit =
+                        self.party_roster.get(&self.church_transfer_dest).ok_or_else(|| game_err!("轉讓對象不存在"))?;
                     Ok(campaign::compose_native_church_text_with_name_at(
                         &mut dialogue,
                         strings,
@@ -153,7 +142,7 @@ impl Game {
             let rows = ids
                 .iter()
                 .map(|id| {
-                    let unit = &self.party_roster[id];
+                    let unit = self.party_roster.get(id).ok_or_else(|| game_err!("轉職角色不存在"))?;
                     let (branch, valid) = campaign::native_class_change_target(Some(unit), &self.class_change_table);
                     if !valid || !unit.has_native_identity || !unit.has_map_selector_key {
                         return Err(game_err!("缺少原版轉職名冊資料"));
@@ -178,8 +167,10 @@ impl Game {
             let rows = ids
                 .iter()
                 .map(|id| {
-                    let unit = &self.party_roster[id];
-                    if !unit.has_native_identity || !unit.has_map_selector_key || !unit.has_native_record_race {
+                    let unit = self.party_roster.get(id).ok_or_else(|| game_err!("復活角色不存在"))?;
+                    let (fee, valid) = self.native_revive_fee_for_unit(Some(unit));
+                    if !valid || !unit.has_native_identity || !unit.has_map_selector_key || !unit.has_native_record_race
+                    {
                         return Err(game_err!("缺少原版復活名冊資料"));
                     }
                     Ok(battle::NativeReviveRow {
@@ -187,7 +178,7 @@ impl Game {
                         name_text_index: unit.native_identity + 1,
                         race_text_index: i64::from(unit.native_record_race) + 140,
                         class_text_index: i64::from(unit.native_record_class) + 150,
-                        fee: self.church_revive_rate_and_fee(unit)?.1,
+                        fee,
                     })
                 })
                 .collect::<Result<Vec<_>>>()?;
@@ -206,10 +197,10 @@ impl Game {
         let strings = a.strings.as_ref();
         let font = a.font.as_ref();
         let question = if self.church_mode == "class_confirm" {
-            let unit = &self.party_roster[&self.church_class_id];
+            let unit = self.party_roster.get(&self.church_class_id).ok_or_else(|| game_err!("轉職角色不存在"))?;
             campaign::compose_native_class_confirmation_question(&base, strings, font, unit.portrait + 1)?
         } else {
-            let unit = &self.party_roster[&self.church_revive_id];
+            let unit = self.party_roster.get(&self.church_revive_id).ok_or_else(|| game_err!("復活角色不存在"))?;
             campaign::compose_native_revive_confirmation_question(
                 &base,
                 strings,
@@ -221,67 +212,14 @@ impl Game {
         Ok((question, a))
     }
 
-    pub(super) fn open_church_status(&mut self, id: i64) -> Result<()> {
-        let unit = &self.party_roster[&id];
-        let ui = self.native_shop_ui.as_ref().ok_or_else(|| game_err!("缺少設施物品素材"))?;
-        let record = battle::native_item_panel_record_for_unit(Some(unit))?;
-        let mut base = vec![0; 320 * 200];
-        battle::render_native_item_panel_base_resources(
-            &separated_asset_path(""),
-            &separated_asset_path("portraits"),
-            i64::from(record[7]),
-            &mut base,
-        )?;
-        battle::render_native_item_panel_data(&ui.item_assets, &record, &mut base)?;
-        let command_ids = unit.native_command_ids();
-        let command_panel = if command_ids.is_empty() {
-            Vec::new()
-        } else {
-            let mut panel = base.clone();
-            battle::render_native_command_overlay(
-                &ui.item_assets,
-                &command_ids,
-                &self.native_command_book,
-                -1,
-                &mut panel,
-            )?;
-            panel
-        };
-        battle::render_native_item_panel_rows(&ui.item_assets, &record, -1, &ui.effect_rows, &mut base)?;
-        let background = self.church_background()?;
-        let frames =
-            (0..=11).rev().map(|index| composite_equip_panel(&background, &base, index)).collect::<Result<Vec<_>>>()?;
-        self.church_status_id = id;
-        self.church_status_panel = base;
-        self.church_command_panel = command_panel;
-        self.church_mode = "status_view".into();
-        self.native_church_ui_job = Some(NativeChurchUIJob { frames, ..Default::default() });
-        Ok(())
-    }
-
-    pub(super) fn close_church_status(&mut self) -> Result<()> {
-        let background = self.church_background()?;
-        let panel =
-            if self.church_mode == "status_commands" { &self.church_command_panel } else { &self.church_status_panel };
-        let frames =
-            (0..=11).map(|index| composite_equip_panel(&background, panel, index)).collect::<Result<Vec<_>>>()?;
-        self.native_church_ui_job = Some(NativeChurchUIJob {
-            frames,
-            restore: background,
-            after: Some(Box::new(|game| {
-                game.church_status_panel.clear();
-                game.church_command_panel.clear();
-                if let Err(err) = game.open_church_panel("status_roster") {
-                    game.return_to_church_menu();
-                    game.msg = err.message().into();
-                }
-            })),
-            ..Default::default()
-        });
-        Ok(())
-    }
-
+    /// 復活成功演出的時間軸：九格動畫、32 格調色盤升、停留、32 格調色盤降、停留，最後是還原頭像的畫格，共 76 步。
+    ///
+    /// 對應 Go `beginNativeChurchReviveSuccess`（`native_church_revive_ui.go:325`）組時間軸的部分；HD 的
+    /// `bindModernFacilitySuccessTimeline`（R6）不建立。
     pub(super) fn church_revive_timeline(&self) -> Result<Vec<NativeClassUITimelineStep>> {
+        if self.native_class_ui.as_ref().is_none_or(|a| a.palette_dac.len() != 256 * 3) {
+            return Err(game_err!("缺少復活演出的調色盤"));
+        }
         let background = self.church_background()?;
         let (question, a) = self.church_question(&background)?;
         let (animation, final_frame) =
@@ -315,8 +253,18 @@ impl Game {
                     ..Default::default()
                 });
             }
-            let step = timeline.last_mut().expect("palette phase has a last frame");
-            step.duration.0 += latch * NATIVE_BIOS_TICK_PERIOD.0 - deltas.len() as i64 * ms;
+            // Go 在每段調色盤之後另加一格停留，補足 BIOS 計時的等待（`native_church_revive_ui.go:372`、`:385`）。
+            let wait = latch * NATIVE_BIOS_TICK_PERIOD.0 - deltas.len() as i64 * ms;
+            if wait < 0 {
+                return Err(game_err!("復活演出的調色盤等待為負"));
+            }
+            let palette = timeline.last().expect("palette phase has a last frame").palette.clone();
+            timeline.push(NativeClassUITimelineStep {
+                frame: last.clone(),
+                palette,
+                duration: GoDuration(wait),
+                ..Default::default()
+            });
         }
         timeline.push(NativeClassUITimelineStep {
             frame: final_frame,

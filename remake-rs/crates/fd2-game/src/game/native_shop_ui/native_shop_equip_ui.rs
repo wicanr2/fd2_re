@@ -1,61 +1,136 @@
 use super::*;
 
 impl Game {
-    pub(super) fn start_native_secret_equip(&mut self) {
-        self.native_shop_equip_unit_sel = 0;
-        self.native_shop_equip_roster_top = 0;
-        self.msg.clear();
-        if let Err(err) = self.open_native_shop_equip_roster() {
-            self.native_shop_mode = "menu".into();
+    /// 獨立裝備的名冊與道具面板輸入。
+    ///
+    /// Go：`native_shop_equip_ui.go:8`，`func (g *Game) handleNativeShopEquipInput(input nativeShopTransferInput) bool` 的
+    /// `equip_roster` 分支；道具面板沿用 Rust 的畫格工作（Go 用 `nativeItemPanel` 的 `itemAnimStep`）。
+    pub(super) fn handle_native_secret_equip(&mut self, input: &TickInput, enter: bool) {
+        let escape = input.is_just_pressed(Key::Escape);
+        let delta = native_shop_direction(input);
+        if self.native_shop_mode == "equip_roster" {
+            let count = self.party_join_order.len() as i64;
+            if delta != 0 {
+                self.native_shop_equip_unit_sel =
+                    campaign::advance_native_two_column_selection(self.native_shop_equip_unit_sel, count, delta);
+                self.native_shop_equip_roster_top = campaign::native_two_column_window(
+                    count,
+                    self.native_shop_equip_unit_sel,
+                    self.native_shop_equip_roster_top,
+                )
+                .0;
+            }
+            if escape {
+                self.close_native_shop_then(Game::begin_native_shop_equip_roster_closing, |g: &mut Game| {
+                    g.native_shop_mode = "menu".into();
+                    g.native_shop_service_sel = 2;
+                    g.begin_native_shop_service_opening();
+                });
+                return;
+            }
+            if enter && count != 0 {
+                self.close_native_shop_then(Game::begin_native_shop_equip_roster_closing, |g: &mut Game| {
+                    if g.open_native_secret_equip_panel().is_err() {
+                        g.native_shop_mode.clear();
+                        g.msg = "原版商店 equip item panel 無法還原".into();
+                    }
+                });
+            }
+            return;
+        }
+        if let Err(err) = self.step_native_secret_equip_panel(input, enter) {
             self.msg = err.message().into();
         }
     }
 
-    fn open_native_shop_equip_roster(&mut self) -> Result<()> {
-        let stable = self.native_shop_service_background()?;
-        let panel = self.compose_native_shop_equip_roster(&stable)?;
-        self.native_shop_ui_job = Some(NativeClassUIJob {
-            frames: campaign::native_class_list_opening_frames(&stable, &panel)?,
-            ..Default::default()
-        });
+    /// 檢查隊伍的原版物品欄資料後切到獨立裝備名冊；資料不全時回 false。
+    ///
+    /// Go：`native_shop_equip_ui.go:75`，`func (g *Game) setupNativeShopEquipRoster() bool`
+    pub(crate) fn setup_native_shop_equip_roster(&mut self) -> bool {
+        if self.party_join_order.is_empty()
+            || self.party_join_order.iter().any(|id| {
+                !self.party_roster.get(id).is_some_and(|unit| {
+                    unit.has_native_identity
+                        && unit.has_map_selector_key
+                        && unit.inventory_slots.len() == 8
+                        && unit.native_inventory_flags.len() == 8
+                })
+            })
+        {
+            return false;
+        }
         self.native_shop_mode = "equip_roster".into();
+        self.native_shop_equip_unit_sel = 0;
+        self.native_shop_equip_roster_top = 0;
+        true
+    }
+
+    /// 關掉道具面板，回到獨立裝備名冊（保留游標）並播放六幀展開。
+    ///
+    /// Go：`native_shop_equip_ui.go:93`，`func (g *Game) returnToNativeShopEquipRoster()`
+    pub(crate) fn return_to_native_shop_equip_roster(&mut self) {
+        self.clear_native_item_panel();
+        let count = self.party_join_order.len() as i64;
+        if count == 0 {
+            self.native_shop_mode.clear();
+            return;
+        }
+        self.native_shop_equip_unit_sel = self.native_shop_equip_unit_sel.clamp(0, count - 1);
+        self.native_shop_mode = "equip_roster".into();
+        self.native_shop_equip_roster_top = campaign::native_two_column_window(
+            count,
+            self.native_shop_equip_unit_sel,
+            self.native_shop_equip_roster_top,
+        )
+        .0;
+        self.begin_native_shop_equip_roster_opening();
+    }
+
+    /// 獨立裝備名冊畫面；模式不符或合成失敗時回傳 `None`。
+    fn compose_native_shop_equip_roster_frame(&mut self) -> Option<Vec<u8>> {
+        if self.native_shop_mode != "equip_roster" {
+            return None;
+        }
+        let (stable, ok) = self.compose_native_shop_stable();
+        if !ok {
+            return None;
+        }
+        self.compose_native_shop_equip_roster(&stable).ok()
+    }
+
+    /// 獨立裝備名冊的六幀展開。
+    ///
+    /// Go：`native_shop_equip_ui.go:173`，`func (g *Game) beginNativeShopEquipRosterOpening() bool`
+    pub(crate) fn begin_native_shop_equip_roster_opening(&mut self) -> bool {
+        let composed = self.compose_native_shop_equip_roster_frame();
+        self.begin_native_shop_list_opening(composed)
+    }
+
+    /// 獨立裝備名冊的五幀收合。
+    ///
+    /// Go：`native_shop_equip_ui.go:190`，`func (g *Game) beginNativeShopEquipRosterClosing(after func()) bool`
+    pub(crate) fn begin_native_shop_equip_roster_closing(&mut self, after: Option<NativeShopAfter>) -> bool {
+        let composed = self.compose_native_shop_equip_roster_frame();
+        self.begin_native_shop_list_closing(composed, after)
+    }
+
+    /// 開啟選定角色的道具面板並排入十二幀展開（Rust 的面板畫格工作）。
+    fn open_native_secret_equip_panel(&mut self) -> Result<()> {
+        let (_, unit) = self.native_shop_equip_unit()?;
+        let pixels = self.render_native_shop_equip_items(unit, 0)?;
+        let stable = self.native_shop_service_background()?;
+        let frames =
+            (0..=11).rev().map(|frame| composite_equip_panel(&stable, &pixels, frame)).collect::<Result<Vec<_>>>()?;
+        self.native_item_panel_base = pixels;
+        self.item_sel = 0;
+        self.native_shop_mode = "equip_panel".into();
+        self.native_shop_ui_job = Some(NativeClassUIJob { frames, ..Default::default() });
+        self.msg.clear();
         Ok(())
     }
 
-    pub(super) fn handle_native_secret_equip(&mut self, input: &TickInput, enter: bool) {
-        if let Err(err) = self.step_native_secret_equip(input, enter) {
-            self.msg = err.message().into();
-        }
-    }
-
-    fn step_native_secret_equip(&mut self, input: &TickInput, enter: bool) -> Result<()> {
+    fn step_native_secret_equip_panel(&mut self, input: &TickInput, enter: bool) -> Result<()> {
         let escape = input.is_just_pressed(Key::Escape);
-        if self.native_shop_mode == "equip_roster" {
-            self.native_shop_equip_unit_sel = campaign::advance_native_two_column_selection(
-                self.native_shop_equip_unit_sel,
-                self.party_join_order.len() as i64,
-                native_shop_direction(input),
-            );
-            if escape {
-                self.native_shop_mode = "menu".into();
-                self.msg.clear();
-                self.begin_native_shop_service_opening();
-            } else if enter {
-                let (_, unit) = self.native_shop_equip_unit()?;
-                let pixels = self.render_native_shop_equip_items(unit, 0)?;
-                let stable = self.native_shop_service_background()?;
-                let frames = (0..=11)
-                    .rev()
-                    .map(|frame| composite_equip_panel(&stable, &pixels, frame))
-                    .collect::<Result<Vec<_>>>()?;
-                self.native_item_panel_base = pixels;
-                self.item_sel = 0;
-                self.native_shop_mode = "equip_panel".into();
-                self.native_shop_ui_job = Some(NativeClassUIJob { frames, ..Default::default() });
-                self.msg.clear();
-            }
-            return Ok(());
-        }
         let (id, unit) = self.native_shop_equip_unit()?;
         let scan = match native_shop_direction(input) {
             -2 => 72,
@@ -72,14 +147,7 @@ impl Game {
             self.native_shop_ui_job = Some(NativeClassUIJob {
                 frames,
                 restore: stable,
-                after: Some(Box::new(|game| {
-                    game.clear_native_item_panel();
-                    if let Err(err) = game.open_native_shop_equip_roster() {
-                        game.native_shop_mode = "menu".into();
-                        game.msg = err.message().into();
-                        game.begin_native_shop_service_opening();
-                    }
-                })),
+                after: Some(Box::new(Game::return_to_native_shop_equip_roster)),
                 ..Default::default()
             });
             return Ok(());

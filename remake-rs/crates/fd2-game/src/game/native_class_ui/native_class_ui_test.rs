@@ -1,6 +1,6 @@
 //! Go 來源：`remake/cmd/fd2/native_class_ui_test.go`（R4 E 組，期望值不改）。
 //!
-//! 未移植：`:13`（`TestDrawNativeClassListUsesPlayerOriginalAssets`，以 `Draw` 斷言畫面並走轉職、復活的 `r8` 函式）。
+//! `:13`（`TestDrawNativeClassListUsesPlayerOriginalAssets`）移植在 `native_church_ui/native_church_transitions_test.rs`。
 
 use super::*;
 use crate::test_support;

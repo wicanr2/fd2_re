@@ -1,6 +1,6 @@
 //! Go 來源：`remake/cmd/fd2/native_church_ui_test.go`（R4 E 組，期望值不改）。
 //!
-//! 未移植：`:15`（截圖狀態，`r8`）、`:157`（`drawNativeChurchMenu`，R5）、`:190`（`handleNativeChurchMenuInput`，`r8`）。
+//! 未移植：`:15`（截圖狀態，`r8`）。`:156`、`:189` 移植在 `native_church_transitions_test.rs`。
 
 use super::*;
 use std::sync::atomic::{AtomicBool, Ordering};

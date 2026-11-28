@@ -1,8 +1,8 @@
 //! Go 來源：`remake/cmd/fd2/native_church_status_ui.go`（265 行）。
 //!
-//! 本檔移植原版 0x17AED 狀態面板的資料準備與幀合成，供戰場玩家狀態（`beginNativePlayerStatus`）使用。
-//! 教會的狀態檢視在 Rust 走 `native_church_ui/native_church_panels.rs` 的既有實作；Go 的
-//! `prepareNativeChurchStatus`、`beginNativeChurchStatus` 等教會入口仍標 `r8`。
+//! 本檔移植原版 0x17AED 狀態面板的資料準備與幀合成，供戰場玩家狀態（`beginNativePlayerStatus`）與教會狀態檢視使用。
+//! Go 的教會入口（`prepareNativeChurchStatus`、`beginNativeChurchStatus`、`beginNativeChurchStatusCommandTransition`、
+//! `closeNativeChurchStatus`、`returnToNativeStatusRoster`）在 `native_church_ui/native_church_transitions.rs`。
 
 use super::*;
 

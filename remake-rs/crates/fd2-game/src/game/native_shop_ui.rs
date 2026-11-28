@@ -28,6 +28,9 @@ pub(crate) struct NativeShopUIAssets {
     pub(crate) effect_rows: Vec<u8>,
 }
 
+/// Go 商店轉場的 `after func()`；`None` 對應 Go 測試傳入的 `nil`。
+pub(crate) type NativeShopAfter = Box<dyn FnOnce(&mut Game) + Send>;
+
 /// Go `map[int]int{1: 12, 3: 29, 5: 63}`（變體 → FDOTHER 資源）。
 const NATIVE_SHOP_RESOURCES: [(i64, i64); 3] = [(1, 12), (3, 29), (5, 63)];
 /// Go `map[int]int{1: 0x80, 3: 0x82, 5: 0x84}`（變體 → DATO 頭像）。
@@ -127,7 +130,6 @@ impl Game {
         self.native_shop_item_start = 0;
         self.native_shop_confirm_sel = 0;
         self.shop_sel = 0;
-        self.msg.clear();
         self.reset_native_shop_ui_pulse();
         self.begin_native_shop_service_opening()
     }
@@ -202,6 +204,256 @@ impl Game {
         job.service_menu = self.bind_modern_facility_service_menu(Some(&job), None, false).map(Box::new);
         self.native_shop_ui_job = Some(job);
         true
+    }
+
+    /// 服務選單的四幀收合，最後還原穩定畫面再執行 `after`。
+    ///
+    /// Go：`native_shop_ui.go:1334`，`func (g *Game) beginNativeShopServiceClosing(after func()) bool`
+    pub(crate) fn begin_native_shop_service_closing(&mut self, after: Option<NativeShopAfter>) -> bool {
+        let ok = self.native_shop_state().3;
+        let (stable, stable_ok) = self.compose_native_shop_stable();
+        if !ok || !stable_ok {
+            return false;
+        }
+        let assets = self.native_shop_state().0;
+        let mut frames = Vec::with_capacity(4);
+        for step in 0..4 {
+            match campaign::compose_native_shop_service_closing_frame(&stable, assets, step) {
+                Ok(frame) => frames.push(frame),
+                Err(_) => return false,
+            }
+        }
+        let mut job = NativeClassUIJob { frames, restore: stable, after, ..Default::default() };
+        job.service_menu = self.bind_modern_facility_service_menu(Some(&job), None, true).map(Box::new);
+        self.native_shop_ui_job = Some(job);
+        true
+    }
+
+    /// 商品清單的六幀展開。
+    ///
+    /// Go：`native_shop_ui.go:1358`，`func (g *Game) beginNativeShopPurchaseOpening() bool`
+    pub(crate) fn begin_native_shop_purchase_opening(&mut self) -> bool {
+        let composed = self.compose_native_shop_purchase_list();
+        self.begin_native_shop_list_opening(composed)
+    }
+
+    /// 商品清單的五幀收合，最後還原穩定畫面再執行 `after`。
+    ///
+    /// Go：`native_shop_ui.go:1375`，`func (g *Game) beginNativeShopPurchaseClosing(after func()) bool`
+    pub(crate) fn begin_native_shop_purchase_closing(&mut self, after: Option<NativeShopAfter>) -> bool {
+        let composed = self.compose_native_shop_purchase_list();
+        self.begin_native_shop_list_closing(composed, after)
+    }
+
+    /// 購買確認的四幀選項展開。
+    ///
+    /// Go：`native_shop_ui.go:1394`，`func (g *Game) beginNativeShopConfirmationOpening() bool`
+    ///
+    /// HD 綁定 `bindModernFacilityConfirmation` 在 Rust 尚未移植（R6），只建原版索引色畫格。
+    pub(crate) fn begin_native_shop_confirmation_opening(&mut self) -> bool {
+        let Some(question) = self.compose_native_shop_purchase_question() else {
+            return false;
+        };
+        let Some(frames) = self.native_shop_confirmation_frames(&question, true) else {
+            return false;
+        };
+        self.reset_native_shop_ui_pulse();
+        self.native_shop_ui_job = Some(NativeClassUIJob { frames, ..Default::default() });
+        true
+    }
+
+    /// 購買確認只收選項的四幀，對話框留著；不還原穩定畫面。
+    ///
+    /// Go：`native_shop_ui.go:1410`，`func (g *Game) beginNativeShopConfirmationChoiceClosing(after func()) bool`
+    ///
+    /// HD 綁定 `bindModernFacilityConfirmation` 在 Rust 尚未移植（R6）。
+    pub(crate) fn begin_native_shop_confirmation_choice_closing(&mut self, after: Option<NativeShopAfter>) -> bool {
+        let Some(question) = self.compose_native_shop_purchase_question() else {
+            return false;
+        };
+        let Some(frames) = self.native_shop_confirmation_frames(&question, false) else {
+            return false;
+        };
+        self.native_shop_ui_job = Some(NativeClassUIJob { frames, after, ..Default::default() });
+        true
+    }
+
+    /// 以清單收合的五幀收掉已合成的對話框，最後還原穩定畫面再執行 `after`。
+    ///
+    /// Go：`native_shop_ui.go:1425`，`func (g *Game) beginNativeShopDialogueClosing( composed []byte, after func(), ) bool`
+    ///
+    /// HD 綁定 `bindModernFacilityConfirmation` 在 Rust 尚未移植（R6）。
+    pub(crate) fn begin_native_shop_dialogue_closing(
+        &mut self,
+        composed: &[u8],
+        after: Option<NativeShopAfter>,
+    ) -> bool {
+        if composed.len() != 320 * 200 {
+            return false;
+        }
+        self.begin_native_shop_list_closing(Some(composed.to_vec()), after)
+    }
+
+    /// 回到商品清單並播放六幀展開；展開失敗時離開原版商店畫面並留下訊息。
+    ///
+    /// Go：`native_shop_ui.go:1443`，`func (g *Game) returnToNativeShopPurchaseList()`
+    pub(crate) fn return_to_native_shop_purchase_list(&mut self) {
+        self.native_shop_mode = "purchase".into();
+        if !self.begin_native_shop_purchase_opening() {
+            self.native_shop_mode.clear();
+            self.msg = "原版商店商品清單無法還原".into();
+        }
+        if self.cutscene_log {
+            eprintln!("[shop] purchase list ready");
+        }
+    }
+
+    /// 商品清單畫面；模式、商品或游標無效時回傳 `None`。
+    ///
+    /// Go：`native_shop_ui.go:1164`，`func (g *Game) composeNativeShopPurchaseList() ([]byte, bool)`
+    ///
+    /// 在地化分支（`composeLocalizedNativeShopPurchaseList`）屬另一條工單，這裡只走原版字模。
+    pub(crate) fn compose_native_shop_purchase_list(&mut self) -> Option<Vec<u8>> {
+        if self.native_shop_mode != "purchase" {
+            return None;
+        }
+        let ids: Vec<_> = self.camp.as_ref()?.shop_goods().iter().map(|good| good.id).collect();
+        let (stable, stable_ok) = self.compose_native_shop_stable();
+        let ok = self.native_shop_state().3;
+        if !ok || !stable_ok || ids.is_empty() || self.shop_sel < 0 || self.shop_sel >= ids.len() as i64 {
+            return None;
+        }
+        let (start, visible) =
+            campaign::native_two_column_window(ids.len() as i64, self.shop_sel, self.native_shop_item_start);
+        if visible == 0 {
+            return None;
+        }
+        self.native_shop_item_start = start;
+        let assets = self.native_shop_state().0;
+        let ui = self.native_shop_ui.as_ref()?;
+        campaign::compose_native_shop_item_list_frame(
+            &stable,
+            assets,
+            &ui.item_assets,
+            &ids,
+            start,
+            self.shop_sel,
+            &ui.effect_rows,
+            battle::NATIVE_FACILITY_FULL_PRICE,
+        )
+        .ok()
+    }
+
+    /// 購買詢問的對話框（不含選項）。
+    ///
+    /// Go：`native_shop_ui.go:1213`，`func (g *Game) composeNativeShopPurchaseQuestion() ([]byte, bool)`
+    ///
+    /// 在地化分支（`composeLocalizedNativeShopPurchaseQuestion`）屬另一條工單，這裡只走原版字模。
+    pub(crate) fn compose_native_shop_purchase_question(&mut self) -> Option<Vec<u8>> {
+        self.compose_native_shop_purchase_message_frame(campaign::NATIVE_SHOP_PURCHASE_QUESTION)
+    }
+
+    /// 選項收合後留下的詢問對話框：0x197e5 播完四幀選項收合，0x19913 還原 310x86 的詢問區。
+    ///
+    /// Go：`native_shop_ui.go:1251`，`func (g *Game) nativeShopPostChoiceCloseFrame() ([]byte, bool)`
+    pub(crate) fn native_shop_post_choice_close_frame(&mut self) -> Option<Vec<u8>> {
+        let question = self.compose_native_shop_purchase_question()?;
+        self.native_shop_confirmation_frames(&question, false)?;
+        Some(question)
+    }
+
+    /// 金幣不足的回覆；疊在選項收合後的詢問對話框上。
+    ///
+    /// Go：`native_shop_ui.go:1267`，`func (g *Game) composeNativeShopInsufficientGold() ([]byte, bool)`
+    ///
+    /// 在地化分支屬另一條工單；原版分支由 `compose_native_secret_purchase` 合成。
+    pub(crate) fn compose_native_shop_insufficient_gold(&mut self) -> Option<Vec<u8>> {
+        if self.native_shop_mode != "insufficient" {
+            return None;
+        }
+        let (stable, ok) = self.compose_native_shop_stable();
+        if !ok {
+            return None;
+        }
+        self.compose_native_secret_purchase(&stable).ok()
+    }
+
+    /// 商店對話框的選項展開或收合四幀；`opening` 選方向。
+    ///
+    /// Go `beginNativeShop*Confirmation*` 共用的 `NativeClassConfirmation{Opening,Closing}Frames` 與四幀檢查。
+    pub(crate) fn native_shop_confirmation_frames(&self, question: &[u8], opening: bool) -> Option<Vec<Vec<u8>>> {
+        let choices = &self.native_class_ui.as_ref()?.choices;
+        let frames = if opening {
+            campaign::native_class_confirmation_opening_frames(question, choices)
+        } else {
+            campaign::native_class_confirmation_closing_frames(question, choices)
+        };
+        frames.ok().filter(|frames| frames.len() == 4)
+    }
+
+    /// Go 各 `beginNativeShop*Opening` 共用的六幀清單展開（`NativeClassListOpeningFrames`）。
+    ///
+    /// HD 綁定 `bindModernFacilityList`／`bindModernFacilityReply` 在 Rust 尚未移植（R6），只建原版索引色畫格。
+    pub(crate) fn begin_native_shop_list_opening(&mut self, composed: Option<Vec<u8>>) -> bool {
+        let Some(composed) = composed else {
+            return false;
+        };
+        let (stable, ok) = self.compose_native_shop_stable();
+        if !ok {
+            return false;
+        }
+        match campaign::native_class_list_opening_frames(&stable, &composed) {
+            Ok(frames) if frames.len() == 6 => {
+                self.native_shop_ui_job = Some(NativeClassUIJob { frames, ..Default::default() });
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// Go 各 `beginNativeShop*Closing` 共用的五幀清單收合（`NativeClassListClosingFrames`），最後還原穩定畫面。
+    ///
+    /// HD 綁定 `bindModernFacilityList`／`bindModernFacilityReply` 在 Rust 尚未移植（R6），只建原版索引色畫格。
+    pub(crate) fn begin_native_shop_list_closing(
+        &mut self,
+        composed: Option<Vec<u8>>,
+        after: Option<NativeShopAfter>,
+    ) -> bool {
+        let Some(composed) = composed else {
+            return false;
+        };
+        let (stable, ok) = self.compose_native_shop_stable();
+        if !ok {
+            return false;
+        }
+        match campaign::native_class_list_closing_frames(&stable, &composed) {
+            Ok(frames) if frames.len() == 5 => {
+                self.native_shop_ui_job =
+                    Some(NativeClassUIJob { frames, restore: stable, after, ..Default::default() });
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// Go 輸入處理裡反覆出現的 `if !g.beginXxxClosing(after) { after() }`：收框排不進去時立刻執行後續。
+    pub(crate) fn close_native_shop_then<F>(
+        &mut self,
+        begin: impl FnOnce(&mut Game, Option<NativeShopAfter>) -> bool,
+        after: F,
+    ) where
+        F: FnOnce(&mut Game) + Clone + Send + 'static,
+    {
+        if !begin(self, Some(Box::new(after.clone()))) {
+            after(self);
+        }
+    }
+
+    /// 轉場播放中擋住商店輸入。
+    ///
+    /// Go：`native_shop_ui.go:1612`，`func (g *Game) nativeShopUIBlocksInput() bool`
+    pub(crate) fn native_shop_ui_blocks_input(&self) -> bool {
+        self.native_shop_ui_job.is_some()
     }
 
     /// Go：`native_shop_ui.go:1452`，`func (g *Game) stepNativeShopUILifecycle(now time.Time)`
@@ -306,80 +558,191 @@ impl Game {
         true
     }
 
+    /// 商店各畫面的輸入；轉場播放中一律吃掉輸入。
+    ///
+    /// Go：`native_shop_ui.go:1668`，`func (g *Game) handleNativeShopInputState(input nativeShopTransferInput) bool`
+    ///
+    /// Go 把 Ebiten 輸入先包成 `nativeShopTransferInput`（`handleNativeShopInput`）；Rust 直接讀 `TickInput`。
+    /// 獨立裝備的面板（`equip_panel`）沿用 Rust 的畫格工作，見 `handle_native_secret_equip`。
     pub(crate) fn handle_native_shop_input(&mut self, input: &TickInput, enter: bool) -> bool {
-        if self.native_shop_ui_job.is_some() {
-            return true;
+        if self.native_shop_mode.is_empty() {
+            return false;
         }
-        if self.native_shop_mode.starts_with("sell_") {
-            self.handle_native_secret_sale(input, enter);
-            return true;
-        }
-        if self.native_shop_mode.starts_with("transfer_") {
-            self.handle_native_shop_transfer(input, enter);
-            return true;
-        }
-        if matches!(self.native_shop_mode.as_str(), "equip_roster" | "equip_panel") {
-            self.handle_native_secret_equip(input, enter);
-            return true;
-        }
-        if !matches!(self.native_shop_mode.as_str(), "menu" | "purchase") {
-            self.handle_native_shop_purchase(input, enter);
+        if self.native_shop_ui_blocks_input() {
             return true;
         }
         let just = |key| input.is_just_pressed(key);
-        if just(Key::Escape) {
-            if self.native_shop_mode == "purchase" {
-                self.native_shop_mode = "menu".into();
-                self.native_shop_service_sel = 0;
-                self.msg.clear();
-                self.begin_native_shop_service_opening();
-            } else {
-                self.leave_shop();
+        let escape = just(Key::Escape);
+        let delta = native_shop_direction(input);
+        match self.native_shop_mode.as_str() {
+            "menu" => {
+                if delta == -1 {
+                    self.native_shop_service_sel = (self.native_shop_service_sel + 3) % 4;
+                    self.reset_native_shop_ui_pulse();
+                }
+                if delta == 1 {
+                    self.native_shop_service_sel = (self.native_shop_service_sel + 1) % 4;
+                    self.reset_native_shop_ui_pulse();
+                }
+                if escape {
+                    self.close_native_shop_then(Game::begin_native_shop_service_closing, Game::leave_shop);
+                    return true;
+                }
+                if enter {
+                    if self.native_shop_service_sel > 3 {
+                        self.msg = "此原版商店服務的 production owner 尚未接線".into();
+                        return true;
+                    }
+                    self.close_native_shop_then(
+                        Game::begin_native_shop_service_closing,
+                        Game::open_native_shop_service,
+                    );
+                    return true;
+                }
             }
-            return true;
+            "purchase" => {
+                let len = self.camp.as_ref().map_or(0, |camp| camp.shop_goods().len()) as i64;
+                if just(Key::ArrowLeft) && self.shop_sel > 0 {
+                    self.shop_sel -= 1;
+                }
+                if just(Key::ArrowRight) && self.shop_sel + 1 < len {
+                    self.shop_sel += 1;
+                }
+                if just(Key::ArrowUp) && self.shop_sel >= 2 {
+                    self.shop_sel -= 2;
+                }
+                if just(Key::ArrowDown) && self.shop_sel + 2 < len {
+                    self.shop_sel += 2;
+                }
+                if escape {
+                    self.close_native_shop_then(Game::begin_native_shop_purchase_closing, |g: &mut Game| {
+                        g.native_shop_mode = "menu".into();
+                        g.native_shop_service_sel = 0;
+                        g.begin_native_shop_service_opening();
+                    });
+                    return true;
+                }
+                if enter && len != 0 {
+                    self.close_native_shop_then(Game::begin_native_shop_purchase_closing, |g: &mut Game| {
+                        g.native_shop_mode = "confirm".into();
+                        g.native_shop_confirm_sel = 0;
+                        if g.cutscene_log {
+                            eprintln!("[shop] purchase confirmation index={}", g.shop_sel);
+                        }
+                        if !g.begin_native_shop_confirmation_opening() {
+                            g.native_shop_mode.clear();
+                            g.msg = "原版購買確認視窗無法還原".into();
+                        }
+                    });
+                    return true;
+                }
+            }
+            "confirm" => {
+                if just(Key::ArrowLeft) {
+                    self.native_shop_confirm_sel =
+                        campaign::advance_native_class_confirmation(self.native_shop_confirm_sel, -1);
+                    self.reset_native_shop_ui_pulse();
+                }
+                if just(Key::ArrowRight) {
+                    self.native_shop_confirm_sel =
+                        campaign::advance_native_class_confirmation(self.native_shop_confirm_sel, 1);
+                    self.reset_native_shop_ui_pulse();
+                }
+                if escape || enter && self.native_shop_confirm_sel == 1 {
+                    self.close_native_shop_then(Game::begin_native_shop_confirmation_choice_closing, |g: &mut Game| {
+                        match g.native_shop_post_choice_close_frame() {
+                            Some(frame)
+                                if g.begin_native_shop_dialogue_closing(
+                                    &frame,
+                                    Some(Box::new(Game::return_to_native_shop_purchase_list)),
+                                ) => {}
+                            _ => g.return_to_native_shop_purchase_list(),
+                        }
+                    });
+                    return true;
+                }
+                if enter {
+                    let Some(good) = self.selected_native_shop_good() else {
+                        return true;
+                    };
+                    self.close_native_shop_then(
+                        Game::begin_native_shop_confirmation_choice_closing,
+                        move |g: &mut Game| {
+                            g.after_native_shop_purchase_choice_close(&good);
+                        },
+                    );
+                    return true;
+                }
+            }
+            "insufficient" => {
+                if enter || escape {
+                    match self.compose_native_shop_insufficient_gold() {
+                        Some(frame)
+                            if self.begin_native_shop_dialogue_closing(
+                                &frame,
+                                Some(Box::new(Game::return_to_native_shop_purchase_list)),
+                            ) => {}
+                        _ => self.return_to_native_shop_purchase_list(),
+                    }
+                    return true;
+                }
+            }
+            "recipient_consumable" | "recipient_equipment" => {
+                return self.handle_native_shop_recipient_input(NativeShopRecipientInput {
+                    enter,
+                    escape,
+                    left: just(Key::ArrowLeft),
+                    right: just(Key::ArrowRight),
+                    up: just(Key::ArrowUp),
+                    down: just(Key::ArrowDown),
+                });
+            }
+            "recipient_full" | "no_recipient" => {
+                return self.handle_native_shop_recipient_input(NativeShopRecipientInput {
+                    enter,
+                    escape,
+                    ..Default::default()
+                });
+            }
+            "equip_confirm" => self.handle_native_shop_equip_confirmation_input(input, enter),
+            mode if mode.starts_with("sell_") => self.handle_native_secret_sale(input, enter),
+            "equip_roster" | "equip_panel" => self.handle_native_secret_equip(input, enter),
+            mode if mode.starts_with("transfer_") => self.handle_native_shop_transfer(input, enter),
+            _ => {}
         }
-        if self.native_shop_mode == "menu" {
-            if just(Key::ArrowLeft) || just(Key::ArrowRight) {
-                let delta = if just(Key::ArrowLeft) { -1 } else { 1 };
-                self.native_shop_service_sel = (self.native_shop_service_sel + delta).rem_euclid(4);
-                self.reset_native_shop_ui_pulse();
-            }
-            if enter
-                && self.native_shop_service_sel == 0
-                && self.camp.as_ref().is_some_and(|camp| !camp.shop_goods().is_empty())
-            {
+        true
+    }
+
+    /// 服務選單收合後進入選定的服務；Go 是 `handleNativeShopInputState` 的 `open` 閉包。
+    ///
+    /// Go：`native_shop_ui.go:1697`，`handleNativeShopInputState` 內 `open := func()`
+    fn open_native_shop_service(&mut self) {
+        match self.native_shop_service_sel {
+            0 => {
                 self.native_shop_mode = "purchase".into();
                 self.shop_sel = 0;
                 self.native_shop_item_start = 0;
-                self.msg.clear();
-            } else if enter && self.native_shop_service_sel == 1 {
-                self.start_native_secret_sale();
-            } else if enter && self.native_shop_service_sel == 2 {
-                self.start_native_secret_equip();
-            } else if enter && self.native_shop_service_sel == 3 {
-                self.start_native_shop_transfer();
+                self.begin_native_shop_purchase_opening();
             }
-        } else if self.native_shop_mode == "purchase" {
-            let len = self.camp.as_ref().map_or(0, |camp| camp.shop_goods().len()) as i64;
-            let step = [(Key::ArrowLeft, -1), (Key::ArrowRight, 1), (Key::ArrowUp, -2), (Key::ArrowDown, 2)]
-                .into_iter()
-                .find_map(|(key, step)| just(key).then_some(step))
-                .unwrap_or(0);
-            let next = self.shop_sel + step;
-            if (0..len).contains(&next) {
-                self.shop_sel = next;
+            1 => {
+                if !self.setup_native_shop_sell_roster() || !self.begin_native_shop_sell_roster_opening() {
+                    self.native_shop_mode.clear();
+                    self.msg = "原版商店 sell roster 無法還原".into();
+                }
             }
-            if enter {
-                self.native_shop_mode = "confirm".into();
-                self.native_shop_confirm_sel = 0;
-                self.reset_native_shop_ui_pulse();
-                self.msg.clear();
-                if self.cutscene_log {
-                    eprintln!("[shop] purchase confirmation index={}", self.shop_sel);
+            2 => {
+                if !self.setup_native_shop_equip_roster() || !self.begin_native_shop_equip_roster_opening() {
+                    self.native_shop_mode.clear();
+                    self.msg = "原版商店 equip roster 無法還原".into();
+                }
+            }
+            _ => {
+                if !self.setup_native_shop_transfer() {
+                    self.native_shop_mode.clear();
+                    self.msg = "原版商店 transfer owner 無法還原".into();
                 }
             }
         }
-        true
     }
 
     fn draw_native_shop_service(&mut self, screen: &mut Picture) -> bool {
@@ -387,29 +750,12 @@ impl Game {
         if !valid {
             return false;
         }
-        let (assets, _, _, _) = self.native_shop_state();
         let frame = if self.native_shop_mode == "purchase" {
-            let Some(camp) = self.camp.as_ref() else { return false };
-            let Some(ui) = self.native_shop_ui.as_ref() else { return false };
-            let ids: Vec<_> = camp.shop_goods().iter().map(|good| good.id).collect();
-            let (start, _) =
-                campaign::native_two_column_window(ids.len() as i64, self.shop_sel, self.native_shop_item_start);
-            let frame = campaign::compose_native_shop_item_list_frame(
-                &stable,
-                assets,
-                &ui.item_assets,
-                &ids,
-                start,
-                self.shop_sel,
-                &ui.effect_rows,
-                battle::NATIVE_FACILITY_FULL_PRICE,
-            );
-            self.native_shop_item_start = start;
-            frame.ok()
+            self.compose_native_shop_purchase_list()
         } else if self.native_shop_mode == "menu" {
             campaign::compose_native_shop_service_steady_frame(
                 &stable,
-                assets,
+                self.native_shop_state().0,
                 self.native_shop_service_sel,
                 self.native_shop_ui_pulse,
             )
@@ -425,12 +771,8 @@ impl Game {
         } else {
             self.compose_native_secret_purchase(&stable).ok()
         };
+        // Go 的商店畫面不畫 `g.msg`（只有戰場短訊畫它，`main.go:10136`），訊息只留給執行紀錄。
         self.present_native_class_frame(screen, &frame.unwrap_or(stable));
-        if !self.msg.is_empty()
-            && let Some(font) = self.font.as_mut()
-        {
-            font.draw(screen, &self.msg, 18.0, 370.0, 0.9, ColorRgba { r: 255, g: 240, b: 182, a: 255 });
-        }
         true
     }
 
