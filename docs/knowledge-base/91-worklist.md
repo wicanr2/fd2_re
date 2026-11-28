@@ -39,7 +39,7 @@ python3 -m unittest discover -s tools -p 'test_fd2_worklist.py'
 
 <!-- BEGIN fd2_worklist.py render；不要手改這一段 -->
 
-共 34 條未完成項。權威是 GitHub Issues（標籤 `worklist`），[`docs/data/fd2-worklist.json`](../data/fd2-worklist.json) 是拉下來的快照，本節由 [`tools/fd2_worklist.py`](../../tools/fd2_worklist.py) 產生。
+共 42 條未完成項。權威是 GitHub Issues（標籤 `worklist`），[`docs/data/fd2-worklist.json`](../data/fd2-worklist.json) 是拉下來的快照，本節由 [`tools/fd2_worklist.py`](../../tools/fd2_worklist.py) 產生。
 
 `要人判` 的條目沒有機器訊號，每一輪都會被列出來——沉默不等於通過。
 新增、修改、關閉條目都在 GitHub 上做（[`tools/fd2_worklist_issues.py`](../../tools/fd2_worklist_issues.py) 的 `new`／`close`），之後 `pull` 更新快照。
@@ -375,6 +375,76 @@ HD主題、F2／F11切換、畫質與速度設定、浮出工具列，沿用私�
 
 怎樣算做完：AI施法與物品使用依原版寫入端累加並由正確單位收下經驗；單元測試涵蓋兩條路徑，並以原版oracle抽驗至少一次AI施法與一次物品使用的經驗變化。
 
+### Rust：敵方指令 10～12 沒有執行入口
+
+`rust-r8-ai-command-1012` · 缺陷 · [#322](https://github.com/wicanr2/fd2_re/issues/322) · **可能已完成，回去確認** · 已經出現在 remake-rs/crates/fd2-game/src/game/main.rs
+
+Rust 改寫 R8 缺口（119「R8 真缺口盤點」，提交 34e1f015）。
+
+Go `native_ai_execute.go:197` 把指令 10～12 分派到 `startNativeCommand1012Presentation`，Rust `execute_native_ai_action`（`main.rs`）沒有這一支，敵人選到時以「指令 N 尚無執行入口」失敗即關閉。玩家施放的同一演出已移植（`start_native_command1012_presentation_target`）。
+
+怎樣算做完：Rust 分派 10..=12 到同一演出，完成回呼照 Go 發死亡獎勵、轉向、訊息、結束行動與判勝負；移植對應 Go 測試，30 章重播不變。
+
+### Rust：商店五處流程與 Go 不同
+
+`rust-r8-shop-go-diffs` · 缺陷 · [#323](https://github.com/wicanr2/fd2_re/issues/323) · 仍未完成 · 要人判
+
+Rust 改寫 R8 缺口（119「R8 真缺口盤點」，提交 34e1f015）。
+
+- 購買滿欄訊息關閉後，Go 回商品清單（`native_shop_recipient_input.go:96`），Rust 回收件人名冊（`native_shop_transaction_ui.rs:75`）。
+- 裝備收件人選擇時左右鍵會移動（Go 不動）。
+- 購買滿欄訊息的姓名索引用 `party_roster` 的鍵（Go 用 `BattleFig + 1`）。
+- 隊伍資料不全時直接進「無人可收」（Go 回清單並顯示原因）。
+- 裝備購買在收框後才寫入名冊（Go 在建立畫格前，最終狀態相同）。
+
+怎樣算做完：五處逐項對讀 Go，與 Go 不同者改成 Go 行為，各補一項測試；確認相同者在本條留言說明依據。
+
+### Rust：商店 21 處與教會 10 處轉場沒有播
+
+`rust-r8-shop-church-transitions` · 缺陷 · [#324](https://github.com/wicanr2/fd2_re/issues/324) · 仍未完成 · 要人判
+
+Rust 改寫 R8 缺口（119「R8 真缺口盤點」，提交 34e1f015）。
+
+- 商店：購買、確認、收件人、滿欄、裝備確認、販賣、裝備名冊與轉讓的開場或收框。Rust 直接切換 `native_shop_mode`，不播轉場畫格；畫格合成在 campaign 層已移植，遊戲層沒有呼叫。
+- 教會：名冊、復活、轉讓、轉職的收框，以及能力值頁到指令頁的 14 格捲動。Rust 只播開框。
+
+存檔與遊戲狀態不受影響，差在畫面。
+
+怎樣算做完：遊戲層照 Go 排入各轉場畫格並在播完後才切換模式；移植 Go 的轉場測試。
+
+### Rust：商店與教會的在地化面板與名冊譯名沒有移植
+
+`rust-r8-shop-roster-locale` · 缺陷 · [#325](https://github.com/wicanr2/fd2_re/issues/325) · 仍未完成 · 還沒出現
+
+Rust 改寫 R8 缺口（119「R8 真缺口盤點」，提交 34e1f015）。
+
+切到簡中、日文、英文時：
+- 商店面板七個在地化合成函式沒有移植，購買清單、問句、訊息與收件人姓名仍畫原版繁中。
+- 商店與教會名冊的譯名（Go `composeLocalizedNativeRoster`）沒有移植。
+- 工具列的美術鈕與海報選單標籤固定繁中。
+
+怎樣算做完：移植七個商店在地化合成函式與 `composeLocalizedNativeRoster`，工具列標籤隨語言；四語各有測試。
+
+### Rust：能力設定編輯器介面，放進工具列
+
+`rust-r8-balance-editor` · 工作 · [#326](https://github.com/wicanr2/fd2_re/issues/326) · **可能已完成，回去確認** · 已經出現在 remake-rs/crates/fd2-game/src/game/player_balance.rs
+
+Rust 改寫 R8 缺口（119「R8 真缺口盤點」，提交 34e1f015）。
+
+Go `player_balance.go` 的 15 個函式（`openBalanceEditor`、`applyBalanceEditor`、`balancePoint`、`drawBalanceEditor` 等）沒有移植，工具列也沒有「能力」鈕。規則層與存檔側檔已移植，讀到含平衡設定的存檔會套用，只是沒有地方改。使用者 2026-11-29 決定要做，入口放工具列。
+
+怎樣算做完：工具列新增能力鈕；編輯器的開啟條件、欄位、上下限、套用與同步照 Go，套用後寫進存檔側檔；移植 Go 測試。
+
+### Rust：工具列速度選單沒有戰鬥動畫速度
+
+`rust-r8-battle-animation-speed` · 缺陷 · [#327](https://github.com/wicanr2/fd2_re/issues/327) · 仍未完成 · 還沒出現
+
+Rust 改寫 R8 缺口（119「R8 真缺口盤點」，提交 34e1f015）。
+
+Go `player_speed_controls.go` 的速度選單另有戰鬥動畫速度（`playerBattleSpeedChoices`），選了寫入 `playerBattleSpeed` 並存進設定。Rust 的速度鈕只循環遊戲速度，`player_battle_speed` 只在讀設定時寫入。
+
+怎樣算做完：速度選單照 Go 列出戰鬥動畫速度並寫入設定；移植 Go 測試。
+
 ## player — 缺未修改一般玩家路徑的驗收（PLAYER-E2）
 
 ### 戰鬥交易缺代表性玩家路徑驗收
@@ -597,6 +667,16 @@ Windows（mingw＋Wine自檢）、macOS（osxcross，只做靜態檢查）、Lin
 
 怎樣算做完：30章章收據全部通過；發行說明、README與58／56同步更新；Go原始碼保留於repo。
 
+### Rust：沒有執行紀錄 fd2-run.log 與崩潰紀錄
+
+`rust-r8-run-log` · 缺陷 · [#328](https://github.com/wicanr2/fd2_re/issues/328) · 仍未完成 · 還沒出現
+
+Rust 改寫 R8 缺口（119「R8 真缺口盤點」，提交 34e1f015）。
+
+Go 的 Windows 版預設寫 `fd2-run.log`，舊檔輪替成 `fd2-run.prev.log`，panic 時留下堆疊；玩家回報問題要靠它。Rust 沒有建立這兩個檔，也沒有 panic hook，`trace_run_log` 永遠不寫檔。
+
+怎樣算做完：照 Go 的啟用條件建立與輪替執行紀錄，裝 panic hook；有測試。
+
 ## tooling — 工具、編輯器與工作流程
 
 ### 戰場編輯器待最終自動端到端驗收
@@ -676,5 +756,19 @@ Windows（mingw＋Wine自檢）、macOS（osxcross，只做靜態檢查）、Lin
 怎樣算做完：受版控READY規格先於修正；相鄰兩個insideScreenWriter邊界的PNG都不丟失且來源／延後步數可追；保留CPU與輸入時序、不以中途畫面充數。正反向測試及固定原版重跑通過，既有前綴與畫面比較保持。
 
 證據：`docs/data/fd2-remake-toolchain-recovery-20261015.json`
+
+### Rust：封包自我檢查、稽核、效能追蹤與截圖模式
+
+`rust-r8-tools` · 工作 · [#329](https://github.com/wicanr2/fd2_re/issues/329) · 仍未完成 · 還沒出現
+
+Rust 改寫 R8 缺口（119「R8 真缺口盤點」，提交 34e1f015）。
+
+範圍歸 `fd2-tools`：
+- 封包自我檢查 `FD2_PACKAGE_SELF_CHECK`，Go 三平台 CI 用它驗收封包。
+- 輸入稽核與死亡稽核 JSONL。
+- 效能追蹤。
+- 截圖模式 32 項。
+
+怎樣算做完：各工具在 Rust 有對應入口與測試，R7 平台 CI 改用 Rust 的封包自我檢查。
 
 <!-- END fd2_worklist.py render -->
