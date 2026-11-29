@@ -6,7 +6,7 @@
 //!
 //! Go 的 `drawModernFacilityScene`／`drawModernFacilityLayers` 直接畫到 Ebiten 的最終畫面；Rust 外殼改收
 //! [`WindowLayer`]，所以這兩個函式改寫成產生圖層。`modernHDText` 的 HD 文字分支（`beginModernHDFacilityText` 的
-//! 擷取、`modernTownTextRuns`）屬 #330 下一片，非 nil 時 `todo!`。
+//! 擷取、`modernTownTextRuns`、金幣面板）在 #330 第四片移植。
 
 use std::io::Cursor;
 use std::path::Path;
@@ -109,6 +109,9 @@ enum FacilityCatalogEntry {
     Scene(ModernFacilityAsset),
     #[serde(rename = "facility_success_portrait_hd_set")]
     Success(ModernFacilityAsset),
+    /// 只計數（圖示載入器未移植，見 `modern_hd_service_icons.rs`）。
+    #[serde(rename = "native_ui_icon_hd")]
+    Icon {},
     #[serde(other)]
     Other,
 }
@@ -184,6 +187,7 @@ impl ModernStoryPortraitSet {
                     asset.role = "facility_success_portrait_hd_set".into();
                     load_modern_facility_success_bank(&mut scratch, &asset, root)?;
                 }
+                FacilityCatalogEntry::Icon {} => scratch.ui_icons_declared += 1,
                 FacilityCatalogEntry::Other => {}
             }
         }
@@ -200,6 +204,7 @@ impl ModernStoryPortraitSet {
         self.has_hd |= scratch.has_hd;
         self.facility_scenes = scratch.facility_scenes;
         self.facility_success = scratch.facility_success;
+        self.ui_icons_declared = scratch.ui_icons_declared;
         Ok(())
     }
 }
@@ -353,7 +358,7 @@ impl Game {
     /// Go：`modern_hd_facility_scene.go:218`，`func (g *Game) presentModernFacilityFrame(screen *ebiten.Image, frame, mask []byte, palette color.Palette, overlay *modernFacilitySceneOverlay) bool`
     ///
     /// 簽名改寫：`overlay` 是 `Option`（Go 可為 nil）。`clearModernHDText`、`appendModernHDFacilityMoney` 在
-    /// `modernHDText` 為 nil 時不做事；非 nil 的 HD 文字分支屬 #330 下一片，`todo!`。
+    /// `modernHDText` 為 nil 時不做事；非 nil 時（#330 第四片）清掉文字列並記下金幣面板。
     pub(crate) fn present_modern_facility_frame(
         &mut self,
         screen: &mut Picture,
@@ -377,15 +382,14 @@ impl Game {
             let (r, g, b) = nrgba_rgb(palette[usize::from(frame[index])]);
             pix[index * 4..index * 4 + 4].copy_from_slice(&[r, g, b, 255]);
         }
-        if self.modern_hd_text.is_some() {
-            todo!("r6:modern_hd_text.go:clearModernHDText、modern_hd_facility_money.go:appendModernHDFacilityMoney");
-        }
+        self.clear_modern_hd_text();
         screen.clear();
         let native = Picture::from_nrgba(320, 200, &pix);
         let mut op = DrawImageOptions::default();
         op.geo_m.scale(2.0, 2.0);
         screen.draw_image(&native, &op);
         self.modern_hd_scene = Some(overlay);
+        self.append_modern_hd_facility_money(frame, palette);
         true
     }
 
@@ -405,8 +409,8 @@ impl Game {
         if scene.is_none() && self.modern_hd_text.is_none() {
             return false;
         }
-        let (mut capture, restore) = self.begin_modern_hd_facility_text();
-        let ok = self.draw_modern_hd_town_scene(screen, scene, variant, &mut capture);
+        let (capture, restore) = self.begin_modern_hd_facility_text();
+        let ok = self.draw_modern_hd_town_scene(screen, scene, variant, capture.as_ref());
         if let Some(mut restore) = restore {
             restore(self);
         }
@@ -418,7 +422,7 @@ impl Game {
         screen: &mut Picture,
         scene: Option<Arc<ModernFacilityScene>>,
         variant: i64,
-        capture: &mut Option<ModernHDIndexedText>,
+        capture: Option<&ModernHDIndexedText>,
     ) -> bool {
         if let Some(scene) = scene {
             let Ok(cursor) = self.prepare_modern_town_cursor(variant) else {
@@ -434,7 +438,7 @@ impl Game {
             }
             let mask: Vec<u8> = a.iter().zip(&b).map(|(a, b)| if a == b { 255 } else { 0 }).collect();
             if let Some(capture) = capture {
-                capture.runs.clear(); // The two mask passes are not displayed text.
+                capture.lock().runs.clear(); // The two mask passes are not displayed text.
             }
             let (frame, ok) = self.compose_native_town_frame_layers(None, false);
             if !ok {
@@ -454,10 +458,14 @@ impl Game {
             }
         } else {
             // 沒有場景只在 `modernHDText` 非 nil 時到這裡（上面已排除兩者皆 nil）。
-            todo!("r6:modern_hd_facility_scene.go:drawModernHDTown 的無場景 HD 文字分支（#330 下一片）");
+            let (frame, ok) = self.compose_native_town_frame();
+            if !ok {
+                return false;
+            }
+            self.present_native_class_frame(screen, &frame);
         }
-        if capture.is_some() {
-            todo!("r6:modern_hd_town_transition.go:modernTownTextRuns（#330 下一片）");
+        if let (Some(capture), Some(text)) = (capture, self.modern_hd_text.as_ref()) {
+            text.runs.extend(modern_town_text_runs(capture.lock().runs.clone()));
         }
         true
     }

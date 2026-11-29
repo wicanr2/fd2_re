@@ -345,6 +345,7 @@ impl Game {
             return Err(game_err!("販賣入帳金額不一致"));
         }
         let credit = Self::native_secret_shop_gold_timeline(credit, final_step, false);
+        let gold_text = self.snapshot_native_gold_roll(Some(shop), self.gold, next_gold, true);
         self.native_shop_pending_unit = staged;
         self.native_shop_pending_gold = next_gold;
         self.native_shop_has_pending_unit = true;
@@ -373,6 +374,7 @@ impl Game {
                     g.native_shop_ui_job = Some(NativeClassUIJob {
                         timeline: credit,
                         after: Some(Box::new(finish)),
+                        gold_text,
                         ..Default::default()
                     });
                 }

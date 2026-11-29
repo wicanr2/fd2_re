@@ -189,6 +189,7 @@ impl PlayerRunner {
                     || (self.game.modern_opening.is_some() && !self.game.title_phase.is_empty())
             })
             || self.game.has_facility_scene_layers()
+            || self.game.modern_hd_interface_enabled()
     }
 
     pub fn window_portrait(&self) -> Option<WindowPortrait> {

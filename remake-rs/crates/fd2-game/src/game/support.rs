@@ -472,9 +472,13 @@ pub struct AudioContext {
 // ---------------- 字型 ----------------
 
 /// Go `*sfnt.Font`：TTF／OTF 原始位元組。
+///
+/// `data` 以 `Arc` 共用：一份 TTC 的所有成員（區域字型）指向同一份位元組，`index` 是成員索引（Go
+/// `sfnt.Collection.Font(index)`；單一字型是 0）。
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SfntFont {
-    pub data: Vec<u8>,
+    pub data: Arc<Vec<u8>>,
+    pub index: u32,
 }
 
 /// Go `font.Face`：字型與大小。繪字（`text.Draw`）是 `fd2-app` 的事。

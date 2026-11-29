@@ -64,9 +64,20 @@ fn vga_and_palette_ready(vga: &[u8], palette: &[ColorRgba]) -> bool {
 }
 
 impl Game {
-    /// Go `main.go:9356`..`9372`：每幀開頭清本幀呈現旗標（A 組表第 1 項），`beginModernHDText`（第 3 項，
-    /// 忠實模式只清 `modernHDText`）。
+    /// Go `main.go:9356`..`9372`：每幀開頭清本幀呈現旗標（A 組表第 1 項），`beginModernHDText`（第 3 項）。
+    ///
+    /// 沒有畫面的呼叫端（呈現回報、單元測試）用這個：HD 文字框存在，但沒有任何 `dst` 與它相等，字型的 `draw` 不記錄。
+    /// 有畫面的呼叫端用 [`Game::begin_present_frame_on`]。
     pub(crate) fn begin_present_frame(&mut self) {
+        self.begin_present_frame_scene(0);
+    }
+
+    /// 同 [`Game::begin_present_frame`]，HD 文字框綁在這個畫面上（Go `beginModernHDText(screen)`）。
+    pub(crate) fn begin_present_frame_on(&mut self, screen: &Picture) {
+        self.begin_present_frame_scene(picture_scene_id(screen));
+    }
+
+    fn begin_present_frame_scene(&mut self, scene: usize) {
         self.native_map_presented = false;
         self.posters.native_dialogue_visible = false;
         self.movement_panel_draw = None;
@@ -88,14 +99,15 @@ impl Game {
         {
             renderer.clear_banner();
         }
-        // Go `defer g.beginModernHDText(screen)()`：忠實模式回傳的收尾是空函式。
-        self.modern_hd_text = None;
-        if self.modern_hd_interface_enabled() && self.font.is_some() {
-            todo!("R6: modern_hd_text.go:92 beginModernHDText（HD 文字框與字型綁定）")
-        }
+        // Go `defer g.beginModernHDText(screen)()`：忠實模式回傳的收尾是空函式；HD 介面把文字框綁到兩個字型，
+        // 收尾（解綁）在這一幀的尾端（`draw_deferred`、`acknowledge_present`）。
+        let _ = self.begin_modern_hd_text_scene(scene);
     }
 
     /// Go `main.go:9376`..`9394` 的第二個 `defer`：每條 return 路徑都會執行（A 組表第 4、5 項）。
+    ///
+    /// 說明畫面先清掉 HD 文字層（`clearModernHDText`）；說明文字接著畫在畫面上，字型此時仍綁著文字框
+    /// （Go 的 `beginModernHDText` 收尾是先註冊的 `defer`，最後才跑），所以說明文字會進 HD 文字層。
     pub(crate) fn finish_present_frame(&mut self) {
         if let Some(job) = self.native_turn_staging.as_mut()
             && !job.indexed
@@ -103,8 +115,8 @@ impl Game {
         {
             job.drawn = true;
         }
-        if self.help_visible && self.modern_hd_text.is_some() {
-            todo!("R6: main.go:9390 clearModernHDText（說明畫面的 HD 文字層）")
+        if self.help_visible {
+            self.clear_modern_hd_text();
         }
     }
 
@@ -113,6 +125,7 @@ impl Game {
         self.begin_present_frame();
         let owner = self.acknowledge_present_owner();
         self.finish_present_frame();
+        self.unbind_modern_hd_text();
         owner
     }
 
@@ -288,12 +301,14 @@ impl Game {
             return PresentOwner::NativeAIItemPresentation;
         }
         let hd_interface = self.modern_hd_interface_enabled();
+        if self.native_town_departure.is_some() && hd_interface {
+            // 離城轉場在 HD 介面時 `drawModernHDTownDeparture` 會擷取城鎮文字、改寫 HD 文字層與設施場景；
+            // 沒有畫面的呈現回報照 Go 走同一份繪圖（畫到丟棄的畫布，像素不用），`drawn` 由它設。
+            let mut scratch = Picture::new_image(LOGICAL_W, LOGICAL_H);
+            self.draw_native_town_departure(&mut scratch);
+            return PresentOwner::NativeTownDeparture;
+        }
         if let Some(job) = self.native_town_departure.as_mut() {
-            if hd_interface {
-                // 離城轉場的 HD 文字分支（`drawModernHDTownDeparture` 在 `modernHDText` 非 nil 時擷取城鎮文字）。
-                // F2（HD 美術）的畫法已在 `draw_modern_hd_town_departure`，這裡只回報呈現，不畫。
-                todo!("r6:native_town_departure.go:88 drawModernHDTownDeparture 的 HD 文字分支（#330 下一片）")
-            }
             // Go `native_town_departure.go:92`：不檢查範圍就取 `frames[step]`；越界時 Go panic。
             assert!(
                 job.step >= 0 && (job.step as usize) < job.frames.len(),

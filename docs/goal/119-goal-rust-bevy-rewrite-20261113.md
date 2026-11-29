@@ -121,6 +121,23 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 
 ## 進度
 
+### R6 HD 文字層核心與設施文字（#330 第四片，RUNTIME-E1，2026-11-29）
+
+HD 介面的文字層（Go `modern_hd_text.go`）與設施的 HD 文字、金幣、數字已移植。遊戲內介面開關仍固定原版（`main.rs` 的設定與工具列沒動），新功能先由測試直接開 `interface_mode = PLAYER_INTERFACE_HD` 驗證，開關等 #331 補完再打開。
+
+- 字型：`Font::draw` 照 Go 記錄文字列；`loadHDRegionalFonts` 與 `loadFontSized` 的 `hdFonts`、`hdHeavy` 移植。無襯線的繁中、簡中、日文區域字型照 Go 每次載入，襯線 SemiBold 四個語系都在才整組換成襯線，附 Black 的 `hdHeavy`。Go 的工具列與設定面板本來就用這組字型，所以原版模式的這些面板文字也改用區域字型；原版遊戲畫格不受影響。字型檔與解析結果以路徑快取。
+- 文字框歸 `Game.modern_hd_text`，與兩個字型的記錄器共用同一份文字列清單，寫入順序與 Go 相同。每幀開頭綁定，收尾在 `draw_deferred` 與 `acknowledge_present` 尾端解綁；說明畫面先清文字層。
+- 設施：`modern_hd_facility_text`、`_facility_money`、`_shop_digits`、`_gold_roll` 全部移植，離城轉場的 HD 文字分支、服務圖示的來源綁定與圖層、設施對話（確認按鈕分支除外）接上。
+- 圖層：HD 文字以 CPU 畫成 1920×1200 的 `Picture`，以文字列內容、語系與字級為鍵快取。`window_layers` 在面板頭像之後依序放金幣底圖、文字面與服務圖示；這一組只看全白、全黑與 DAC 全黑，亮度是淡入淡出。fd2-app 不用改。
+
+23 個 Go 函式改 `ported`。主題清冊的 HD 圖示載入器（`loadModernHDServiceIcon`、`loadModernUIPanelIcon`）尚未移植，物品列與教會費用 `$` 圖示只有守門：清冊宣告了圖示而畫面需要時 `todo!`。開關打開後仍走得到的 `todo!` 清單在 `remake-rs/crates/fd2-game/PORTING.md`「R6 HD 文字層核心與設施文字」，大半屬 #331。另一項不是 `todo!` 的缺口：Rust 不建立 `bindModernFacility*` 轉場綁定，HD 文字層開著時服務選單開收、清單、確認與成功演出的轉場仍畫原生字模；打開開關前要決定移植綁定或改成失敗即關閉。
+
+驗證：
+- fd2-game 742 項（新增 44 項）、fd2-app Clippy 通過。
+- `tools/rust_r6_facility.sh` 實際私人圖包 4 項、新增的 `tools/rust_r6_hd_text.sh`（掛主機 NotoSerifCJK SemiBold／Black，先核對 SHA-256）通過。
+- 原版模式 30 章重播（`work/rust-parity-all-hdtext`）與 0abad3d5 相同。
+- 視窗實跑截圖與幀時間尚未量測。
+
 ### R6 HD 商店、教會、整備場景與離城轉場（#330 第三片，RUNTIME-E1，2026-11-29）
 
 HD 美術下，商店、教會、整備與離城轉場改畫 HD 場景；穩定畫面與成功演出都已接上。

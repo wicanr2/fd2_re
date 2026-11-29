@@ -80,6 +80,13 @@ pub(crate) struct ModernStoryPortraitSet {
     pub(crate) facility_success: BTreeMap<i64, ModernFacilitySuccessBank>,
     /// Go `facilityScenes`（`modern_story_portrait.go:55`）。
     pub(crate) facility_scenes: BTreeMap<i64, Arc<ModernFacilityScene>>,
+    /// Go `uiPanelIcons`（`modern_story_portrait.go:30`）：FDOTHER #5 面板圖格的 HD 重繪，載入器未移植（空）。
+    pub(crate) ui_panel_icons: BTreeMap<i64, Arc<ModernUIPanelIcon>>,
+    /// Go `uiServiceIcons`（`modern_story_portrait.go:31`）：服務選單圖示，鍵是（資源編號、圖格索引），載入器未移植（空）。
+    pub(crate) ui_service_icons: BTreeMap<[i64; 2], Arc<ModernHDServiceIcon>>,
+    /// Rust 新增：清冊裡 `native_ui_icon_hd` 項目的數量（載入器未移植，只計數）；大於 0 而圖示表是空的，表示 Go 會有
+    /// 圖示而 Rust 沒有，HD 文字層的產生函式據此失敗即關閉。
+    pub(crate) ui_icons_declared: i64,
 }
 
 #[derive(Deserialize)]

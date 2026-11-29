@@ -663,3 +663,60 @@ fn real_art_preparation_draws_over_the_town_scenes() {
         println!("整備 {variant}：名冊 {members} 位 HD 人物、轉場 {count} 格，場景透明 {transparent} 格");
     }
 }
+
+// ---- #330 第四片：整備的 HD 文字擷取（`beginModernHDPreparationText`） ----
+
+/// 單獨的整備在 HD 文字層下：擷取接上、畫格照原生畫、擷取的文字列併進文字層，畫完狀態資產與字型全部換回。
+#[test]
+fn hd_text_standalone_preparation_captures_text_and_restores_the_assets() {
+    if !crate::test_support::cjk_font_available() {
+        return;
+    }
+    let Some(mut game) = standalone_prep_game(None) else { return };
+    game.font = Some(load_font().expect("load_font"));
+    game.native_battle_glyphs = load_native_battle_name_assets().expect("glyphs").1;
+    game.modern_hd_text = Some(ModernHDTextFrame { font: game.modern_hd_run_font(), ..Default::default() });
+    let ui_before = game.native_preparation_ui.clone().unwrap();
+    let class_font_before = format!("{:?}", game.native_class_ui.as_ref().unwrap().font);
+    let roster_digits: Vec<bool> =
+        ui_before.roster.as_ref().unwrap().quota_digits.iter().map(|d| d.has_blit_callback()).collect();
+    assert!(roster_digits.iter().all(|&b| !b));
+
+    // `begin_modern_hd_preparation_text`：狀態字型換成呈現器、名冊數字換成佔位字模、字型的擷取指到同一份。
+    let (capture, restore) = game.begin_modern_hd_preparation_text();
+    let capture = capture.expect("擷取");
+    let ui = game.native_preparation_ui.as_ref().unwrap();
+    assert!(ui.roster.as_ref().unwrap().quota_digits.iter().all(|d| d.has_blit_callback()));
+    assert!(ui.roster.as_ref().unwrap().remaining_digits.iter().all(|d| d.has_blit_callback()));
+    assert!(game.font.as_ref().unwrap().indexed_hd.as_ref().unwrap().same(&capture));
+    restore.unwrap()(&mut game);
+    assert!(game.font.as_ref().unwrap().indexed_hd.is_none());
+    let ui = game.native_preparation_ui.as_ref().unwrap();
+    assert!(ui.roster.as_ref().unwrap().quota_digits.iter().all(|d| !d.has_blit_callback()));
+    assert_eq!(format!("{:?}", game.native_class_ui.as_ref().unwrap().font), class_font_before);
+
+    // 沒有整備素材時不擷取。
+    let saved = game.native_preparation_ui.take();
+    let (none, restore) = game.begin_modern_hd_preparation_text();
+    assert!(none.is_none());
+    restore.unwrap()(&mut game);
+    game.native_preparation_ui = saved;
+}
+
+/// 整備畫面的整個繪圖在 HD 文字層下，擷取接上之後停在尚未移植的 HD 對話框外框與按鈕
+/// （`appendModernHDPreparationDialogue`，`modernHDText` 非 nil 的守門），不畫成沒有外框的近似畫面。
+#[test]
+#[should_panic(expected = "appendModernHDPreparationDialogue")]
+fn hd_text_preparation_draw_stops_at_the_unported_dialogue_chrome() {
+    if !crate::test_support::cjk_font_available() {
+        panic!("appendModernHDPreparationDialogue（沒有字型時略過：以預期的 panic 訊息通過）");
+    }
+    let Some(mut game) = standalone_prep_game(None) else {
+        panic!("appendModernHDPreparationDialogue（沒有素材包時略過：以預期的 panic 訊息通過）");
+    };
+    game.font = Some(load_font().expect("load_font"));
+    game.native_battle_glyphs = load_native_battle_name_assets().expect("glyphs").1;
+    game.modern_hd_text = Some(ModernHDTextFrame { font: game.modern_hd_run_font(), ..Default::default() });
+    let mut screen = Picture::new_image(640, 400);
+    game.draw_native_preparation(&mut screen);
+}

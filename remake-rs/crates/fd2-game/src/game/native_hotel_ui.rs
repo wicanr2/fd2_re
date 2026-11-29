@@ -297,8 +297,8 @@ impl Game {
             }
             "slots" | "loadslots" => {
                 // The opaque slots box covers the greeting produced above.
-                if let Some(indexed) = self.font.as_mut().and_then(|f| f.indexed_hd.as_mut()) {
-                    indexed.runs.clear();
+                if let Some(indexed) = self.font.as_ref().and_then(|f| f.indexed_hd.as_ref()) {
+                    indexed.lock().runs.clear();
                 }
                 let (slots, ok) = native_load_slot_metadata();
                 if !ok {
@@ -318,8 +318,8 @@ impl Game {
                 }
             }
             "saved" | "loaded" | "load_blocked" => {
-                if let Some(indexed) = self.font.as_mut().and_then(|f| f.indexed_hd.as_mut()) {
-                    indexed.runs.clear();
+                if let Some(indexed) = self.font.as_ref().and_then(|f| f.indexed_hd.as_ref()) {
+                    indexed.lock().runs.clear();
                 }
                 let (ui, shared) = (self.native_hotel_ui.as_ref().unwrap(), self.native_class_ui.as_ref().unwrap());
                 let assets = ui.assets.as_ref().expect("composeNativeHotelFrame：nativeHotelUI.assets 為 nil");

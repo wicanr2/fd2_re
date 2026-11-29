@@ -163,12 +163,12 @@ impl Game {
     /// Go：`modern_hd_facility_scene_pair.go:126`，`func (g *Game) drawModernHDStableFacilityScene(screen *ebiten.Image, compose func() ([]byte, bool), capture *modernHDIndexedText) ([]byte, bool)`
     ///
     /// 簽名改寫：`compose` 收 `&mut dyn FnMut(&mut Game)`（同 `compose_modern_facility_marker`），`capture` 是
-    /// `Option<&mut ..>`；失敗回 `(Vec::new(), false)`（Go 的 `nil, false`）。
+    /// `Option<&..>` 的共用把手（`ModernHDIndexedText`，Go 的指標）；失敗回 `(Vec::new(), false)`（Go 的 `nil, false`）。
     pub(crate) fn draw_modern_hd_stable_facility_scene(
         &mut self,
         screen: &mut Picture,
         compose: &mut dyn FnMut(&mut Game) -> (Vec<u8>, bool),
-        mut capture: Option<&mut ModernHDIndexedText>,
+        capture: Option<&ModernHDIndexedText>,
     ) -> (Vec<u8>, bool) {
         let Some(source) = self.modern_stable_facility_source() else {
             return (Vec::new(), false);
@@ -176,14 +176,14 @@ impl Game {
         let (a, ok_a) = self.compose_modern_facility_marker(&source, 0, compose);
         let (b, ok_b) = self.compose_modern_facility_marker(&source, 255, compose);
         if !ok_a || !ok_b || a.len() != 64000 || b.len() != 64000 {
-            if let Some(capture) = capture.as_mut() {
-                capture.runs.clear();
+            if let Some(capture) = capture {
+                capture.lock().runs.clear();
             }
             return (Vec::new(), false);
         }
         let mask: Vec<u8> = a.iter().zip(&b).map(|(a, b)| if a == b { 255 } else { 0 }).collect();
-        if let Some(capture) = capture.as_mut() {
-            capture.runs.clear();
+        if let Some(capture) = capture {
+            capture.lock().runs.clear();
         }
         let (frame, ok) = compose(self);
         if !ok {

@@ -920,6 +920,8 @@ pub struct Game {
     pub(crate) player_viewport_top: i64,
     pub(crate) native_command30_saved_cursor: Option<battle::Cell>,
     pub(crate) modern_hd_text: Option<ModernHDTextFrame>,
+    /// Rust 新增：HD 文字面與金幣面板底圖的快取（`window_layers` 只有 `&self`）。
+    pub(crate) modern_hd_text_cache: ModernHDTextCache,
     pub(crate) native_dialogue_arrow_ticks: i64,
     /// 四槽 LOAD 的已驗證戰間狀態；未知 raw bytes 僅保存、不猜接
     pub(crate) native_chapter_restore: Option<campaign::NativeChapterSlotRestorePlan>,
@@ -8765,7 +8767,7 @@ impl Game {
     /// 「Draw 中改狀態的位置」由各 `draw*` 函式自己做（與 Go 相同），不經呈現回報。章重播的 `ack_presents` 在 Go
     /// 呼叫 `g.Draw` 的三處（城鎮出發、有原生場景的攻擊演出、END 回收）也呼叫本函式（R5 階段 3）。
     pub(crate) fn draw(&mut self, screen: &mut Picture) {
-        self.begin_present_frame();
+        self.begin_present_frame_on(screen);
         self.draw_frame(screen);
         self.draw_deferred(screen);
     }
@@ -8793,6 +8795,8 @@ impl Game {
             // R5 階段 4（r5w）：121 範圍表把說明畫面列在 R5 的外殼，接 F1 時移植。
             self.draw_player_help(screen);
         }
+        // Go `beginModernHDText` 的收尾（先註冊的 `defer`，最後執行）。
+        self.unbind_modern_hd_text();
     }
 
     /// Go `g.shotPath != "" && !g.shotTaken && g.frame >= g.shotFrame` 時的 `captureShot`（截圖模式，fd2-tools）。

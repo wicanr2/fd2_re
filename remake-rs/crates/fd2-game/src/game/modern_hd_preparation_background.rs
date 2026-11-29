@@ -1,7 +1,7 @@
 //! Go 來源：`remake/cmd/fd2/modern_hd_preparation_background.go`（189 行）。
 //!
 //! #330 第三片：整備畫面疊在城鎮 HD 場景上的背景（F2，`modernHDText` 為 nil 的部分）。`modernTownTextOutsideWrites`
-//! 與 `modernHDText` 非 nil 的文字分支屬 HD 文字層（#330 下一片），`todo!`。
+//! 與 `modernHDText` 非 nil 的文字分支（`writes` 遮罩）仍是 `todo!`；`capture` 在第四片改成共用把手。
 
 use super::*;
 
@@ -60,7 +60,7 @@ impl Game {
         town: Option<&NativeTownFrameSource>,
         source: &[u8],
         compose: &mut dyn FnMut(&mut Game, &[u8]) -> (Vec<u8>, bool),
-        capture: Option<&mut ModernHDIndexedText>,
+        capture: Option<&ModernHDIndexedText>,
     ) -> bool {
         let Some(town) = town.filter(|town| town.matches(source)) else {
             return false;
@@ -79,7 +79,7 @@ impl Game {
             );
         }
         if let Some(capture) = capture {
-            capture.runs.clear();
+            capture.lock().runs.clear();
         }
         let Some(scene) = scene else {
             return false;

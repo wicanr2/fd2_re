@@ -377,9 +377,16 @@ impl std::fmt::Debug for XImageFont {
 impl XImageFont {
     /// Go `sfnt.ParseCollection(data)` 後 `Font(0)`，集合解析失敗時 `sfnt.Parse(data)`（`font.go:loadFontSized`）。
     pub(crate) fn parse(data: Arc<Vec<u8>>) -> Option<XImageFont> {
-        let (index, font) = match FileRef::new(&data).ok()? {
-            FileRef::Font(font) => (0, font),
-            FileRef::Collection(collection) => (0, collection.get(0).ok()?),
+        XImageFont::parse_index(data, 0)
+    }
+
+    /// Go `sfnt.ParseCollection(data)` 後 `Font(index)`（`font.go:loadHDRegionalFonts`）。單一字型（不是集合）只有
+    /// 索引 0；索引超出集合成員數時回 `None`（Go `Font(index)` 回錯誤）。
+    pub(crate) fn parse_index(data: Arc<Vec<u8>>, index: u32) -> Option<XImageFont> {
+        let font = match FileRef::new(&data).ok()? {
+            FileRef::Font(font) if index == 0 => font,
+            FileRef::Font(_) => return None,
+            FileRef::Collection(collection) => collection.get(index).ok()?,
         };
         let head = font.head().ok()?;
         let hhea = font.hhea().ok()?;
@@ -407,6 +414,25 @@ impl XImageFont {
             outlines: Mutex::new(HashMap::new()),
             fractional: AtomicU64::new(0),
         })
+    }
+
+    /// Go `Font.Name(nil, sfnt.NameIDFamily)`（`x/image` v0.12.0 `sfnt.go:1798`）：依 name 表的記錄順序，取第一筆
+    /// nameID 相符、平台與編碼是 Macintosh Roman（1, 0）或 Windows UCS-2（3, 1）的字串，不看語系；其餘平台的記錄略過。
+    /// 沒有這種記錄回 `None`（Go 回 `ErrNotFound` 或 `errUnsupportedPlatformEncoding`，呼叫端都只檢查 `err != nil`）。
+    pub(crate) fn family_name(&self) -> Option<String> {
+        const NAME_ID_FAMILY: u16 = 1;
+        let name = self.font_ref().name().ok()?;
+        let data = name.string_data();
+        for record in name.name_record() {
+            if record.name_id().to_u16() != NAME_ID_FAMILY {
+                continue;
+            }
+            match (record.platform_id(), record.encoding_id()) {
+                (1, 0) | (3, 1) => return record.string(data).ok().map(|s| s.chars().collect()),
+                _ => continue,
+            }
+        }
+        None
     }
 
     fn font_ref(&self) -> FontRef<'_> {

@@ -562,7 +562,12 @@ impl Game {
         if !job.timeline.is_empty() {
             let step = &job.timeline[job.frame as usize];
             let (frame, palette, effects) = (step.frame.clone(), step.palette.clone(), step.shop_effect_mask.clone());
-            if !self.draw_modern_hd_shop_frame(screen, &frame, &palette, &effects) {
+            // Go `drawNativeShopUIJob`：HD 文字層開著且工作帶金幣滾動計畫時，數字以 HD 文字列疊上
+            //（`drawModernHDGoldRoll`）；`drawModernHDFacilitySuccess` 的綁定在 Rust 不建立（見上）。
+            let index = usize::try_from(job.frame).expect("drawNativeShopUIJob：frame 為負");
+            if !self.draw_modern_hd_gold_roll(screen, index)
+                && !self.draw_modern_hd_shop_frame(screen, &frame, &palette, &effects)
+            {
                 self.present_native_class_frame_with_palette(screen, &frame, &palette);
             }
             self.native_shop_ui_job.as_mut().unwrap().drawn = true;
@@ -802,7 +807,28 @@ impl Game {
         Some(frame.unwrap_or(stable))
     }
 
+    /// Go `drawNativeShop`（`native_shop_ui.go:1543`）在 `drawNativeShopUIJob` 之後的部分。HD 文字層開著且有字型時，
+    /// 字型的 `indexedHD` 先指到新的擷取、共用十進位字模換成 HD 佔位（`beginModernHDShopDigits`），畫完把擷取的文字列併進
+    /// `modernHDText.runs`；Go 的 `defer` 先換回十進位字模、再把 `indexedHD` 設回 nil。
     fn draw_native_shop_service(&mut self, screen: &mut Picture) -> bool {
+        let hd_text = self.modern_hd_text.is_some() && self.font.is_some() && self.native_class_ui.is_some();
+        let mut restore_digits = None;
+        if hd_text {
+            let palette = self.native_class_ui.as_ref().unwrap().palette.clone();
+            self.font.as_mut().unwrap().indexed_hd = Some(ModernHDIndexedText::new(palette));
+            restore_digits = self.begin_modern_hd_shop_digits();
+        }
+        let ok = self.draw_native_shop_service_body(screen);
+        if let Some(mut restore) = restore_digits {
+            restore(self);
+        }
+        if hd_text {
+            self.font.as_mut().unwrap().indexed_hd = None;
+        }
+        ok
+    }
+
+    fn draw_native_shop_service_body(&mut self, screen: &mut Picture) -> bool {
         let Some(frame) = self.compose_native_shop_service_frame() else {
             return false;
         };
@@ -813,8 +839,23 @@ impl Game {
         if !self.draw_modern_hd_shop_frame(screen, &frame, &palette, &effects) {
             self.present_native_class_frame(screen, &frame);
         }
-        // Go `drawNativeShop`（`native_shop_ui.go:1601`）：呈現後接 `drawModernHDFacilityRosterUnderlay`。
+        if self.modern_hd_shop_text()
+            && let (Some(capture), Some(text)) =
+                (self.font.as_ref().and_then(|f| f.indexed_hd.as_ref()), self.modern_hd_text.as_ref())
+        {
+            text.runs.extend(capture.lock().runs.clone());
+        }
+        // Go `drawNativeShop`（`native_shop_ui.go:1601`）：呈現後依序接 `drawModernHDFacilityRosterUnderlay`、
+        // `appendModernHDFacilityDialogue`、`appendModernHDServiceIcons`、`appendModernHDShopComparison`、
+        // `appendModernHDFacilityItemRows`。
         self.draw_modern_hd_facility_roster_underlay(screen, &frame);
+        self.append_modern_hd_facility_dialogue(&frame);
+        self.append_modern_hd_service_icons(&frame);
+        if self.modern_hd_text.is_some() && self.native_shop_mode == "recipient_equipment" {
+            // 只在「選擇裝備收件者」的畫面起作用（Go 先查 `modernFacilityRosterSource`）。
+            todo!("r6:modern_hd_shop_comparison.go:appendModernHDShopComparison（裝備比較圖示）");
+        }
+        self.append_modern_hd_facility_item_rows(&frame);
         true
     }
 

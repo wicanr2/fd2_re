@@ -37,6 +37,24 @@ pub(crate) struct ModernHDConfirmation {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) struct ModernHDConfirmationImageKey {}
 
+/// Go：`modern_hd_confirmation.go:40`
+///
+/// #330 第四片只為 `ModernHDTextFrame::choices` 補上型別；產生與繪製（`placements`、`appendModernHDConfirmation`、
+/// `drawModernHDConfirmation`）屬 #331。`owner` 是產生它的凍結來源（Go 的指標）。
+#[derive(Debug, Clone, Default)]
+pub(crate) struct ModernHDConfirmationPlacement {
+    pub(crate) cell: Option<ModernHDConfirmationCell>,
+    pub(crate) source_index: i64,
+    /// Native 320x200 coordinates.
+    pub(crate) rect: Rectangle,
+    pub(crate) option: i64,
+    pub(crate) pulse: i64,
+    pub(crate) owner: Option<Arc<ModernHDConfirmation>>,
+    pub(crate) locale: String,
+    /// Optional native crop; render the complete cached button first.
+    pub(crate) clip: Rectangle,
+}
+
 /// Go：`modern_hd_confirmation.go:51`，`func freezeModernHDConfirmation(cells []fdother.RawCell, palette color.Palette, font *Font) (*modernHDConfirmation, error)`
 pub(crate) fn freeze_modern_hd_confirmation(
     cells: &[fdother::RawCell],
@@ -76,7 +94,7 @@ pub(crate) fn freeze_modern_hd_confirmation(
         let Some(catalog) = load_official_locale(locale)? else {
             return Err(GameError::new("modern HD confirmation: official locale unavailable"));
         };
-        // Go：`font.hdFonts[locale]` 優先（HD 區域字型在 R6，忠實模式下 `hd_fonts` 是空的）。
+        // Go：`font.hdFonts[locale]` 優先（#330 第四片起 `load_font_sized` 載入區域字型）。
         let mut f = font.hd_fonts.get(locale).cloned().unwrap_or_else(|| font.clone());
         let Some(sf) = f.sf.clone() else {
             return Err(GameError::new("modern HD confirmation: regional font unavailable"));

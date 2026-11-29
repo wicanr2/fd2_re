@@ -25,11 +25,11 @@
     "types_hd": 87,
     "vars": 19,
     "functions_by_status": {
-      "ported": 1203,
-      "r6": 44,
-      "r8": 675
+      "ported": 1226,
+      "r6": 39,
+      "r8": 657
     },
-    "status_updated": "2026-11-15 階段 2 整合：本體不是單一 todo!() 的標 ported，整個本體是 todo!(\"R5/R6/R8: …\") 的依標記標 r5／r6／r8；R5 階段 1：開場與第一章執行到的非 HD 繪圖函式標 r5、HD 檔的 r8 改 r6（tools/rust_r5_skeleton.sh）；R5 階段 2：移植完成的 r5 函式改 ported（tools/rust_r5_mark_ported.py）；R5 階段 4：外殼移植的函式改 ported（tools/rust_r5_mark_ported.py --stage4）；R8 逐章重播：章重播用到的函式移植後改 ported，統計重算（2026-11-26）；#330 第一片：HD 設施場景美術層 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第二片：HD 設施名冊 5 個函式移植後改 ported，統計重算（2026-11-29）；#330 第三片：商店、教會、整備與離城轉場的 HD 美術層 27 個函式移植後改 ported，統計重算（2026-11-29）"
+    "status_updated": "2026-11-15 階段 2 整合：本體不是單一 todo!() 的標 ported，整個本體是 todo!(\"R5/R6/R8: …\") 的依標記標 r5／r6／r8；R5 階段 1：開場與第一章執行到的非 HD 繪圖函式標 r5、HD 檔的 r8 改 r6（tools/rust_r5_skeleton.sh）；R5 階段 2：移植完成的 r5 函式改 ported（tools/rust_r5_mark_ported.py）；R5 階段 4：外殼移植的函式改 ported（tools/rust_r5_mark_ported.py --stage4）；R8 逐章重播：章重播用到的函式移植後改 ported，統計重算（2026-11-26）；#330 第一片：HD 設施場景美術層 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第二片：HD 設施名冊 5 個函式移植後改 ported，統計重算（2026-11-29）；#330 第三片：商店、教會、整備與離城轉場的 HD 美術層 27 個函式移植後改 ported，統計重算（2026-11-29）；#330 第四片：HD 文字層核心、設施文字、金幣面板、HD 數字、金幣滾動、服務圖示圖層共 23 個函式移植後改 ported，統計重算（2026-11-29）"
   },
   "excluded_go_files": [
     "assets_glob_js.go",
@@ -1721,14 +1721,15 @@
         {
           "name": "loadHDRegionalFonts",
           "rust": "fd2_game::game::load_hd_regional_fonts",
-          "status": "r6",
+          "status": "ported",
           "go_line": 127,
           "class": "流程",
           "cover": 26.3,
           "group": "A",
           "calls": [
             "assets.go:assetPath"
-          ]
+          ],
+          "note": "找不到或家族名不符回空（不是錯誤）；檔案與解析結果以路徑快取（FontMember）；loadFontSized 另建無襯線區域字型，襯線四語系齊全才整組採用並附 Black 的 hdHeavy"
         },
         {
           "name": "faceFor",
@@ -6054,7 +6055,7 @@
     },
     {
       "go": "remake/cmd/fd2/modern_hd_church_fee_currency.go",
-      "rust": null,
+      "rust": "remake-rs/crates/fd2-game/src/game/modern_hd_church_fee_currency.rs",
       "go_lines": 89,
       "hd": true,
       "items": [],
@@ -6902,7 +6903,7 @@
           "name": "facilityDialoguePolicy",
           "recv": "Game",
           "rust": "fd2_game::game::Game::facility_dialogue_policy",
-          "status": "r8",
+          "status": "ported",
           "go_line": 21
         },
         {
@@ -7143,43 +7144,44 @@
           "go": "modernHDFacilityMoneyPanel",
           "rust": "ModernHDFacilityMoneyPanel",
           "go_line": 18,
-          "note": "HD：保留 6／10 個欄位"
+          "note": "HD：保留 10／10 個欄位"
         }
       ],
       "functions": [
         {
           "name": "facilityMoneySourceMatches",
           "rust": "fd2_game::game::facility_money_source_matches",
-          "status": "r8",
+          "status": "ported",
           "go_line": 34
         },
         {
           "name": "appendModernHDFacilityMoney",
           "recv": "Game",
           "rust": "fd2_game::game::Game::append_modern_hd_facility_money",
-          "status": "r6",
+          "status": "ported",
           "go_line": 52
         },
         {
           "name": "picture",
           "recv": "modernHDFacilityMoneyPanel",
           "rust": "fd2_game::game::ModernHDFacilityMoneyPanel::picture",
-          "status": "r8",
+          "status": "ported",
           "go_line": 126
         },
         {
           "name": "currencyRun",
           "recv": "modernHDFacilityMoneyPanel",
           "rust": "fd2_game::game::ModernHDFacilityMoneyPanel::currency_run",
-          "status": "r8",
+          "status": "ported",
           "go_line": 154
         },
         {
           "name": "drawModernHDFacilityMoney",
           "recv": "modernHDPresentation",
-          "rust": "fd2_game::game::ModernHDPresentation::draw_modern_hd_facility_money",
-          "status": "r8",
-          "go_line": 157
+          "rust": "fd2_game::game::Game::append_modern_hd_money_layers",
+          "status": "ported",
+          "go_line": 157,
+          "note": "presented 在 Go 由繪圖設定；Rust 的圖層建構是 &self，不回寫（恆為 false）"
         }
       ],
       "depends_on": []
@@ -7599,14 +7601,14 @@
           "name": "modernHDChurchItemAssets",
           "recv": "Game",
           "rust": "fd2_game::game::Game::modern_hd_church_item_assets",
-          "status": "r8",
+          "status": "ported",
           "go_line": 110
         },
         {
           "name": "beginModernHDPreparationText",
           "recv": "Game",
           "rust": "fd2_game::game::Game::begin_modern_hd_preparation_text",
-          "status": "r6",
+          "status": "ported",
           "go_line": 120
         }
       ],
@@ -7806,7 +7808,7 @@
           "go": "nativeGoldRollText",
           "rust": "NativeGoldRollText",
           "go_line": 16,
-          "note": "HD：保留 2／4 個欄位"
+          "note": "HD：保留 4／4 個欄位"
         }
       ],
       "functions": [
@@ -7814,28 +7816,28 @@
           "name": "snapshotNativeGoldRoll",
           "recv": "Game",
           "rust": "fd2_game::game::Game::snapshot_native_gold_roll",
-          "status": "r8",
+          "status": "ported",
           "go_line": 23
         },
         {
           "name": "compose",
           "recv": "nativeGoldRollText",
           "rust": "fd2_game::game::NativeGoldRollText::compose",
-          "status": "r8",
+          "status": "ported",
           "go_line": 69
         },
         {
           "name": "drawModernHDGoldRoll",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_modern_hd_gold_roll",
-          "status": "r8",
+          "status": "ported",
           "go_line": 101
         },
         {
           "name": "timelinePosition",
           "recv": "nativeClassUIJob",
           "rust": "fd2_game::game::NativeClassUIJob::timeline_position",
-          "status": "r8",
+          "status": "ported",
           "go_line": 117
         }
       ],
@@ -8111,15 +8113,22 @@
     },
     {
       "go": "remake/cmd/fd2/modern_hd_item_panel_icons.go",
-      "rust": null,
+      "rust": "remake-rs/crates/fd2-game/src/game/modern_hd_service_icons.rs",
       "go_lines": 214,
       "hd": true,
-      "items": [],
+      "items": [
+        {
+          "kind": "struct",
+          "go": "modernUIPanelIcon",
+          "rust": "ModernUIPanelIcon",
+          "go_line": 24
+        }
+      ],
       "functions": [
         {
           "name": "modernUIRawDescription",
           "rust": "fd2_game::game::modern_ui_raw_description",
-          "status": "r8",
+          "status": "ported",
           "go_line": 35
         },
         {
@@ -9807,10 +9816,23 @@
     },
     {
       "go": "remake/cmd/fd2/modern_hd_service_icons.go",
-      "rust": null,
+      "rust": "remake-rs/crates/fd2-game/src/game/modern_hd_service_icons.rs",
       "go_lines": 257,
       "hd": true,
-      "items": [],
+      "items": [
+        {
+          "kind": "struct",
+          "go": "modernHDServiceIcon",
+          "rust": "ModernHDServiceIcon",
+          "go_line": 28
+        },
+        {
+          "kind": "struct",
+          "go": "modernHDServiceIconPlacement",
+          "rust": "ModernHDServiceIconPlacement",
+          "go_line": 34
+        }
+      ],
       "functions": [
         {
           "name": "loadModernHDServiceIcon",
@@ -9828,21 +9850,21 @@
           "name": "modernServiceMenuSource",
           "recv": "Game",
           "rust": "fd2_game::game::Game::modern_service_menu_source",
-          "status": "r8",
+          "status": "ported",
           "go_line": 141
         },
         {
           "name": "appendModernHDServiceIcons",
           "recv": "Game",
           "rust": "fd2_game::game::Game::append_modern_hd_service_icons",
-          "status": "r6",
+          "status": "ported",
           "go_line": 186
         },
         {
           "name": "drawModernHDServiceIcons",
           "recv": "modernHDPresentation",
-          "rust": "fd2_game::game::ModernHDPresentation::draw_modern_hd_service_icons",
-          "status": "r8",
+          "rust": "fd2_game::game::Game::append_modern_hd_service_icon_layers",
+          "status": "ported",
           "go_line": 228
         }
       ],
@@ -10617,20 +10639,21 @@
           "go": "modernHDTextRun",
           "rust": "ModernHDTextRun",
           "go_line": 16,
-          "note": "HD：保留 8／11 個欄位"
+          "note": "HD：保留 11／11 個欄位（font 是 Arc<Font> 快照）"
         },
         {
           "kind": "struct",
           "go": "modernHDTextFrame",
           "rust": "ModernHDTextFrame",
           "go_line": 66,
-          "note": "HD：保留 4／6 個欄位"
+          "note": "HD：保留 6／6 個欄位（scene 是位址；runs 是共用把手；另加 font 快照）"
         },
         {
           "kind": "struct",
           "go": "modernHDIndexedText",
           "rust": "ModernHDIndexedText",
-          "go_line": 75
+          "go_line": 75,
+          "note": "共用把手（Arc<Mutex>），複製等於複製 Go 的指標"
         }
       ],
       "functions": [
@@ -10638,13 +10661,13 @@
           "name": "freezeLayout",
           "recv": "modernHDTextRun",
           "rust": "fd2_game::game::ModernHDTextRun::freeze_layout",
-          "status": "r8",
+          "status": "ported",
           "go_line": 28
         },
         {
           "name": "modernHDTextFace",
           "rust": "fd2_game::game::modern_hd_text_face",
-          "status": "r8",
+          "status": "ported",
           "go_line": 36
         },
         {
@@ -10670,20 +10693,22 @@
           "group": "A",
           "calls": [
             "player_interface.go:Game.modernHDInterfaceEnabled"
-          ]
+          ],
+          "note": "scene 是畫面 Picture 的位址；字型記錄器共用 runs 清單；收尾解綁在 draw_deferred／acknowledge_present"
         },
         {
           "name": "drawModernHDText",
           "recv": "modernHDPresentation",
-          "rust": "fd2_game::game::ModernHDPresentation::draw_modern_hd_text",
-          "status": "r8",
-          "go_line": 112
+          "rust": "fd2_game::game::Game::append_modern_hd_text_layers",
+          "status": "ported",
+          "go_line": 112,
+          "note": "CPU 畫 1920×1200 文字面（render_modern_hd_text），依文字列內容快取；外殼以 WindowLayer 縮 1/3 貼上"
         },
         {
           "name": "clearModernHDText",
           "recv": "Game",
           "rust": "fd2_game::game::Game::clear_modern_hd_text",
-          "status": "r6",
+          "status": "ported",
           "go_line": 160
         },
         {
@@ -10921,13 +10946,13 @@
           "name": "text",
           "recv": "modernTownDepartureTransform",
           "rust": "fd2_game::game::ModernTownDepartureTransform::text",
-          "status": "r8",
+          "status": "ported",
           "go_line": 32
         },
         {
           "name": "modernTownTextRuns",
           "rust": "fd2_game::game::modern_town_text_runs",
-          "status": "r8",
+          "status": "ported",
           "go_line": 45
         },
         {
@@ -23816,6 +23841,75 @@
       {
         "rust": "fd2_game::game::FacilityLayerCache::tinted",
         "note": "整備名冊沒出戰者的 ColorScale(0.55, 0.55, 0.6, 1)，外殼只有一致亮度，改在 CPU 預先合成"
+      }
+    ]
+  },
+  "r6_330_hd_text": {
+    "rule": "#330 第四片（HD 文字層核心與設施的 HD 文字、金幣、數字）：開關仍固定原版（main.rs 的 interface_mode），新功能由測試設 interface_mode 或 modern_hd_text 驗證。仍停在 todo!(\"r6…\") 的分支列在 todo_branches，守門都是 modern_hd_text.is_some() 或 modern_hd_interface_enabled()，屬 #331 與後續。",
+    "functions": [
+      {
+        "go": "modern_hd_facility_dialogue.go:145",
+        "func": "appendModernHDFacilityDialogue",
+        "rust": "fd2_game::game::Game::append_modern_hd_facility_dialogue",
+        "todo_branches": [
+          "r6:modern_hd_facility_dialogue.go:appendModernHDFacilityDialogue 的 choices 分支（appendModernHDConfirmation，#331）"
+        ],
+        "note": "facilityDialoguePolicy 與面板記錄已移植；需要確認按鈕的模式（商店 confirm、equip_confirm、sell_confirm；教會 class_confirm、revive_confirm）停在 todo"
+      },
+      {
+        "go": "modern_hd_facility_item_rows.go:303",
+        "func": "appendModernHDFacilityItemRows",
+        "rust": "fd2_game::game::Game::append_modern_hd_facility_item_rows",
+        "todo_branches": [
+          "r6:modern_hd_facility_item_rows.go:appendModernHDFacilityItemRows（面板圖示在主題裡，物品列放置尚未移植）",
+          "r6:modern_hd_service_icons.go:loadModernHDServiceIcon、modern_hd_item_panel_icons.go:loadModernUIPanelIcon（主題清冊的 HD 圖示載入）"
+        ],
+        "note": "blocked：uiPanelIcons 的主題載入器未移植。Rust 的主題沒有圖示，等於 Go 載入沒有圖示的主題（函式什麼都不放）；清冊宣告了 native_ui_icon_hd 而現在是物品列畫面時 todo"
+      },
+      {
+        "go": "modern_hd_church_fee_currency.go:80",
+        "func": "appendModernHDChurchFeeCurrency",
+        "rust": "fd2_game::game::Game::append_modern_hd_church_fee_currency",
+        "todo_branches": [
+          "r6:modern_hd_church_fee_currency.go:appendModernHDChurchFeeCurrency（面板圖示在主題裡，費用圖示放置尚未移植）"
+        ],
+        "note": "blocked：同上；教會復活清單"
+      },
+      {
+        "go": "modern_hd_service_icons.go:186",
+        "func": "appendModernHDServiceIcons",
+        "rust": "fd2_game::game::Game::append_modern_hd_service_icons",
+        "todo_branches": [
+          "r6:modern_hd_service_icons.go:loadModernHDServiceIcon、modern_hd_item_panel_icons.go:loadModernUIPanelIcon（主題清冊的 HD 圖示載入）"
+        ],
+        "note": "已移植；清冊宣告圖示而圖示表是空的時 todo（guard_unloaded_ui_icons）"
+      },
+      {
+        "go": "native_shop_ui.go:1598",
+        "func": "drawNativeShop",
+        "rust": "fd2_game::game::Game::draw_native_shop_service",
+        "todo_branches": [
+          "r6:modern_hd_shop_comparison.go:appendModernHDShopComparison（裝備比較圖示）"
+        ],
+        "note": "HD 文字擷取、數字佔位與 append 順序已接；recipient_equipment 的比較圖示停在 todo"
+      },
+      {
+        "go": "modern_hd_preparation_background.go:102",
+        "func": "drawModernHDPreparationBackground",
+        "rust": "fd2_game::game::Game::draw_modern_hd_preparation_background",
+        "todo_branches": [
+          "r6:modern_hd_preparation_background.go:drawModernHDPreparationBackground 的 HD 文字分支（writes 遮罩、modernTownTextOutsideWrites）"
+        ],
+        "note": "capture 型別改共用把手；HD 文字分支未移植"
+      },
+      {
+        "go": "modern_hd_preparation_dialogue.go:112",
+        "func": "appendModernHDPreparationDialogue",
+        "rust": "fd2_game::game::Game::append_modern_hd_preparation_dialogue",
+        "todo_branches": [
+          "r6:modern_hd_preparation_dialogue.go:appendModernHDPreparationDialogue 的 HD 對話框外框與按鈕"
+        ],
+        "note": "未動；beginModernHDPreparationText 接上後，整備畫面在 HD 文字層下停在這裡"
       }
     ]
   }

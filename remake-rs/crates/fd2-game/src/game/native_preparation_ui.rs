@@ -266,23 +266,30 @@ impl Game {
     ///
     /// #330 第三片（F2，HD 美術）：名冊以 HD 地圖人物呈現（`drawModernHDPreparationRoster`）、來自城鎮的整備畫面疊在
     /// 城鎮 HD 場景上（`drawModernHDPreparationBackground`）、確認與必要角色提示換 HD 頭像
-    /// （`appendModernHDPreparationStableLayers`）。`beginModernHDPreparationText` 的擷取、人數與狀態面板要
-    /// `modernHDText`（HD 介面，#330 下一片）：非 nil 時 `todo!`。原版模式這些函式都回 false 或不做事（只清
-    /// `modernHDOverlay`），畫面與之前相同。
+    /// （`appendModernHDPreparationStableLayers`）。#330 第四片：`beginModernHDPreparationText` 的擷取接上；擷取的
+    /// 文字列在每條畫面路徑結尾併進 `modernHDText.runs`。人數與狀態面板、HD 游標與背景的 HD 文字分支（`writes` 遮罩）
+    /// 仍是 `todo!`（`modernHDText` 非 nil 時）。原版模式這些函式都回 false 或不做事（只清 `modernHDOverlay`），畫面與之前相同。
     pub(crate) fn draw_native_preparation(&mut self, screen: &mut Picture) -> bool {
         if self.draw_native_class_ui_job(screen) {
             return true;
         }
-        if self.modern_hd_text.is_some() && self.native_preparation_ui.is_some() && self.font.is_some() {
-            todo!("r6:modern_hd_facility_text.go:beginModernHDPreparationText（HD 文字擷取與數字，#330 下一片）");
+        // Go `capture, restore := g.beginModernHDPreparationText(); defer restore()`。
+        let (capture, restore) = self.begin_modern_hd_preparation_text();
+        let ok = self.draw_native_preparation_body(screen, capture.as_ref());
+        if let Some(mut restore) = restore {
+            restore(self);
         }
-        if self.draw_modern_hd_preparation_roster(screen) {
+        ok
+    }
+
+    fn draw_native_preparation_body(&mut self, screen: &mut Picture, capture: Option<&ModernHDIndexedText>) -> bool {
+        if self.draw_modern_hd_preparation_roster(screen, capture) {
             self.append_modern_hd_preparation_stable_layers();
             return true;
         }
-        // 沒有設施場景時 `drawModernHDPreparationBackground` 一定回 false（`modernHDText` 非 nil 已在上面 `todo!`），
+        // 沒有設施場景時 `drawModernHDPreparationBackground` 只有在 HD 文字層（`modernHDText` 非 nil）才會畫；
         // 原版模式不必複製城鎮來源。
-        if self.modern_story_portraits.is_some() {
+        if self.modern_story_portraits.is_some() || self.modern_hd_text.is_some() {
             let town = self.prep_town_source.clone();
             let source = self.prep_prompt_source.clone();
             if self.draw_modern_hd_preparation_background(
@@ -290,7 +297,7 @@ impl Game {
                 town.as_ref(),
                 &source,
                 &mut |g: &mut Game, source: &[u8]| g.compose_native_preparation_on(source),
-                None,
+                capture,
             ) {
                 self.append_modern_hd_preparation_stable_layers();
                 return true;
@@ -304,6 +311,9 @@ impl Game {
             return false;
         }
         self.present_native_class_frame(screen, &frame);
+        if let (Some(capture), Some(text)) = (capture, self.modern_hd_text.as_ref()) {
+            text.runs.extend(capture.lock().runs.clone());
+        }
         self.append_modern_hd_preparation_stable_layers();
         true
     }

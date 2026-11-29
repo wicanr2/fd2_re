@@ -182,3 +182,89 @@ fn real_art_departure_draws_the_zoomed_scenes() {
         println!("離城 {variant}：十格都以放大變暗的場景為底");
     }
 }
+
+// ---- #330 第四片：HD 文字層（`modernHDText` 非 nil）的城鎮與離城 ----
+
+fn with_hd_text(game: &mut Game) -> bool {
+    if !crate::test_support::cjk_font_available() {
+        return false;
+    }
+    game.font = Some(load_font().expect("load_font"));
+    game.native_battle_glyphs = load_native_battle_name_assets().expect("glyphs").1;
+    game.modern_hd_text = Some(ModernHDTextFrame { font: game.modern_hd_run_font(), ..Default::default() });
+    true
+}
+
+#[test]
+fn hd_text_town_without_a_scene_publishes_framed_runs() {
+    for variant in 0..3 {
+        let Some(mut game) = town_game(variant, None, 50) else { return };
+        if !with_hd_text(&mut game) {
+            return;
+        }
+        let font_before = format!("{:?}", game.native_class_ui.as_ref().unwrap().font);
+        let mut screen = Picture::new_image(640, 400);
+        assert!(game.draw_modern_hd_town(&mut screen), "variant {variant}");
+        let runs = game.modern_hd_text.as_ref().unwrap().runs.to_vec();
+        assert!(!runs.is_empty(), "variant {variant}：沒有城鎮文字");
+        for run in &runs {
+            assert!(run.ink_top && run.font.is_some());
+            assert!(run.clip.min.x >= 8 && run.clip.min.y >= 8 && run.clip.max.x <= 632 && run.clip.max.y <= 392);
+            assert!(run.x >= 8.0 && run.y >= 8.0, "文字沒有平移進城鎮框");
+        }
+        // 沒有場景時畫的是原生畫格，沒有 HD 場景疊層；字型換回。
+        assert!(game.modern_hd_scene.is_none());
+        assert!(screen.pix.iter().any(|&b| b != 0));
+        assert_eq!(format!("{:?}", game.native_class_ui.as_ref().unwrap().font), font_before);
+        // 沒有 HD 文字層也沒有場景：不畫（原版）。
+        game.modern_hd_text = None;
+        assert!(!game.draw_modern_hd_town(&mut Picture::new_image(640, 400)));
+    }
+}
+
+#[test]
+fn hd_text_departure_moves_the_labels_with_the_zoom_and_darkens_them() {
+    for variant in 0..3 {
+        let Some(mut game) = departure_game(variant, None) else { return };
+        if !with_hd_text(&mut game) {
+            return;
+        }
+        let mut first_run = None;
+        for step in [0, 3, 9] {
+            set_step(&mut game, step);
+            game.modern_hd_text.as_ref().unwrap().runs.clear();
+            let mut screen = Picture::new_image(640, 400);
+            assert!(game.draw_modern_hd_town_departure(&mut screen), "variant {variant} step {step}");
+            let runs = game.modern_hd_text.as_ref().unwrap().runs.to_vec();
+            for run in &runs {
+                assert!(!rect_empty(&run.clip), "裁切後是空的文字列應丟掉");
+                assert!(run.clip.min.x >= 0 && run.clip.min.y >= 0 && run.clip.max.x <= 640 && run.clip.max.y <= 400);
+            }
+            first_run.get_or_insert(runs.len());
+            // 變暗：越後面的步驟，文字顏色的每個通道不會比 255 − 255×delta/63 更亮。
+            let ceiling = (255.0 - 255.0 * (4 * (step + 1)) as f64 / 63.0).max(0.0).round() as u8;
+            assert!(
+                runs.iter().all(|r| r.color.r <= ceiling && r.color.g <= ceiling && r.color.b <= ceiling),
+                "step {step}"
+            );
+        }
+        assert!(first_run.unwrap() > 0, "variant {variant}：離城第一格沒有文字");
+        // 最後一步（全黑）不畫 HD。
+        set_step(&mut game, 10);
+        assert!(!game.draw_modern_hd_town_departure(&mut Picture::new_image(640, 400)));
+    }
+}
+
+#[test]
+fn hd_interface_departure_acknowledges_without_pixels_like_draw() {
+    let Some(mut game) = departure_game(0, None) else { return };
+    if !with_hd_text(&mut game) {
+        return;
+    }
+    game.interface_mode = PLAYER_INTERFACE_HD.into();
+    game.m = Some(MapData { w: 20, h: 20, tile_w: 48, tile_h: 48, ..Default::default() });
+    set_step(&mut game, 2);
+    assert_eq!(game.acknowledge_present(), PresentOwner::NativeTownDeparture);
+    let job = game.native_town_departure.as_ref().unwrap();
+    assert!(job.drawn && job.step == 2);
+}

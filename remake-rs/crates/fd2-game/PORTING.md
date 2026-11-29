@@ -3166,3 +3166,54 @@ Rust 的商店與教會繪圖不經 `drawModernHDFacilityFrame`，所以底圖�
 移植的 Go 測試：`TestNativePreparationPortraitLayoutUsesOriginalBlit`、`TestModernHDPreparationTransitionRecipesMatchNativeFrames`、`TestModernHDPreparationWholeJobMatchesNativeFrames`、`TestModernHDPreparationTransitionInvalidRecipeKeepsNativeJob`、`TestModernHDPreparationBackgroundFrozenSourceAndFallback`、`TestModernHDTownDepartureFrozenSourceAndStyles` 的 F2 部分，以及 `verifyPreparationRosterCPU`、`verifyPreparationDialogueCPU` 的計畫與頭像部分。依賴 HD 文字層、HD 介面或 Ebiten GPU 的部分（`*Counts*`、`*Status*`、`*Cursor*`、`modernTownTextOutsideWrites`、全部 `*GPU` 與截圖收據）未移植。Rust 另補商店、教會的接線與原版模式不變的測試。
 
 原版模式不變的驗證：第 2 到 30 章的受控重播（`tools/rust_parity_all.sh`，輸出到工作樹內的暫存目錄）狀態、檢查點數與存檔雜湊與 `0abad3d5`、#330 第二片的總表完全相同（第 1 章走 `rust_parity_ch01.sh`，它把收據寫到共用的建置目錄，這一輪沒有重跑）。正式 HD 圖包的 `real_art_*` 測試（商店三款、教會、整備三座城鎮、離城）由 `tools/rust_r6_facility.sh` 安排。
+
+### R6 HD 文字層核心與設施文字（#330 第四片）
+
+開關仍固定原版：`main.rs` 把 `interface_mode` 設成原版、工具列「介面」鈕只切標題選單，這一片都沒有動。HD 文字層（`modernHDText` 非 nil）由測試設 `interface_mode = PLAYER_INTERFACE_HD`（或有 `has_hd` 的主題）或直接給框來驗證；只開 F2 時 `modern_hd_text` 恆為 `None`，每一條新分支都在 `is_some()` 之後，原版與 F2 的畫面、狀態與時序不變。
+
+移植的 Go：`modern_hd_text.go` 全部（`freezeLayout`、`modernHDTextFace`、`beginModernHDText`、`drawModernHDText`、`clearModernHDText`）、`font.go` 的 HD 部分（`Draw` 記錄 run、`loadHDRegionalFonts`、`loadFontSized` 的 `hdFonts` 與 `hdHeavy`）、`modern_hd_facility_text.go` 全部、`modern_hd_facility_money.go` 全部、`modern_hd_shop_digits.go` 全部、`modern_hd_gold_roll.go` 全部、`modern_hd_town_transition.go` 的 `text` 與 `modernTownTextRuns`（含 `drawModernHDTownDeparture` 的 HD 文字分支）、`modern_hd_service_icons.go` 的型別、`modernServiceMenuSource`、`appendModernHDServiceIcons`、`drawModernHDServiceIcons`、`facilityDialoguePolicy` 與 `appendModernHDFacilityDialogue` 的非確認按鈕部分。呼叫端接線：`presentNativeClassFrameWithPalette`、`presentModernFacilityFrame`（清文字、記金幣面板）、`drawModernHDTown` 無場景分支、`drawNativeShop`（擷取與數字佔位）、`drawNativePreparation`（`beginModernHDPreparationText` 的擷取）、購買扣款與販賣入帳的金幣滾動快照。
+
+所有權（`modern_hd_text.rs` 檔頭有完整說明）：Go 的 `modernHDTextFrame` 是指標，`g.modernHDText`、`g.font.hd`、`g.fontNm.hd` 與各 `appendModernHDFacility*` 都往同一個 `runs` 追加，文字列的先後就是疊放順序。Rust 的作法：
+
+- `Game.modern_hd_text` 擁有整個框；`runs` 是 `ModernHDRunSink`（`Arc<Mutex<Vec>>`），框與每個字型的記錄器 `ModernHDTextRecorder`（`Font.hd`）持有同一個把手。`Font::draw` 與直接 `push` 的順序與 Go 完全相同，不需要「收回並合併」。
+- `ModernHDTextRun.font` 是 `Arc<Font>`：開幀時為 `g.font`、`g.font_nm` 各拍一份快照（不含 `hd`、`indexed_hd`，沒有環），記錄與擷取的文字列共用，不必每個字複製整個字型。
+- 框的 `scene`（Go 的 `*ebiten.Image`）是畫面 `Picture` 的位址，`Font::draw` 比對 `dst` 的位址，等於 Go 的指標相等；沒有畫面的呈現回報用 0，不會與任何 `dst` 相等。
+- `ModernHDIndexedText`（索引色畫面的文字擷取）是 `Arc<Mutex<..>>` 把手，複製等於複製 Go 的指標；呈現器的回呼、`font.indexed_hd` 與呼叫端的區域變數共用同一份。`modernHDDecimalSprite` 的回呼在建立佔位字模時取走擷取把手（Go 在回呼時才讀 `g.font.indexedHD`；所有呼叫端都是先設 `indexedHD` 才建立佔位字模）。
+- Go 的 `beginModernHDFacilityText` 複製 `nativeClassUI` 結構、只換複本的字型。Rust 的 `native_class_ui` 以值存放，就地換 `font`，收尾換回；`drawModernHDFacilityFrame` 的十進位字模、`beginModernHDPreparationText` 的狀態資產與名冊數字、`beginModernHDShopDigits` 同樣就地換、收尾換回。
+- `begin_modern_hd_text` 的收尾（解綁字型）在 `Game::draw` 的尾端（`draw_deferred`，說明畫面之後）與 `acknowledge_present`；說明畫面先 `clearModernHDText`，說明文字在字型仍綁著時畫，所以進 HD 文字層，同 Go（收尾 `defer` 最後才跑）。
+
+HD 文字圖層與外殼需求：`render_modern_hd_text` 在 CPU 把 runs 畫進 1920×1200 的 `Picture`（`modernHDTextFace` 選字級、`clip` 乘 3 後與文字面相交、`text.DrawWithOptions` 以 `TextMeasure::draw_text_clipped` 對應 `SubImage` 的裁切），金幣面板的 `$`（`currencyRun`）併進 runs。`ModernHDTextCache` 以文字列內容（字型身分、文字、座標、顏色、裁切、凍結版面）、語系與字級倍率為鍵，沒變就回同一個 `Arc`；外殼依 `Arc::ptr_eq` 決定要不要重傳貼圖，亮度由圖層的 `brightness` 乘。`window_layers` 的順序同 `DrawFinalScreen`：面板頭像之後依序是金幣底圖（378×90，邏輯矩形 `(10,190)–(136,220)`）、文字面（整個 640×400）、服務圖示（`origin×2`、48×40，`clip` 取交集）。隱藏條件只看全白、全黑與 DAC 全黑（不看說明畫面與暫時介面，Go 的最後一組如此），亮度是淡入淡出。外殼不用改；`has_hd_window_layers` 在 HD 介面開著時回真，圖層畫面走 CPU 路徑（GPU 顯示清單不帶圖層）。
+
+偏離 Go 的地方：
+
+- 文字面由 CPU 畫，不是 Ebiten GPU；縮 1/3 的線性濾鏡、亮度在外殼（KNOWN_DIFFERENCES `ttf-raster-coverage`）。金幣底圖 Go 用最近鄰濾鏡，外殼的圖層一律線性濾鏡；視窗縮放剛好 3 倍時相同，其他比例比 Go 柔和。
+- 金幣底圖的快取鍵多比來源格像素（Go 只比調色盤，商店與教會的來源格不同時會留著前一個擁有者的圖）。`presented` 在 Go 由繪圖設定，Rust 的圖層建構是 `&self`，恆為 `false`（只有 Go 的稽核紀錄讀它，Rust 的稽核沒有這項）；`art_hd` 在記錄時設。
+- `load_font_sized` 讀的檔案與 TTC 成員的解析結果以路徑快取（`FontMember`），多次載入不重讀十幾 MB。`SfntFont.data` 改 `Arc<Vec<u8>>` 並加 `index`。**無襯線的區域字型現在載入了**（Go 一直有）：`hd_fonts` 不再是空的，使用 `hd_fonts[locale]` 的原版模式面板（設定面板、能力編輯器、速度選單等的文字）改用 TC／SC／JP 的區域字型，與 Go 相同；Go 黃金用的是 `fonts-noto-cjk`（只有 Sans），所以測試映像不掛襯線。
+- `family_name` 照 x/image v0.12.0 `Font.Name` 的規則：依記錄順序取第一筆 nameID 相符、平台是 Macintosh Roman 或 Windows UCS-2 的字串，不看語系。
+- Go 呼叫 `g.font.sf.GlyphIndex` 在字型沒有 `sf` 時 panic；Rust 的 `modern_hd_facility_font` 當作字形不存在，畫原生墨色。
+- 沒有字型的文字列（Go 畫的時候解參考 nil）：Rust 同樣 panic（失敗即關閉）。
+- `drawModernHDTownDeparture` 的呈現回報：`acknowledge_present` 在 HD 介面時過去停在 `todo!`；現在照 Go 走同一份繪圖（畫到丟棄的畫布），`drawn` 由它設。
+
+移植的 Go 測試：`TestModernHDTextRequiresCompleteHDAndKeepsLogicalMetrics`（含四個語系的區域字型）、`TestModernHDFacilityUnknownAndAmbiguousGlyphsKeepNativeInk`、`TestModernHDHotelSlotsCoverPromptAndRestoreSharedAssets`、`TestModernHDFacilityMoneySourceAndFallback`（商店三款與教會的 `menu`，固定來源逐像素與十種失效條件）、`TestModernHDGoldRollSnapshotsAndThemeSwitchKeepNativeSchedule` 與 `TestModernHDGoldRollRejectsBadRecipeWithoutBlockingNativeDraw` 的快照、compose、退路，以及 `modern_hd_service_icons_test.go` 中不需要 GPU 與正式圖包的來源綁定（以合成的 144×120 圖示）。Rust 新增：`modernHDTextFace` 的字級與基線、`freezeLayout`、文字面的裁切與顏色、區域字型、快取與圖層順序、DAC 與淡入規則、說明畫面、共用清單的呼叫順序、`modernHDDecimalSprite` 與 `begin_modern_hd_shop_digits`、離城文字、整備擷取接線、商店與教會經擷取的畫面。襯線版（`real_serif_*`，`#[ignore]`）由 `tools/rust_r6_hd_text.sh` 掛載主機的 `NotoSerifCJK-SemiBold.ttc`、`-Black.ttc`（先核對 SHA-256）。
+
+未移植的 Go 測試：全部 `*GPU*`、`*Prototype*` 與截圖收據（`modern_hd_facility_money_gpu_test.go`、`modern_hd_facility_money_prototype_test.go`、`TestModernHDFacilityItemRowsRuntimeGPU`）；`TestModernHDFacilityItemRowsSourceAndFallback`、`TestModernHDFacilityItemRowsFontMaterial`、`TestModernHDChurchFeeCurrencyPrototype` 與 `modern_hd_church_fee_currency_runtime_test.go`（物品列與教會費用圖示依 `uiPanelIcons`，載入器未移植）；`TestModernHDShopSaleQuestionReplacesCoveredGreeting`（販賣詢問對話，#331）。
+
+未移植的函式（blocked）：`loadModernHDServiceIcon`、`validateModernHDServiceIconGroup`、`loadModernUIPanelIcon`（主題清冊的 `native_ui_icon_hd` 圖示載入）；依賴它們的 `appendModernHDFacilityItemRows`、`appendModernHDChurchFeeCurrency` 與物品列、教會費用的放置（`modern_hd_facility_item_rows.go`、`modern_hd_church_fee_currency.go` 其餘函式）。Rust 的主題沒有 `ui_service_icons`、`ui_panel_icons`，等於 Go 載入沒有這些圖示的主題（Go 函式在沒有圖示時什麼都不放）；清冊宣告了 `native_ui_icon_hd`（`ui_icons_declared > 0`）而目前畫面需要時，`todo!("r6:…")` 失敗即關閉，不畫成沒有圖示的近似畫面。
+
+開關打開後仍走得到的 `todo!`（守門皆為 `modern_hd_text.is_some()` 或 `modern_hd_interface_enabled()`；#331 與後續的清單）：
+
+| 位置 | 守門 | Go |
+|---|---|---|
+| `native_story_dialogue.rs` 345、521、888、990 | `modern_hd_interface_enabled()`、`modern_hd_text.is_some()` | 故事對白框與文字層（`prepareModernHDStoryDialogueChrome`、`freezeModernHDDialogueChrome`、`modernHDStoryTextFrame`、`presentNativeStoryDialogueFrame`） |
+| `action_overlay_runtime.rs` 822、825、882、885、888 | 擁有者的 `hd` 描述、`hd_presentation` | 系統確認框、獎勵與完整獎勵（`bindModernHD*`、`drawModernHDSystemConfirmation`、`drawModernHDRewardMessage`、`drawModernHDFullReward`） |
+| `native_item_panel_ui.rs` 229、`native_player_input.rs` 143、266 | `modern_hd_interface_enabled()` 與狀態面板 | 單位狀態與道具面板（`preflightModernHDItemPanel`、`drawModernHDUnitStatus`、`drawModernHDStatusTransition`） |
+| `native_player_movement.rs` 191 | `modern_hd_interface_enabled()` | 移動面板 |
+| `main.rs` 10978、`native_field_event61.rs` 128 | `modern_hd_interface_enabled()` | 地圖 HUD 面板 |
+| `modern_hd_transient_expiry.rs` 41、`native_class_ui_lifecycle.rs` 178、183、186、208 | 描述存在（Rust 不建立 `church_confirmation`、`facility_list`）、`expiry_text` 且 `facility_hd_draw_active()`、`status_text` | 教會確認、設施清單、到期框、狀態轉場 |
+| `modern_hd_facility_list_transition.rs` 46 | 無條件（只有綁定會呼叫，Rust 不建立描述） | `captureModernFacilityListText` |
+| `modern_hd_preparation_transition.rs` 212、`modern_hd_preparation_background.rs`（HD 文字分支）、`modern_hd_preparation_dialogue.rs` 115、170、`modern_hd_preparation_roster.rs` 50 | `modern_hd_text.is_some()`、`interface_mode == HD` | 整備轉場文字、背景的 `writes` 遮罩與 `modernTownTextOutsideWrites`、對話框外框與按鈕、HD 游標 |
+| `native_shop_ui.rs` 856 | `modern_hd_text.is_some()` 且 `recipient_equipment` | `appendModernHDShopComparison` |
+| `modern_hd_facility_dialogue.rs`（`choices` 分支）、`modern_hd_facility_item_rows.rs`、`modern_hd_church_fee_currency.rs`、`modern_hd_service_icons.rs`（`guard_unloaded_ui_icons`） | `modern_hd_text.is_some()` | 確認按鈕（`appendModernHDConfirmation`）、物品列、費用圖示、圖示載入器 |
+| `title.rs` 802 | `modern_hd_text.is_some()` | `drawModernHDTitleMenuItem` |
+
+另有一項不是 `todo!` 的缺口：Rust 在 F2 與 HD 介面都不建立設施轉場綁定（`bindModernFacilityServiceMenu`、`...List`、`...Confirmation`、`...Reply`、`...SuccessTimeline`，KNOWN_DIFFERENCES `facility-hd-precompute-faithful-skip`）。HD 文字層開著時，這些轉場的畫格（服務選單開收、清單、確認、成功演出）是原生畫格（原生字模、不是 HD 文字），與 Go 綁定成功時不同；打開開關前要決定是移植綁定（要 `captureModernFacilityConfirmationSource` 與清單文字擷取）還是在轉場期間 `todo!`。

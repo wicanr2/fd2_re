@@ -112,12 +112,13 @@ pub(crate) fn draw_indexed_localized_text(
             return Err(game_err!("localized native dialogue font lacks {}", go_quote_rune(r)));
         }
     }
-    // Go 的文字列存 `font: displayFont`（指標）；Rust 存複本，複本不帶 HD 擷取狀態（只用到字型本身）。
-    let run_font = display_font.indexed_hd.is_some().then(|| Font { indexed_hd: None, ..display_font.clone() });
+    // Go 的文字列存 `font: displayFont`（指標）；Rust 存快照（不帶 HD 擷取狀態，只用到字型本身）。
+    let run_font = display_font.indexed_hd.is_some().then(|| Arc::new(display_font.snapshot()));
     let px = (display_font.base * display_font.effective_scale(scale)).round() as i64;
-    if let (Some(run_font), Some(capture)) = (run_font, display_font.indexed_hd.as_mut()) {
+    if let (Some(run_font), Some(capture)) = (run_font, display_font.indexed_hd.as_ref()) {
         let clip = rect(x * 2, y * 2, (x + max_width) * 2, (y + height) * 2);
         let pixels = (px * 2) as f64;
+        let mut capture = capture.lock();
         for (offset, index) in [(1i64, shadow), (0, foreground)] {
             let color = modern_hd_native_text_color(&capture.palette, index);
             capture.runs.push(ModernHDTextRun {

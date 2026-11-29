@@ -79,7 +79,9 @@ impl Game {
     ///    `[ ]` facility list roster、`[ ]` dialogue chrome、`[ ]` confirmation、`[ ]` system info
     /// 6. `drawModernHDOverlay(overlay)`：對話頭像，外殼的 `WindowPortrait`（z 0.5）
     /// 7. 面板頭像：`append_panel_portrait_layers`
-    /// 8. `[ ]` facility money、`[ ]` HD 文字、`[ ]` service icons
+    /// 8. facility money（`append_modern_hd_money_layers`）、HD 文字（`append_modern_hd_text_layers`）、service icons
+    ///    （`append_modern_hd_service_icon_layers`）：`!fullDACWhite && !fullDACBlack && !DAC 全黑` 才畫，不看說明畫面與暫時介面
+    ///    （說明畫面開著時文字列已被 `clearModernHDText` 清掉）
     ///
     /// 第 5 到 7 項在外殼都是 `AboveGame`，同一頻帶依清單順序疊；外殼把 `AboveGame` 放在 `WindowPortrait` 之上，
     /// Go 的名冊與面板群在對話頭像之下。兩者不會同時出現（設施畫面沒有劇情對話頭像），所以不影響畫面。
@@ -91,6 +93,11 @@ impl Game {
             self.append_facility_roster_layers(&mut layers, brightness);
         }
         self.append_panel_portrait_layers(&mut layers);
+        if let Some(brightness) = self.window_dac_brightness() {
+            self.append_modern_hd_money_layers(&mut layers, brightness);
+            self.append_modern_hd_text_layers(&mut layers, brightness);
+            self.append_modern_hd_service_icon_layers(&mut layers, brightness);
+        }
         layers
     }
 
@@ -195,18 +202,24 @@ impl Game {
     /// 幾個群組的條件不同：對話頭像另外在 `nativePlayerStatus != nil`（`player_status_hides`）與 `transientUI`
     /// （`transient_hides`）時隱藏；面板群（名冊、對話框外框等）兩者都不看；面板頭像看 `transientUI`、不看玩家狀態窗。
     fn window_fade_brightness(&self, player_status_hides: bool, transient_hides: bool) -> Option<f32> {
+        if self.help_visible
+            || (player_status_hides && self.native_player_status.is_some())
+            || (transient_hides && self.transient_ui)
+        {
+            return None;
+        }
+        self.window_dac_brightness()
+    }
+
+    /// 最後一組（金幣面板、HD 文字、服務圖示，`DrawFinalScreen`，`modern_hd_presentation.go:238`）只看全白、全黑與 DAC
+    /// 全黑，不看說明畫面與暫時介面；亮度同樣是淡入淡出。
+    fn window_dac_brightness(&self) -> Option<f32> {
         let black = self.native_defeat.is_none()
             && self.title_phase.is_empty()
             && self.native_palette_ramp.is_none()
             && self.native_map_dac.len() == 256 * 3
             && self.native_map_dac.iter().all(|&value| value == 0);
-        if self.help_visible
-            || (player_status_hides && self.native_player_status.is_some())
-            || (transient_hides && self.transient_ui)
-            || self.native_full_dac_white
-            || self.native_full_dac_black
-            || black
-        {
+        if self.native_full_dac_white || self.native_full_dac_black || black {
             return None;
         }
         let mut brightness = 1.0;

@@ -21,7 +21,7 @@ impl TextMeasure for FixedMeasure {
 
 fn measured_font() -> Font {
     Font {
-        sf: Some(Arc::new(SfntFont { data: Vec::new() })),
+        sf: Some(Arc::new(SfntFont::default())),
         base: 18.0,
         measure: TextMeasurer(Some(Arc::new(FixedMeasure))),
         ..Default::default()

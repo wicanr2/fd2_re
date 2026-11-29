@@ -550,8 +550,9 @@ impl Game {
     ///
     /// Go：`native_shop_transaction_ui.go:146`，`func (g *Game) beginNativeShopPurchaseSuccess() bool`
     ///
-    /// `shopEffectMask` 由 `native_secret_shop_success_effect` 與扣款時間軸帶上（F2 的 HD 商店場景用）。HD 文字層的
-    /// `snapshotNativeGoldRoll` 與 HD 成功演出綁定的 `inheritModernFacilitySuccess`（#330 下一片）不建立。
+    /// `shopEffectMask` 由 `native_secret_shop_success_effect` 與扣款時間軸帶上（F2 的 HD 商店場景用）。扣款工作帶
+    /// `snapshotNativeGoldRoll`（HD 文字層的金幣滾動計畫，#330 第四片）；HD 成功演出綁定的 `inheritModernFacilitySuccess`
+    /// （#330 下一片）不建立。
     pub(crate) fn begin_native_shop_purchase_success(&mut self) -> bool {
         self.try_begin_native_shop_purchase_success().is_ok()
     }
@@ -571,6 +572,7 @@ impl Game {
             good.price,
         )?;
         let debit = Self::native_secret_shop_gold_timeline(debit, final_step, true);
+        let gold_text = self.snapshot_native_gold_roll(Some(shop), self.gold, next_gold, false);
         let id = self.shop_equip_unit;
         let item_id = good.id;
         // Go 在排入成功演出前就寫回名冊（`native_shop_transaction_ui.go:178`），金幣在演出結束後才扣。
@@ -595,8 +597,12 @@ impl Game {
                 if debit.is_empty() {
                     finish(g);
                 } else {
-                    g.native_shop_ui_job =
-                        Some(NativeClassUIJob { timeline: debit, after: Some(Box::new(finish)), ..Default::default() });
+                    g.native_shop_ui_job = Some(NativeClassUIJob {
+                        timeline: debit,
+                        after: Some(Box::new(finish)),
+                        gold_text,
+                        ..Default::default()
+                    });
                 }
             })),
             ..Default::default()

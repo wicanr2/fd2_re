@@ -94,7 +94,7 @@ impl Game {
     /// Go：`native_class_ui.go:210`，`func (g *Game) presentNativeClassFrameWithPalette( screen *ebiten.Image, frame []byte, palette color.Palette, )`
     ///
     /// R5 階段 2 r5d：`frame` 改收 `&[u8]`。`clearModernHDText`、`appendModernHDFacilityMoney` 在 `modernHDText` 為 nil
-    /// （忠實模式）時都不做事；HD 時 `todo!("r6:…")`。
+    /// （忠實模式）時都不做事；#330 第四片起 HD 文字層開著時照 Go 清文字、畫完後記下金幣面板。
     pub(crate) fn present_native_class_frame_with_palette(
         &mut self,
         screen: &mut Picture,
@@ -103,9 +103,7 @@ impl Game {
     ) {
         self.native_interface_hud_visible = false;
         self.native_map_presented = false;
-        if self.modern_hd_text.is_some() {
-            todo!("r6:modern_hd_text.go:clearModernHDText、modern_hd_facility_money.go:appendModernHDFacilityMoney");
-        }
+        self.clear_modern_hd_text();
         // Go `image.NewPaletted(320×200)` 後 `copy(paletted.Pix, frame)`：只複製兩者較短的長度，其餘為 0。
         let mut pix = vec![0u8; 320 * 200];
         let n = pix.len().min(frame.len());
@@ -115,5 +113,6 @@ impl Game {
         let mut op = DrawImageOptions::default();
         op.geo_m.scale(2.0, 2.0);
         screen.draw_image(&native, &op);
+        self.append_modern_hd_facility_money(frame, palette);
     }
 }

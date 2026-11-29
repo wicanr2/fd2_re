@@ -95,7 +95,7 @@ impl TextMeasure for FixedMeasure {
 #[test]
 fn font_width_uses_injected_measure_and_caches_faces() {
     let mut f = Font {
-        sf: Some(Arc::new(SfntFont { data: b"OTTO".to_vec() })),
+        sf: Some(Arc::new(SfntFont { data: Arc::new(b"OTTO".to_vec()), index: 0 })),
         base: 18.0,
         measure: TextMeasurer(Some(Arc::new(FixedMeasure))),
         ..Default::default()

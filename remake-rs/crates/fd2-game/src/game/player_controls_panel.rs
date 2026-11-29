@@ -736,7 +736,7 @@ impl Game {
             return;
         }
         s.fill(ColorRgba { r: 0, g: 0, b: 0, a: 170 });
-        // Go：`f := g.font`，HD 區域字型（`hdFonts[localeID]`）優先；R5 沒有載入區域字型（R6），`hd_fonts` 是空的。
+        // Go：`f := g.font`，HD 區域字型（`hdFonts[localeID]`）優先；#330 第四片起 `load_font_sized` 載入區域字型，`hd_fonts` 有值（與 Go 相同）。
         let f = self.font.as_ref().map(|f| f.hd_fonts.get(&self.locale_id).cloned().unwrap_or_else(|| f.clone()));
         let c = self.controls.clone();
         let mut p = PanelPainter { s, f, record, draw_text };

@@ -80,6 +80,107 @@ impl Game {
     }
 }
 
+impl Game {
+    /// Go：`modern_hd_facility_dialogue.go:21`，`func (g *Game) facilityDialoguePolicy() (gold, choices, ok bool)`
+    ///
+    /// 簽名改寫：回傳 `Some((gold, choices))`，失敗是 `None`（Go 的 `ok=false`）。
+    pub(crate) fn facility_dialogue_policy(&self) -> Option<(bool, bool)> {
+        let node = self.camp.as_ref()?.node()?;
+        if self.native_class_ui_job.is_some()
+            || self.native_church_ui_job.is_some()
+            || self.native_shop_ui_job.is_some()
+        {
+            return None;
+        }
+        match node.r#type.as_str() {
+            "shop" => {
+                let (assets, _, _, valid) = self.native_shop_state();
+                let assets = assets.filter(|_| valid)?;
+                let resource = match self.native_shop_variant {
+                    1 => 12,
+                    3 => 29,
+                    5 => 63,
+                    _ => 0,
+                };
+                if node.native_hub_variant != self.native_shop_variant || assets.resource_id != resource {
+                    return None;
+                }
+                match self.native_shop_mode.as_str() {
+                    "confirm" | "equip_confirm" | "sell_confirm" => Some((true, true)),
+                    "menu"
+                    | "insufficient"
+                    | "recipient_full"
+                    | "no_recipient"
+                    | "sell_empty"
+                    | "transfer_intro"
+                    | "transfer_empty"
+                    | "transfer_dest_prompt"
+                    | "transfer_full" => Some((true, false)),
+                    "purchase"
+                    | "recipient_consumable"
+                    | "recipient_equipment"
+                    | "sell_roster"
+                    | "sell_items"
+                    | "equip_roster"
+                    | "transfer_source"
+                    | "transfer_dest"
+                    | "transfer_items" => Some((false, false)),
+                    _ => None,
+                }
+            }
+            "hotel" => match self.native_hotel_mode.as_str() {
+                "menu" | "saved" | "loaded" | "load_blocked" => Some((true, false)),
+                "slots" | "loadslots" => Some((false, false)),
+                _ => None,
+            },
+            "church" => match self.church_mode.as_str() {
+                "class_confirm" | "revive_confirm" => Some((true, true)),
+                "menu" | "revive_empty" | "revive_insufficient" | "transfer_full" => Some((true, false)),
+                "class" | "status_roster" | "transfer_source" | "transfer_dest" | "transfer_item" | "revive" => {
+                    Some((false, false))
+                }
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
+    /// Go：`modern_hd_facility_dialogue.go:149`，`func (g *Game) appendModernHDFacilityDialogue(frame []byte)`
+    ///
+    /// 畫格在框線位置的原生像素與固定框線完全相同才記下對話框面板（`gold` 是金框）。需要確認按鈕的模式
+    /// （`choices`）還要 `appendModernHDConfirmation`（HD 確認按鈕，#331 系統確認框那一組），沒有移植，`todo!`。
+    pub(crate) fn append_modern_hd_facility_dialogue(&mut self, frame: &[u8]) {
+        if self.modern_hd_text.is_none() {
+            return;
+        }
+        let Some((gold, choices)) = self.facility_dialogue_policy() else {
+            return;
+        };
+        let chrome = match self.prepare_modern_hd_facility_dialogue() {
+            Ok(Some(h)) => {
+                if !facility_dialogue_border_visible(frame, &h.borders[usize::from(gold)]) {
+                    return;
+                }
+                h.chrome.clone()
+            }
+            _ => return,
+        };
+        if choices {
+            todo!(
+                "r6:modern_hd_facility_dialogue.go:appendModernHDFacilityDialogue 的 choices 分支（appendModernHDConfirmation，#331）"
+            );
+        }
+        if let Some(text) = self.modern_hd_text.as_mut() {
+            text.panels.push(ModernHDDialoguePanel {
+                chrome,
+                rect: rect(5, 112, 315, 198),
+                gold,
+                ..Default::default()
+            });
+        }
+    }
+}
+
 /// Rust 新增：`prepareModernHDFacilityDialogue` 的快取鍵（Go 是 `json.Marshal` 後的 SHA-256）。
 fn facility_dialogue_key(
     dialogue: &[fdother::RawCell],

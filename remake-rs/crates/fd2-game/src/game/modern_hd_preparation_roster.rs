@@ -85,22 +85,33 @@ impl Game {
 
     /// Go：`modern_hd_preparation_roster.go:93`，`func (g *Game) drawModernHDPreparationRoster(screen *ebiten.Image, capture *modernHDIndexedText) bool`
     ///
-    /// 簽名改寫：F2 沒有擷取（`beginModernHDPreparationText` 在 `modernHDText` 為 nil 時回 nil），不收 `capture`。
+    /// 簽名改寫：`capture` 是共用把手（`beginModernHDPreparationText` 的擷取，F2 沒有 HD 文字層時是 `None`）。
     /// 原生畫格不畫名冊人物（`drawUnits = plan.native != nil` 為 false），HD 人物由 `append_preparation_roster_layers`
-    /// 疊在畫格上；游標照原生畫（`drawCursor = plan.cursor == nil` 為 true）。
-    pub(crate) fn draw_modern_hd_preparation_roster(&mut self, screen: &mut Picture) -> bool {
+    /// 疊在畫格上；游標照原生畫（`drawCursor = plan.cursor == nil` 為 true）。背景沒有畫成城鎮場景時，擷取先清空，畫完原生
+    /// 畫格後把擷取的文字列併進 `modernHDText.runs`。
+    pub(crate) fn draw_modern_hd_preparation_roster(
+        &mut self,
+        screen: &mut Picture,
+        capture: Option<&ModernHDIndexedText>,
+    ) -> bool {
         let Some(plan) = self.prepare_modern_hd_preparation_roster() else {
             return false;
         };
         let town = self.prep_town_source.clone();
         let source = self.prep_prompt_source.clone();
         let mut compose = |g: &mut Game, source: &[u8]| g.compose_native_preparation_on_parts(source, false, true);
-        if !self.draw_modern_hd_preparation_background(screen, town.as_ref(), &source, &mut compose, None) {
+        if !self.draw_modern_hd_preparation_background(screen, town.as_ref(), &source, &mut compose, capture) {
+            if let Some(capture) = capture {
+                capture.lock().runs.clear();
+            }
             let (frame, ok) = self.compose_native_preparation_stable_frame_parts(false, true);
             if !ok {
                 return false;
             }
             self.present_native_class_frame(screen, &frame);
+            if let (Some(capture), Some(text)) = (capture, self.modern_hd_text.as_ref()) {
+                text.runs.extend(capture.lock().runs.clone());
+            }
         }
         self.preparation_roster_hd = Some(plan);
         true

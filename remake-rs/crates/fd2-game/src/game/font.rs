@@ -20,7 +20,7 @@
 //! `swash`／zeno）；單元測試可以注入固定寬度的量測器。沒有字型（`sf` 是 `None`）照 Go 回 0；有字型卻沒有
 //! 量測器只會出現在手動組出的 `Font`，`face_for` 直接 panic，不以猜測的寬度推進分頁（失敗即關閉）。Ebiten
 //! `text` 的排版（字形影像快取鍵、整數位置、`\n` 換行）照 v2.6.6 `text/text.go` 寫在本檔末尾。
-//! HD 區域字型（`loadHDRegionalFonts`、`hdFonts`）在 R6。
+//! HD 區域字型（`loadHDRegionalFonts`、`hdFonts`）與 `Draw` 的 HD 文字記錄在 #330 第四片移植（`modern_hd_text.rs`）。
 
 use super::*;
 use crate::go_x_image_font::{
@@ -41,6 +41,11 @@ pub(crate) trait TextMeasure: Send + Sync {
     /// Go Ebiten `text.DrawWithOptions(dst, s, face, op)`（R5 r5f）。只量寬的量測器不必實作。
     fn draw_text(&self, face: &FontFace, dst: &mut Picture, s: &str, op: &DrawImageOptions) {
         panic!("這個 TextMeasure 只能量測，不能繪字（text.DrawWithOptions）");
+    }
+    /// Go `text.DrawWithOptions(dst.SubImage(clip), s, face, op)`（#330 第四片，HD 文字面的 `clip`）：字形座標仍是
+    /// 父影像座標，只寫入 `clip` 內。
+    fn draw_text_clipped(&self, face: &FontFace, dst: &mut Picture, clip: Rectangle, s: &str, op: &DrawImageOptions) {
+        panic!("這個 TextMeasure 只能量測，不能繪字（text.DrawWithOptions on SubImage）");
     }
     /// Go `font.Drawer{Dst: mask, Src: image.White, Face: face, Dot: dot}.DrawString(s)`（R5 r5f；`dot` 是 26.6）。
     fn draw_alpha(&self, face: &FontFace, mask: &mut AlphaImage, dot: (i32, i32), s: &str) {
@@ -86,7 +91,9 @@ pub(crate) struct Font {
     /// 多塞一行。0 視同 1.0。索引畫面用的是原版字模，不經過這裡，所以調整字級不會
     /// 動到與原版對拍的那些畫面。
     pub(crate) user_scale: f64,
-    pub(crate) hd: Option<ModernHDTextFrame>,
+    /// Go `hd *modernHDTextFrame`：`beginModernHDText` 綁定的文字記錄器（見 `modern_hd_text.rs` 的「所有權」）。
+    pub(crate) hd: Option<ModernHDTextRecorder>,
+    /// Go `indexedHD *modernHDIndexedText`：索引色畫面的文字擷取（把手，複製等於複製 Go 的指標）。
     pub(crate) indexed_hd: Option<ModernHDIndexedText>,
     pub(crate) hd_fonts: BTreeMap<String, Font>,
     /// 僅供HD戰鬥框英數；原版字型與斷行尺度保持。
@@ -152,35 +159,151 @@ fn sfnt_header_ok(data: &[u8]) -> bool {
     }
 }
 
+/// 區域字型的語系、TTC 成員索引與 Noto Sans CJK 家族名（Go `loadFontSized` 的 `map[string]int` 與 `expected`）。
+const HD_SANS_REGIONS: [(&str, u32, &str); 4] = [
+    ("zh-Hant", 3, "Noto Sans CJK TC"),
+    ("zh-Hans", 2, "Noto Sans CJK SC"),
+    ("ja", 0, "Noto Sans CJK JP"),
+    ("en", 0, "Noto Sans CJK JP"),
+];
+
+/// 襯線版（`loadHDRegionalFonts`）：家族名是這個加上 `" " + weight`。
+const HD_SERIF_REGIONS: [(&str, u32, &str); 4] = [
+    ("zh-Hant", 3, "Noto Serif CJK TC"),
+    ("zh-Hans", 2, "Noto Serif CJK SC"),
+    ("ja", 0, "Noto Serif CJK JP"),
+    ("en", 0, "Noto Serif CJK JP"),
+];
+
+/// 一份 TTC／TTF 的一個成員：共用的位元組、`sfnt` 與量測器。Go 每次 `loadFont` 都重讀、重解析；Rust 以路徑快取
+/// （位元組與解析結果都唯讀），所以多次載入（狀態欄的 28px 字型、測試）不重複讀十幾 MB 的檔案。
+struct FontMember {
+    sf: Arc<SfntFont>,
+    measure: Arc<XImageMeasure>,
+    /// Go `face.Name(nil, sfnt.NameIDFamily)`；讀不到是 `None`。
+    family: Option<String>,
+}
+
+impl FontMember {
+    fn font(&self, size: f64) -> Font {
+        Font {
+            sf: Some(self.sf.clone()),
+            base: size,
+            measure: TextMeasurer(Some(self.measure.clone() as Arc<dyn TextMeasure>)),
+            ..Default::default()
+        }
+    }
+}
+
+static FONT_FILES: LazyLock<Mutex<HashMap<String, Arc<Vec<u8>>>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+static FONT_MEMBERS: LazyLock<Mutex<HashMap<(String, u32), Arc<FontMember>>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
+
+/// Go `os.ReadFile(assetPath(path))`；讀得到的才進快取。
+fn read_font_file(path: &str) -> Option<Arc<Vec<u8>>> {
+    let mut files = FONT_FILES.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    if let Some(hit) = files.get(path) {
+        return Some(hit.clone());
+    }
+    let data = Arc::new(std::fs::read(path).ok()?);
+    files.insert(path.to_string(), data.clone());
+    Some(data)
+}
+
+/// Go `sfnt.ParseCollection(data)` 後 `Font(index)`；索引超出或解析失敗回 `None`。
+fn font_member(path: &str, data: &Arc<Vec<u8>>, index: u32) -> Option<Arc<FontMember>> {
+    let mut members = FONT_MEMBERS.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    if let Some(hit) = members.get(&(path.to_string(), index)) {
+        return Some(hit.clone());
+    }
+    let parsed = XImageFont::parse_index(data.clone(), index)?;
+    let family = parsed.family_name();
+    let member = Arc::new(FontMember {
+        sf: Arc::new(SfntFont { data: data.clone(), index }),
+        measure: Arc::new(XImageMeasure::new(Arc::new(parsed))),
+        family,
+    });
+    members.insert((path.to_string(), index), member.clone());
+    Some(member)
+}
+
 /// loadFontSized 指定 scale=1 的像素尺寸(狀態欄等固定尺寸用)。
 ///
 /// Go：`font.go:80`，`func loadFontSized(size float64) *Font`
 ///
-/// Go 對 TTC 取第 0 個字型；Rust 的 `SfntFont` 保存整份檔案，`XImageFont` 照 Go 取第 0 個。Go 另外依
-/// 家族名稱建立的區域字型（`hdFonts`，含襯線 HD 字型）只給 HD 介面用，在 R6。
+/// Go 對 TTC 取第 0 個字型。`hdFonts`：先依家族名稱從同一份 TTC 取 TC／SC／JP 的無襯線區域字型，再試襯線的
+/// SemiBold（四個語系都在才採用，連同 Black 的 `hdHeavy`），採用時整組換成襯線；襯線缺件沿用無襯線。
+/// 檔案與解析結果以路徑快取（見 [`FontMember`]）。
 pub(crate) fn load_font_sized(size: f64) -> Option<Font> {
-    let mut data = None;
+    let mut found = None;
     for p in FONT_PATHS.iter() {
-        if let Ok(d) = std::fs::read(asset_path(p)) {
-            data = Some(d);
+        let path = asset_path(p);
+        if let Some(data) = read_font_file(&path) {
+            found = Some((path, data));
             break;
         }
     }
-    let data = data?;
+    let (path, data) = found?;
     if !sfnt_header_ok(&data) {
         return None;
     }
     // Go `sfnt.ParseCollection`／`sfnt.Parse` 失敗時回 nil；量測器的解析對應這一步。
-    let parsed = Arc::new(XImageFont::parse(Arc::new(data.clone()))?);
-    let measure = TextMeasurer(Some(Arc::new(XImageMeasure::new(parsed))));
-    Some(Font { sf: Some(Arc::new(SfntFont { data })), base: size, measure, ..Default::default() })
+    let primary = font_member(&path, &data, 0)?;
+    let mut regional: BTreeMap<String, Font> = BTreeMap::new();
+    for (locale, index, expected) in HD_SANS_REGIONS {
+        if let Some(member) = font_member(&path, &data, index)
+            && member.family.as_deref() == Some(expected)
+        {
+            regional.insert(locale.to_string(), member.font(size));
+        }
+    }
+    let serif_paths =
+        ["assets/fonts/hd-serif.ttc", "/usr/share/fonts/opentype/noto/NotoSerifCJK-SemiBold.ttc"].map(String::from);
+    let mut serif = load_hd_regional_fonts(size, "SemiBold", &serif_paths);
+    if serif.len() == 4 {
+        let heavy_paths = ["assets/fonts/hd-serif-heavy.ttc", "/usr/share/fonts/opentype/noto/NotoSerifCJK-Black.ttc"]
+            .map(String::from);
+        let heavy = load_hd_regional_fonts(size, "Black", &heavy_paths);
+        for (locale, face) in serif.iter_mut() {
+            face.hd_heavy = heavy.get(locale).cloned().map(Box::new);
+        }
+        regional = serif;
+    }
+    let mut font = primary.font(size);
+    font.hd_fonts = regional;
+    Some(font)
 }
 
 /// 可攜TTC優先，逐一核對區域家族，缺件沿用既有可讀字型。
 ///
 /// Go：`font.go:127`，`func loadHDRegionalFonts(size float64, weight string, paths []string) map[string]*Font`
+///
+/// 照 Go：依序試每個路徑，讀不到或解析失敗換下一個；四個語系的家族名都是 `<Noto Serif CJK 區域> <weight>` 才回傳，
+/// 否則試下一個路徑；全部失敗回空（不是錯誤）。
 pub(crate) fn load_hd_regional_fonts(size: f64, weight: &str, paths: &[String]) -> BTreeMap<String, Font> {
-    todo!("R6: font.go:loadHDRegionalFonts（HD 區域襯線字型，需要讀 sfnt name 表）")
+    for path in paths {
+        let resolved = asset_path(path);
+        let Some(data) = read_font_file(&resolved) else {
+            continue;
+        };
+        // Go `sfnt.ParseCollection(data)` 失敗就換下一個路徑。
+        if !sfnt_header_ok(&data) {
+            continue;
+        }
+        let mut result = BTreeMap::new();
+        for (locale, index, expected) in HD_SERIF_REGIONS {
+            let Some(member) = font_member(&resolved, &data, index) else {
+                continue;
+            };
+            if member.family.as_deref() == Some(&format!("{expected} {weight}")) {
+                result.insert(locale.to_string(), member.font(size));
+            }
+        }
+        if result.len() == 4 {
+            return result;
+        }
+    }
+    BTreeMap::new()
 }
 
 impl Font {
@@ -325,11 +448,25 @@ impl Font {
     ///
     /// Go：`font.go:175`，`func (f *Font) Draw(dst *ebiten.Image, s string, x, y, scale float64, clr color.RGBA) float64`
     ///
-    /// `f.hd != nil && f.hd.scene == dst`（HD 文字框）在 R6；R5 沒有建立 `hd` 的路徑（`beginModernHDText` 在
-    /// 忠實模式只清掉 `modernHDText`），`hd` 有值時一律停在 `todo!`。
+    /// `f.hd != nil && f.hd.scene == dst`（HD 文字框綁定在這一幀的畫面上）：不畫，記一筆文字列到共用清單
+    /// （`f.hd.runs`；`pixels` 是整數字級，`userScaled` 讓 HD 面不再套字級倍率），回傳 `y`。`dst` 的比對是畫面
+    /// `Picture` 的位址（見 `modern_hd_text.rs`）。
     pub(crate) fn draw(&mut self, dst: &mut Picture, s: &str, x: f64, y: f64, scale: f64, clr: ColorRgba) -> f64 {
-        if self.hd.is_some() {
-            todo!("r6:font.go:Draw HD 文字框（f.hd.runs）")
+        if let Some(hd) = &self.hd
+            && hd.scene != 0
+            && hd.scene == picture_scene_id(dst)
+        {
+            hd.runs.push(ModernHDTextRun {
+                font: Some(hd.font.clone()),
+                text: s.to_string(),
+                x,
+                y,
+                pixels: (self.base * self.effective_scale(scale)).round(),
+                color: clr,
+                user_scaled: true,
+                ..Default::default()
+            });
+            return y;
         }
         let px = (self.base * self.effective_scale(scale)).round() as i64;
         let (face, asc) = self.face_for(px);
@@ -342,6 +479,12 @@ impl Font {
         let measure = self.measure.0.clone().expect("face_for 成功時已注入 TextMeasure");
         measure.draw_text(&face, dst, s, &op);
         y
+    }
+
+    /// Rust 新增：開幀時拍的字型快照，給 HD 文字列的 `font`（Go 的 `font: f` 指標）。不帶 `hd`、`indexed_hd`，
+    /// 所以快照裡沒有記錄器，也不會成環。
+    pub(crate) fn snapshot(&self) -> Font {
+        Font { hd: None, indexed_hd: None, ..self.clone() }
     }
 }
 
@@ -451,6 +594,12 @@ impl TextMeasure for XImageMeasure {
     /// Ebiten v2.6.6 `text.DrawWithOptions`：每個字畫在整數位置（字形影像本身帶次像素偏移），`op` 的
     /// `GeoM` 接在字形平移之後（`drawGlyph` 的 `Concat`）。子集只收純平移的 `op.GeoM`。
     fn draw_text(&self, face: &FontFace, dst: &mut Picture, s: &str, op: &DrawImageOptions) {
+        let clip = dst.bounds();
+        self.draw_text_clipped(face, dst, clip, s, op);
+    }
+
+    /// `draw_text` 的 `SubImage(clip)` 版：每個字形仍以父影像座標計算，只寫入 `clip` 內。
+    fn draw_text_clipped(&self, face: &FontFace, dst: &mut Picture, clip: Rectangle, s: &str, op: &DrawImageOptions) {
         let g = &op.geo_m;
         assert!(
             g.element(0, 0) == 1.0 && g.element(0, 1) == 0.0 && g.element(1, 0) == 0.0 && g.element(1, 1) == 1.0,
@@ -479,7 +628,7 @@ impl TextMeasure for XImageMeasure {
                     fixed26_6_to_float64(dy + b.min_y - offset.1),
                 );
                 op2.geo_m.translate(g.element(0, 2), g.element(1, 2));
-                dst.draw_image(&img, &op2);
+                dst.sub_image_mut(clip).draw_image(&img, &op2);
             }
             dx += a;
             prev = Some(r);
