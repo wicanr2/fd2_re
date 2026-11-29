@@ -77,7 +77,14 @@ impl Game {
         Ok(NativeTownDepartureJob { frames, source, then: Some(then), ..Default::default() })
     }
 
+    /// Go：`native_town_departure.go:86`，`func (g *Game) drawNativeTownDeparture(screen *ebiten.Image)`
+    ///
+    /// F2（HD 美術）先試 `drawModernHDTownDeparture`；沒有凍結來源、設施場景或已到最後一步時照原版畫格。
     pub(crate) fn draw_native_town_departure(&mut self, screen: &mut Picture) {
+        if self.draw_modern_hd_town_departure(screen) {
+            self.native_town_departure.as_mut().expect("出發轉場存在").drawn = true;
+            return;
+        }
         let job = self.native_town_departure.as_ref().expect("出發轉場存在");
         let frame = job.frames[job.step as usize].clone();
         self.present_native_class_frame_with_palette(screen, &frame.indexed, &frame.palette);

@@ -25,11 +25,11 @@
     "types_hd": 87,
     "vars": 19,
     "functions_by_status": {
-      "ported": 1176,
-      "r6": 51,
-      "r8": 695
+      "ported": 1203,
+      "r6": 44,
+      "r8": 675
     },
-    "status_updated": "2026-11-15 階段 2 整合：本體不是單一 todo!() 的標 ported，整個本體是 todo!(\"R5/R6/R8: …\") 的依標記標 r5／r6／r8；R5 階段 1：開場與第一章執行到的非 HD 繪圖函式標 r5、HD 檔的 r8 改 r6（tools/rust_r5_skeleton.sh）；R5 階段 2：移植完成的 r5 函式改 ported（tools/rust_r5_mark_ported.py）；R5 階段 4：外殼移植的函式改 ported（tools/rust_r5_mark_ported.py --stage4）；R8 逐章重播：章重播用到的函式移植後改 ported，統計重算（2026-11-26）；#330 第一片：HD 設施場景美術層 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第二片：HD 設施名冊 5 個函式移植後改 ported，統計重算（2026-11-29）"
+    "status_updated": "2026-11-15 階段 2 整合：本體不是單一 todo!() 的標 ported，整個本體是 todo!(\"R5/R6/R8: …\") 的依標記標 r5／r6／r8；R5 階段 1：開場與第一章執行到的非 HD 繪圖函式標 r5、HD 檔的 r8 改 r6（tools/rust_r5_skeleton.sh）；R5 階段 2：移植完成的 r5 函式改 ported（tools/rust_r5_mark_ported.py）；R5 階段 4：外殼移植的函式改 ported（tools/rust_r5_mark_ported.py --stage4）；R8 逐章重播：章重播用到的函式移植後改 ported，統計重算（2026-11-26）；#330 第一片：HD 設施場景美術層 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第二片：HD 設施名冊 5 個函式移植後改 ported，統計重算（2026-11-29）；#330 第三片：商店、教會、整備與離城轉場的 HD 美術層 27 個函式移植後改 ported，統計重算（2026-11-29）"
   },
   "excluded_go_files": [
     "assets_glob_js.go",
@@ -9341,21 +9341,21 @@
           "name": "composeNativePreparationOn",
           "recv": "Game",
           "rust": "fd2_game::game::Game::compose_native_preparation_on",
-          "status": "r8",
+          "status": "ported",
           "go_line": 18
         },
         {
           "name": "composeNativePreparationOnLayers",
           "recv": "Game",
           "rust": "fd2_game::game::Game::compose_native_preparation_on_layers",
-          "status": "r8",
+          "status": "ported",
           "go_line": 22
         },
         {
           "name": "composeNativePreparationOnParts",
           "recv": "Game",
           "rust": "fd2_game::game::Game::compose_native_preparation_on_parts",
-          "status": "r8",
+          "status": "ported",
           "go_line": 26
         },
         {
@@ -9368,7 +9368,7 @@
           "name": "drawModernHDPreparationBackground",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_modern_hd_preparation_background",
-          "status": "r6",
+          "status": "ported",
           "go_line": 102
         }
       ],
@@ -9490,6 +9490,13 @@
           "rust": "ModernHDPreparationDialogue",
           "go_line": 17,
           "note": "HD：保留 0／4 個欄位"
+        },
+        {
+          "kind": "struct",
+          "go": "preparationDialoguePlacement",
+          "rust": "PreparationDialoguePlacement",
+          "go_line": 24,
+          "note": "HD：保留 5／6 個欄位（kind 只給 HD 按鈕用）"
         }
       ],
       "functions": [
@@ -9497,7 +9504,7 @@
           "name": "preparationDialoguePlacement",
           "recv": "Game",
           "rust": "fd2_game::game::Game::preparation_dialogue_placement",
-          "status": "r6",
+          "status": "ported",
           "go_line": 31
         },
         {
@@ -9510,14 +9517,14 @@
         {
           "name": "preparationPortrait75Matches",
           "rust": "fd2_game::game::preparation_portrait75_matches",
-          "status": "r8",
+          "status": "ported",
           "go_line": 104
         },
         {
           "name": "appendModernHDPreparationDialogue",
           "recv": "Game",
           "rust": "fd2_game::game::Game::append_modern_hd_preparation_dialogue",
-          "status": "r6",
+          "status": "ported",
           "go_line": 112
         }
       ],
@@ -9534,7 +9541,7 @@
           "go": "modernPreparationRoster",
           "rust": "ModernPreparationRoster",
           "go_line": 11,
-          "note": "HD：保留 0／5 個欄位"
+          "note": "HD：保留 2／5 個欄位（units；theme 改記取用的 HD 人物圖 pictures；cursor、cursorRect、native 只在 HD 介面有值，#330 下一片）"
         }
       ],
       "functions": [
@@ -9542,21 +9549,21 @@
           "name": "prepareModernHDPreparationRoster",
           "recv": "Game",
           "rust": "fd2_game::game::Game::prepare_modern_hd_preparation_roster",
-          "status": "r6",
+          "status": "ported",
           "go_line": 21
         },
         {
           "name": "drawModernHDPreparationRoster",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_modern_hd_preparation_roster",
-          "status": "r6",
+          "status": "ported",
           "go_line": 91
         },
         {
           "name": "drawModernHDPreparationRoster",
           "recv": "modernHDPresentation",
-          "rust": "fd2_game::game::ModernHDPresentation::draw_modern_hd_preparation_roster",
-          "status": "r8",
+          "rust": "fd2_game::game::Game::append_preparation_roster_layers",
+          "status": "ported",
           "go_line": 116
         }
       ],
@@ -9588,7 +9595,7 @@
           "name": "appendModernHDPreparationStableLayers",
           "recv": "Game",
           "rust": "fd2_game::game::Game::append_modern_hd_preparation_stable_layers",
-          "status": "r6",
+          "status": "ported",
           "go_line": 74
         }
       ],
@@ -9655,21 +9662,21 @@
           "name": "compose",
           "recv": "nativePreparationTransitionText",
           "rust": "fd2_game::game::NativePreparationTransitionText::compose",
-          "status": "r8",
+          "status": "ported",
           "go_line": 52
         },
         {
           "name": "drawModernHDPreparationTransition",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_modern_hd_preparation_transition",
-          "status": "r6",
+          "status": "ported",
           "go_line": 93
         },
         {
           "name": "composeFrame",
           "recv": "nativePreparationTransitionText",
           "rust": "fd2_game::game::NativePreparationTransitionText::compose_frame",
-          "status": "r8",
+          "status": "ported",
           "go_line": 118
         }
       ],
@@ -9708,8 +9715,8 @@
         },
         {
           "name": "drawModernHDOverlay",
-          "rust": "fd2_game::game::draw_modern_hd_overlay",
-          "status": "r8",
+          "rust": "fd2_game::game::Game::window_portrait",
+          "status": "ported",
           "go_line": 124
         },
         {
@@ -10927,7 +10934,7 @@
           "name": "drawModernHDTownDeparture",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_modern_hd_town_departure",
-          "status": "r8",
+          "status": "ported",
           "go_line": 59
         }
       ],
@@ -12677,8 +12684,8 @@
         {
           "name": "drawNativeChurchReviveList",
           "recv": "Game",
-          "rust": "fd2_game::game::Game::draw_native_church_revive_list",
-          "status": "r8",
+          "rust": "fd2_game::game::Game::draw_native_church_service",
+          "status": "ported",
           "go_line": 80
         },
         {
@@ -12712,8 +12719,8 @@
         {
           "name": "drawNativeChurchReviveConfirmation",
           "recv": "Game",
-          "rust": "fd2_game::game::Game::draw_native_church_revive_confirmation",
-          "status": "r8",
+          "rust": "fd2_game::game::Game::draw_native_church_service",
+          "status": "ported",
           "go_line": 151
         },
         {
@@ -12747,8 +12754,8 @@
         {
           "name": "drawNativeChurchReviveMessage",
           "recv": "Game",
-          "rust": "fd2_game::game::Game::draw_native_church_revive_message",
-          "status": "r8",
+          "rust": "fd2_game::game::Game::draw_native_church_service",
+          "status": "ported",
           "go_line": 260
         },
         {
@@ -12805,8 +12812,8 @@
         {
           "name": "drawNativeChurchRoster",
           "recv": "Game",
-          "rust": "fd2_game::game::Game::draw_native_church_roster",
-          "status": "r8",
+          "rust": "fd2_game::game::Game::draw_native_church_service",
+          "status": "ported",
           "go_line": 59
         },
         {
@@ -12943,8 +12950,8 @@
         {
           "name": "drawNativeChurchTransferItem",
           "recv": "Game",
-          "rust": "fd2_game::game::Game::draw_native_church_transfer_item",
-          "status": "r8",
+          "rust": "fd2_game::game::Game::draw_native_church_service",
+          "status": "ported",
           "go_line": 61
         },
         {
@@ -12978,8 +12985,8 @@
         {
           "name": "drawNativeChurchTransferFull",
           "recv": "Game",
-          "rust": "fd2_game::game::Game::draw_native_church_transfer_full",
-          "status": "r8",
+          "rust": "fd2_game::game::Game::draw_native_church_service",
+          "status": "ported",
           "go_line": 142
         },
         {
@@ -13114,8 +13121,8 @@
         {
           "name": "drawNativeChurchMenu",
           "recv": "Game",
-          "rust": "fd2_game::game::Game::draw_native_church_menu",
-          "status": "r8",
+          "rust": "fd2_game::game::Game::draw_native_church_service",
+          "status": "ported",
           "go_line": 237
         },
         {
@@ -13195,8 +13202,8 @@
         {
           "name": "drawNativeClassList",
           "recv": "Game",
-          "rust": "fd2_game::game::Game::draw_native_class_list",
-          "status": "r8",
+          "rust": "fd2_game::game::Game::draw_native_church_service",
+          "status": "ported",
           "go_line": 146
         },
         {
@@ -13223,8 +13230,8 @@
         {
           "name": "drawNativeClassConfirmation",
           "recv": "Game",
-          "rust": "fd2_game::game::Game::draw_native_class_confirmation",
-          "status": "r8",
+          "rust": "fd2_game::game::Game::draw_native_church_service",
+          "status": "ported",
           "go_line": 199
         },
         {
@@ -18520,8 +18527,8 @@
         {
           "name": "nativeShopSuccessTimeline",
           "recv": "Game",
-          "rust": "fd2_game::game::Game::native_shop_success_timeline",
-          "status": "r8",
+          "rust": "fd2_game::game::Game::native_secret_shop_success_effect",
+          "status": "ported",
           "go_line": 205
         }
       ],
@@ -19802,7 +19809,7 @@
           "name": "drawNativeTownDeparture",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_native_town_departure",
-          "status": "r8",
+          "status": "ported",
           "go_line": 86
         },
         {
@@ -23580,7 +23587,7 @@
         "func": "drawModernHDShopFrame",
         "rust": "fd2_game::game::Game::draw_modern_hd_shop_frame",
         "todo_branches": [],
-        "note": "已移植但 Rust 的商店繪圖（draw_native_shop_ui_job、draw_native_shop_service）尚未呼叫它；成功演出的 shopEffectMask 也尚未由 Rust 的 native_secret_shop_success_effect 填入（Go 的 nativeShopSuccessTimeline 呼叫 modernShopEffectMasks）"
+        "note": "#330 第三片已接線：draw_native_shop_ui_job（時間軸、清單、還原）與 draw_native_shop_service 先試它，失敗才畫原版畫格；成功演出每步的 shopEffectMask 由 native_secret_shop_success_effect 填入"
       },
       {
         "go": "modern_hd_facility_roster.go:175",
@@ -23588,6 +23595,227 @@
         "rust": "fd2_game::game::Game::draw_modern_hd_facility_roster_underlay",
         "todo_branches": [],
         "note": "#330 第二片；Rust 的 draw_native_shop_service 與 draw_native_church_service 在呈現後呼叫（Go：native_shop_ui.go:1601、modern_hd_facility_text.go:102）"
+      }
+    ]
+  },
+  "r6_330_facility_art": {
+    "rule": "#330 第三片（商店、教會、整備與離城轉場的 HD 美術層，F2）：本體不再是單一 todo!() 就標 ported；仍停在 todo!(\"r6…\") 的分支列在 todo_branches，屬 #330 下一片（HD 文字層與 HD 介面，modernHDText 非 nil 或 interfaceMode == HD）。轉場綁定（bindModernFacility*、captureModernFacilityConfirmationSource）要 HD 文字擷取，Rust 在 F2 同樣不建立（等於 Go 綁定失敗時的退路）。",
+    "functions": [
+      {
+        "go": "modern_hd_preparation_background.go:18",
+        "func": "composeNativePreparationOn",
+        "rust": "fd2_game::game::Game::compose_native_preparation_on",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_preparation_background.go:22",
+        "func": "composeNativePreparationOnLayers",
+        "rust": "fd2_game::game::Game::compose_native_preparation_on_layers",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_preparation_background.go:26",
+        "func": "composeNativePreparationOnParts",
+        "rust": "fd2_game::game::Game::compose_native_preparation_on_parts",
+        "todo_branches": [],
+        "note": "Go 暫時換 prepPromptSource 再還原；Rust 以 mem::replace 換入、呼叫後放回"
+      },
+      {
+        "go": "modern_hd_preparation_background.go:102",
+        "func": "drawModernHDPreparationBackground",
+        "rust": "fd2_game::game::Game::draw_modern_hd_preparation_background",
+        "todo_branches": [
+          "r6:modern_hd_preparation_background.go:drawModernHDPreparationBackground 的 HD 文字分支（modernHDText 非 nil）"
+        ],
+        "note": "compose 收 &mut dyn FnMut(&mut Game, &[u8])；town、capture 為 Option。F2 時城鎮字型就是原字型，不擷取文字"
+      },
+      {
+        "go": "modern_hd_preparation_dialogue.go:31",
+        "func": "preparationDialoguePlacement",
+        "rust": "fd2_game::game::Game::preparation_dialogue_placement",
+        "todo_branches": [],
+        "note": "失敗回 None；kind（fullRewardPhase）只給 HD 按鈕用，不保存"
+      },
+      {
+        "go": "modern_hd_preparation_dialogue.go:104",
+        "func": "preparationPortrait75Matches",
+        "rust": "fd2_game::game::preparation_portrait75_matches",
+        "todo_branches": [],
+        "note": "ui 為 Option"
+      },
+      {
+        "go": "modern_hd_preparation_dialogue.go:112",
+        "func": "appendModernHDPreparationDialogue",
+        "rust": "fd2_game::game::Game::append_modern_hd_preparation_dialogue",
+        "todo_branches": [
+          "r6:modern_hd_preparation_dialogue.go:appendModernHDPreparationDialogue 的 HD 對話框外框與按鈕（modernHDText 非 nil）"
+        ],
+        "note": "Go 的 (ui, job) 兩種呼叫拆成 append_modern_hd_preparation_dialogue（穩定畫面）與 append_modern_hd_preparation_dialogue_for_job（轉場畫格，用工作快照的素材）"
+      },
+      {
+        "go": "modern_hd_preparation_roster.go:21",
+        "func": "prepareModernHDPreparationRoster",
+        "rust": "fd2_game::game::Game::prepare_modern_hd_preparation_roster",
+        "todo_branches": [
+          "r6:modern_hd_preparation_roster.go:prepareModernHDPreparationRoster 的 HD 介面分支（interfaceMode == HD：金框游標、原生選取格）"
+        ],
+        "note": "plan.theme（指標）改記取用的 HD 人物圖 pictures，顯示時逐張比 Arc 位址"
+      },
+      {
+        "go": "modern_hd_preparation_roster.go:91",
+        "func": "drawModernHDPreparationRoster",
+        "rust": "fd2_game::game::Game::draw_modern_hd_preparation_roster",
+        "todo_branches": [],
+        "note": "F2 沒有擷取（beginModernHDPreparationText 在 modernHDText 為 nil 時回 nil），不收 capture"
+      },
+      {
+        "go": "modern_hd_preparation_roster.go:116",
+        "func": "drawModernHDPreparationRoster",
+        "rust": "fd2_game::game::Game::append_preparation_roster_layers",
+        "todo_branches": [],
+        "note": "Go 直接畫到最終畫面；Rust 產生 AboveGame 圖層，沒出戰者乘 (0.55, 0.55, 0.6) 先在 CPU 做（FacilityLayerCache::tinted）"
+      },
+      {
+        "go": "modern_hd_preparation_status.go:74",
+        "func": "appendModernHDPreparationStableLayers",
+        "rust": "fd2_game::game::Game::append_modern_hd_preparation_stable_layers",
+        "todo_branches": [
+          "r6:modern_hd_preparation_status.go:appendModernHDPreparationStableLayers 的人數與狀態面板（modernHDText 非 nil）"
+        ]
+      },
+      {
+        "go": "modern_hd_preparation_transition.go:52",
+        "func": "compose",
+        "rust": "fd2_game::game::NativePreparationTransitionText::compose",
+        "todo_branches": [],
+        "note": "失敗回 None；Go composeFrame 以 copy.source 換底圖，Rust 以 compose_from(source) 傳底圖"
+      },
+      {
+        "go": "modern_hd_preparation_transition.go:118",
+        "func": "composeFrame",
+        "rust": "fd2_game::game::NativePreparationTransitionText::compose_frame",
+        "todo_branches": [],
+        "note": "失敗回 None"
+      },
+      {
+        "go": "modern_hd_preparation_transition.go:93",
+        "func": "drawModernHDPreparationTransition",
+        "rust": "fd2_game::game::Game::draw_modern_hd_preparation_transition",
+        "todo_branches": [
+          "r6:modern_hd_preparation_transition.go:drawModernHDPreparationTransition 的 HD 文字分支（modernHDText 非 nil）"
+        ],
+        "note": "工作取自 self.native_class_ui_job；F2 只剩城鎮 HD 場景背景一條路"
+      },
+      {
+        "go": "modern_hd_town_transition.go:59",
+        "func": "drawModernHDTownDeparture",
+        "rust": "fd2_game::game::Game::draw_modern_hd_town_departure",
+        "todo_branches": [
+          "r6:modern_hd_town_transition.go:drawModernHDTownDeparture 的 HD 文字分支（modernHDText 非 nil）"
+        ],
+        "note": "工作取自 self.native_town_departure；step == 10（全黑）與沒有凍結來源回 false"
+      },
+      {
+        "go": "native_town_departure.go:86",
+        "func": "drawNativeTownDeparture",
+        "rust": "fd2_game::game::Game::draw_native_town_departure",
+        "todo_branches": [],
+        "note": "F2 先試 drawModernHDTownDeparture"
+      },
+      {
+        "go": "native_shop_transaction_ui.go:205",
+        "func": "nativeShopSuccessTimeline",
+        "rust": "fd2_game::game::Game::native_secret_shop_success_effect",
+        "todo_branches": [],
+        "note": "購買與販賣共用；每步帶 shop_effect_mask（modernShopEffectMasks）。遮罩無效時只有 HD 場景存在才失敗（原版模式流程不變）。bindModernFacilitySuccessTimeline（HD 文字擷取）不建立，屬 #330 下一片"
+      },
+      {
+        "go": "modern_hd_presentation.go:124",
+        "func": "drawModernHDOverlay",
+        "rust": "fd2_game::game::Game::window_portrait",
+        "todo_branches": [],
+        "note": "Go 直接畫到最終畫面；Rust 回傳 WindowPortrait，clip 與水平鏡像照 Go（裁切圖由 FacilityLayerCache 快取）；面板頭像走 append_panel_portrait_layers"
+      },
+      {
+        "go": "native_church_ui.go:237",
+        "func": "drawNativeChurchMenu",
+        "rust": "fd2_game::game::Game::draw_native_church_service",
+        "todo_branches": [],
+        "note": "Rust 的教會穩定畫面合成一個依 church_mode 分派的 draw_native_church_service，Go 各模式一個函式，都經 drawModernHDFacilityFrame"
+      },
+      {
+        "go": "native_class_ui.go:146",
+        "func": "drawNativeClassList",
+        "rust": "fd2_game::game::Game::draw_native_church_service",
+        "todo_branches": [],
+        "note": "Rust 的教會穩定畫面合成一個依 church_mode 分派的 draw_native_church_service，Go 各模式一個函式，都經 drawModernHDFacilityFrame"
+      },
+      {
+        "go": "native_class_ui.go:199",
+        "func": "drawNativeClassConfirmation",
+        "rust": "fd2_game::game::Game::draw_native_church_service",
+        "todo_branches": [],
+        "note": "Rust 的教會穩定畫面合成一個依 church_mode 分派的 draw_native_church_service，Go 各模式一個函式，都經 drawModernHDFacilityFrame"
+      },
+      {
+        "go": "native_church_roster_ui.go:59",
+        "func": "drawNativeChurchRoster",
+        "rust": "fd2_game::game::Game::draw_native_church_service",
+        "todo_branches": [],
+        "note": "Rust 的教會穩定畫面合成一個依 church_mode 分派的 draw_native_church_service，Go 各模式一個函式，都經 drawModernHDFacilityFrame"
+      },
+      {
+        "go": "native_church_transfer_ui.go:61",
+        "func": "drawNativeChurchTransferItem",
+        "rust": "fd2_game::game::Game::draw_native_church_service",
+        "todo_branches": [],
+        "note": "Rust 的教會穩定畫面合成一個依 church_mode 分派的 draw_native_church_service，Go 各模式一個函式，都經 drawModernHDFacilityFrame"
+      },
+      {
+        "go": "native_church_transfer_ui.go:142",
+        "func": "drawNativeChurchTransferFull",
+        "rust": "fd2_game::game::Game::draw_native_church_service",
+        "todo_branches": [],
+        "note": "Rust 的教會穩定畫面合成一個依 church_mode 分派的 draw_native_church_service，Go 各模式一個函式，都經 drawModernHDFacilityFrame"
+      },
+      {
+        "go": "native_church_revive_ui.go:80",
+        "func": "drawNativeChurchReviveList",
+        "rust": "fd2_game::game::Game::draw_native_church_service",
+        "todo_branches": [],
+        "note": "Rust 的教會穩定畫面合成一個依 church_mode 分派的 draw_native_church_service，Go 各模式一個函式，都經 drawModernHDFacilityFrame"
+      },
+      {
+        "go": "native_church_revive_ui.go:151",
+        "func": "drawNativeChurchReviveConfirmation",
+        "rust": "fd2_game::game::Game::draw_native_church_service",
+        "todo_branches": [],
+        "note": "Rust 的教會穩定畫面合成一個依 church_mode 分派的 draw_native_church_service，Go 各模式一個函式，都經 drawModernHDFacilityFrame"
+      },
+      {
+        "go": "native_church_revive_ui.go:260",
+        "func": "drawNativeChurchReviveMessage",
+        "rust": "fd2_game::game::Game::draw_native_church_service",
+        "todo_branches": [],
+        "note": "Rust 的教會穩定畫面合成一個依 church_mode 分派的 draw_native_church_service，Go 各模式一個函式，都經 drawModernHDFacilityFrame"
+      }
+    ],
+    "rust_only": [
+      {
+        "rust": "fd2_game::game::Game::native_shop_panel_effects",
+        "note": "獨立裝備面板（equip_panel）的前景遮罩；Go 以 drawNativeItemPanel 在 HD 場景之上畫面板區域"
+      },
+      {
+        "rust": "fd2_game::game::equip_panel_mask",
+        "note": "面板第 N 步蓋住的原生像素（native_item_panel_frame_for 的三個區域）"
+      },
+      {
+        "rust": "fd2_game::game::resolve_shop_effect_masks",
+        "note": "nativeShopSuccessTimeline 的遮罩有效性判斷；原版模式（沒有場景）不因遮罩失敗"
+      },
+      {
+        "rust": "fd2_game::game::FacilityLayerCache::tinted",
+        "note": "整備名冊沒出戰者的 ColorScale(0.55, 0.55, 0.6, 1)，外殼只有一致亮度，改在 CPU 預先合成"
       }
     ]
   }

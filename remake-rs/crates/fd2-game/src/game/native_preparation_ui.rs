@@ -264,14 +264,37 @@ impl Game {
 
     /// Go：`native_preparation_ui.go:429`，`func (g *Game) drawNativePreparation(screen *ebiten.Image) bool`
     ///
-    /// R5 階段 2 r5c。HD 路徑（`beginModernHDPreparationText` 的擷取、`drawModernHDPreparationRoster`、
-    /// `drawModernHDPreparationBackground`，R6）在忠實模式都不成立：擷取要 `modernHDText`，名冊要 HD 主題或 HD 介面，
-    /// 背景要 `modernFacility` 場景或 `modernHDText`；任一成立時 `todo!("r6:…")`。`appendModernHDPreparationStableLayers`
-    /// 在忠實模式只留下 `appendModernHDPreparationDialogue` 開頭的 `modernHDOverlay = nil`（人數與狀態面板都要
-    /// `modernHDText`），這裡照做。`beginModernHDPreparationText` 的收尾在忠實模式不做事。
+    /// #330 第三片（F2，HD 美術）：名冊以 HD 地圖人物呈現（`drawModernHDPreparationRoster`）、來自城鎮的整備畫面疊在
+    /// 城鎮 HD 場景上（`drawModernHDPreparationBackground`）、確認與必要角色提示換 HD 頭像
+    /// （`appendModernHDPreparationStableLayers`）。`beginModernHDPreparationText` 的擷取、人數與狀態面板要
+    /// `modernHDText`（HD 介面，#330 下一片）：非 nil 時 `todo!`。原版模式這些函式都回 false 或不做事（只清
+    /// `modernHDOverlay`），畫面與之前相同。
     pub(crate) fn draw_native_preparation(&mut self, screen: &mut Picture) -> bool {
         if self.draw_native_class_ui_job(screen) {
             return true;
+        }
+        if self.modern_hd_text.is_some() && self.native_preparation_ui.is_some() && self.font.is_some() {
+            todo!("r6:modern_hd_facility_text.go:beginModernHDPreparationText（HD 文字擷取與數字，#330 下一片）");
+        }
+        if self.draw_modern_hd_preparation_roster(screen) {
+            self.append_modern_hd_preparation_stable_layers();
+            return true;
+        }
+        // 沒有設施場景時 `drawModernHDPreparationBackground` 一定回 false（`modernHDText` 非 nil 已在上面 `todo!`），
+        // 原版模式不必複製城鎮來源。
+        if self.modern_story_portraits.is_some() {
+            let town = self.prep_town_source.clone();
+            let source = self.prep_prompt_source.clone();
+            if self.draw_modern_hd_preparation_background(
+                screen,
+                town.as_ref(),
+                &source,
+                &mut |g: &mut Game, source: &[u8]| g.compose_native_preparation_on(source),
+                None,
+            ) {
+                self.append_modern_hd_preparation_stable_layers();
+                return true;
+            }
         }
         let (frame, ok) = self.compose_native_preparation_stable_frame();
         if !ok {
@@ -281,7 +304,7 @@ impl Game {
             return false;
         }
         self.present_native_class_frame(screen, &frame);
-        self.modern_hd_overlay = None;
+        self.append_modern_hd_preparation_stable_layers();
         true
     }
 
@@ -414,6 +437,7 @@ impl Game {
             ui.status.strings.as_ref(),
             ui.status.font.as_ref(),
         )?;
+        // Go `native_preparation_ui.go:399`、`:424`：轉場工作帶 `preparationText`（HD 重播配方，F2 疊在城鎮 HD 場景上用）。
         let job = if after.is_some() {
             NativeClassUIJob {
                 frames: campaign::native_preparation_confirmation_closing_frames(
@@ -424,6 +448,7 @@ impl Game {
                 )?,
                 restore: source.clone(),
                 after,
+                preparation_text: self.snapshot_native_preparation_transition(source, true, 0, true),
                 ..Default::default()
             }
         } else {
@@ -434,6 +459,7 @@ impl Game {
                     &question,
                     &ui.choices,
                 )?,
+                preparation_text: self.snapshot_native_preparation_transition(source, true, 6, false),
                 ..Default::default()
             }
         };
@@ -451,11 +477,13 @@ impl Game {
             return Err(game_err!("缺少必要角色提示素材"));
         }
         let source = &self.prep_prompt_source;
+        // Go `native_preparation_ui.go:279`、`:294`：必要角色提示的轉場工作同樣帶 `preparationText`。
         let job = if after.is_some() {
             NativeClassUIJob {
                 frames: campaign::native_class_list_closing_frames(source, &dialogue)?,
                 restore: source.clone(),
                 after,
+                preparation_text: self.snapshot_native_preparation_transition(source, false, 0, true),
                 ..Default::default()
             }
         } else {
@@ -465,7 +493,11 @@ impl Game {
             }
             let mut frames = campaign::native_class_list_opening_frames(source, &dialogue)?;
             frames.push(message);
-            NativeClassUIJob { frames, ..Default::default() }
+            NativeClassUIJob {
+                frames,
+                preparation_text: self.snapshot_native_preparation_transition(source, false, 6, false),
+                ..Default::default()
+            }
         };
         self.native_class_ui_job = Some(job);
         Ok(())

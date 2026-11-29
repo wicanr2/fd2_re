@@ -364,8 +364,9 @@ fn direct_pix_sites_are_reviewed() {
         ("game/ending_preview.rs", 2),
         ("game/font.rs", 2),
         ("game/main.rs", 3),
-        // 設施場景圖層的 CPU 預先合成：讀載入的圖，寫新建的離屏面與裁切複本，都不是 `Game::draw` 的畫面目標。
-        ("game/modern_hd_facility_layers.rs", 6),
+        // 設施場景圖層的 CPU 預先合成：讀載入的圖，寫新建的離屏面、裁切複本與整備名冊變暗的複本，都不是
+        // `Game::draw` 的畫面目標。
+        ("game/modern_hd_facility_layers.rs", 7),
         // 載入時逐像素核對場景與頭像、成功頭像組的雜湊，只讀已解碼的主題圖。
         ("game/modern_hd_facility_scene_pair.rs", 2),
         ("game/modern_hd_facility_success_assets.rs", 3),

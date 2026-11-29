@@ -540,20 +540,31 @@ impl Game {
 }
 
 #[cfg(test)]
+mod native_shop_hd_test;
+#[cfg(test)]
 mod native_shop_ui_test;
 
 // ---- R5 階段 1 骨架（tools/rust_r5_skeleton.sh 產生；本體由 R5 階段 2 移植）----
 
 impl Game {
     /// Go：`native_shop_ui.go:1495`，`func (g *Game) drawNativeShopUIJob(screen *ebiten.Image) bool`
+    ///
+    /// F2（HD 美術）時每一步都先試 `drawModernHDShopFrame`（HD 場景加原生前景遮罩），失敗才畫原版畫格；原版模式
+    /// （沒有設施場景）`draw_modern_hd_shop_frame` 回 `false`，畫面與之前相同。Go 在這之前的
+    /// `drawModernHDFacilityServiceMenu`、`drawModernHDFacilityConfirmation`、`drawModernHDFacilityList`、
+    /// `drawModernHDFacilitySuccess`、`drawModernHDGoldRoll` 要先有轉場綁定（`bindModernFacilityService*` 等需要 HD 文字
+    /// 擷取，#330 下一片），Rust 的工作沒有綁定，等於 Go 綁定失敗時的退路：時間軸、清單與還原都走 `drawModernHDShopFrame`。
     pub(crate) fn draw_native_shop_ui_job(&mut self, screen: &mut Picture) -> bool {
         let Some(job) = self.native_shop_ui_job.as_ref() else {
             return false;
         };
         self.facility_list_roster_hd = None;
         if !job.timeline.is_empty() {
-            let frame = job.timeline[job.frame as usize].frame.clone();
-            self.present_native_class_frame(screen, &frame);
+            let step = &job.timeline[job.frame as usize];
+            let (frame, palette, effects) = (step.frame.clone(), step.palette.clone(), step.shop_effect_mask.clone());
+            if !self.draw_modern_hd_shop_frame(screen, &frame, &palette, &effects) {
+                self.present_native_class_frame_with_palette(screen, &frame, &palette);
+            }
             self.native_shop_ui_job.as_mut().unwrap().drawn = true;
             return true;
         }
@@ -565,7 +576,11 @@ impl Game {
         } else {
             return false;
         };
-        self.present_native_class_frame(screen, &pix);
+        let effects = self.native_shop_panel_effects();
+        let palette = self.native_class_ui.as_ref().expect("drawNativeShopUIJob：nativeClassUI 為 nil").palette.clone();
+        if !self.draw_modern_hd_shop_frame(screen, &pix, &palette, &effects) {
+            self.present_native_class_frame(screen, &pix);
+        }
         self.native_shop_ui_job.as_mut().unwrap().drawn = true;
         true
     }
@@ -792,7 +807,12 @@ impl Game {
             return false;
         };
         // Go 的商店畫面不畫 `g.msg`（只有戰場短訊畫它，`main.go:10136`），訊息只留給執行紀錄。
-        self.present_native_class_frame(screen, &frame);
+        // Go `drawNativeShop`（`native_shop_ui.go:1595`）：F2 先試 `drawModernHDShopFrame`，失敗才畫原版畫格。
+        let effects = self.native_shop_panel_effects();
+        let palette = self.native_class_ui.as_ref().expect("drawNativeShop：nativeClassUI 為 nil").palette.clone();
+        if !self.draw_modern_hd_shop_frame(screen, &frame, &palette, &effects) {
+            self.present_native_class_frame(screen, &frame);
+        }
         // Go `drawNativeShop`（`native_shop_ui.go:1601`）：呈現後接 `drawModernHDFacilityRosterUnderlay`。
         self.draw_modern_hd_facility_roster_underlay(screen, &frame);
         true

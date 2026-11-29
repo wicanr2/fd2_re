@@ -2,6 +2,9 @@
 //!
 //! 骨架：Go 檔的 4 個函式中產生 1 個（階段 0 清單），其餘標 `r8`，見 `PORTING.json`。
 //! HD 檔：型別只保留第一章忠實模式執行到的欄位，其餘欄位與函式在 R6。
+//!
+//! #330 第三片：`compose`、`composeFrame`（整備轉場每一格的重播）與 `drawModernHDPreparationTransition` 的 F2 部分
+//! （城鎮 HD 場景背景）。`modernHDText` 非 nil 的文字分支屬 #330 下一片。
 
 use super::*;
 
@@ -79,5 +82,133 @@ impl Game {
             d.kind = NATIVE_PREPARATION_RECORD_QUESTION;
         }
         Some(d)
+    }
+}
+
+impl NativePreparationTransitionText {
+    /// Go：`modern_hd_preparation_transition.go:52`，`func (d *nativePreparationTransitionText) compose(frame int, font *fdtxt.Font) ([]byte, bool)`
+    ///
+    /// 簽名改寫：失敗回 `None`。Go 的 `composeFrame` 以 `copy.source = source` 換底圖再呼叫它；Rust 把底圖當參數
+    /// （`compose_from`），不複製整份素材。
+    pub(crate) fn compose(&self, frame: i64, font: Option<&fdtxt::Font>) -> Option<Vec<u8>> {
+        self.compose_from(&self.source, frame, font)
+    }
+
+    fn compose_from(&self, source: &[u8], frame: i64, font: Option<&fdtxt::Font>) -> Option<Vec<u8>> {
+        if frame < self.start {
+            return None;
+        }
+        let index = frame - self.start;
+        if (self.kind == NATIVE_PREPARATION_REQUIRED_QUESTION && index != 0) || index >= 4 {
+            return None;
+        }
+        let a = &self.assets;
+        let strings = a.status.strings.as_ref();
+        let question = match self.kind {
+            NATIVE_PREPARATION_RECORD_QUESTION => {
+                campaign::compose_native_preparation_record_question(source, &a.dialogue, &a.portrait, strings, font)
+            }
+            NATIVE_PREPARATION_DEPARTURE_QUESTION => {
+                campaign::compose_native_preparation_departure_question(source, &a.dialogue, &a.portrait, strings, font)
+            }
+            NATIVE_PREPARATION_CONFIRM_QUESTION => campaign::compose_native_preparation_confirmation_question(
+                source,
+                &a.dialogue,
+                &a.portrait,
+                strings,
+                font,
+            ),
+            NATIVE_PREPARATION_REQUIRED_QUESTION => campaign::compose_native_preparation_required_message(
+                source,
+                &a.dialogue,
+                &a.portrait,
+                strings,
+                font,
+                self.identity,
+            ),
+            _ => return None,
+        }
+        .ok()?;
+        if self.kind == NATIVE_PREPARATION_REQUIRED_QUESTION {
+            return Some(question);
+        }
+        let frames = if self.closing {
+            campaign::native_class_confirmation_closing_frames(&question, &a.choices)
+        } else {
+            campaign::native_class_confirmation_opening_frames(&question, &a.choices)
+        }
+        .ok()?;
+        frames.get(usize::try_from(index).ok()?).cloned()
+    }
+
+    /// Replays the whole presentation job without changing its prebuilt cache or
+    /// acknowledgement schedule. Question stages retain their existing recipe.
+    ///
+    /// Go：`modern_hd_preparation_transition.go:118`，`func (d *nativePreparationTransitionText) composeFrame(frame int, source []byte, font *fdtxt.Font) ([]byte, bool)`
+    pub(crate) fn compose_frame(&self, frame: i64, source: &[u8], font: Option<&fdtxt::Font>) -> Option<Vec<u8>> {
+        if source.len() != 64000 || frame < 0 {
+            return None;
+        }
+        if !(self.kind == NATIVE_PREPARATION_REQUIRED_QUESTION && self.closing)
+            && let Some(question) = self.compose_from(source, frame, font)
+        {
+            return Some(question);
+        }
+        if self.kind > NATIVE_PREPARATION_REQUIRED_QUESTION {
+            return None;
+        }
+        if !self.closing && frame >= self.start {
+            return None;
+        }
+        let a = &self.assets;
+        let dialogue =
+            campaign::compose_native_preparation_confirmation_dialogue(source, &a.dialogue, &a.portrait).ok()?;
+        let mut index = frame;
+        let frames = if self.closing {
+            if self.kind != NATIVE_PREPARATION_REQUIRED_QUESTION {
+                index -= 4;
+            }
+            if index == 5 {
+                return Some(source.to_vec());
+            }
+            campaign::native_class_list_closing_frames(source, &dialogue)
+        } else {
+            campaign::native_class_list_opening_frames(source, &dialogue)
+        }
+        .ok()?;
+        frames.get(usize::try_from(index).ok()?).cloned()
+    }
+}
+
+impl Game {
+    /// Go：`modern_hd_preparation_transition.go:93`，`func (g *Game) drawModernHDPreparationTransition(screen *ebiten.Image, job *nativeClassUIJob) bool`
+    ///
+    /// 簽名改寫：工作取自 `self.native_class_ui_job`（Go 由呼叫端傳入同一個）。只開 F2（`modernHDText` 為 nil）時
+    /// `modernHDFacilityFont` 回傳原字型，只剩城鎮 HD 場景背景一條路；`modernHDText` 非 nil 的文字畫法是 #330 下一片，
+    /// `todo!`。背景畫不出來（沒有凍結來源、沒有設施場景）回 `false`，由呼叫端畫原版畫格。
+    pub(crate) fn draw_modern_hd_preparation_transition(&mut self, screen: &mut Picture) -> bool {
+        // 沒有美術也沒有 HD 文字：背景一定回 false、文字分支也不成立（原版模式不必複製工作快照）。
+        if self.native_class_ui.is_none() || self.modern_story_portraits.is_none() && self.modern_hd_text.is_none() {
+            return false;
+        }
+        let Some(job) = self.native_class_ui_job.as_ref() else {
+            return false;
+        };
+        let Some(d) = job.preparation_text.clone() else {
+            return false;
+        };
+        let frame = job.frame;
+        let font = d.assets.status.font.clone();
+        let mut compose = |_: &mut Game, source: &[u8]| match d.compose_frame(frame, source, font.as_ref()) {
+            Some(frame) => (frame, true),
+            None => (Vec::new(), false),
+        };
+        if self.draw_modern_hd_preparation_background(screen, d.town.as_ref(), &d.source, &mut compose, None) {
+            return true;
+        }
+        if self.modern_hd_text.is_none() || self.font.is_none() {
+            return false;
+        }
+        todo!("r6:modern_hd_preparation_transition.go:drawModernHDPreparationTransition 的 HD 文字分支（#330 下一片）")
     }
 }

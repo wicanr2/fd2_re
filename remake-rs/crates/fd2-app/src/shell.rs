@@ -918,8 +918,8 @@ fn place_window_overlays(
     }
 }
 
-/// 精靈池大小。目前同時出現的 HD 圖層最多是設施場景、成功演出與游標三張，其餘留給面板與文字。
-const WINDOW_LAYER_SPRITES: usize = 16;
+/// 精靈池大小。整備名冊最多 30 位成員各一張 HD 人物，再加設施場景、城鎮游標與成功演出補丁，其餘留給面板與文字。
+const WINDOW_LAYER_SPRITES: usize = 48;
 
 /// 依 `WindowLayer` 清單擺放精靈：下層放在 HD 世界（z −1）與原版畫格（z 0）之間，上層放在頭像（z 0.5）與設定面板
 /// （z 1）之間，同一層依清單順序往上疊。超過精靈池的圖層不畫並印一次訊息，不靜默丟棄。
@@ -934,7 +934,9 @@ fn place_window_layers(
         .and_then(|e| sprites.get(e).ok())
         .and_then(|(sprite, t, _)| Some((sprite.custom_size?, t.translation)));
     if layers.len() > shell.layer_sprites.len() {
-        eprintln!("HD 圖層 {} 張，超過精靈池 {} 張", layers.len(), shell.layer_sprites.len());
+        // 逐幀都會走到這裡，只印一次。
+        static WARNED: std::sync::Once = std::sync::Once::new();
+        WARNED.call_once(|| eprintln!("HD 圖層 {} 張，超過精靈池 {} 張", layers.len(), shell.layer_sprites.len()));
     }
     let (mut below, mut above) = (0usize, 0usize);
     for (index, target) in shell.layer_sprites.iter_mut().enumerate() {

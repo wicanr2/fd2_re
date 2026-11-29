@@ -3133,7 +3133,7 @@ Go 的 `drawModernFacilityScene`、`drawModernFacilityLayers` 直接畫到最終
 - `drawModernHDFacilityFrame` 的 `compose` 改收 `FnMut`（標記通道與實畫共呼叫三次）。
 - 面板頭像（`modernHDPanelPortraits`）在 `window_layers` 以 `AboveGame` 圖層輸出，條件與淡入淡出同 `DrawFinalScreen`；外殼圖層沒有水平鏡像，`mirrorX` 的頭像不畫。
 
-`modernHDText` 非 nil 的分支（HD 文字擷取、HD 數字、`appendModernHDFacility*`、`modernTownTextRuns`）仍是 `todo!("r6:…")`，屬 #330 下一片。`drawModernHDShopFrame` 與 `modernShopEffectMasks` 已移植，但 Rust 的商店繪圖（`draw_native_shop_ui_job`、`draw_native_shop_service`）與成功演出時間軸（`native_secret_shop_success_effect` 沒有填 `shop_effect_mask`）尚未呼叫它們，HD 美術下的商店仍畫原版畫格。`bindModernFacilitySuccessTimeline`、`drawModernHDFacilitySuccess` 依賴 `captureModernFacilityConfirmationSource` 的 HD 文字擷取，仍在 `r8`。
+`modernHDText` 非 nil 的分支（HD 文字擷取、HD 數字、`appendModernHDFacility*`、`modernTownTextRuns`）仍是 `todo!("r6:…")`，屬 #330 下一片。`drawModernHDShopFrame` 與 `modernShopEffectMasks` 在這一片已移植，第三片才接上商店的繪圖與成功演出時間軸（見「R6 HD 商店、教會、整備與離城轉場」）。`bindModernFacilitySuccessTimeline`、`drawModernHDFacilitySuccess` 依賴 `captureModernFacilityConfirmationSource` 的 HD 文字擷取，仍在 `r8`。
 
 ### R6 HD 設施名冊（#330 第二片，F2）
 
@@ -3142,3 +3142,27 @@ Go 的 `drawModernFacilityScene`、`drawModernFacilityLayers` 直接畫到最終
 Rust 的商店與教會繪圖不經 `drawModernHDFacilityFrame`，所以底圖在 `draw_native_shop_service`、`draw_native_church_service` 呈現原生畫格之後呼叫（Go 的呼叫點：`native_shop_ui.go:1601`、`modern_hd_facility_text.go:102`）；`draw_modern_hd_facility_frame`（酒店）的 `todo!` 守門換成同一個呼叫。圖層是 `AboveGame`，每位成員一張 48×48 的邏輯矩形（Go `Scale(1/3)`＋`Translate(origin*2)`），亮度與隱藏條件照 `DrawFinalScreen` 的面板群；`window_layers` 的順序與尚未移植的項目寫在該函式的註解。
 
 偏離 Go 的地方：`plan.theme != g.modernStoryPortraits`（比主題指標）改成逐張比計畫取用的 HD 人物圖的 `Arc` 位址，主題換掉或圖被換掉就不貼。外殼把 `AboveGame` 放在對話頭像（`WindowPortrait`）之上，Go 的名冊在頭像之下，兩者不會同時出現。
+
+### R6 HD 商店、教會、整備與離城轉場（#330 第三片，F2）
+
+四個畫面在只開 HD 美術（`modernStoryPortraits` 非 nil、`modernHDText` 為 nil）時改畫 HD 場景。HD 文字層與 HD 介面（`interfaceMode == HD`）仍固定原版，非 nil 時的分支停在 `todo!("r6:…")`。
+
+商店：`draw_native_shop_ui_job`（時間軸、清單、還原畫格）與 `draw_native_shop_service`（穩定畫面）先試 `draw_modern_hd_shop_frame`，沒有設施場景才畫原版畫格，順序同 Go `drawNativeShopUIJob`／`drawNativeShop`。成功演出的資料流：`native_secret_shop_success_effect`（Go `nativeShopSuccessTimeline`，購買與販賣共用）依 `modern_shop_effect_masks` 為每一步填 `shop_effect_mask`，停留步驟沒有遮罩，最後一步用清掉頭像區的最終遮罩；購買扣款的時間軸沿用最後一格的遮罩，販賣入帳不帶（Go `native_shop_transaction_ui.go:171`、`native_shop_sell_ui.go:436`）。遮罩跟著步驟走，繪圖取 `job.frame` 指到的那一步，所以畫格與遮罩一定成對。Rust 逐段推進 `job.frame`（Go 以經過時間取位置）的步進沒有改，原版模式的畫格、時長與時序不變，測試比對原版與 F2 的整條時間軸相同、步進序列相同。遮罩無效時 Go 整條失敗；Rust 只有設施場景存在才照 Go 失敗，原版模式回空遮罩，流程不變。獨立裝備面板（`equip_panel`）在 Go 由 `drawNativeItemPanel` 把左、上、下三個區域的原生像素畫在 HD 場景之上，Rust 的面板合成在畫格裡，所以以 `equip_panel_mask` 取同一組區域當前景遮罩（展開、收合與穩定畫面各取對應的步數）。
+
+教會：`draw_native_church_service` 對 Go 經 `drawModernHDFacilityFrame` 的十二個模式（主選單、轉職清單與確認、名冊三種、轉讓物品與滿欄訊息、復活清單、確認與兩種訊息）改呼叫 `draw_modern_hd_facility_frame`：有配對場景（14）與神官頭像（131）時以 HD 場景呈現，遮罩取原生寫入，神官頭像換 HD；`status_view`、`status_commands` 不經 HD 場景，照原樣。
+
+整備：`draw_native_preparation` 依 Go 順序試名冊（`draw_modern_hd_preparation_roster`）、城鎮背景（`draw_modern_hd_preparation_background`），最後原生畫格，之後 `append_modern_hd_preparation_stable_layers`。名冊的 HD 人物以 `AboveGame` 圖層輸出（`append_preparation_roster_layers`，排在設施名冊之前），沒出戰者乘 `(0.55, 0.55, 0.6)`，外殼只有一致亮度，先在 CPU 乘好並快取（`FacilityLayerCache::tinted`，另設容量 64 的小圖清單，放得下 30 位名冊）。確認與必要角色提示的轉場工作補上 `preparation_text`（Go `native_preparation_ui.go:279`、`:294`、`:399`、`:424`），`draw_native_class_ui_job` 在有配方時先試 `draw_modern_hd_preparation_transition`（用 `NativePreparationTransitionText::compose_frame` 重播每一格取得前景遮罩），再把 75 號 HD 頭像疊在對話框位置（`append_modern_hd_preparation_dialogue_for_job`）。頭像要依轉場位移裁切在對話框範圍內，所以 `window_portrait` 補上 Go `drawModernHDOverlay` 的 `clip` 與鏡像處理。
+
+離城：`draw_native_town_departure` 先試 `draw_modern_hd_town_departure`：凍結的城鎮來源、離城幾何與變暗量、游標與前景遮罩（兩種填色下的離城畫格），疊層是 1920×1200 的離屏面。最後一步（全黑）與沒有凍結來源回 false，畫原版離城畫格。`present.rs` 的守門仍是 HD 介面，那個分支只回報呈現，F2 不經過。
+
+外殼：圖層精靈池由 16 改 48（整備名冊 30 位加場景、游標與補丁），超過時警告只印一次。
+
+偏離 Go 的地方：
+- 沒有轉場綁定。Go 的 `bindModernFacilityServiceMenu`、`bindModernFacilityList`、`bindModernFacilityConfirmation`、`bindModernFacilityReply`、`bindModernFacilitySuccessTimeline` 與對應的 `drawModernHDFacility*` 在 F2 也會跑，但建立描述要經 `captureModernFacilityConfirmationSource` 的 HD 文字擷取（`modernHDFacilityFont` 的 presenter）。Rust 的 F2 不建立描述（KNOWN_DIFFERENCES `facility-hd-precompute-faithful-skip`），等於 Go 綁定失敗時的退路：商店的轉場畫格走 `drawModernHDShopFrame`（HD 場景加下框對話區與價牌的原生像素），教會與酒店的轉場、商店成功演出的 HD 頭像補丁與白光仍畫原版畫格。
+- 教會狀態檢視的 HD 頭像（`addModernHDPanelPortrait`，單位狀態面板）屬 #331，沒有移植。
+- 整備名冊計畫的 `theme` 指標改記取用的 HD 人物圖（同設施名冊）；`cursor`、`native` 只在 HD 介面有值，遇到時 `todo!`。
+- `preparationDialoguePlacement` 的 `kind` 只給 HD 按鈕用，不保存。
+
+移植的 Go 測試：`TestNativePreparationPortraitLayoutUsesOriginalBlit`、`TestModernHDPreparationTransitionRecipesMatchNativeFrames`、`TestModernHDPreparationWholeJobMatchesNativeFrames`、`TestModernHDPreparationTransitionInvalidRecipeKeepsNativeJob`、`TestModernHDPreparationBackgroundFrozenSourceAndFallback`、`TestModernHDTownDepartureFrozenSourceAndStyles` 的 F2 部分，以及 `verifyPreparationRosterCPU`、`verifyPreparationDialogueCPU` 的計畫與頭像部分。依賴 HD 文字層、HD 介面或 Ebiten GPU 的部分（`*Counts*`、`*Status*`、`*Cursor*`、`modernTownTextOutsideWrites`、全部 `*GPU` 與截圖收據）未移植。Rust 另補商店、教會的接線與原版模式不變的測試。
+
+原版模式不變的驗證：第 2 到 30 章的受控重播（`tools/rust_parity_all.sh`，輸出到工作樹內的暫存目錄）狀態、檢查點數與存檔雜湊與 `0abad3d5`、#330 第二片的總表完全相同（第 1 章走 `rust_parity_ch01.sh`，它把收據寫到共用的建置目錄，這一輪沒有重跑）。正式 HD 圖包的 `real_art_*` 測試（商店三款、教會、整備三座城鎮、離城）由 `tools/rust_r6_facility.sh` 安排。

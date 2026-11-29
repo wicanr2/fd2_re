@@ -220,6 +220,8 @@ impl Game {
 }
 
 #[cfg(test)]
+mod native_church_hd_test;
+#[cfg(test)]
 mod native_church_ui_test;
 
 // ---- R5 階段 1 骨架（tools/rust_r5_skeleton.sh 產生；本體由 R5 階段 2 移植）----

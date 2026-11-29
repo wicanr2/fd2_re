@@ -290,7 +290,9 @@ impl Game {
         let hd_interface = self.modern_hd_interface_enabled();
         if let Some(job) = self.native_town_departure.as_mut() {
             if hd_interface {
-                todo!("R6: native_town_departure.go:88 drawModernHDTownDeparture")
+                // 離城轉場的 HD 文字分支（`drawModernHDTownDeparture` 在 `modernHDText` 非 nil 時擷取城鎮文字）。
+                // F2（HD 美術）的畫法已在 `draw_modern_hd_town_departure`，這裡只回報呈現，不畫。
+                todo!("r6:native_town_departure.go:88 drawModernHDTownDeparture 的 HD 文字分支（#330 下一片）")
             }
             // Go `native_town_departure.go:92`：不檢查範圍就取 `frames[step]`；越界時 Go panic。
             assert!(

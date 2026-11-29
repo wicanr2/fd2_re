@@ -136,23 +136,26 @@ impl Game {
         let background = vec![fill; 64000];
         let portrait = dato::Frame { width: 80, height: 80, pixels: vec![fill; 6400] };
         if s.resource == 13 {
-            // Go 直接解參考 `g.nativeHotelUI` 與 `original.assets`。
-            let original = self.native_hotel_ui.take().expect("composeModernFacilityMarker: nativeHotelUI is nil");
-            let mut copy_ui = original.clone();
-            copy_ui.assets.as_mut().expect("composeModernFacilityMarker: hotel assets are nil").background = background;
-            copy_ui.portraits[0] = portrait;
-            self.native_hotel_ui = Some(copy_ui);
+            // Go 直接解參考 `g.nativeHotelUI` 與 `original.assets`。Go 的複本是淺複製（切片共用），這裡只把要換的兩個
+            // 欄位暫時換掉、呼叫後換回，不深複製整份素材。
+            let ui = self.native_hotel_ui.as_mut().expect("composeModernFacilityMarker: nativeHotelUI is nil");
+            let assets = ui.assets.as_mut().expect("composeModernFacilityMarker: hotel assets are nil");
+            let saved_background = std::mem::replace(&mut assets.background, background);
+            let saved_portrait = std::mem::replace(&mut ui.portraits[0], portrait);
             let result = compose(self);
-            self.native_hotel_ui = Some(original);
+            let ui = self.native_hotel_ui.as_mut().expect("composeModernFacilityMarker: nativeHotelUI is nil");
+            ui.assets.as_mut().expect("composeModernFacilityMarker: hotel assets are nil").background =
+                saved_background;
+            ui.portraits[0] = saved_portrait;
             result
         } else {
-            // Go 直接解參考 `g.nativeClassUI`。
-            let original = self.native_class_ui.take().expect("composeModernFacilityMarker: nativeClassUI is nil");
-            let mut copy_ui = original.clone();
-            (copy_ui.background, copy_ui.portrait) = (background, portrait);
-            self.native_class_ui = Some(copy_ui);
+            // Go 直接解參考 `g.nativeClassUI`；同上，只暫換背景與頭像。
+            let ui = self.native_class_ui.as_mut().expect("composeModernFacilityMarker: nativeClassUI is nil");
+            let saved_background = std::mem::replace(&mut ui.background, background);
+            let saved_portrait = std::mem::replace(&mut ui.portrait, portrait);
             let result = compose(self);
-            self.native_class_ui = Some(original);
+            let ui = self.native_class_ui.as_mut().expect("composeModernFacilityMarker: nativeClassUI is nil");
+            (ui.background, ui.portrait) = (saved_background, saved_portrait);
             result
         }
     }

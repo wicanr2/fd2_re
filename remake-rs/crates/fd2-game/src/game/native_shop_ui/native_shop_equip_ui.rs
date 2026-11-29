@@ -253,3 +253,45 @@ pub(crate) fn composite_equip_panel(stable: &[u8], panel: &[u8], frame: i64) -> 
     }
     Ok(pixels)
 }
+
+/// 道具面板第 `frame` 步蓋住的原生像素（HD 場景的前景遮罩）。
+///
+/// Go 的獨立裝備面板在 `drawModernHDShopFrame` 之後以 `drawNativeItemPanel`（`native_item_panel_ui.go:935`）把左、上、下
+/// 三個區域的原生像素畫在 HD 場景之上；Rust 的面板是合成在畫格裡的（`composite_equip_panel`），所以遮罩取同一組區域
+/// 的目的矩形。無效的步數回全透明（沒有面板）。
+pub(crate) fn equip_panel_mask(frame: i64) -> Vec<u8> {
+    let mut mask = vec![0u8; 320 * 200];
+    let Ok(pass) = battle::native_item_panel_frame_for(frame) else {
+        return mask;
+    };
+    for region in [pass.left, pass.upper, pass.bottom] {
+        if !region.enabled || region.width <= 0 || region.height <= 0 {
+            continue;
+        }
+        for row in 0..region.height {
+            let dest = ((region.dest_y + row) * 320 + region.dest_x) as usize;
+            mask[dest..dest + region.width as usize].fill(255);
+        }
+    }
+    mask
+}
+
+impl Game {
+    /// `equip_panel` 模式下目前畫格的面板遮罩；其他模式與面板尚未或已經收完時是空的（不加前景）。
+    ///
+    /// Rust 的面板轉場是一組畫格工作：展開時 `frames[k]` 是面板第 `11 - k` 步（`open_native_secret_equip_panel`），
+    /// 收合時 `frames[k]` 是第 `k` 步並以 `restore`（穩定畫面）收尾；穩定狀態是第 0 步。
+    ///
+    /// 只有 HD 場景讀這份遮罩（`draw_modern_hd_shop_frame`），沒有 HD 主題時不必配置。
+    pub(crate) fn native_shop_panel_effects(&self) -> Vec<u8> {
+        if self.native_shop_mode != "equip_panel" || self.modern_story_portraits.is_none() {
+            return Vec::new();
+        }
+        match self.native_shop_ui_job.as_ref() {
+            None => equip_panel_mask(0),
+            Some(job) if job.frame < 0 || job.frame >= job.frames.len() as i64 => Vec::new(),
+            Some(job) if job.restore.is_empty() => equip_panel_mask(11 - job.frame),
+            Some(job) => equip_panel_mask(job.frame),
+        }
+    }
+}

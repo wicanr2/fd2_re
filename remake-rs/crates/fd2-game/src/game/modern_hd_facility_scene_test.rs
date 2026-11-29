@@ -701,3 +701,56 @@ fn real_facility_art_loads_and_matches_catalog() {
     }
     println!("8 個設施場景與 4 組成功頭像載入，13、14 與頭像成對");
 }
+
+/// 正式 HD 圖包：商店三款的成功演出每一步與穩定畫面、教會主選單與訊息，以真實場景畫出（Go 由 GPU 測試涵蓋）。
+#[test]
+#[ignore = "正式私人素材由 tools/rust_r6_facility.sh 安排"]
+fn real_art_shop_and_church_draw_over_the_scenes() {
+    let set = real_theme_set();
+    let opaque = |screen: &Picture| -> Vec<bool> {
+        (0..64000).map(|i| screen.pix[(((i / 320 * 2) * 640 + (i % 320) * 2) * 4 + 3) as usize] == 255).collect()
+    };
+    for (variant, resource) in [(1, 12), (3, 29), (5, 63)] {
+        let mut game = shop_game(variant, Some(set.clone()), "success").expect("原版商店素材（FD2_ASSET_PACK）");
+        let timeline = game.native_secret_shop_success_effect().unwrap();
+        let scene = &set.facility_scenes[&resource];
+        let mut with_effect = 0;
+        for index in 0..timeline.len() {
+            game.native_shop_ui_job =
+                Some(NativeClassUIJob { timeline: timeline.clone(), frame: index as i64, ..Default::default() });
+            game.modern_hd_scene = None;
+            let mut screen = Picture::new_image(640, 400);
+            assert!(game.draw_native_shop_ui_job(&mut screen));
+            assert!(Arc::ptr_eq(&game.modern_hd_scene.as_ref().unwrap().scene.as_ref().unwrap().image, &scene.image));
+            let cells = opaque(&screen);
+            let mask = &timeline[index].shop_effect_mask;
+            let plate = |i: usize| (5..68).contains(&(i % 320)) && (95..110).contains(&(i / 320));
+            assert!(cells.iter().enumerate().all(|(i, &o)| o == (plate(i) || mask.get(i).is_some_and(|&m| m != 0))));
+            with_effect += usize::from(mask.iter().any(|&m| m != 0));
+            let layers = game.window_layers();
+            assert!(Arc::ptr_eq(&layers[0].image, &scene.image) && layers[0].band == WindowLayerBand::BelowGame);
+        }
+        // 穩定畫面。
+        game.native_shop_ui_job = None;
+        game.native_shop_mode = "menu".into();
+        game.modern_hd_scene = None;
+        let mut screen = Picture::new_image(640, 400);
+        assert!(game.draw_native_shop(&mut screen));
+        let transparent = opaque(&screen).iter().filter(|&&o| !o).count();
+        assert!(transparent > 64000 / 2, "variant {variant}：HD 場景沒有透出來（透明 {transparent}）");
+        println!(
+            "商店 {variant}：成功演出 {} 步（{with_effect} 步有特效），穩定畫面透明 {transparent} 格",
+            timeline.len()
+        );
+    }
+    for mode in ["menu", "revive_empty"] {
+        let mut game = church_menu_game(Some(set.clone())).expect("原版教會素材（FD2_ASSET_PACK）");
+        game.church_mode = mode.into();
+        let mut screen = Picture::new_image(640, 400);
+        game.draw_native_church_service(&mut screen);
+        assert!(game.modern_hd_scene.is_some() && game.modern_hd_panel_portraits.len() == 1, "教會 {mode}");
+        let transparent = opaque(&screen).iter().filter(|&&o| !o).count();
+        assert!(transparent > 64000 / 4, "教會 {mode}：HD 場景沒有透出來（透明 {transparent}）");
+        println!("教會 {mode}：場景與神官頭像，透明 {transparent} 格");
+    }
+}

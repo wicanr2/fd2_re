@@ -75,7 +75,7 @@ impl Game {
     /// 3. HD 戰場世界、HD 地圖世界、原版畫格（外殼）
     /// 4. `drawIndependentInterfaceHUD`（外殼）
     /// 5. 面板群（`!helpVisible && !fullDACWhite && !fullDACBlack && !DAC 全黑` 才畫；亮度是淡入淡出）：
-    ///    `[ ]` movement panel、`[ ]` preparation roster、facility roster（`append_facility_roster_layers`）、
+    ///    `[ ]` movement panel、preparation roster（`append_preparation_roster_layers`）、facility roster（`append_facility_roster_layers`）、
     ///    `[ ]` facility list roster、`[ ]` dialogue chrome、`[ ]` confirmation、`[ ]` system info
     /// 6. `drawModernHDOverlay(overlay)`：對話頭像，外殼的 `WindowPortrait`（z 0.5）
     /// 7. 面板頭像：`append_panel_portrait_layers`
@@ -87,6 +87,7 @@ impl Game {
         let mut layers = Vec::new();
         self.append_facility_scene_layers(&mut layers);
         if let Some(brightness) = self.window_fade_brightness(false, false) {
+            self.append_preparation_roster_layers(&mut layers, brightness);
             self.append_facility_roster_layers(&mut layers, brightness);
         }
         self.append_panel_portrait_layers(&mut layers);
@@ -138,15 +139,39 @@ impl Game {
         }
     }
 
+    /// Go `drawModernHDOverlay`（`modern_hd_presentation.go:124`）：有 `clip` 時只畫與 `rect` 的交集，圖內取同比例的
+    /// 子範圍（水平鏡像時左右對調），移動中的原生面板（整備對話框）用它。子範圍以快取的裁切圖交給外殼。
     pub(crate) fn window_portrait(&self) -> Option<WindowPortrait> {
         let overlay = self.modern_hd_overlay.as_ref()?;
-        let image = overlay.portrait.as_ref()?.hd_image.clone()?;
+        let mut image = overlay.portrait.as_ref()?.hd_image.clone()?;
         if rect_empty(&overlay.rect) {
             return None;
         }
+        let mut on_screen = overlay.rect;
+        if !rect_empty(&overlay.clip) {
+            let clipped = rect_intersect(overlay.rect, overlay.clip);
+            if rect_empty(&clipped) {
+                return None;
+            }
+            let (dx, dy) = (overlay.rect.max.x - overlay.rect.min.x, overlay.rect.max.y - overlay.rect.min.y);
+            let (mut left, mut right) = (clipped.min.x - overlay.rect.min.x, clipped.max.x - overlay.rect.min.x);
+            if overlay.mirror_x {
+                (left, right) = (dx - right, dx - left);
+            }
+            let part = rect(
+                left * image.width / dx,
+                (clipped.min.y - overlay.rect.min.y) * image.height / dy,
+                right * image.width / dx,
+                (clipped.max.y - overlay.rect.min.y) * image.height / dy,
+            );
+            if part != image.bounds() {
+                image = self.modern_hd_layer_cache.shifted(&image, part, 0.0);
+            }
+            on_screen = clipped;
+        }
         Some(WindowPortrait {
             image,
-            rect: overlay.rect,
+            rect: on_screen,
             brightness: self.window_overlay_brightness()?,
             mirror_x: overlay.mirror_x,
         })

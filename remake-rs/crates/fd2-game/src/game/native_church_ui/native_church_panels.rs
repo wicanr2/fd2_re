@@ -6,10 +6,42 @@
 use super::*;
 
 impl Game {
+    /// 教會各模式的穩定畫面。
+    ///
+    /// Go 的 `drawNativeChurchMenu`（`native_church_ui.go:237`）、`drawNativeClassList`（`native_class_ui.go:146`）、
+    /// `drawNativeClassConfirmation`（`:199`）、`drawNativeChurchRoster`（`native_church_roster_ui.go:59`）、
+    /// `drawNativeChurchTransferItem`／`TransferFull`（`native_church_transfer_ui.go:61`、`:142`）與
+    /// `drawNativeChurchReviveList`／`Confirmation`／`Message`（`native_church_revive_ui.go:80`、`:151`、`:260`）都經
+    /// `drawModernHDFacilityFrame(screen, compose, true)`：F2 帶配對場景與神官頭像時以 HD 場景呈現（遮罩取原生寫入），
+    /// 否則照原版畫格。`status_view`、`status_commands` 是 Go 的 `drawNativeChurchStatus`，不經 HD 場景，保持原樣。
     pub(crate) fn draw_native_church_service(&mut self, screen: &mut Picture) {
+        if matches!(
+            self.church_mode.as_str(),
+            "menu"
+                | "class"
+                | "class_confirm"
+                | "status_roster"
+                | "transfer_source"
+                | "transfer_dest"
+                | "transfer_item"
+                | "transfer_full"
+                | "revive"
+                | "revive_confirm"
+                | "revive_empty"
+                | "revive_insufficient"
+        ) {
+            // `compose_church_panel` 失敗時 Go 的 `compose` 回 `false`、`drawModernHDFacilityFrame` 不畫（回 false），
+            // 與先前 Rust 在失敗時不畫相同。
+            self.draw_modern_hd_facility_frame(
+                screen,
+                |g: &mut Game| g.compose_church_panel().map_or_else(|_| (Vec::new(), false), |frame| (frame, true)),
+                true,
+            );
+            return;
+        }
         if let Ok(frame) = self.compose_church_panel() {
             self.present_native_class_frame(screen, &frame);
-            // Go 的教會各畫面都經 `drawModernHDFacilityFrame`，呈現後接 `drawModernHDFacilityRosterUnderlay`。
+            // 名冊底圖只認 shop／church 的名冊模式（`modernFacilityRosterSource`），這些模式沒有。
             self.draw_modern_hd_facility_roster_underlay(screen, &frame);
         }
     }

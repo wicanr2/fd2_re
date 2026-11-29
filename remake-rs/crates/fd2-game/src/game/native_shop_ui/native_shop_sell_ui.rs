@@ -315,7 +315,8 @@ impl Game {
     ///
     /// Go：`native_shop_sell_ui.go:410`，`func (g *Game) beginNativeShopSellSuccess() bool`
     ///
-    /// HD 的 `snapshotNativeGoldRoll` 與 `inheritModernFacilitySuccess`（R6）不建立。
+    /// 入帳時間軸不帶特效遮罩（Go `native_shop_sell_ui.go:436`）。HD 的 `snapshotNativeGoldRoll` 與
+    /// `inheritModernFacilitySuccess`（#330 下一片）不建立。
     pub(crate) fn begin_native_shop_sell_success(&mut self) -> bool {
         self.try_begin_native_shop_sell_success().is_ok()
     }
@@ -343,7 +344,7 @@ impl Game {
         if credited_gold != next_gold {
             return Err(game_err!("販賣入帳金額不一致"));
         }
-        let credit = Self::native_secret_shop_gold_timeline(credit, final_step);
+        let credit = Self::native_secret_shop_gold_timeline(credit, final_step, false);
         self.native_shop_pending_unit = staged;
         self.native_shop_pending_gold = next_gold;
         self.native_shop_has_pending_unit = true;

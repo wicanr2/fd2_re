@@ -213,10 +213,13 @@ impl Game {
         } else {
             return false;
         };
-        self.present_native_class_frame(screen, &pix);
+        // F2：整備轉場疊在城鎮 HD 場景上（`drawModernHDPreparationTransition`）；沒有就畫原版畫格。
+        if !(has_preparation_text && self.draw_modern_hd_preparation_transition(screen)) {
+            self.present_native_class_frame(screen, &pix);
+        }
         if has_preparation_text {
-            // appendModernHDPreparationDialogue：忠實模式只清 HD 疊層，其餘要 modernHDText 或 HD 頭像。
-            self.modern_hd_overlay = None;
+            // appendModernHDPreparationDialogue：HD 頭像（F2）；對話框外框與按鈕要 `modernHDText`。
+            self.append_modern_hd_preparation_dialogue_for_job();
         }
         self.native_class_ui_job.as_mut().unwrap().drawn = true;
         true

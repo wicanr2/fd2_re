@@ -48,8 +48,14 @@ struct CacheEntry {
 }
 
 /// 合成結果的快取。`window_layers` 只有 `&Game`，所以用 `Mutex`。
+///
+/// 兩份清單：大張的合成面（離城離屏面、加白的場景）放 `surfaces`，數量少；整備名冊每位成員一張的小圖（變暗的 HD
+/// 人物）放 `small`，容量要容納一整份名冊（30 位），不能和大張的互相擠掉。
 #[derive(Default)]
-pub(crate) struct FacilityLayerCache(Mutex<Vec<CacheEntry>>);
+pub(crate) struct FacilityLayerCache {
+    surfaces: Mutex<Vec<CacheEntry>>,
+    small: Mutex<Vec<CacheEntry>>,
+}
 
 impl std::fmt::Debug for FacilityLayerCache {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -58,16 +64,29 @@ impl std::fmt::Debug for FacilityLayerCache {
 }
 
 const CACHE_ENTRIES: usize = 6;
+/// 整備名冊最多 30 位，每位至多一張變暗的人物圖。
+const SMALL_CACHE_ENTRIES: usize = 64;
 
 impl FacilityLayerCache {
     fn get_or_make(&self, sources: &[&Arc<Picture>], params: Vec<i64>, make: impl FnOnce() -> Picture) -> Arc<Picture> {
+        self.get_or_make_in(&self.surfaces, CACHE_ENTRIES, sources, params, make)
+    }
+
+    fn get_or_make_in(
+        &self,
+        list: &Mutex<Vec<CacheEntry>>,
+        capacity: usize,
+        sources: &[&Arc<Picture>],
+        params: Vec<i64>,
+        make: impl FnOnce() -> Picture,
+    ) -> Arc<Picture> {
         let key = CacheKey { sources: sources.iter().map(|image| Arc::as_ptr(image) as usize).collect(), params };
-        let mut entries = self.0.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let mut entries = list.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         if let Some(entry) = entries.iter().find(|entry| entry.key.as_ref() == Some(&key)) {
             return entry.result.clone();
         }
         let result = Arc::new(make());
-        if entries.len() >= CACHE_ENTRIES {
+        if entries.len() >= capacity {
             entries.remove(0);
         }
         entries.push(CacheEntry {
@@ -86,6 +105,20 @@ impl FacilityLayerCache {
             let mut out = crop_picture(image, region.min.x, region.min.y, w, h);
             for px in out.pix.as_chunks_mut::<4>().0 {
                 *px = shift_pixel(*px, add);
+            }
+            out
+        })
+    }
+
+    /// 整備名冊沒出戰成員的變暗：Go `ColorScale.Scale(r, g, b, 1)` 把（預乘的）RGB 各乘一個係數，alpha 不動。
+    pub(crate) fn tinted(&self, image: &Arc<Picture>, scale: [f32; 3]) -> Arc<Picture> {
+        let params = scale.iter().map(|v| i64::from(v.to_bits())).collect();
+        self.get_or_make_in(&self.small, SMALL_CACHE_ENTRIES, &[image], params, || {
+            let mut out = (**image).clone();
+            for px in out.pix.as_chunks_mut::<4>().0 {
+                for (channel, factor) in px.iter_mut().zip(scale) {
+                    *channel = (f32::from(*channel) * factor).round().clamp(0.0, 255.0) as u8;
+                }
             }
             out
         })

@@ -116,3 +116,78 @@ pub(crate) fn town_game(variant: i64, set: Option<ModernStoryPortraitSet>, key: 
         ..Default::default()
     })
 }
+
+/// 酒店（13）與教會（14）的合成場景與成對頭像（頭像是場景在 `offset` 的 480×480 裁切），已通過配對檢查。
+pub(crate) fn paired_scene_set() -> ModernStoryPortraitSet {
+    let mut set = ModernStoryPortraitSet::default();
+    for (resource, speaker, offset) in [(13, 129, 0x6ab), (14, 131, 0x576)] {
+        let scene = flat_picture(1920, 1200, [resource as u8, 79, 143]);
+        let (x, y) = (offset % 320 * 6, offset / 320 * 6);
+        let head = Arc::new(crop_picture(&scene, x, y, 480, 480));
+        set.facility_scenes.insert(resource, Arc::new(ModernFacilityScene { image: scene, ..Default::default() }));
+        set.portraits.insert(
+            speaker,
+            ModernStoryPortraitFrame { image: Some(Arc::new(Picture::new_image(80, 80))), hd_image: Some(head) },
+        );
+    }
+    validate_modern_facility_portrait_scene_pairs(&mut set).unwrap();
+    set
+}
+
+/// 只有一個節點的戰役（節點類型 `owner`）。
+pub(crate) fn single_node_runner(owner: &str) -> campaign::Runner {
+    campaign::new_runner(&campaign::Campaign {
+        start: owner.into(),
+        nodes: BTreeMap::from([(owner.to_string(), campaign::Node { r#type: owner.into(), ..Default::default() })]),
+        ..Default::default()
+    })
+}
+
+/// 教會主選單的遊戲：真正的設施共用素材（`FD2_ASSET_PACK`）。素材包不在時回 `None`。
+pub(crate) fn church_menu_game(set: Option<ModernStoryPortraitSet>) -> Option<Game> {
+    crate::test_support::input("FD2_ASSET_PACK", "ui/fdother_010_town_label/resource.json")?;
+    let shared = load_native_class_ui_assets().expect("loadNativeClassUIAssets").unwrap();
+    Some(Game {
+        native_class_ui: Some(shared),
+        modern_story_portraits: set,
+        church_mode: "menu".into(),
+        native_church_text_index: 586,
+        camp: Some(single_node_runner("church")),
+        ..Default::default()
+    })
+}
+
+/// 第 `variant` 款商店（1、3、5）的遊戲：真正的商店素材。素材包不在時回 `None`。
+pub(crate) fn shop_game(variant: i64, set: Option<ModernStoryPortraitSet>, mode: &str) -> Option<Game> {
+    crate::test_support::input("FD2_ASSET_PACK", "shop/FDOTHER_012/resource.json")?;
+    let shared = load_native_class_ui_assets().expect("loadNativeClassUIAssets").unwrap();
+    let shop = load_native_shop_ui_assets(Some(&shared)).expect("loadNativeShopUIAssets").unwrap();
+    Some(Game {
+        native_class_ui: Some(shared),
+        native_shop_ui: Some(shop),
+        native_shop_variant: variant,
+        native_shop_mode: mode.into(),
+        modern_story_portraits: set,
+        gold: 1234,
+        camp: Some(campaign::new_runner(&campaign::Campaign {
+            start: "shop".into(),
+            nodes: BTreeMap::from([(
+                "shop".to_string(),
+                campaign::Node { r#type: "shop".into(), native_hub_variant: variant, ..Default::default() },
+            )]),
+            ..Default::default()
+        })),
+        ..Default::default()
+    })
+}
+
+/// 正式 HD 圖包（`tools/rust_r6_facility.sh` 掛載）：頭像、地圖美術與設施場景一起載入。`#[ignore]` 的 `real_art_*` 測試用。
+pub(crate) fn real_theme_set() -> ModernStoryPortraitSet {
+    let env = |name: &str| PathBuf::from(std::env::var_os(name).unwrap_or_else(|| panic!("缺少 {name}")));
+    let (catalog, pack) = (env("FD2_TEST_OPENING_CATALOG"), env("FD2_TEST_OPENING_PACK"));
+    let mut set = ModernStoryPortraitSet::default();
+    set.load_story_portraits(&catalog, &pack).expect("頭像");
+    set.load_map_art(&catalog, &pack).expect("地圖美術");
+    set.load_facility_art(&catalog, &pack).expect("設施美術");
+    set
+}

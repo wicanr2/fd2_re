@@ -47,6 +47,21 @@ pub(crate) struct NativeShopRecipientInput {
     pub(crate) down: bool,
 }
 
+/// Go `nativeShopSuccessTimeline` 在 `modernShopEffectMasks` 無效（或與動畫格數不符）時整條失敗
+/// （`native_shop_transaction_ui.go:224`）。Rust 的原版模式不讀遮罩，所以只有 HD 場景存在（`scene_needs_masks`）時才照
+/// Go 失敗，否則回空遮罩，原版模式的流程不變。
+pub(crate) fn resolve_shop_effect_masks(
+    masks: Option<(Vec<Vec<u8>>, Vec<u8>)>,
+    animation_frames: usize,
+    scene_needs_masks: bool,
+) -> Result<(Vec<Vec<u8>>, Vec<u8>)> {
+    match masks {
+        Some((masks, last)) if masks.len() == animation_frames => Ok((masks, last)),
+        _ if scene_needs_masks => Err(game_err!("商店成功演出缺少有效的特效遮罩")),
+        _ => Ok((Vec::new(), Vec::new())),
+    }
+}
+
 /// 收件人的八格物品欄是否全滿；欄位長度不對時回 false。
 ///
 /// Go：`native_shop_recipient_ui.go:238`，`func nativeShopInventoryFull(unit battle.Unit) bool`
@@ -535,7 +550,8 @@ impl Game {
     ///
     /// Go：`native_shop_transaction_ui.go:146`，`func (g *Game) beginNativeShopPurchaseSuccess() bool`
     ///
-    /// HD 的 `snapshotNativeGoldRoll`、`shopEffectMask` 與 `inheritModernFacilitySuccess`（R6）不建立。
+    /// `shopEffectMask` 由 `native_secret_shop_success_effect` 與扣款時間軸帶上（F2 的 HD 商店場景用）。HD 文字層的
+    /// `snapshotNativeGoldRoll` 與 HD 成功演出綁定的 `inheritModernFacilitySuccess`（#330 下一片）不建立。
     pub(crate) fn begin_native_shop_purchase_success(&mut self) -> bool {
         self.try_begin_native_shop_purchase_success().is_ok()
     }
@@ -554,7 +570,7 @@ impl Game {
             self.gold,
             good.price,
         )?;
-        let debit = Self::native_secret_shop_gold_timeline(debit, final_step);
+        let debit = Self::native_secret_shop_gold_timeline(debit, final_step, true);
         let id = self.shop_equip_unit;
         let item_id = good.id;
         // Go 在排入成功演出前就寫回名冊（`native_shop_transaction_ui.go:178`），金幣在演出結束後才扣。
@@ -588,6 +604,17 @@ impl Game {
         Ok(())
     }
 
+    /// 購買與販賣共用的成功演出時間軸：停留、動畫各格、還原頭像的最後一格。
+    ///
+    /// Go：`native_shop_transaction_ui.go:205`，`func (g *Game) nativeShopSuccessTimeline() ([]nativeClassUITimelineStep, bool)`
+    ///
+    /// 每格的 `shop_effect_mask`（Go `modernShopEffectMasks`）記錄動畫實際寫入的原生像素，HD 場景（F2）只在遮罩內
+    /// 保留原生像素；原版模式不讀它，畫面與時序不受影響。Go 在遮罩無效時整條時間軸失敗，原版模式沒有 HD 場景，
+    /// Rust 在那種情況改留空遮罩（原版模式的流程不變），有 HD 場景時才照 Go 失敗。
+    ///
+    /// 資料流：遮罩跟著時間軸的步驟走（與 `frame`、`palette`、`duration` 同一列），`draw_native_shop_ui_job` 以目前步驟
+    /// 的遮罩呼叫 `draw_modern_hd_shop_frame`。步驟索引沿用 Rust 逐段推進的 `job.frame`（Go 以經過時間取位置），
+    /// 兩者選到的是同一個步驟，所以遮罩與畫格一定成對。
     pub(crate) fn native_secret_shop_success_effect(&self) -> Result<Vec<NativeClassUITimelineStep>> {
         let (assets, portrait, portrait_id, _) = self.native_shop_state();
         let shared = self.native_class_ui.as_ref().ok_or_else(|| game_err!("商店缺少設施素材"))?;
@@ -600,28 +627,40 @@ impl Game {
             self.native_shop_variant,
         )?;
         let plan = campaign::plan_native_shop_purchase_success(self.native_shop_variant)?;
-        let step = |frame, ticks| NativeClassUITimelineStep {
+        let (masks, final_mask) = resolve_shop_effect_masks(
+            modern_shop_effect_masks(assets, self.native_shop_variant),
+            animation.len(),
+            self.modern_facility(plan.resource_id).is_some(),
+        )?;
+        let step = |frame, ticks, shop_effect_mask| NativeClassUITimelineStep {
             frame,
             duration: GoDuration(ticks * NATIVE_BIOS_TICK_PERIOD.0),
             palette: shared.palette.clone(),
+            shop_effect_mask,
             ..Default::default()
         };
         let mut timeline = Vec::new();
         if plan.pre_delay_bios_ticks > 0 {
-            timeline.push(step(background, plan.pre_delay_bios_ticks));
+            timeline.push(step(background, plan.pre_delay_bios_ticks, Vec::new()));
         }
         let count = animation.len();
+        let mut masks = masks.into_iter();
         for (index, frame) in animation.into_iter().enumerate() {
             let tail = if index + 1 == count { plan.post_delay_bios_ticks } else { 0 };
-            timeline.push(step(frame, plan.per_frame_delay_bios_ticks + tail));
+            timeline.push(step(frame, plan.per_frame_delay_bios_ticks + tail, masks.next().unwrap_or_default()));
         }
-        timeline.push(step(final_frame, 0));
+        timeline.push(step(final_frame, 0, final_mask));
         Ok(timeline)
     }
 
+    /// 金幣滾動（扣款或入帳）的時間軸。`final_step` 是成功演出的最後一格，畫面逐格換數字窗。
+    ///
+    /// Go：購買扣款沿用最後一格的特效遮罩（`native_shop_transaction_ui.go:171`），販賣入帳不設遮罩
+    /// （`native_shop_sell_ui.go:436`），所以由 `inherit_effects` 決定。
     pub(crate) fn native_secret_shop_gold_timeline(
         frames: Vec<Vec<u8>>,
         final_step: &NativeClassUITimelineStep,
+        inherit_effects: bool,
     ) -> Vec<NativeClassUITimelineStep> {
         frames
             .into_iter()
@@ -629,6 +668,7 @@ impl Game {
                 frame,
                 duration: GoDuration(campaign::NATIVE_GOLD_ROLL_DELAY_MILLISECONDS * 1_000_000),
                 palette: final_step.palette.clone(),
+                shop_effect_mask: if inherit_effects { final_step.shop_effect_mask.clone() } else { Vec::new() },
                 ..Default::default()
             })
             .collect()
