@@ -1,6 +1,6 @@
 //! Go 來源：`remake/cmd/fd2/native_field_event61.go`（269 行）。
 //!
-//! Go 檔的 6 個函式都已移植；HD 的 `modernHDFieldEvent61` 凍結與 HD 世界、HUD 在 R6（PORTING.md「D 組：HD 預凍結延後」）。
+//! Go 檔的 6 個函式都已移植；HD 的 `modernHDFieldEvent61` 凍結、HD 世界與 HUD 在 `modern_hd_field_event61.rs`（#332 第二片）。
 
 use super::*;
 
@@ -118,16 +118,15 @@ impl Game {
     ) -> std::result::Result<(), (GameError, Option<Box<dyn FnOnce(&mut Game) + Send>>)> {
         match self.prepare_native_field_event61_frames(&plan) {
             Ok(frames) => {
-                // Go 在這裡以 `freezeModernHDFieldEvent61` 凍結 HD 來源（只有 HD 繪製讀），
-                // `prepareModernHDFieldEvent61` 在沒有 HD 地圖人物時回 nil，`prepareModernHDFieldEvent61NativeHUD`
-                // 在有 HD 主題或介面不是 HD 時回 nil；Rust 的 `hd` 是 `None`，HD 兩支在 R6。
-                if self.modern_story_portraits.as_ref().is_some_and(|set| !set.map_sprites_hd.is_empty()) {
-                    todo!("R6: modern_hd_field_event61.go:40 prepareModernHDFieldEvent61（HD 地圖人物）")
-                }
-                if self.modern_story_portraits.is_none() && self.modern_hd_interface_enabled() {
-                    todo!("R6: modern_hd_field_event61.go:101 prepareModernHDFieldEvent61NativeHUD（HD 介面）")
-                }
-                self.native_field_event61 = Some(NativeFieldEvent61Job { plan, frames, after, ..Default::default() });
+                // Go 在這裡以 `freezeModernHDFieldEvent61`、`prepareModernHDFieldEvent61` 與
+                // `prepareModernHDFieldEvent61NativeHUD` 準備 HD 呈現；錯誤就不發布工作（#332 第二片，
+                // `modern_hd_field_event61.rs`）。
+                let hd = match self.prepare_modern_hd_field_event61(&plan, &frames) {
+                    Ok(hd) => hd,
+                    Err(err) => return Err((err, after)),
+                };
+                self.native_field_event61 =
+                    Some(NativeFieldEvent61Job { plan, frames, after, hd, ..Default::default() });
                 Ok(())
             }
             Err(err) => Err((err, after)),
@@ -263,16 +262,40 @@ impl Game {
         if job.frame < 0 || job.frame as usize >= job.frames.len() || !palette_ok {
             return false;
         }
-        if self.modern_story_portraits.as_ref().is_some_and(|set| set.map_sprites_hd.len() == 125) {
-            todo!("r6:native_field_event61.go:254 drawPreparedModernHDMapFrame（HD 地圖人物的事件 61 幀）")
+        let hd_world = self.modern_story_portraits.as_ref().is_some_and(|set| set.map_sprites_hd.len() == 125);
+        let token = self.modern_theme_token();
+        let hd_frame = (hd_world && token != 0)
+            .then(|| job.hd.as_ref().filter(|hd| hd.theme == token))
+            .flatten()
+            .map(|hd| hd.frames.get(job.frame as usize).cloned());
+        // 主題在建立之後才換（工作沒有或持有別的主題的 HD 幀）：退回原生幀（KNOWN_DIFFERENCES `event61-no-restage`）。
+        if let Some(frame) = hd_frame {
+            let drawn = match (frame, screen) {
+                (None, _) => false,
+                (Some(_), None) => true,
+                (Some(frame), Some(screen)) => self.draw_prepared_modern_hd_map_frame(screen, &frame),
+            };
+            if !drawn {
+                self.load_err = String::from("modern HD event61: prepared world unavailable");
+                return false;
+            }
+            self.native_field_event61.as_mut().unwrap().drawn = true;
+            return true;
         }
+        let job = self.native_field_event61.as_ref().unwrap();
         if let Some(screen) = screen {
             let frame = job.frames[job.frame as usize].clone();
             let palette = self.native_map_assets.as_ref().unwrap().palette.clone();
             self.present_native_class_frame_with_palette(screen, &frame, &palette);
         }
-        // Go 在沒有 HD 主題、介面 HD 且有 HD HUD 時改發布 HD HUD；Rust 的 `hd` 是 `None`（HD 介面在演出建立時已停在
-        // R6），這一支不會成立。
+        let job = self.native_field_event61.as_ref().unwrap();
+        // 沒有 HD 主題、介面 HD 且事件建立時留住了 HUD 面板：發布它（Go `g.nativeInterfaceHUD, g.nativeInterfaceHUDVisible = hud, true`）。
+        if self.modern_story_portraits.is_none()
+            && self.modern_hd_interface_enabled()
+            && let Some(hud) = job.hd.as_ref().and_then(|hd| hd.native_hud.clone())
+        {
+            (self.native_interface_hud, self.native_interface_hud_visible) = (Some(hud), true);
+        }
         self.native_field_event61.as_mut().unwrap().drawn = true;
         true
     }

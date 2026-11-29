@@ -51,12 +51,11 @@ pub(crate) struct NativeIndexedTransitionJob {
     pub(crate) tail_ticks: i64,
     pub(crate) drawn: bool,
     pub(crate) then: Option<Box<dyn FnOnce(&mut Game) + Send>>,
-    pub(crate) hd_source: Option<ModernHDIndexedTransitionSource>,
-    pub(crate) hd_signature: [u8; 32],
-    pub(crate) hd_frames: Vec<ModernHDMapFrame>,
-    pub(crate) hd_theme: Option<ModernStoryPortraitSet>,
-    pub(crate) hd_cached: Vec<ModernHDMapFrame>,
-    pub(crate) hd_cached_theme: Option<ModernStoryPortraitSet>,
+    /// #332 第二片：HD 美術開著時啟動時準備好的 41 張幀（九張放射幀加 32 個調色盤相加步驟），否則空。
+    /// Go 的 `hdSource`、`hdSignature`、`hdCached`、`hdCachedTheme` 不保存，見 `modern_hd_indexed_transition.rs` 的模組說明。
+    pub(crate) hd_frames: Vec<Arc<ModernHDMapFrame>>,
+    /// 準備幀時的主題序號（[`Game::modern_theme_token`]，0 是沒有主題）；Go 的 `hdTheme` 指標。
+    pub(crate) hd_theme: u64,
 }
 
 /// R4 B 組新增：擁有資源的 0x24618 輸入（Go 直接存 `indexedmap.NativeTransitionFrameInput`）。
@@ -216,7 +215,9 @@ impl Game {
         Ok(spec)
     }
 
-    /// 0x24618 圓形轉場：九段 LUT 合成全部預先算好再啟動；HD 綁定與其他 Rust 演出相同另期。
+    /// 0x24618 圓形轉場：九段 LUT 合成全部預先算好再啟動。HD 美術開著時同步準備 41 張 HD 幀
+    /// （`prepare_native_indexed_transition_hd`，Go `freezeModernHDIndexedTransition` 與 `prepareModernHDIndexedTransition`），
+    /// 失敗就不啟動（Go 同）。
     ///
     /// Go：`native_indexed_transition.go:184`，`func (g *Game) startNativeIndexedTransition(spec campaign.HandlerIndexedTransition, source string, then func()) error`
     pub(crate) fn start_native_indexed_transition(
@@ -252,24 +253,54 @@ impl Game {
         (job.frame, job.palette, job.drawn) = (0, color_palette_from_nrgba(&palette), false);
         let first = job.frame_vga[0].clone();
         job.vga.copy_from_slice(&first);
+        (job.hd_frames, job.hd_theme) = self.prepare_native_indexed_transition_hd(&job)?;
         self.indexed_transition = Some(job);
         Ok(())
     }
 
-    /// 原版索引色分支：以目前 DAC 調色盤畫 320×200 VGA 並承認呈現。
+    /// 畫目前段的轉場畫面並承認呈現。HD 地圖人物開著（`map_sprites_hd` 滿 125 組）且工作的 HD 幀屬於目前主題時畫 HD 幀
+    /// （九段各一張、保持段用第九張、調色盤段用第 `9 + 步驟` 張）；否則畫原版索引色，以目前 DAC 調色盤放大 2 倍。
     ///
     /// Go：`native_indexed_transition.go:331`，`func (g *Game) drawNativeIndexedTransition(screen *ebiten.Image) bool`
-    pub(crate) fn draw_native_indexed_transition(&mut self, screen: &mut Picture) -> bool {
+    ///
+    /// 簽名改寫：`screen` 是 `Option`，`None` 是只回報呈現（`present.rs`，不畫圖）。Go 在 HD 幀與主題不符時寫
+    /// `loadErr` 並回 `false`（它在換主題時會重做幀，所以不符只可能是壞幀）；Rust 沒有重做（KNOWN_DIFFERENCES
+    /// `indexed-transition-no-restage`），主題序號不符（建立後換了主題）退回原生索引畫格，序號相符但幀不存在才失敗即關閉。
+    pub(crate) fn draw_native_indexed_transition(&mut self, screen: Option<&mut Picture>) -> bool {
+        let hd_world = self.modern_story_portraits.as_ref().is_some_and(|set| set.map_sprites_hd.len() == 125);
+        let token = self.modern_theme_token();
         let Some(j) = self.indexed_transition.as_mut() else {
             return false;
         };
         if j.vga.len() as i64 != indexedmap::NATIVE_MAP_VGA_SIZE || j.palette.len() != 256 {
             return false;
         }
-        let img = indexed_frame(320, 200, &j.vga, j.palette.clone());
-        let mut options = DrawImageOptions::default();
-        options.geo_m.scale(2.0, 2.0);
-        screen.draw_image(&Picture::from_indexed(&img), &options);
+        if hd_world && j.hd_theme != 0 && j.hd_theme == token {
+            let index = match j.phase {
+                NATIVE_TRANSITION_TAIL => 8,
+                NATIVE_TRANSITION_PALETTE => 9 + j.palette_step,
+                _ => j.frame,
+            };
+            let Some(frame) = usize::try_from(index).ok().and_then(|i| j.hd_frames.get(i)).cloned() else {
+                self.load_err = "modern HD indexed transition: active frame unavailable".to_string();
+                return false;
+            };
+            if let Some(screen) = screen
+                && !self.draw_prepared_modern_hd_map_frame(screen, &frame)
+            {
+                return false;
+            }
+            if let Some(j) = self.indexed_transition.as_mut() {
+                j.drawn = true;
+            }
+            return true;
+        }
+        if let Some(screen) = screen {
+            let img = indexed_frame(320, 200, &j.vga, j.palette.clone());
+            let mut options = DrawImageOptions::default();
+            options.geo_m.scale(2.0, 2.0);
+            screen.draw_image(&Picture::from_indexed(&img), &options);
+        }
         j.drawn = true;
         true
     }

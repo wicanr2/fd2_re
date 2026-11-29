@@ -3631,18 +3631,9 @@ Rust 新增：系統確認框忠實模式不建立 `hd`、只開 F2 的凍結世
 
 #### 沒有移植的項目與原因
 
-索引轉場的 HD 幀（`prepareModernHDIndexedTransition`，`native_indexed_transition.go:336` 的 HD 分支）。製作鏈依賴四組在這一片範圍之外的函式：
+索引轉場的 HD 幀與 `native_field_event61.rs` 的三處 `todo!` 在第二片移植（見「#332 第二片」）。
 
-| 依賴 | Go 檔 | 規模 | 歸屬 |
-|---|---|---|---|
-| `prepareModernHDRadialMap`、`modernHDRadialCounts`、`healHDCountAt`、`modernHDRadialMapSpec` | `modern_hd_heal_map.go:18..310` | 約 190 行（逐像素的 LUT 重新著色、四種地形著色、人物與前景重新著色） | `modern_hd_heal_*`，任務範圍明列排除 |
-| `prepareModernHDCommandSteady`、`commandHDObjectFrame` | `modern_hd_commands10_12_map.go:39..` | 約 40 行 | #334（複合指令） |
-| `modernPlayer9EventFrame` | `modern_hd_player9_map.go:56` | 約 45 行 | #334（指令 9） |
-| `unitPresentHDInput`、`unitPresentHDBorder` | `modern_hd_unit_present.go:32`、`:235` | 約 30 行 | 0x22253 單位呈現 |
-
-做法：不做退回原生畫格的過渡（使用者 2026-11-29 定案「直接補真正的 HD」），`main.rs` 的索引轉場分支與 `present.rs` 的呈現回報仍停在 `todo!`，HD 美術（F2）開著時索引轉場仍會中止。四組依賴互相呼叫，合起來約 300 行，再加 `modern_hd_indexed_transition.go` 的 `freeze`／`validate`／`prepare`（約 130 行）；每個放射狀幀要準備約 126 個 144×144 的地形圖（Go 同），41 張幀在轉場啟動時同步製作。由 #332 第二片一起移植（`apply_modern_hd_map_hud` 與 `prepare_modern_hd_map_hud_panel` 已就緒，`prepare_modern_hd_command_steady` 可直接建在它們上面）。
-
-其餘：`stageModernHDRowShake`、`modernHDRowShakeSignature`（不需要，見上）；`modernHDMapLogicalImage`（診斷截圖，`r8`）；`setInterfaceMode` 的 HUD 預備（開關還沒接，屬 #334 之後）；`native_field_event61.rs` 的三處 `todo!`（任務範圍明列排除，其中 128 行的 HUD 面板現在可呼叫 `prepare_modern_hd_map_hud_panel`）。
+其餘：`stageModernHDRowShake`、`modernHDRowShakeSignature`（不需要，見上）；`modernHDMapLogicalImage`（診斷截圖，`r8`）；`setInterfaceMode` 的 HUD 預備（開關還沒接，屬 #334 之後）。
 
 #### KNOWN_DIFFERENCES
 
@@ -3661,14 +3652,12 @@ Rust 新增：系統確認框忠實模式不建立 `hd`、只開 F2 的凍結世
 
 #### 仍停在 `todo!` 的分支
 
-只開 F2 可達的範圍：索引轉場的兩處（`main.rs`、`present.rs`，見上「沒有移植的項目」，#332 第二片）。列震動準備 HD 幀，HD 介面與 HUD 都在 `modern_hd_interface_enabled()` 之後。開關打開後仍走得到的 `todo!`（本片範圍外）：
+只開 F2 可達的範圍：第一片結束時是索引轉場的兩處，第二片移植後為 0。列震動準備 HD 幀，HD 介面與 HUD 都在 `modern_hd_interface_enabled()` 之後。開關打開後仍走得到的 `todo!`（本片範圍外）：
 
 | 位置 | Go | 歸屬 |
 |---|---|---|
 | `main.rs`（戰鬥狀態欄）、`present.rs`、`modern_hd_battle_runtime.rs`、`native_physical_body.rs`、`native_palette_ramp.rs` | HD 戰鬥 | #333 |
-| `native_field_event61.rs` 三處 | 事件 61 的 HD 地圖人物與 HUD | 任務範圍明列排除 |
-| `native_command9_player_presentation.rs`、`native_ch28_post_present.rs`、`native_ch20_sky_key.rs`、`modern_hd_player9_map.rs`、`modern_hd_compound_map*.rs`、`modern_hd_commands10_12_map.rs`（除 `freeze_modern_hd_command_geometry`） | HD 指令演出與特殊幀 | #334 |
-| `main.rs`、`present.rs` 的索引轉場分支；`modern_hd_indexed_transition.rs`（`indexed_hd_input_identity`） | 索引轉場的 HD 幀與凍結 | #332 第二片 |
+| `native_command9_player_presentation.rs`、`native_ch28_post_present.rs`、`native_ch20_sky_key.rs`、`modern_hd_player9_map.rs`、`modern_hd_compound_map*.rs`、`modern_hd_commands10_12_map.rs`（第二片移植的三個函式之外） | HD 指令演出與特殊幀 | #334 |
 
 #### 測試
 
@@ -3694,3 +3683,92 @@ Go 側這幾個檔沒有單元測試（只有 GPU 與截圖收據），沒有移
 | `tools/rust_r6_hd_text.sh` | 1 passed（襯線字型） |
 
 第 2 到 30 章的受控重播與 `fd2-app` clippy 沒有在這一輪跑（`fd2-app` 未改；重播由主迴圈執行）。原版與 F2 的畫面不變靠現有測試保證（整套 888 項含原版、F2 的設施、整備、商店、教會、狀態、到期、獎勵畫格測試全數通過），以及新增的 `native_row_draw_is_unchanged_without_a_theme`、`hd_art_plays_the_native_transition_without_stopping`（F2 與原版逐位元組相同）。
+
+### R6 HD 地圖層：索引轉場、事件 61 與治療演出（#332 第二片）
+
+開關仍固定原版：`main.rs` 把 `interface_mode` 設成原版、工具列「介面」鈕只切標題選單，這一片都沒有動。原版（F2、F11 都關）的每個新分支都在 `modern_story_portraits`（HD 美術）或 `modern_hd_interface_enabled()` 之後：畫格、狀態、延遲與 ACK 不變（`native_draw_is_unchanged_without_a_theme` 三項，以及整套 913 項測試與 17 項 `real_art_*`）。
+
+移植的 Go（24 個函式，`PORTING.json` 的 `r6_332_second`）：
+
+- `modern_hd_indexed_transition.go`：`indexedHDInputIdentity`、`freezeModernHDIndexedTransition`、`validateModernHDIndexedTransition`、`prepareModernHDIndexedTransition`。0x24618 轉場啟動時同步準備 41 張 HD 幀（九張放射幀，加 32 個調色盤相加步驟共用第九張的畫面），接在 `start_native_indexed_transition` 的原生預合成之後，失敗就不啟動；`draw_native_indexed_transition` 依階段選幀（九段各一張、保持段第九張、調色盤段第 `9 + 步驟` 張）。
+- `modern_hd_heal_map.go`：`healHDCounts`、`modernHDRadialCounts`、`healHDCountAt`、`hasHealHDBank`、`validateHealHDBanks`、`healHDFront`、`prepareModernHDRadialMap`（放射狀重新著色：地形圖格依四個放射計數取該計數次 LUT 之後的著色圖，單位與前景以顏色權重往 LUT 之後的調色盤色推）、`prepareModernHDHeal`（放射前段 16 張、效果 7 張、遮罩一張、數字幀與兩張靜止世界）。治療演出開始時準備整組，`present_native_command_heal` 依階段選幀。
+- `modern_hd_commands10_12_map.go`：`prepareModernHDCommandSteady`、`prepareModernHDCommandSteadyStage`（同一個 Rust 函式，`stage` 恆為 `nil`）、`commandHDObjectFrame`。`modern_hd_player9_map.go`：`modernPlayer9EventFrame`。`modern_hd_unit_present.go`：`unitPresentHDInput`、`unitPresentHDBorder`。`modern_hd_map_overlay_assets.go`：`modernLMIHDDescription`。這幾組檔的其他函式屬 #334，沒有動。
+- `modern_hd_field_event61.go`：`freezeModernHDFieldEvent61`、`prepareModernHDFieldEvent61`、`validateModernHDFieldEvent61`、`prepareModernHDFieldEvent61NativeHUD`（合併成 `prepare_modern_hd_field_event61`）。HD 美術開著時 59 幀是凍結的穩定 HD 世界加一塊 48×12 覆蓋層；原版美術加 HD 介面時事件開始時留住 HUD 面板，畫原生幀時發布它，獨立介面 HUD 圖層另補畫目前幀的 8×2 色塊（Go `drawIndependentInterfaceHUD` 的事件 61 段，第一片留下的缺口）。`native_field_event61.rs` 的三處 `todo!` 都已移除。
+- 新增欄位 `ModernStoryPortraitSet::map_effects`（Go `mapEffects`，FDOTHER #6 效果圖格的 HD 重繪）與 `modern_lmi_hd_description`、`picture_from_go_rgba`，讓治療的「宣告了 HD 圖格組」分支可以測。`modern_hd_terrain_colour.rs` 的 `ColourWeights` 與 `TerrainColourContext::base` 改為 `pub(crate)`。
+
+#### 偏離 Go 的地方
+
+- Rust 的 `NativeFrameInput` 借用素材，不能存進工作（同第一片與 `modern_hd_steady_world.rs`）。轉場與治療的凍結、驗證、準備都在建立工作的函式內以同一份借用輸入一氣呵成，工作只保存做好的幀與主題序號（`hd_theme`，[`Game::modern_theme_token`]）。Go 比對「凍結來源簽章」的重新推導在 Rust 只剩建立當下的一次：轉場比對凍結輸入與工作輸入的身分（`indexed_hd_input_identity` 的 SHA-256）、素材 bank 位址與九段暫存緩衝與 VGA 的重新合成；事件 61 比對時程常數與每幀「8×2 矩形外沒有寫入」，以及穩定世界的原生 VGA 就是 `native_map_vga`。
+- 換主題（序號不符）不重做幀（Go 的 `stageModernHDIndexedTransition`、`stageModernHDFieldEvent61`、治療的 `hdCached` 都不移植）：建立之後才換了主題的工作退回原生畫格，序號相符但幀不存在才失敗即關閉。
+- 事件 61 與治療交易前的靜止世界取 `compose_native_map_frame` 記下的穩定世界（`freeze_modern_hd_steady_world`），不是 Go 的 `freezeNativeCommand9MapInput`（仍是 `todo!`，屬 #334）。穩定世界缺少、或它的原生畫格與目前不同（例如合成時有回合橫幅）失敗即關閉，Go 同樣會在 `typed input differs from frozen VGA snapshot` 失敗。
+- 治療的製作時機：Go 在演出開始時準備交易前的幀，交易之後的 `buildNativeCommandHealDigitFrames` 以交易後的世界再準備一次整組。Rust 在演出開始時已經用 `post` 狀態合成交易後的原生畫格，所以一次準備好兩組，交易後階段（數字、數字保持）取交易後那組。交易後的 HD 準備若失敗，Go 在交易時才回報並還原，Rust 在演出開始時就不啟動。
+- `prepareModernHDRadialMap` 輸出與 Go 逐位元相同，只省製作成本：地形圖格依（地形畫格、是否經 LUT）記下四個計數的著色圖（`TerrainMap::shade` 只留最近三張，四個計數輪流會每次落空），整張 144×144 的放射計數相同時沿用同一個 `Arc`；顏色權重表在同一輪的所有幀共用。
+- 第 23 章整張舞台的 HD 底圖（`tile.Stage`、`prepareModernHDRadialStage`、`prepareModernHDMapStage`）屬 #334：Rust 的 `ModernHDTerrainDraw` 沒有 `Stage` 欄位，穩定世界與所有第一片、第二片的幀都不畫舞台底圖；治療在第 23 章仍播種暫存底層（原生畫格與 Go 相同）。
+- 治療的 HD 圖格組（FDOTHER #6 的 57..63、#5 的 105..114）：Go 的主題載入器（`loadModernMapOverlayHDAsset`）還沒移植（它同時載入死亡素材組，移植會讓第 28 章死亡演出的 `todo!` 在只開 F2 時走得到，屬 #334），所以正式主題目前載不到 `map_effects` 與 `map_overlays`，治療一律走 Go 的「沒有宣告 HD 圖格組」分支：效果與數字圖層是原生 LMI 像素放大 6 倍。宣告分支（逐格核對來源與尺寸、用 HD 圖）以合成圖格組測試。
+- 畫不出來時（治療缺幀）沿用 Rust 原有的失敗路徑清掉工作並記錄錯誤，Go 只印除錯字、工作留著。
+
+#### 沒有移植的項目與原因
+
+| 項目 | Go | 原因與現況 |
+|---|---|---|
+| 道具的地圖演出 | `modern_hd_item_map.go`（`colourModernHDMapLMI`、`bindModernHDItemDamage`、`prepareModernHDItemDamage`） | 依賴複合地圖場景（`modernHDCompoundMapScene`、`bindModernHDCompoundMap`、`stageModernHDCompoundMap`，`modern_hd_compound_map*.go`），要對每一幀以凍結的 `NativeFrameInput` 重新準備世界。Rust 的場景型別帶 `NativeFrameInput<'static>`，借用素材做不到。現況：敵方道具演出（`native_ai_item_presentation.rs`）在 HD 美術開著時仍畫原生畫格，沒有 `todo!`。 |
+| 修飾的地圖演出 | `modern_hd_modifier_map.go`（`freezeModernHDModifierScene`、`bindModernHDModifierPalette`、`bindModernHDModifierFrames`） | 同上，且玩家修飾的 8 個相位以各自的調色盤（DAC 第 0 色）重新準備穩定世界，需要穩定畫格的完整輸入。現況：玩家修飾與敵方修飾（`native_command_modifier_presentation.rs`、`native_ai_modifier_presentation.rs`）在 HD 美術開著時仍畫原生畫格，沒有 `todo!`。 |
+| 材質品質 | `modernHDMapGPU.quality`、`rasterRect`、`density`、`textureSource`（`modern_hd_map_gpu.go`、`modern_hd_battle_gpu.go`） | Go 的 `balanced` 以 4/6 密度繪製世界圖。Rust 的世界圖是 CPU 合成的 1920×1200 `Picture`，外殼（`present_hd_world`、`WindowLayer`）與所有 HD 圖層都以這個尺寸為前提；改密度要同時改合成尺寸、所有繪製的縮放與外殼的貼圖縮放，範圍遠大於一個欄位的讀取端，單獨一片處理。`ModernHDMapGPU::quality` 仍沒有讀取端。 |
+| 換主題時重做幀 | `stageModernHDIndexedTransition`、`stageModernHDFieldEvent61`、治療的 `hdCached` | 見「偏離 Go 的地方」，工作持有建立時的主題序號。 |
+| 凍結場景與簽章 | `freezeModernHDHealScene`、`modernHealSourceDigest`、`validateModernHDHealSource`、`freezeHealHDInput`、`modernHDSignature` | 見「偏離 Go 的地方」，來源就是剛算出來的，沒有可變動的空間。 |
+| 第 23 章舞台底圖 | `prepareModernHDRadialStage`、`prepareModernHDMapStage` | #334。 |
+
+#### KNOWN_DIFFERENCES
+
+| 名稱 | 差異 | 影響 |
+|---|---|---|
+| `indexed-transition-no-restage` | 索引轉場建立之後換主題，不重做 HD 幀，退回原生索引畫格 | Go 換主題時重做 41 張幀 |
+| `event61-no-restage` | 事件 61 建立之後換主題，退回原生幀（原版美術加 HD 介面時 HUD 面板仍是建立時留住的） | 同上 |
+| `heal-no-restage` | 治療建立之後換主題，退回原生索引畫格 | 同上 |
+| `heal-hd-post-frames-at-start` | 治療交易後的 HD 幀（數字、數字保持的靜止世界）在演出開始時準備 | 交易後準備失敗時，Go 在交易時還原並報錯，Rust 在開始時不啟動演出 |
+| `heal-lmi-bank-not-loaded` | 主題載入器沒有載入 `map_overlay_hd_set`（FDOTHER #5、#6 的 HD 重繪），治療圖層一律是原生 LMI 放大 6 倍 | 正式主題的治療效果與數字沒有 HD 重繪（Go 有） |
+| `hud-layer-linear-filter` | 沿用第一片：獨立介面 HUD（含事件 61 的色塊）是外殼圖層，走線性濾鏡 | 視窗縮放剛好 3 倍時相同 |
+
+#### 啟動與每幀成本
+
+2026-11-30，正式 HD 圖包加第一章 map0（13×8 視窗，104 個地形圖格），`opt-level` 開著的 `dev` 建置，單執行緒：
+
+| 項目 | 製作時間 | 記憶體（不重複的圖格與前景圖） |
+|---|---|---|
+| 索引轉場 41 張幀（九張放射幀，每張 104 個地形圖格） | 約 2.3 到 3.2 秒，啟動時同步 | 569 張共 45 MB |
+| 治療前段 16 張放射幀，加兩張靜止世界、遮罩與效果幀 | 約 3.9 到 5.2 秒，演出開始時同步 | 前段 720 張共 56 MB |
+| 事件 61 的 59 幀 | 取穩定世界加 48×12 覆蓋層，毫秒級 | 每幀一個覆蓋層 |
+
+每幀：轉場的放射幀畫一幀約 125 到 130 毫秒（`ModernHDMapGPU::compose` 重合成 1920×1200 的世界圖，這一片之前的列震動幀同一個路徑）；調色盤相加步驟共用第九張幀的圖，世界圖有快取時約 5 毫秒，相加量改變時約 55 毫秒（重算一次相加）。Go 的 41 張幀與每個放射幀 126 個地形圖在啟動時同步製作，這一點相同。
+
+#### 仍停在 `todo!` 的分支
+
+只開 F2 可達的範圍：0（這一片範圍內：索引轉場、事件 61、治療）。開關打開後仍走得到的 `todo!`（本片範圍外）：
+
+| 位置 | Go | 歸屬 |
+|---|---|---|
+| `main.rs`（戰鬥狀態欄）、`present.rs`、`modern_hd_battle_runtime.rs`、`native_physical_body.rs`、`native_palette_ramp.rs` | HD 戰鬥 | #333 |
+| `native_command9_player_presentation.rs`、`native_ch28_post_present.rs`、`native_ch20_sky_key.rs`、`modern_hd_player9_map.rs`（`freezeNativeCommand9MapInput`）、`modern_hd_compound_map*.rs`、`modern_hd_commands10_12_map.rs`（第二片移植的三個函式之外） | HD 指令演出與特殊幀 | #334 |
+
+#### 測試
+
+Go 的 `modern_hd_indexed_transition_test.go`（`FrozenFramesAndNativeControl`、`UsesPreviousNativeWork`、`MaskKeepsFullWorkOrigin`、`ColdStartRejects`）照移植；`applyTheme` 的階段式發布與快取重新驗證三項在 Rust 沒有對應（不在換主題時重做），改測主題序號不符的退路。Go 的事件 61 與治療測試要整條戰役與 `applyTheme`，Rust 以第一章夾具加合成的 HD 主題驗同一批事實，整條事件的原版路徑由 `native_field_event61_test.rs` 涵蓋。新增 26 項一般測試與 3 項 `#[ignore]` 的 `real_art_*`：
+
+- 索引轉場（`modern_hd_indexed_transition_test.rs`，11 項）：41 張幀與原生製作逐位元不變（`hd_start_prepares_41_frames_and_keeps_the_native_producer`）；地面背景接在前一段完整的暫存緩衝上；放射計數以完整暫存緩衝的位址算（三個圓心、九段，逐格與獨立重寫的幾何比對）；選到的 HD 人物缺少、沒有圖、尺寸不對、只有部分人物失敗即關閉且原生狀態不變；驗證拒收被改動的來源（畫格、暫存緩衝、最終緩衝、地圖編號、背景數、調色盤步驟數、輸入身分）；三個階段畫對的幀、缺幀失敗即關閉；換主題退回原生畫格；整條 `Draw` 加 `step` 走完並發布最後一段緩衝；放射重新著色只改計數不為零的像素且不改 alpha；`go_nrgba_from_rgba` 與 Go `color` 套件的整數式一致。
+- 事件 61（`modern_hd_field_event61_test.rs`，8 項）：每一幀是凍結世界加 48×12 覆蓋層（位置、像素、不改世界）；沒有 HD 美術或 HD 介面時沒有 HD 呈現；來源改變（六項時程常數、幀長度、矩形外寫入、穩定世界與原生畫格不同或缺少、部分人物）失敗即關閉；原版美術加 HD 介面留住 HUD 面板；繪製的三條路（HD 世界、缺幀、換主題退回）；原版畫格不變；獨立介面 HUD 圖層補畫目前幀的 8×2 色塊並隨幀改變。
+- 治療（`modern_hd_heal_map_test.rs`，7 項）：整組 HD 幀備妥（16、7、數字幀、遮罩與兩張靜止世界）且原生製作逐位元不變；七個階段各畫對的幀、演出走完並寫回交易；原版畫格不變；換主題退回原生；缺幀失敗即關閉；部分 HD 人物沒有宣告圖格組時照原版、宣告了就不啟動；宣告的 HD 圖格組逐格核對並用 HD 圖，缺一組、少一格、來源改變、尺寸不對都不啟動。
+- `real_art_indexed_transition_recolours_the_registered_terrain`、`real_art_event61_draws_the_frozen_world_with_the_patch`、`real_art_heal_draws_every_phase_with_the_registered_terrain`（正式 HD 圖包，`tools/rust_r6_facility.sh`）：map0 的真實地形與素材，轉場與治療每張放射幀帶 104 個 HD 地形圖格、兩段的地形圖格內容不同，整條 `Draw` 畫得出來。
+
+`direct_pix_sites_are_reviewed` 的審查表不變（新程式碼用 `pixels_mut()`／`read_pixels()`，`Go image.RGBA` 形式的圖格以解構取欄位）。
+
+#### 驗證
+
+2026-11-30，工作樹 `work/wt-radial`（`0e7aef95` 的 detached worktree），建置目錄 `target-radial`（從 `target-maplayer` 複製後清掉工作區 crate 的建置結果）。
+
+| 命令 | 結果 |
+|---|---|
+| `tools/rust_game_test.sh` | `cargo fmt --check`、`cargo clippy --all-targets -D warnings` 通過；`cargo test` 913 passed、0 failed、38 ignored（相對第一片的 887 項新增 26 個、3 個 `#[ignore]` 的 `real_art_*`） |
+| `tools/rust_r6_facility.sh`（私人 HD 圖包） | 17 passed（原有 14 項加 3 項 `real_art_*`） |
+| `tools/rust_r6_hd_text.sh` | 1 passed（襯線字型） |
+
+第 2 到 30 章的受控重播與 `fd2-app` clippy 沒有在這一輪跑（`fd2-app` 未改；重播由主迴圈執行）。原版與 F2 的畫面不變靠現有測試保證（整套 913 項含原版、F2 的設施、整備、商店、教會、狀態、到期、獎勵、列震動畫格測試全數通過），以及新增的 `native_draw_is_unchanged_without_a_theme`（轉場、事件 61）與 `native_present_is_unchanged_without_a_theme`（治療）。

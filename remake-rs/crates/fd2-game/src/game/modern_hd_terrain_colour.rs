@@ -6,8 +6,8 @@ use sha2::{Digest, Sha256};
 
 use super::*;
 
-type Rgb = [u8; 3];
-type Palette = [Rgb; 256];
+pub(crate) type Rgb = [u8; 3];
+pub(crate) type Palette = [Rgb; 256];
 type DigestBytes = [u8; 32];
 
 pub(crate) struct TerrainColourContext {
@@ -19,6 +19,11 @@ pub(crate) struct TerrainColourContext {
 }
 
 impl TerrainColourContext {
+    /// Go `ctx.Base`：基準調色盤的 RGB。
+    pub(crate) fn base(&self) -> &Palette {
+        &self.base
+    }
+
     pub(crate) fn new(map_id: u8, base: &[ColorRgba], current: &[ColorRgba], lut: &[u8]) -> Result<Self> {
         if base.len() != 256 || current.len() != 256 || lut.len() != 256 {
             return Err(game_err!("modern HD terrain: incomplete palette or LUT"));
@@ -46,14 +51,16 @@ pub(super) struct TerrainShades {
     weights: HashMap<Rgb, ColourWeights>,
 }
 
-#[derive(Debug)]
-struct ColourWeights {
+/// Go `modernTerrainColourWeights`。#332 第二片起放射狀重新著色（`modern_hd_heal_map.rs`）也用它，所以是 `pub(crate)`。
+#[derive(Debug, Clone)]
+pub(crate) struct ColourWeights {
     indices: [u8; 4],
     weights: [f64; 4],
 }
 
 impl ColourWeights {
-    fn new(rgb: Rgb, colours: &[u8], base: &Palette) -> Self {
+    /// Go `terrainColourWeights(value, colours, base)`。
+    pub(crate) fn new(rgb: Rgb, colours: &[u8], base: &Palette) -> Self {
         let mut distances = [f64::INFINITY; 4];
         let mut indices = [0; 4];
         for &index in colours {
@@ -77,7 +84,8 @@ impl ColourWeights {
         Self { indices, weights }
     }
 
-    fn apply(&self, rgb: Rgb, base: &Palette, target: &Palette) -> Rgb {
+    /// 每個權重把來源色往 `target[index] - base[index]` 推一段，結果夾在 0..255 再四捨五入（Go `shade` 內的迴圈）。
+    pub(crate) fn apply(&self, rgb: Rgb, base: &Palette, target: &Palette) -> Rgb {
         let mut values = rgb.map(f64::from);
         for (&index, &weight) in self.indices.iter().zip(&self.weights) {
             let index = index as usize;

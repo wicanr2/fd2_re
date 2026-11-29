@@ -121,6 +121,38 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 
 ## 進度
 
+### R6 HD 地圖層：索引轉場、事件 61 與治療（#332 第二片，RUNTIME-E1，2026-11-30）
+
+只開 F2 走得到的地圖層 `todo!` 剩 0。開關全開後還走得到的都在 #333（HD 戰鬥）與 #334（指令 9、第 28 章死亡素材、第 20 章天空之鑰、複合地圖場景、指令 10 到 12）。
+
+- 索引轉場：啟動時同步準備 41 張 HD 幀，九張放射幀加 32 個調色盤相加步驟，相加步驟共用第九張的世界。失敗就不啟動，與 Go 相同。
+- 事件 61：HD 美術下 59 幀由凍結的穩定世界加 48×12 覆蓋層組成。原版美術加 HD 介面時保留 HUD 面板，並在獨立 HUD 圖層補畫目前幀的 8×2 色塊。
+- 治療：演出開始時一次準備整組 HD 幀，包含放射前段 16 張、效果 7 張、遮罩、數字幀，以及交易前後兩張靜止世界。
+- 製作鏈：放射狀重新著色、`prepare_modern_hd_command_steady`、`command_hd_object_frame`、`modern_player9_event_frame`、`unit_present_hd_input`、`unit_present_hd_border`、`indexed_hd_input_identity` 等 24 個 Go 函式改為 `ported`。
+
+**與 Go 的差異**
+- 建立演出後才換主題時，Go 重做 HD 幀，Rust 改畫原生畫格（`indexed-transition-no-restage`、`event61-no-restage`、`heal-no-restage`）。開關打開前要補上重做。
+- 治療的 HD 效果與數字圖層：主題載入器 `loadModernMapOverlayHDAsset` 還沒移植，正式主題走 Go「沒有宣告 HD 圖格組」的分支，也就是原生 LMI 放大 6 倍。這個載入器同時載入死亡素材，屬 #334。
+- 治療交易前的靜止世界取穩定世界記錄，不重新凍結。穩定世界缺少或 VGA 不同時，整個演出不啟動。
+
+**還沒做**
+- 道具與修飾的地圖演出（`modern_hd_item_map.go`、`modern_hd_modifier_map.go`，含敵方）：依賴複合地圖場景與逐幀重做世界，玩家修飾要對 8 個調色盤相位各做一次穩定世界。HD 美術下目前仍畫原生畫格，沒有 `todo!`。
+- 材質品質（`quality`，balanced 4/6）：世界圖是 CPU 合成的 1920×1200，外殼與所有 HD 圖層都以此為前提，要單獨一片處理。
+
+**成本**（正式圖包、第一章 map0、13×8 視窗；opt-level 開著的 dev 建置）
+- 索引轉場啟動約 2.3 到 3.2 秒同步，569 張圖格共 45 MB。
+- 治療啟動約 3.9 到 5.2 秒同步，720 張共 56 MB。
+- 放射幀每幀約 125 到 130 毫秒，`ModernHDMapGPU::compose` 每幀重合成世界圖。Go 也在啟動時同步製作，但 GPU 每幀成本低得多。這是遊戲中看得出的卡頓，併入 #329 的效能工作。
+
+**未驗證**
+- 放射圓心座標只用 map0 與合成夾具驗過，沒有拿第 21、22、27 章的實際呼叫端比對畫面。
+- 事件 61 的 HUD 面板與交易後 HUD 沿用既有面板，沒有用第 26 章完整流程或玩家治療的實機畫面比對。
+
+**驗證**
+- fd2-game 913 項（新增 26 項）通過，fd2-app Clippy 通過。
+- `tools/rust_r6_facility.sh` 用實際私人圖包跑 17 項通過（新增 3 項 `real_art_*`）。
+- 原版模式 30 章重播（`work/rust-parity-all-radial`）與 0abad3d5 相同。
+
 ### R6 HD 地圖層：指令環、HUD 與列震動（#332 第一片，RUNTIME-E1，2026-11-30）
 
 - 指令環：HD 世界與原生世界的環、備用環，以及金框圖示（`modern_gold_action.go`、`modern_hd_action_icon.go`）。
@@ -129,13 +161,7 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 - 列震動：`start_native_24b4d` 照 Go 同步準備兩張 HD 幀。換主題後主題序號不符，退回原生畫格（`row-shake-no-frozen-source`）。
 - 24 個 Go 函式改為 `ported`。
 
-**索引轉場還沒做**
-
-子代理把 F2 下的索引轉場改成退回原生畫格。這違反「直接補真正的 HD」的定案，合併前已還原，`main.rs` 與 `present.rs` 兩處 `todo!` 保留，只開 F2 時索引轉場仍會中止。HD 幀的製作鏈還依賴下列函式，第二片一起移植：
-- 放射狀地圖：`modern_hd_heal_map.go`。
-- 事件穩定世界：`modern_hd_commands10_12_map.go`。
-- 指令 9 事件畫格：`modern_hd_player9_map.go`。
-- 單位呈現：`modern_hd_unit_present.go`。
+索引轉場的 HD 幀在第二片完成，見上一節。
 
 **每幀成本**
 - HUD 面板依來源鍵快取，每幀只算約 10 KB 的鍵，外加兩個 24×24 槽位。

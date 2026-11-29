@@ -188,15 +188,10 @@ impl Game {
         if self.m.is_none() {
             return PresentOwner::NoMap;
         }
-        let hd_map_sprites = self.modern_story_portraits.as_ref().is_some_and(|set| set.map_sprites_hd.len() == 125);
-        if let Some(job) = self.indexed_transition.as_mut() {
-            // Go `native_indexed_transition.go:331`：長度不對時 Draw 只印除錯字，工作留著。
-            if hd_map_sprites {
-                todo!("R6: native_indexed_transition.go:336 HD 索引轉場幀")
-            }
-            if vga_and_palette_ready(&job.vga, &job.palette) {
-                job.drawn = true;
-            }
+        if self.indexed_transition.is_some() {
+            // Go `native_indexed_transition.go:331`：長度不對或 HD 幀不存在時 Draw 只印除錯字，工作留著；
+            // 畫得出來就承認呈現（HD 幀只核對存在，不在這裡合成，同 `draw_native_24b4d(None)`）。
+            self.draw_native_indexed_transition(None);
             return PresentOwner::IndexedTransition;
         }
         if self.native_heal_presentation.is_some() {

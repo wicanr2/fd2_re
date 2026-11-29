@@ -74,6 +74,9 @@ pub(crate) struct ModernStoryPortraitSet {
     pub(crate) battle_animations: BTreeMap<i64, ModernBattleHDResource>,
     pub(crate) battle_surfaces: BTreeMap<String, BTreeMap<i64, ModernBattleSurfaceHD>>,
     pub(crate) map_overlays: Option<ModernMapOverlayHDResource>,
+    /// Go `mapEffects`（`modern_story_portrait.go:54`）：FDOTHER #6 效果圖格的 HD 重繪。主題載入器（`loadModernMapOverlayHDAsset`）
+    /// 還沒移植，所以正式主題目前載不到這個欄位（#334，與死亡素材組一起）；測試以合成的圖格組填入。
+    pub(crate) map_effects: Option<ModernMapOverlayHDResource>,
     pub(crate) physical_sfx: BTreeMap<[i64; 2], Vec<u8>>,
     pub(crate) battle_presentation: Option<ModernBattlePresentationProfile>,
     /// Go `facilitySuccess`（`modern_story_portrait.go:29`）。

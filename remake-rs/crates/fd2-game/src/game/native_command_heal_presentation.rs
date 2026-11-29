@@ -1,6 +1,9 @@
 //! Go 來源：`remake/cmd/fd2/native_command_heal_presentation.go`（509 行）。
 //!
 //! 骨架：Go 檔的 5 個函式中產生 1 個（階段 0 清單），其餘標 `r8`，見 `PORTING.json`。
+//!
+//! #332 第二片：HD 美術開著時，演出開始時同步準備整組 HD 幀（`prepare_modern_hd_heal`，`modern_hd_heal_map.rs`），
+//! `present_native_command_heal` 依階段畫它們。
 
 use super::*;
 
@@ -63,21 +66,12 @@ pub(crate) struct NativeCommandHealPresentationJob {
     pub(crate) results: Vec<battle::NativeCommandHealResult>,
     pub(crate) then: Option<Box<dyn FnOnce(&mut Game, Vec<battle::NativeCommandHealResult>) + Send>>,
     pub(crate) map_stage: Option<NativeCh23AdapterState>,
-    pub(crate) hd_before: Option<ModernHDCompoundMapScene>,
-    pub(crate) hd_scene: Option<ModernHDCompoundMapScene>,
-    pub(crate) hd_signature: [u8; 32],
-    pub(crate) hd_input: indexedmap::NativeFrameInput<'static>,
-    pub(crate) hd_baseline: indexedmap::NativeFrameInput<'static>,
-    pub(crate) hd_input_err: Option<GameError>,
-    pub(crate) hd_passes: Vec<fdother::IndexedTransitionPass>,
-    pub(crate) hd_luts: Vec<Vec<u8>>,
-    pub(crate) effect_sources: Vec<Vec<indexedmap::NativeCommandTailLayer>>,
-    pub(crate) digit_sources: Vec<Vec<indexedmap::NativeCommandTailLayer>>,
-    pub(crate) effect_targets: Vec<indexedmap::NativeCommandHealTailTarget>,
+    /// #332 第二片：HD 美術開著時演出開始時準備的整組 HD 幀，否則 `None`（Go `hdFrames`；`hdBefore`、`hdScene`、
+    /// `hdSignature`、`hdInput`、`hdBaseline`、`hdInputErr`、`hdPasses`、`hdLUTs`、`effectSources`、`digitSources`、
+    /// `effectTargets`、`hdCached`、`hdCachedTheme` 不保存，見 `modern_hd_heal_map.rs`）。
     pub(crate) hd_frames: Option<ModernHDHealFrames>,
-    pub(crate) hd_cached: Option<ModernHDHealFrames>,
-    pub(crate) hd_theme: Option<ModernStoryPortraitSet>,
-    pub(crate) hd_cached_theme: Option<ModernStoryPortraitSet>,
+    /// 準備幀時的主題序號（Go `hdTheme` 指標；0 是沒有主題）。
+    pub(crate) hd_theme: u64,
 }
 
 impl Game {
@@ -177,6 +171,7 @@ impl Game {
             return Err(game_err!("回復指令缺少第 23 號地圖底層"));
         }
         let mut front_frames = Vec::new();
+        let (mut hd_passes, mut hd_luts) = (Vec::new(), Vec::new());
         for spec in &front.frames {
             let lut = fdother::native_indexed_transition_lut(&assets.luts, spec.lut_index)?;
             let pass = fdother::build_native_indexed_transition_pass(
@@ -193,6 +188,8 @@ impl Game {
             let mut pixels = vec![0; baseline_vga.len()];
             indexedmap::compose_native_transition_frame(&mut work, &mut pixels, &source, pass, &lut)?;
             front_frames.push(pixels);
+            hd_passes.push(pass);
+            hd_luts.push(lut);
         }
         let effect_targets = targets
             .iter()
@@ -203,11 +200,13 @@ impl Game {
             })
             .collect::<Vec<_>>();
         let mut effect_frames = Vec::new();
+        let mut effect_sources = Vec::new();
         for index in tail.effect_start..tail.effect_start + tail.effect_frames {
             let effect = assets.fdother6.get(index as usize).ok_or_else(|| game_err!("缺少回復指令畫格 {index}"))?;
             work.copy_from_slice(&baseline_work);
             let mut pixels = baseline_vga.clone();
-            indexedmap::compose_native_command_heal_effect_frame(
+            // 與 `compose_native_command_heal_effect_frame` 同一組像素，另外回報貼了哪些圖層（HD 幀要用）。
+            let layers = indexedmap::compose_native_command_heal_effect_frame_with_sources(
                 &mut work,
                 &mut pixels,
                 &baseline_work,
@@ -215,8 +214,11 @@ impl Game {
                 &effect_targets,
                 view.camera_x,
                 view.camera_y,
+                6,
+                index,
             )?;
             effect_frames.push(pixels);
+            effect_sources.push(layers);
         }
         work.copy_from_slice(&baseline_work);
         let mut mask_frame = baseline_vga.clone();
@@ -238,6 +240,12 @@ impl Game {
             Some(&post),
             NativeMapFrameRuntime { hud, ..Default::default() },
         )?;
+        // Go `freezeModernHDCommandGeometry(steady)`：合成會改寫輸入的 `cells`，HD 世界要用合成前的那一份。
+        let hd_post_input = if self.modern_story_portraits.is_some() {
+            Some(freeze_modern_hd_command_geometry(&post_input)?)
+        } else {
+            None
+        };
         let (mut post_work, mut post_vga) = (baseline_work.clone(), baseline_vga.clone());
         if let Some(stage) = stage {
             indexedmap::seed_native_ch23_staging(&mut post_work, &stage.staging)?;
@@ -256,10 +264,11 @@ impl Game {
             )?;
         }
         let mut digit_frames = Vec::new();
+        let mut digit_sources = Vec::new();
         for frame in 0..tail.digit_frames {
             work.copy_from_slice(&post_work);
             let mut pixels = post_vga.clone();
-            indexedmap::compose_native_command_heal_digit_frame(
+            let layers = indexedmap::compose_native_command_heal_digit_frame_with_sources(
                 &mut work,
                 &mut pixels,
                 &post_work,
@@ -272,8 +281,36 @@ impl Game {
                 frame,
             )?;
             digit_frames.push(pixels);
+            digit_sources.push(layers);
         }
         let palette = color_palette_from_nrgba(&fdother::vga_palette_from_dac(&self.native_map_dac)?);
+        // HD 美術開著時準備整組 HD 幀（Go `prepareModernHDHeal`）；失敗就不啟動演出。
+        let (hd_frames, hd_theme) = match (self.modern_story_portraits.as_ref(), hd_post_input.as_ref()) {
+            (Some(set), Some(hd_post_input)) => {
+                let geometry = self.unit_present_hd_input(&source)?;
+                let hd_source = ModernHDHealSource {
+                    geometry: &geometry,
+                    baseline_work: &baseline_work,
+                    baseline_vga: &baseline_vga,
+                    post_input: hd_post_input,
+                    post_work: &post_work,
+                    post_vga: &post_vga,
+                    palette: &palette,
+                    passes: &hd_passes,
+                    luts: &hd_luts,
+                    effect_sources: &effect_sources,
+                    digit_sources: &digit_sources,
+                    effect_targets: &effect_targets,
+                    mask_index: tail.mask_index as u8,
+                    stage: stage.map(|stage| stage.staging.as_slice()),
+                };
+                match self.prepare_modern_hd_heal(&hd_source, set)? {
+                    Some(frames) => (Some(frames), self.modern_theme_token()),
+                    None => (None, 0),
+                }
+            }
+            _ => (None, 0),
+        };
         let sample = front.sample_index;
         let units = post.units;
         let mut ready = Some((units, results));
@@ -302,14 +339,49 @@ impl Game {
             palette,
             transaction: Some(transaction),
             then: Some(then),
+            hd_frames,
+            hd_theme,
             ..Default::default()
         });
         self.play_sfx(sample);
         Ok(())
     }
 
+    /// 畫目前階段的治療演出畫面並承認呈現。HD 幀（演出開始時準備、屬於目前主題）優先：前段與前段保持、效果、遮罩（偶數格
+    /// 是事件世界、奇數格是遮罩幀）、數字各取對應的幀，前段保持取交易前的靜止世界，數字保持取交易後的靜止世界。
+    /// 否則畫原版索引色。畫不出來時清掉工作並記錄錯誤（Go 只印除錯字、工作留著；見 `main.rs` 的呼叫端）。
+    ///
+    /// Go：`native_command_heal_presentation.go:437`，`func (g *Game) drawNativeCommandHealPresentation(screen *ebiten.Image) bool`
     pub(crate) fn present_native_command_heal(&mut self, screen: Option<&mut Picture>) {
+        let token = self.modern_theme_token();
         let job = self.native_heal_presentation.as_mut().unwrap();
+        if let Some(frames) =
+            job.hd_frames.as_ref().filter(|_| job.hd_theme != 0 && job.hd_theme == token && job.palette.len() == 256)
+        {
+            let index = usize::try_from(job.frame).unwrap_or(usize::MAX);
+            let frame = match job.phase {
+                NATIVE_COMMAND_HEAL_FRAMES | NATIVE_COMMAND_HEAL_MID_HOLD => frames.front.get(index),
+                NATIVE_COMMAND_HEAL_EFFECT_FRAMES => frames.effects.get(index),
+                NATIVE_COMMAND_HEAL_MASK_FRAMES if job.frame % 2 == 1 => frames.mask.as_ref(),
+                NATIVE_COMMAND_HEAL_MASK_FRAMES => frames.event.as_ref(),
+                NATIVE_COMMAND_HEAL_DIGIT_FRAMES => frames.digits.get(index),
+                NATIVE_COMMAND_HEAL_DIGIT_HOLD => frames.steady_post.as_ref(),
+                _ => frames.steady.as_ref(),
+            }
+            .cloned();
+            let drawn = match (frame, screen) {
+                (None, _) => false,
+                (Some(_), None) => true,
+                (Some(frame), Some(screen)) => self.draw_prepared_modern_hd_map_frame(screen, &frame),
+            };
+            if !drawn {
+                self.native_heal_presentation = None;
+                self.load_err = "回復指令演出畫面無效".into();
+                return;
+            }
+            self.native_heal_presentation.as_mut().unwrap().drawn = true;
+            return;
+        }
         let index = job.frame as usize;
         let pixels = match job.phase {
             NATIVE_COMMAND_HEAL_FRAMES | NATIVE_COMMAND_HEAL_MID_HOLD => job.front_frames.get(index),

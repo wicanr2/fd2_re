@@ -8909,11 +8909,8 @@ impl Game {
         }
         if self.indexed_transition.is_some() {
             screen.fill(BLACK);
-            if self.modern_story_portraits.as_ref().is_some_and(|set| set.map_sprites_hd.len() == 125) {
-                todo!("R6: native_indexed_transition.go:336 HD 索引轉場幀");
-            }
-            // Go main.go:9505：畫不出來只印除錯字，工作留著。
-            if !self.draw_native_indexed_transition(screen) {
+            // Go main.go:9505：畫不出來只印除錯字，工作留著。HD 幀由 `draw_native_indexed_transition` 畫（#332 第二片）。
+            if !self.draw_native_indexed_transition(Some(screen)) {
                 debug_print(screen, "native 0x24618 transition unavailable");
             }
             self.draw_capture_shot_point(screen);

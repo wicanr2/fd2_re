@@ -11,7 +11,7 @@ use super::*;
 
 #[path = "modern_hd_terrain_colour.rs"]
 mod colour;
-pub(crate) use colour::TerrainColourContext;
+pub(crate) use colour::{ColourWeights, Palette as TerrainPalette, Rgb as TerrainRgb, TerrainColourContext};
 
 pub(crate) const NATIVE_SIDE: usize = 24;
 pub(crate) const SCALE: usize = 6;

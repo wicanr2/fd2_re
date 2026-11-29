@@ -116,7 +116,7 @@ impl Game {
     /// 在 `DrawFinalScreen` 裡畫完原版畫格之後、面板群之前（`modern_hd_presentation.go:195`）。Go 把面板畫進一張 1920×1200 的
     /// 世界圖，再以 1/3 縮放貼到內容區；這裡把同一張圖當一個 `AboveGame` 圖層（外殼的線性濾鏡，KNOWN_DIFFERENCES
     /// `layer-linear-filter`），依面板的圖與位置快取，面板沒變就沿用同一個 `Arc`。Go 另外在事件 61 的原生生產者之後補畫
-    /// 一塊 8×2 的色塊（`nativeFieldEvent61` 的 HD 呈現，屬 #334），Rust 的事件 61 沒有 HD 呈現，這塊沒有移植。
+    /// 一塊 8×2 的色塊（`nativeFieldEvent61` 的 HD 呈現，#332 第二片移植）。
     fn append_independent_interface_hud_layers(&self, layers: &mut Vec<WindowLayer>) {
         if !self.native_interface_hud_visible
             || self.modern_story_portraits.is_some()
@@ -139,7 +139,7 @@ impl Game {
             .iter()
             .map(|image| FacilityDraw { image: (*image).clone(), region: image.bounds(), origin: (0.0, 0.0), add: 0.0 })
             .collect();
-        let params = vec![
+        let mut params = vec![
             panel.rect.min.x,
             panel.rect.min.y,
             panel.rect.max.x,
@@ -147,8 +147,32 @@ impl Game {
             i64::from(panel.terrain_hd),
             i64::from(panel.native_unit.is_some()),
         ];
+        // 事件 61 的原生生產者寫在整張地圖（含 HUD）之後：目前這一幀 8×2 個目的位元組，放大 6 倍貼在 (216, 906)
+        // （Go `drawIndependentInterfaceHUD` 的 `nativeFieldEvent61` 段）。像素進快取鍵。
+        let patch = self.native_field_event61.as_ref().and_then(|job| {
+            let hd = job.hd.as_ref().filter(|hd| hd.palette.len() == 256)?;
+            let frame = usize::try_from(job.frame).ok().and_then(|index| job.frames.get(index))?;
+            let mut pixels = [[0u8; 4]; 16];
+            for y in 0..2usize {
+                for x in 0..8usize {
+                    let c = hd.palette[usize::from(*frame.get((151 + y) * 320 + 36 + x)?)];
+                    pixels[y * 8 + x] = [c.r, c.g, c.b, c.a];
+                }
+            }
+            Some(pixels)
+        });
+        params.push(i64::from(patch.is_some()));
+        params.extend(patch.iter().flatten().map(|pixel| i64::from(u32::from_le_bytes(*pixel))));
         let image = self.modern_hd_layer_cache.surface(&draws, params, |surface| {
             let _ = draw_hud_parts(surface, None, Some(panel), None, modern_hd_map_viewport());
+            if let Some(pixels) = patch {
+                let mut write = Picture::new_image(8, 2);
+                write.write_pixels(pixels.as_flattened());
+                let mut op = DrawImageOptions::default();
+                op.geo_m.scale(6.0, 6.0);
+                op.geo_m.translate(216.0, 906.0);
+                surface.draw_image(&write, &op);
+            }
         });
         layers.push(WindowLayer {
             image,

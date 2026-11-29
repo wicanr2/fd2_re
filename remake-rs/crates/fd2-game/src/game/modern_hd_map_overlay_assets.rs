@@ -35,3 +35,26 @@ pub(crate) fn has_modern_hd_death_bank(set: Option<&ModernStoryPortraitSet>) -> 
     };
     (68..=79).any(|index| overlays.native.contains_key(&index) || overlays.frames.contains_key(&index))
 }
+
+/// 原生 LMI 圖格的身分：編號、寬高與像素的 SHA-256。HD 重繪必須宣告它重繪的是同一格。
+///
+/// Go：`modern_hd_map_overlay_assets.go:29`，`func modernLMIHDDescription(index int, entry fdother.LMI1Entry) modernLMIHDDescriptor`
+pub(crate) fn modern_lmi_hd_description(index: i64, entry: &fdother::LMI1Entry) -> ModernLMIHDDescriptor {
+    ModernLMIHDDescriptor { index, width: entry.width, height: entry.height, pixels_sha256: sha256_hex(&entry.pixels) }
+}
+
+/// 把 Go `image.RGBA` 形式的圖格轉成 [`Picture`]（兩者都是預乘 alpha；Go 的列距可能大於寬度乘 4）。
+pub(crate) fn picture_from_go_rgba(image: &Rgba) -> Picture {
+    let Rgba { pix, stride, rect: bounds } = image;
+    let (width, height) = (bounds.max.x - bounds.min.x, bounds.max.y - bounds.min.y);
+    let mut picture = Picture::new_image(width.max(0), height.max(0));
+    let row = (width * 4) as usize;
+    let data = picture.pixels_mut();
+    for y in 0..height.max(0) as usize {
+        let from = y * *stride as usize;
+        if let Some(source) = pix.get(from..from + row) {
+            data[y * row..(y + 1) * row].copy_from_slice(source);
+        }
+    }
+    picture
+}
