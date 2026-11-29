@@ -262,3 +262,90 @@ fn audit_value_writes_go_encoding_json_shape() {
     row.insert("bad", AuditValue::Float(f64::NAN));
     assert!(!AuditValue::Map(row).write_json(&mut String::new()), "NaN 在 Go 是編碼錯誤");
 }
+
+/// #330 第五片：設施轉場的呈現紀錄只在 HD 繪製實際成功之後才出現（忠實模式沒有這些欄位）。
+#[test]
+fn facility_transition_rows_appear_only_after_an_hd_draw() {
+    use crate::game::modern_hd_facility_test_support::*;
+    let Some(mut g) = transition_game(Some(transition_set())) else { return };
+    let keys = [
+        "facility_success_presented",
+        "facility_service_menu_presented",
+        "facility_confirmation_presented",
+        "facility_reply_presented",
+        "church_confirmation_presented",
+        "facility_list_presented",
+    ];
+    let row = |g: &Game| {
+        let mut r = AuditRow::new();
+        g.insert_facility_transition_audit(&mut r);
+        r
+    };
+    let field = |r: &AuditRow, key: &str, name: &str| match r.get(key) {
+        Some(AuditValue::Map(m)) => m.get(name).cloned().unwrap_or_else(|| panic!("{key} 沒有 {name}")),
+        other => panic!("{key} 不是表：{other:?}"),
+    };
+    let mut screen = Picture::new_image(640, 400);
+
+    // 忠實模式：描述存在，繪製不作用，沒有任何欄位。
+    set_church_dialogue_state(&mut g, "class_confirm");
+    assert!(g.begin_native_class_confirmation_opening());
+    g.modern_story_portraits = None;
+    assert!(g.draw_native_class_ui_job(&mut screen));
+    assert!(keys.iter().all(|k| !row(&g).contains_key(k)), "忠實模式寫了呈現紀錄");
+    // F2：確認。
+    g.modern_story_portraits = Some(transition_set());
+    assert!(g.draw_native_class_ui_job(&mut screen));
+    let r = row(&g);
+    assert_eq!(field(&r, "facility_confirmation_presented", "art_hd"), AuditValue::Bool(true));
+    assert_eq!(field(&r, "facility_confirmation_presented", "interface_hd"), AuditValue::Bool(false));
+    assert_eq!(field(&r, "facility_confirmation_presented", "kind"), AuditValue::Str("opening".into()));
+    assert_eq!(field(&r, "facility_confirmation_presented", "phase"), AuditValue::Str("choices".into()));
+    assert_eq!(field(&r, "facility_confirmation_presented", "live_job"), AuditValue::Bool(true));
+    assert!(r.contains_key("church_confirmation_presented") && !r.contains_key("facility_reply_presented"));
+    assert!(g.facility_job(FacilityJobSlot::Class).unwrap().drawn);
+    g.native_class_ui_job = None;
+
+    // 回覆。
+    set_church_dialogue_state(&mut g, "transfer_full");
+    assert!(g.begin_native_church_transfer_full_opening());
+    assert!(g.draw_native_class_ui_job(&mut screen));
+    let r = row(&g);
+    assert!(r.contains_key("facility_reply_presented") && r.contains_key("facility_confirmation_presented"));
+    assert_eq!(field(&r, "facility_reply_presented", "kind"), AuditValue::Str("pane_opening".into()));
+    assert_eq!(field(&r, "facility_reply_presented", "closing"), AuditValue::Bool(false));
+    g.native_class_ui_job = None;
+
+    // 清單：面板的可視範圍。
+    set_state(&mut g, "church", "status_roster", 0, 0);
+    assert!(g.begin_native_church_roster_opening());
+    assert!(g.draw_native_class_ui_job(&mut screen));
+    let r = row(&g);
+    assert_eq!(field(&r, "facility_list_presented", "mode"), AuditValue::Str("status_roster".into()));
+    assert_eq!(field(&r, "facility_list_presented", "presented_frame"), AuditValue::Int(0));
+    assert_eq!(field(&r, "facility_list_presented", "rect"), AuditValue::ints([5, 177, 315, 200]));
+    assert!(!r.contains_key("facility_confirmation_presented"));
+    g.native_class_ui_job = None;
+    g.facility_list_roster_hd = None;
+
+    // 服務選單（教會主選單，在 `native_church_ui_job`）。
+    set_state(&mut g, "church", "menu", 0, 0);
+    assert!(g.begin_native_church_menu_opening());
+    assert!(g.draw_native_church_ui_job(&mut screen));
+    let r = row(&g);
+    assert_eq!(field(&r, "facility_service_menu_presented", "phase"), AuditValue::Str("menu".into()));
+    assert_eq!(field(&r, "facility_service_menu_presented", "resource"), AuditValue::Int(14));
+    g.native_church_ui_job = None;
+
+    // 成功演出：記下實際畫出的那一步與動畫項目。
+    set_church_dialogue_state(&mut g, "revive_confirm");
+    assert!(g.begin_native_church_revive_success(None));
+    let bank = success_bank(&g, 14);
+    g.modern_story_portraits.as_mut().unwrap().facility_success.insert(14, bank);
+    assert!(g.draw_native_class_ui_job(&mut screen));
+    let r = row(&g);
+    assert_eq!(field(&r, "facility_success_presented", "resource"), AuditValue::Int(14));
+    assert_eq!(field(&r, "facility_success_presented", "presented_frame"), AuditValue::Int(0));
+    assert_eq!(field(&r, "facility_success_presented", "animation_entry"), AuditValue::Int(0));
+    assert_eq!(field(&r, "facility_success_presented", "rolling"), AuditValue::Bool(false));
+}

@@ -257,8 +257,6 @@ impl Game {
     /// 購買確認的四幀選項展開。
     ///
     /// Go：`native_shop_ui.go:1394`，`func (g *Game) beginNativeShopConfirmationOpening() bool`
-    ///
-    /// HD 綁定 `bindModernFacilityConfirmation` 在 Rust 尚未移植（R6），只建原版索引色畫格。
     pub(crate) fn begin_native_shop_confirmation_opening(&mut self) -> bool {
         let Some(question) = self.compose_native_shop_purchase_question() else {
             return false;
@@ -267,15 +265,15 @@ impl Game {
             return false;
         };
         self.reset_native_shop_ui_pulse();
-        self.native_shop_ui_job = Some(NativeClassUIJob { frames, ..Default::default() });
+        let mut job = NativeClassUIJob { frames, ..Default::default() };
+        self.bind_modern_facility_confirmation(&mut job, "opening", &[]);
+        self.native_shop_ui_job = Some(job);
         true
     }
 
     /// 購買確認只收選項的四幀，對話框留著；不還原穩定畫面。
     ///
     /// Go：`native_shop_ui.go:1410`，`func (g *Game) beginNativeShopConfirmationChoiceClosing(after func()) bool`
-    ///
-    /// HD 綁定 `bindModernFacilityConfirmation` 在 Rust 尚未移植（R6）。
     pub(crate) fn begin_native_shop_confirmation_choice_closing(&mut self, after: Option<NativeShopAfter>) -> bool {
         let Some(question) = self.compose_native_shop_purchase_question() else {
             return false;
@@ -283,24 +281,33 @@ impl Game {
         let Some(frames) = self.native_shop_confirmation_frames(&question, false) else {
             return false;
         };
-        self.native_shop_ui_job = Some(NativeClassUIJob { frames, after, ..Default::default() });
+        let mut job = NativeClassUIJob { frames, after, ..Default::default() };
+        self.bind_modern_facility_confirmation(&mut job, "choice_only", &[]);
+        self.native_shop_ui_job = Some(job);
         true
     }
 
     /// 以清單收合的五幀收掉已合成的對話框，最後還原穩定畫面再執行 `after`。
     ///
     /// Go：`native_shop_ui.go:1425`，`func (g *Game) beginNativeShopDialogueClosing( composed []byte, after func(), ) bool`
-    ///
-    /// HD 綁定 `bindModernFacilityConfirmation` 在 Rust 尚未移植（R6）。
     pub(crate) fn begin_native_shop_dialogue_closing(
         &mut self,
         composed: &[u8],
         after: Option<NativeShopAfter>,
     ) -> bool {
-        if composed.len() != 320 * 200 {
+        let (stable, ok) = self.compose_native_shop_stable();
+        if !ok || composed.len() != 320 * 200 {
             return false;
         }
-        self.begin_native_shop_list_closing(Some(composed.to_vec()), after)
+        match campaign::native_class_list_closing_frames(&stable, composed) {
+            Ok(frames) if frames.len() == 5 => {
+                let mut job = NativeClassUIJob { frames, restore: stable, after, ..Default::default() };
+                self.bind_modern_facility_confirmation(&mut job, "dialogue_only", composed);
+                self.native_shop_ui_job = Some(job);
+                true
+            }
+            _ => false,
+        }
     }
 
     /// 回到商品清單並播放六幀展開；展開失敗時離開原版商店畫面並留下訊息。
@@ -405,7 +412,8 @@ impl Game {
 
     /// Go 各 `beginNativeShop*Opening` 共用的六幀清單展開（`NativeClassListOpeningFrames`）。
     ///
-    /// HD 綁定 `bindModernFacilityList`／`bindModernFacilityReply` 在 Rust 尚未移植（R6），只建原版索引色畫格。
+    /// Go 由各呼叫端自己選 `bindModernFacilityList` 或 `bindModernFacilityReply`；Rust 的共用段依模式選
+    /// （[`Game::bind_modern_shop_job`]）。
     pub(crate) fn begin_native_shop_list_opening(&mut self, composed: Option<Vec<u8>>) -> bool {
         let Some(composed) = composed else {
             return false;
@@ -416,7 +424,9 @@ impl Game {
         }
         match campaign::native_class_list_opening_frames(&stable, &composed) {
             Ok(frames) if frames.len() == 6 => {
-                self.native_shop_ui_job = Some(NativeClassUIJob { frames, ..Default::default() });
+                let mut job = NativeClassUIJob { frames, ..Default::default() };
+                self.bind_modern_shop_job(&mut job, &stable, &composed, false);
+                self.native_shop_ui_job = Some(job);
                 true
             }
             _ => false,
@@ -424,8 +434,7 @@ impl Game {
     }
 
     /// Go 各 `beginNativeShop*Closing` 共用的五幀清單收合（`NativeClassListClosingFrames`），最後還原穩定畫面。
-    ///
-    /// HD 綁定 `bindModernFacilityList`／`bindModernFacilityReply` 在 Rust 尚未移植（R6），只建原版索引色畫格。
+    /// 綁定的選法同 [`Game::begin_native_shop_list_opening`]。
     pub(crate) fn begin_native_shop_list_closing(
         &mut self,
         composed: Option<Vec<u8>>,
@@ -440,11 +449,38 @@ impl Game {
         }
         match campaign::native_class_list_closing_frames(&stable, &composed) {
             Ok(frames) if frames.len() == 5 => {
-                self.native_shop_ui_job =
-                    Some(NativeClassUIJob { frames, restore: stable, after, ..Default::default() });
+                let mut job = NativeClassUIJob { frames, restore: stable.clone(), after, ..Default::default() };
+                self.bind_modern_shop_job(&mut job, &stable, &composed, true);
+                self.native_shop_ui_job = Some(job);
                 true
             }
             _ => false,
+        }
+    }
+
+    /// Rust 新增：商店清單開收框的 HD 綁定。Go 的呼叫端各自選綁定函式：名冊、物品清單走 `bindModernFacilityList`，
+    /// 回覆訊息（金額不足、滿欄、無人可收、販賣清空、轉讓訊息）走 `bindModernFacilityReply`。兩個綁定函式一開頭就
+    /// 拒收對方的模式，所以依模式選等於 Go 各呼叫端的選擇；其他模式不綁定。
+    fn bind_modern_shop_job(&mut self, job: &mut NativeClassUIJob, source: &[u8], final_frame: &[u8], closing: bool) {
+        match self.native_shop_mode.as_str() {
+            "recipient_consumable"
+            | "recipient_equipment"
+            | "sell_roster"
+            | "equip_roster"
+            | "transfer_source"
+            | "transfer_dest"
+            | "purchase"
+            | "sell_items"
+            | "transfer_items" => self.bind_modern_facility_list(job, source, final_frame, closing),
+            "insufficient"
+            | "recipient_full"
+            | "no_recipient"
+            | "sell_empty"
+            | "transfer_intro"
+            | "transfer_empty"
+            | "transfer_dest_prompt"
+            | "transfer_full" => self.bind_modern_facility_reply(job, final_frame, closing),
+            _ => {}
         }
     }
 
@@ -549,23 +585,36 @@ mod native_shop_ui_test;
 impl Game {
     /// Go：`native_shop_ui.go:1495`，`func (g *Game) drawNativeShopUIJob(screen *ebiten.Image) bool`
     ///
-    /// F2（HD 美術）時每一步都先試 `drawModernHDShopFrame`（HD 場景加原生前景遮罩），失敗才畫原版畫格；原版模式
-    /// （沒有設施場景）`draw_modern_hd_shop_frame` 回 `false`，畫面與之前相同。Go 在這之前的
-    /// `drawModernHDFacilityServiceMenu`、`drawModernHDFacilityConfirmation`、`drawModernHDFacilityList`、
-    /// `drawModernHDFacilitySuccess`、`drawModernHDGoldRoll` 要先有轉場綁定（`bindModernFacilityService*` 等需要 HD 文字
-    /// 擷取，#330 下一片），Rust 的工作沒有綁定，等於 Go 綁定失敗時的退路：時間軸、清單與還原都走 `drawModernHDShopFrame`。
+    /// 依 Go 的順序先試 HD 轉場：服務選單、確認、清單、設施成功演出（`drawModernHDFacilitySuccess`）、金幣滾動
+    /// （`drawModernHDGoldRoll`），都失敗才畫 `drawModernHDShopFrame`（HD 場景加原生前景遮罩），再失敗才畫原版畫格；
+    /// 原版模式（沒有設施場景）每一個都回 `false`，畫面與沒有綁定時相同（#330 第五片）。
     pub(crate) fn draw_native_shop_ui_job(&mut self, screen: &mut Picture) -> bool {
-        let Some(job) = self.native_shop_ui_job.as_ref() else {
+        if self.native_shop_ui_job.is_none() {
             return false;
-        };
-        self.facility_list_roster_hd = None;
+        }
+        // Go `drawNativeShopUIJob`（`native_shop_ui.go:1494`）：服務選單、確認、清單的 HD 轉場依序試，成功就結束。
+        // `drawModernHDFacilityList` 開頭清掉 `facilityListRosterHD`。
+        if self.draw_modern_hd_shop_service_menu(screen) {
+            self.native_shop_ui_job.as_mut().unwrap().drawn = true;
+            return true;
+        }
+        if self.draw_modern_hd_facility_confirmation(screen, FacilityJobSlot::Shop) {
+            self.native_shop_ui_job.as_mut().unwrap().drawn = true;
+            return true;
+        }
+        if self.draw_modern_hd_facility_list(screen, FacilityJobSlot::Shop) {
+            self.native_shop_ui_job.as_mut().unwrap().drawn = true;
+            return true;
+        }
+        let job = self.native_shop_ui_job.as_ref().unwrap();
         if !job.timeline.is_empty() {
             let step = &job.timeline[job.frame as usize];
             let (frame, palette, effects) = (step.frame.clone(), step.palette.clone(), step.shop_effect_mask.clone());
-            // Go `drawNativeShopUIJob`：HD 文字層開著且工作帶金幣滾動計畫時，數字以 HD 文字列疊上
-            //（`drawModernHDGoldRoll`）；`drawModernHDFacilitySuccess` 的綁定在 Rust 不建立（見上）。
+            // Go `drawNativeShopUIJob`：先試設施成功演出（HD 頭像補丁與白光），再試金幣滾動（HD 文字層開著且工作帶
+            // 金幣滾動計畫時，數字以 HD 文字列疊上，`drawModernHDGoldRoll`），最後商店畫格。
             let index = usize::try_from(job.frame).expect("drawNativeShopUIJob：frame 為負");
-            if !self.draw_modern_hd_gold_roll(screen, index)
+            if !self.draw_modern_hd_facility_success(screen, FacilityJobSlot::Shop, index)
+                && !self.draw_modern_hd_gold_roll(screen, index)
                 && !self.draw_modern_hd_shop_frame(screen, &frame, &palette, &effects)
             {
                 self.present_native_class_frame_with_palette(screen, &frame, &palette);

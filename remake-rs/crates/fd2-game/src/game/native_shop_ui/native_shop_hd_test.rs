@@ -38,7 +38,7 @@ fn shop_job(timeline: Vec<NativeClassUITimelineStep>, frame: i64) -> NativeClass
 #[test]
 fn success_timeline_steps_carry_the_native_write_masks() {
     for variant in [1, 3, 5] {
-        let Some(game) = shop_game(variant, None, "success") else { return };
+        let Some(mut game) = shop_game(variant, None, "success") else { return };
         let timeline = game.native_secret_shop_success_effect().expect("成功演出時間軸");
         let plan = campaign::plan_native_shop_purchase_success(variant).unwrap();
         let (masks, last) = modern_shop_effect_masks(game.native_shop_state().0, variant).expect("遮罩");
@@ -72,7 +72,7 @@ fn success_timeline_steps_carry_the_native_write_masks() {
 #[test]
 fn theme_does_not_change_the_native_timeline() {
     for variant in [1, 3, 5] {
-        let (Some(original), Some(art)) =
+        let (Some(mut original), Some(mut art)) =
             (shop_game(variant, None, "success"), shop_game(variant, Some(facility_set([20, 60, 100])), "success"))
         else {
             return;
@@ -211,7 +211,7 @@ fn steady_menu_uses_the_scene() {
 /// 扣款時間軸沿用最後一格的遮罩（Go `native_shop_transaction_ui.go:171`），入帳時間軸不帶（`native_shop_sell_ui.go:436`）。
 #[test]
 fn debit_inherits_the_final_mask_and_credit_does_not() {
-    let Some(game) = shop_game(1, None, "success") else { return };
+    let Some(mut game) = shop_game(1, None, "success") else { return };
     let timeline = game.native_secret_shop_success_effect().unwrap();
     let final_step = timeline.last().unwrap();
     let frames = vec![final_step.frame.clone(), final_step.frame.clone()];

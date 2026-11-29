@@ -307,7 +307,7 @@ impl Game {
     ///
     /// 模式分派；消耗品（`composeNativeShopConsumableRecipient`）與裝備（`composeNativeShopEquipmentRecipient`）
     /// 的本體與在地化分支在 `compose_native_secret_purchase`。
-    fn compose_native_shop_recipient(&mut self) -> Option<Vec<u8>> {
+    pub(crate) fn compose_native_shop_recipient(&mut self) -> Option<Vec<u8>> {
         if !matches!(self.native_shop_mode.as_str(), "recipient_consumable" | "recipient_equipment") {
             return None;
         }
@@ -317,7 +317,7 @@ impl Game {
     /// Go：`native_shop_recipient_ui.go:251`，`func (g *Game) composeNativeShopRecipientFull() ([]byte, bool)`
     ///
     /// 模式檢查；本體與在地化分支在 `compose_native_secret_purchase`。
-    fn compose_native_shop_recipient_full(&mut self) -> Option<Vec<u8>> {
+    pub(crate) fn compose_native_shop_recipient_full(&mut self) -> Option<Vec<u8>> {
         if self.native_shop_mode != "recipient_full" {
             return None;
         }
@@ -327,7 +327,7 @@ impl Game {
     /// Go：`native_shop_recipient_ui.go:323`，`func (g *Game) composeNativeShopNoEligibleRecipient() ([]byte, bool)`
     ///
     /// 模式檢查；本體在 `compose_native_secret_purchase`，在地化分支在 `native_shop_purchase_message`。
-    fn compose_native_shop_no_eligible_recipient(&mut self) -> Option<Vec<u8>> {
+    pub(crate) fn compose_native_shop_no_eligible_recipient(&mut self) -> Option<Vec<u8>> {
         if self.native_shop_mode != "no_recipient" {
             return None;
         }
@@ -347,7 +347,7 @@ impl Game {
     /// Go：`native_shop_transaction_ui.go:22`，`func (g *Game) composeNativeShopEquipQuestion() ([]byte, bool)`
     ///
     /// 在地化分支在 `native_shop_purchase_message`。
-    fn compose_native_shop_equip_question(&mut self) -> Option<Vec<u8>> {
+    pub(crate) fn compose_native_shop_equip_question(&mut self) -> Option<Vec<u8>> {
         if !self.native_shop_has_pending_unit {
             return None;
         }
@@ -458,7 +458,6 @@ impl Game {
     ///
     /// Go：`native_shop_transaction_ui.go:63`，`func (g *Game) beginNativeShopEquipConfirmationOpening() bool`
     ///
-    /// HD 綁定 `bindModernFacilityConfirmation` 在 Rust 尚未移植（R6），只建原版索引色畫格。
     pub(crate) fn begin_native_shop_equip_confirmation_opening(&mut self) -> bool {
         let Some(question) = self.compose_native_shop_equip_question() else {
             return false;
@@ -467,15 +466,15 @@ impl Game {
             return false;
         };
         self.reset_native_shop_ui_pulse();
-        self.native_shop_ui_job = Some(NativeClassUIJob { frames, ..Default::default() });
+        let mut job = NativeClassUIJob { frames, ..Default::default() };
+        self.bind_modern_facility_confirmation(&mut job, "opening", &[]);
+        self.native_shop_ui_job = Some(job);
         true
     }
 
     /// 「要裝備嗎」先收選項四幀，再以清單收合五幀收掉對話框，最後還原穩定畫面。
     ///
     /// Go：`native_shop_transaction_ui.go:79`，`func (g *Game) beginNativeShopEquipConfirmationClosing(after func()) bool`
-    ///
-    /// HD 綁定 `bindModernFacilityConfirmation` 在 Rust 尚未移植（R6）。
     pub(crate) fn begin_native_shop_equip_confirmation_closing(&mut self, after: Option<NativeShopAfter>) -> bool {
         let Some(question) = self.compose_native_shop_equip_question() else {
             return false;
@@ -502,7 +501,9 @@ impl Game {
             Ok(dialogue) if dialogue.len() == 5 => frames.extend(dialogue),
             _ => return false,
         }
-        self.native_shop_ui_job = Some(NativeClassUIJob { frames, restore: stable, after, ..Default::default() });
+        let mut job = NativeClassUIJob { frames, restore: stable, after, ..Default::default() };
+        self.bind_modern_facility_confirmation(&mut job, "closing", &[]);
+        self.native_shop_ui_job = Some(job);
         true
     }
 
@@ -551,8 +552,8 @@ impl Game {
     /// Go：`native_shop_transaction_ui.go:146`，`func (g *Game) beginNativeShopPurchaseSuccess() bool`
     ///
     /// `shopEffectMask` 由 `native_secret_shop_success_effect` 與扣款時間軸帶上（F2 的 HD 商店場景用）。扣款工作帶
-    /// `snapshotNativeGoldRoll`（HD 文字層的金幣滾動計畫，#330 第四片）；HD 成功演出綁定的 `inheritModernFacilitySuccess`
-    /// （#330 下一片）不建立。
+    /// `snapshotNativeGoldRoll`（HD 文字層的金幣滾動計畫，#330 第四片），扣款時間軸沿用成功演出最後一格的 HD 描述
+    /// （`inheritModernFacilitySuccess`，#330 第五片）。
     pub(crate) fn begin_native_shop_purchase_success(&mut self) -> bool {
         self.try_begin_native_shop_purchase_success().is_ok()
     }
@@ -571,7 +572,8 @@ impl Game {
             self.gold,
             good.price,
         )?;
-        let debit = Self::native_secret_shop_gold_timeline(debit, final_step, true);
+        let mut debit = Self::native_secret_shop_gold_timeline(debit, final_step, true);
+        inherit_modern_facility_success(final_step, &mut debit);
         let gold_text = self.snapshot_native_gold_roll(Some(shop), self.gold, next_gold, false);
         let id = self.shop_equip_unit;
         let item_id = good.id;
@@ -621,7 +623,7 @@ impl Game {
     /// 資料流：遮罩跟著時間軸的步驟走（與 `frame`、`palette`、`duration` 同一列），`draw_native_shop_ui_job` 以目前步驟
     /// 的遮罩呼叫 `draw_modern_hd_shop_frame`。步驟索引沿用 Rust 逐段推進的 `job.frame`（Go 以經過時間取位置），
     /// 兩者選到的是同一個步驟，所以遮罩與畫格一定成對。
-    pub(crate) fn native_secret_shop_success_effect(&self) -> Result<Vec<NativeClassUITimelineStep>> {
+    pub(crate) fn native_secret_shop_success_effect(&mut self) -> Result<Vec<NativeClassUITimelineStep>> {
         let (assets, portrait, portrait_id, _) = self.native_shop_state();
         let shared = self.native_class_ui.as_ref().ok_or_else(|| game_err!("商店缺少設施素材"))?;
         let background = campaign::compose_native_shop_bare_scene(assets, &shared.digits, self.gold)?;
@@ -656,6 +658,17 @@ impl Game {
             timeline.push(step(frame, plan.per_frame_delay_bios_ticks + tail, masks.next().unwrap_or_default()));
         }
         timeline.push(step(final_frame, 0, final_mask));
+        // Go `nativeShopSuccessTimeline` 末尾的 `bindModernFacilitySuccessTimeline`：階段是（停留 -1）、動畫各格、最後一格 -2，
+        // 白光量全為 0。綁定不改任何畫格、延遲與延續，忠實模式也照 Go 執行。
+        let resource = assets.map_or(0, |a| a.resource_id);
+        let mut stages: Vec<i64> = Vec::with_capacity(timeline.len());
+        if plan.pre_delay_bios_ticks > 0 {
+            stages.push(-1);
+        }
+        stages.extend(0..count as i64);
+        stages.push(-2);
+        let deltas = vec![0i64; timeline.len()];
+        self.bind_modern_facility_success_timeline(&mut timeline, resource, &stages, &deltas);
         Ok(timeline)
     }
 

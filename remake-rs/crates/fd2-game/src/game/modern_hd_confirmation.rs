@@ -55,6 +55,59 @@ pub(crate) struct ModernHDConfirmationPlacement {
     pub(crate) clip: Rectangle,
 }
 
+impl ModernHDConfirmation {
+    /// Go：`modern_hd_confirmation.go:148`，`func (c *modernHDConfirmation) placements(kind fullRewardPhase, index, choice, pulse int) ([]modernHDConfirmationPlacement, error)`
+    ///
+    /// 沒有按鈕的相位回空清單（Go 的 `nil, nil`）。`owner`、`locale` 由呼叫端填。#330 第五片起設施的確認轉場用它排按鈕的原生位置。
+    pub(crate) fn placements(
+        &self,
+        kind: FullRewardPhase,
+        index: i64,
+        choice: i64,
+        pulse: i64,
+    ) -> Result<Vec<ModernHDConfirmationPlacement>> {
+        let (mut spread, mut indices, mut pulse) = (16i64, [48i64, 51], pulse);
+        if kind == FULL_REWARD_CHOICE {
+            if !(0..=1).contains(&choice) || !(0..=1).contains(&pulse) {
+                return Err(GameError::new("modern HD confirmation: invalid selection"));
+            }
+            indices[choice as usize] += pulse;
+        } else if kind == FULL_REWARD_OPENING {
+            if index < 6 {
+                return Ok(Vec::new());
+            }
+            if index > 9 {
+                return Err(GameError::new("modern HD confirmation: opening index outside source"));
+            }
+            (spread, indices, pulse) = ((index - 5) * 4, [16, 17], 0);
+        } else if kind == FULL_REWARD_CHOICE_CLOSING {
+            if !(0..=3).contains(&index) {
+                return Err(GameError::new("modern HD confirmation: closing index outside source"));
+            }
+            (spread, indices, pulse) = (12 - index * 4, [16, 17], 0);
+        } else {
+            return Ok(Vec::new());
+        }
+        let mut result = Vec::new();
+        for (option, &index) in indices.iter().enumerate() {
+            let Some(&cell) = self.cells.get(&index) else {
+                return Err(GameError::new("modern HD confirmation: frozen cell unavailable"));
+            };
+            let x = if option == 1 { 248 + spread } else { 248 - spread };
+            let shift = if kind == FULL_REWARD_CHOICE && option as i64 == choice { pulse } else { 0 };
+            result.push(ModernHDConfirmationPlacement {
+                cell: Some(cell),
+                source_index: index,
+                rect: rect(x, 168, x + 24, 168 + cell.height),
+                option: option as i64,
+                pulse: shift,
+                ..Default::default()
+            });
+        }
+        Ok(result)
+    }
+}
+
 /// Go：`modern_hd_confirmation.go:51`，`func freezeModernHDConfirmation(cells []fdother.RawCell, palette color.Palette, font *Font) (*modernHDConfirmation, error)`
 pub(crate) fn freeze_modern_hd_confirmation(
     cells: &[fdother::RawCell],

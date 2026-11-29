@@ -8,16 +8,27 @@
 //! 各面板的最終畫格由 `native_church_panels.rs` 的 `compose_church_panel`（依 `church_mode` 合成）提供；
 //! 本檔的 `church_*_frame` 只補上 Go 各 `composeNativeChurch*Frame` 開頭的模式與資料檢查。
 //!
-//! HD 綁定：Go 的 `bindModernFacilityList`、`bindModernFacilityReply`、`bindModernChurchConfirmation`、
-//! `bindModernFacilitySuccessTimeline` 屬 R6，Rust 尚未移植，這裡不建立 HD 描述（忠實模式下 Go 的 HD 繪製
-//! 也不讀它們）。狀態面板的 `statusText` 快照只給 HD 繪製（R6）用，Rust 一律不建立（不論 HD
-//! 是否開著），畫原生畫格；理由同 KNOWN_DIFFERENCES `facility-hd-precompute-faithful-skip`。
+//! HD 綁定（#330 第五片）：Go 的 `bindModernFacilityList`、`bindModernFacilityReply`、`bindModernChurchConfirmation`、
+//! `bindModernFacilitySuccessTimeline` 在原生工作公開之前執行，忠實模式也照 Go 執行；描述不改原生畫格、時序與延續。
+//! Go 各呼叫端自己選綁定函式；Rust 的清單開收框是共用段，以 [`ChurchListBind`] 指出該用哪一個。狀態面板的
+//! `statusText` 快照只給 HD 狀態轉場繪製（#331）用，Rust 一律不建立（不論 HD 是否開著），畫原生畫格。
 
 use super::*;
 
+/// Rust 新增：清單開收框共用段要掛哪一種 HD 綁定（Go 由各呼叫端自己選）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum ChurchListBind {
+    /// `bindModernFacilityList`
+    List,
+    /// `bindModernFacilityReply`
+    Reply,
+    /// 沒有綁定（`beginNativeChurchReviveDialogueClosing`）
+    Plain,
+}
+
 impl Game {
     /// Go 各服務清單共用的六格開框（`campaign.NativeClassListOpeningFrames`）。Rust 新增的共用段，沒有 Go 對應。
-    fn begin_church_list_opening(&mut self, final_frame: Option<Vec<u8>>) -> bool {
+    fn begin_church_list_opening(&mut self, final_frame: Option<Vec<u8>>, bind: ChurchListBind) -> bool {
         let Some(final_frame) = final_frame else {
             return false;
         };
@@ -29,12 +40,23 @@ impl Game {
             Ok(frames) if frames.len() == 6 => frames,
             _ => return false,
         };
-        self.native_class_ui_job = Some(NativeClassUIJob { frames, ..Default::default() });
+        let mut job = NativeClassUIJob { frames, ..Default::default() };
+        match bind {
+            ChurchListBind::List => self.bind_modern_facility_list(&mut job, &source, &final_frame, false),
+            ChurchListBind::Reply => self.bind_modern_facility_reply(&mut job, &final_frame, false),
+            ChurchListBind::Plain => {}
+        }
+        self.native_class_ui_job = Some(job);
         true
     }
 
     /// Go 各服務清單共用的五格收框，再以主選單底圖還原一格。Rust 新增的共用段，沒有 Go 對應。
-    fn begin_church_list_closing(&mut self, final_frame: Option<Vec<u8>>, after: Option<ChurchAfter>) -> bool {
+    fn begin_church_list_closing(
+        &mut self,
+        final_frame: Option<Vec<u8>>,
+        after: Option<ChurchAfter>,
+        bind: ChurchListBind,
+    ) -> bool {
         let Some(final_frame) = final_frame else {
             return false;
         };
@@ -46,12 +68,18 @@ impl Game {
             Ok(frames) if frames.len() == 5 => frames,
             _ => return false,
         };
-        self.native_class_ui_job = Some(NativeClassUIJob { frames, restore: source, after, ..Default::default() });
+        let mut job = NativeClassUIJob { frames, restore: source.clone(), after, ..Default::default() };
+        match bind {
+            ChurchListBind::List => self.bind_modern_facility_list(&mut job, &source, &final_frame, true),
+            ChurchListBind::Reply => self.bind_modern_facility_reply(&mut job, &final_frame, true),
+            ChurchListBind::Plain => {}
+        }
+        self.native_class_ui_job = Some(job);
         true
     }
 
     /// Go `composeNativeChurchRosterFrame` 開頭的檢查，再交給 `compose_church_panel`。
-    fn church_roster_frame(&mut self) -> Option<Vec<u8>> {
+    pub(crate) fn church_roster_frame(&mut self) -> Option<Vec<u8>> {
         if self.native_class_ui.is_none()
             || !matches!(self.church_mode.as_str(), "status_roster" | "transfer_source" | "transfer_dest")
             || self.church_ids.is_empty()
@@ -62,7 +90,7 @@ impl Game {
     }
 
     /// Go `composeNativeChurchReviveListFrame` 開頭的檢查，再交給 `compose_church_panel`。
-    fn church_revive_list_frame(&mut self) -> Option<Vec<u8>> {
+    pub(crate) fn church_revive_list_frame(&mut self) -> Option<Vec<u8>> {
         if self.native_class_ui.is_none() || self.church_mode != "revive" || self.church_ids.is_empty() {
             return None;
         }
@@ -70,7 +98,7 @@ impl Game {
     }
 
     /// Go `composeNativeClassListFrame` 開頭的檢查，再交給 `compose_church_panel`。
-    fn church_class_list_frame(&mut self) -> Option<Vec<u8>> {
+    pub(crate) fn church_class_list_frame(&mut self) -> Option<Vec<u8>> {
         if self.native_class_ui.is_none() || self.church_mode != "class" || self.church_ids.is_empty() {
             return None;
         }
@@ -78,7 +106,7 @@ impl Game {
     }
 
     /// Go `composeNativeChurchTransferItemFrame` 開頭的檢查，再交給 `compose_church_panel`。
-    fn church_transfer_item_frame(&mut self) -> Option<Vec<u8>> {
+    pub(crate) fn church_transfer_item_frame(&mut self) -> Option<Vec<u8>> {
         if self.native_class_ui.is_none()
             || self.church_mode != "transfer_item"
             || self.church_transfer_source < 0
@@ -91,7 +119,7 @@ impl Game {
     }
 
     /// Go `composeNativeChurchTransferFullMessage` 開頭的檢查，再交給 `compose_church_panel`。
-    fn church_transfer_full_frame(&mut self) -> Option<Vec<u8>> {
+    pub(crate) fn church_transfer_full_frame(&mut self) -> Option<Vec<u8>> {
         if self.native_class_ui.is_none()
             || self.church_mode != "transfer_full"
             || self.church_transfer_dest < 0
@@ -103,7 +131,7 @@ impl Game {
     }
 
     /// Go `composeNativeChurchReviveMessage` 開頭的檢查，再交給 `compose_church_panel`。
-    fn church_revive_message_frame(&mut self) -> Option<Vec<u8>> {
+    pub(crate) fn church_revive_message_frame(&mut self) -> Option<Vec<u8>> {
         if self.native_class_ui.is_none()
             || !matches!(self.church_mode.as_str(), "revive_empty" | "revive_insufficient")
         {
@@ -117,7 +145,7 @@ impl Game {
     /// Go：`native_church_roster_ui.go:66`，`func (g *Game) beginNativeChurchRosterOpening() bool`
     pub(crate) fn begin_native_church_roster_opening(&mut self) -> bool {
         let final_frame = self.church_roster_frame();
-        self.begin_church_list_opening(final_frame)
+        self.begin_church_list_opening(final_frame, ChurchListBind::List)
     }
 
     /// 名冊的五格收框與主選單底圖還原，之後執行 `after`。
@@ -125,7 +153,7 @@ impl Game {
     /// Go：`native_church_roster_ui.go:83`，`func (g *Game) beginNativeChurchRosterClosing(after func()) bool`
     pub(crate) fn begin_native_church_roster_closing(&mut self, after: Option<ChurchAfter>) -> bool {
         let final_frame = self.church_roster_frame();
-        self.begin_church_list_closing(final_frame, after)
+        self.begin_church_list_closing(final_frame, after, ChurchListBind::List)
     }
 
     /// 復活候選清單的六格開框。
@@ -133,7 +161,7 @@ impl Game {
     /// Go：`native_church_revive_ui.go:87`，`func (g *Game) beginNativeChurchReviveListOpening() bool`
     pub(crate) fn begin_native_church_revive_list_opening(&mut self) -> bool {
         let final_frame = self.church_revive_list_frame();
-        self.begin_church_list_opening(final_frame)
+        self.begin_church_list_opening(final_frame, ChurchListBind::List)
     }
 
     /// 復活候選清單的五格收框與底圖還原。
@@ -141,7 +169,7 @@ impl Game {
     /// Go：`native_church_revive_ui.go:104`，`func (g *Game) beginNativeChurchReviveListClosing(after func()) bool`
     pub(crate) fn begin_native_church_revive_list_closing(&mut self, after: Option<ChurchAfter>) -> bool {
         let final_frame = self.church_revive_list_frame();
-        self.begin_church_list_closing(final_frame, after)
+        self.begin_church_list_closing(final_frame, after, ChurchListBind::List)
     }
 
     /// 復活確認的問句（對話框底圖加 FDTXT 問句、角色名與費用，不含是／否）。
@@ -207,7 +235,9 @@ impl Game {
             Ok(frames) if frames.len() == 4 => frames,
             _ => return false,
         };
-        self.native_class_ui_job = Some(NativeClassUIJob { frames, after, ..Default::default() });
+        let mut job = NativeClassUIJob { frames, after, ..Default::default() };
+        self.bind_modern_church_confirmation(&mut job, "choice_only");
+        self.native_class_ui_job = Some(job);
         true
     }
 
@@ -217,7 +247,7 @@ impl Game {
     pub(crate) fn open_native_church_revive_empty(&mut self) {
         self.church_mode = String::from("revive_empty");
         let final_frame = self.church_revive_message_frame();
-        if !self.begin_church_list_opening(final_frame) {
+        if !self.begin_church_list_opening(final_frame, ChurchListBind::Reply) {
             self.return_to_native_church_menu();
         }
     }
@@ -227,7 +257,7 @@ impl Game {
     /// Go：`native_church_revive_ui.go:287`，`func (g *Game) beginNativeChurchReviveMessageClosing(after func()) bool`
     pub(crate) fn begin_native_church_revive_message_closing(&mut self, after: Option<ChurchAfter>) -> bool {
         let final_frame = self.church_revive_message_frame();
-        self.begin_church_list_closing(final_frame, after)
+        self.begin_church_list_closing(final_frame, after, ChurchListBind::Reply)
     }
 
     /// 復活問句對話框（不含是／否）的五格收框與底圖還原。
@@ -238,17 +268,18 @@ impl Game {
         if !ok {
             return false;
         }
-        self.begin_church_list_closing(Some(question), after)
+        self.begin_church_list_closing(Some(question), after, ChurchListBind::Plain)
     }
 
     /// 復活成功演出：九格動畫、調色盤升降與最終畫格的時間軸，播完才執行 `after`。
     ///
     /// Go：`native_church_revive_ui.go:325`，`func (g *Game) beginNativeChurchReviveSuccess(after func()) bool`
-    /// 時間軸由 `church_revive_timeline` 組成；HD 的 `bindModernFacilitySuccessTimeline` 屬 R6，不建立。
+    /// 時間軸由 `church_revive_timeline_with_stages` 組成，再以 `bindModernFacilitySuccessTimeline` 綁定（忠實模式也綁定）。
     pub(crate) fn begin_native_church_revive_success(&mut self, after: Option<ChurchAfter>) -> bool {
-        let Ok(timeline) = self.church_revive_timeline() else {
+        let Ok((mut timeline, stages, deltas)) = self.church_revive_timeline_with_stages() else {
             return false;
         };
+        self.bind_modern_facility_success_timeline(&mut timeline, 14, &stages, &deltas);
         self.native_class_ui_job = Some(NativeClassUIJob { timeline, after, ..Default::default() });
         true
     }
@@ -276,7 +307,7 @@ impl Game {
     /// Go：`native_church_transfer_ui.go:68`，`func (g *Game) beginNativeChurchTransferItemOpening() bool`
     pub(crate) fn begin_native_church_transfer_item_opening(&mut self) -> bool {
         let final_frame = self.church_transfer_item_frame();
-        self.begin_church_list_opening(final_frame)
+        self.begin_church_list_opening(final_frame, ChurchListBind::List)
     }
 
     /// 轉讓物品清單的五格收框與底圖還原。
@@ -284,7 +315,7 @@ impl Game {
     /// Go：`native_church_transfer_ui.go:85`，`func (g *Game) beginNativeChurchTransferItemClosing(after func()) bool`
     pub(crate) fn begin_native_church_transfer_item_closing(&mut self, after: Option<ChurchAfter>) -> bool {
         let final_frame = self.church_transfer_item_frame();
-        self.begin_church_list_closing(final_frame, after)
+        self.begin_church_list_closing(final_frame, after, ChurchListBind::List)
     }
 
     /// 回轉讓來源名冊（FDTXT 512），重算有可轉讓物品的人並播名冊開框。
@@ -306,7 +337,7 @@ impl Game {
     /// Go：`native_church_transfer_ui.go:149`，`func (g *Game) beginNativeChurchTransferFullOpening() bool`
     pub(crate) fn begin_native_church_transfer_full_opening(&mut self) -> bool {
         let final_frame = self.church_transfer_full_frame();
-        self.begin_church_list_opening(final_frame)
+        self.begin_church_list_opening(final_frame, ChurchListBind::Reply)
     }
 
     /// 物品欄已滿提示框的五格收框與底圖還原。
@@ -314,7 +345,7 @@ impl Game {
     /// Go：`native_church_transfer_ui.go:166`，`func (g *Game) beginNativeChurchTransferFullClosing(after func()) bool`
     pub(crate) fn begin_native_church_transfer_full_closing(&mut self, after: Option<ChurchAfter>) -> bool {
         let final_frame = self.church_transfer_full_frame();
-        self.begin_church_list_closing(final_frame, after)
+        self.begin_church_list_closing(final_frame, after, ChurchListBind::Reply)
     }
 
     /// 轉職候選清單的六格開框。
@@ -322,7 +353,7 @@ impl Game {
     /// Go：`native_class_ui_lifecycle.go:39`，`func (g *Game) beginNativeClassListOpening() bool`
     pub(crate) fn begin_native_class_list_opening(&mut self) -> bool {
         let final_frame = self.church_class_list_frame();
-        self.begin_church_list_opening(final_frame)
+        self.begin_church_list_opening(final_frame, ChurchListBind::List)
     }
 
     /// 轉職候選清單的五格收框與底圖還原。
@@ -330,7 +361,7 @@ impl Game {
     /// Go：`native_class_ui_lifecycle.go:56`，`func (g *Game) beginNativeClassListClosing(after func()) bool`
     pub(crate) fn begin_native_class_list_closing(&mut self, after: Option<ChurchAfter>) -> bool {
         let final_frame = self.church_class_list_frame();
-        self.begin_church_list_closing(final_frame, after)
+        self.begin_church_list_closing(final_frame, after, ChurchListBind::List)
     }
 
     /// 轉職確認的資產與問句角色名索引（頭像編號加 1）；不在轉職確認時回 `None`。
@@ -379,7 +410,9 @@ impl Game {
             _ => return false,
         };
         self.reset_native_class_ui_pulse();
-        self.native_class_ui_job = Some(NativeClassUIJob { frames, ..Default::default() });
+        let mut job = NativeClassUIJob { frames, ..Default::default() };
+        self.bind_modern_church_confirmation(&mut job, "opening");
+        self.native_class_ui_job = Some(job);
         true
     }
 
@@ -402,7 +435,9 @@ impl Game {
             Ok(dialogue_frames) if dialogue_frames.len() == 5 => frames.extend(dialogue_frames),
             _ => return false,
         }
-        self.native_class_ui_job = Some(NativeClassUIJob { frames, restore: source, after, ..Default::default() });
+        let mut job = NativeClassUIJob { frames, restore: source, after, ..Default::default() };
+        self.bind_modern_church_confirmation(&mut job, "closing");
+        self.native_class_ui_job = Some(job);
         true
     }
 

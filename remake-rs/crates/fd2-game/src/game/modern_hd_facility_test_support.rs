@@ -191,3 +191,222 @@ pub(crate) fn real_theme_set() -> ModernStoryPortraitSet {
     set.load_facility_art(&catalog, &pack).expect("設施美術");
     set
 }
+
+// ---- 名冊與轉場測試共用的夾具（原在 modern_hd_facility_roster_test.rs；#330 第五片起轉場測試共用）----
+
+pub(crate) const KEYS: [i64; 6] = [0, 2, 3, 9, 46, 50];
+pub(crate) const SHOP_MODES: [&str; 6] =
+    ["recipient_consumable", "recipient_equipment", "sell_roster", "equip_roster", "transfer_source", "transfer_dest"];
+pub(crate) const CHURCH_MODES: [&str; 5] = ["class", "status_roster", "transfer_source", "transfer_dest", "revive"];
+
+pub(crate) fn roster_set() -> ModernStoryPortraitSet {
+    let mut set = ModernStoryPortraitSet::default();
+    for group in KEYS {
+        set.map_sprites_hd
+            .insert(group, (0..3).map(|frame| Some(flat_picture(144, 144, [group as u8, frame as u8, 200]))).collect());
+    }
+    set.has_hd = true;
+    set
+}
+
+pub(crate) fn party_unit(id: i64, key: i64) -> battle::Unit {
+    let mut u = battle::Unit::default();
+    u.name = "recipient".into();
+    u.class_id = 1;
+    (u.native_identity, u.has_native_identity) = (id, true);
+    (u.map_selector_key, u.has_map_selector_key) = (key, true);
+    (u.native_record_byte6, u.has_native_record_byte6) = (1, true);
+    (u.native_record_race, u.has_native_record_race) = (1, true);
+    (u.native_record_class, u.has_native_record_class) = (1, true);
+    (u.lv, u.mv, u.exp, u.dx) = (8, 5, 10.0, 17);
+    (u.hp, u.max_hp, u.mp, u.max_mp) = (30, 35, 5, 9);
+    (u.ap, u.dp, u.hit, u.ev) = (41, 32, 70, 22);
+    u.inventory_slots = vec![0xff; 8].into();
+    u.native_inventory_flags = vec![0x80; 8].into();
+    // 裝備收件人名冊要有基礎 AP／DP 的來源（`native_shop_equipment_record_for_unit`）。
+    (u.equipment_base_set, u.base_ap, u.base_dp) = (true, 10, 8);
+    u
+}
+
+pub(crate) fn owner_runner(owner: &str, variant: i64) -> campaign::Runner {
+    campaign::new_runner(&campaign::Campaign {
+        start: owner.into(),
+        nodes: BTreeMap::from([(
+            owner.to_string(),
+            campaign::Node { r#type: owner.into(), native_hub_variant: variant, ..Default::default() },
+        )]),
+        ..Default::default()
+    })
+}
+
+pub(crate) fn roster_game(set: Option<ModernStoryPortraitSet>) -> Option<Game> {
+    crate::test_support::input("FD2_ASSET_PACK", "shop/FDOTHER_012/resource.json")?;
+    let shared = load_native_class_ui_assets().expect("loadNativeClassUIAssets").unwrap();
+    let shop = load_native_shop_ui_assets(Some(&shared)).expect("loadNativeShopUIAssets").unwrap();
+    let mut game = Game {
+        native_ui_palette: shared.palette.clone(),
+        native_class_ui: Some(shared),
+        native_shop_ui: Some(shop),
+        modern_story_portraits: set,
+        gold: 1234,
+        ..Default::default()
+    };
+    for id in 0..6 {
+        game.party_join_order.push(id);
+        game.party_roster.insert(id, party_unit(id, KEYS[id as usize]));
+    }
+    // 教會轉職名冊的第一個名單是單位 9（Go `facilityDialogueTestOwner` 的 `churchIDs = {9}`）。
+    game.party_roster.insert(9, party_unit(9, 9));
+    Some(game)
+}
+
+/// Go `facilityRosterTestState`（含 `shopDialogueTestState`、`facilityDialogueTestOwner` 的名冊相關欄位）。
+pub(crate) fn set_state(g: &mut Game, owner: &str, mode: &str, variant: i64, cycle: i64) {
+    g.camp = Some(owner_runner(owner, if owner == "shop" { variant } else { 0 }));
+    (g.native_class_ui_job, g.native_church_ui_job, g.native_shop_ui_job) = (None, None, None);
+    (g.native_hotel_mode, g.church_mode, g.native_shop_mode) = (String::new(), String::new(), String::new());
+    if owner == "shop" {
+        (g.native_shop_mode, g.native_shop_variant, g.native_shop_ui_pulse) = (mode.into(), variant, 0);
+        g.shop_recipients = g.party_join_order.clone();
+        (g.shop_recipient_sel, g.native_shop_recipient_start, g.native_shop_recipient_cycle) = (0, 0, cycle);
+        (g.shop_sell_unit_sel, g.native_shop_sell_roster_top, g.native_shop_sell_roster_cycle) = (0, 0, cycle);
+        (g.native_shop_equip_unit_sel, g.native_shop_equip_roster_top) = (0, 0);
+        g.native_shop_transfer_ids = g.party_join_order.clone();
+        (g.native_shop_transfer_source, g.native_shop_transfer_dest) = (0, 1);
+        (g.native_shop_transfer_sel, g.native_shop_transfer_top) = (0, 0);
+    } else {
+        g.church_mode = mode.into();
+        g.native_church_text_index = 586;
+        g.church_sel = 0;
+        g.church_ids = if mode == "class" { vec![9] } else { g.party_join_order.clone() };
+        (g.church_roster_start, g.church_vertical_start, g.church_item_start) = (0, 0, 0);
+    }
+}
+
+/// Go `facilityRosterTestEightParty`：多兩個單位，名冊才需要捲動。
+pub(crate) fn eight_party(g: &mut Game) {
+    for id in 6..8 {
+        let mut unit = g.party_roster[&(id - 2)].clone();
+        (unit.native_identity, unit.has_native_identity) = (id, true);
+        g.party_roster.insert(id, unit);
+    }
+    g.party_join_order = (0..8).collect();
+}
+
+/// Go `facilityRosterTestScroll`。
+pub(crate) fn scroll(g: &mut Game, owner: &str, mode: &str) {
+    if owner == "shop" {
+        if mode == "recipient_equipment" {
+            (g.shop_recipient_sel, g.native_shop_recipient_start) = (5, 3);
+        } else {
+            (g.shop_sell_unit_sel, g.native_shop_sell_roster_top) = (7, 2);
+        }
+    } else if mode == "revive" {
+        (g.church_sel, g.church_vertical_start) = (7, 5);
+    } else {
+        (g.church_sel, g.church_roster_start) = (7, 2);
+    }
+}
+
+// ---- #330 第五片：設施轉場綁定測試的夾具 ----
+
+/// 轉場測試的主題：名冊用的 HD 人物（每組三幀）加商店三款與教會的場景。
+pub(crate) fn transition_set() -> ModernStoryPortraitSet {
+    let mut set = roster_set();
+    for resource in [12, 29, 63, 14] {
+        set.facility_scenes.insert(resource, facility_scene([20, 60 + resource as u8, 100]));
+    }
+    set.has_hd = true;
+    set
+}
+
+/// 轉場綁定的遊戲：名冊夾具（真正的設施素材、八位隊員）加上真正的 TTF 與戰鬥字模索引（HD 文字擷取需要）。
+/// 素材包或字型不在時回 `None`（要求原版輸入時 `test_support` 會失敗）。介面維持原版（`modern_hd_text` 為 `None`）。
+pub(crate) fn transition_game(set: Option<ModernStoryPortraitSet>) -> Option<Game> {
+    let mut game = roster_game(set)?;
+    if !crate::test_support::cjk_font_available() {
+        return None;
+    }
+    game.font = Some(load_font().expect("load_font"));
+    let (_, glyphs) = load_native_battle_name_assets().expect("loadNativeBattleNameAssets");
+    game.native_battle_glyphs = glyphs;
+    game.interface_mode = PLAYER_INTERFACE_ORIGINAL.into();
+    // Go `facilityHDTestGame` 載入官方語系：HD 文字擷取時商店的穩定畫面走在地化合成器，需要語系目錄。
+    game.locale_id = "zh-Hant".into();
+    game.locale_catalog = load_official_locale("zh-Hant").expect("官方語系");
+    game.locale_content = load_official_locale_content("zh-Hant").expect("官方全量內容");
+    game.locale_entities = load_official_locale_entities("zh-Hant").expect("官方實體名稱");
+    eight_party(&mut game);
+    Some(game)
+}
+
+/// 開 HD 文字層（Go 測試的 `g.modernHDText = &modernHDTextFrame{}` 加 `interfaceMode = HD`）。
+pub(crate) fn enable_hd_text(game: &mut Game) {
+    game.interface_mode = PLAYER_INTERFACE_HD.into();
+    game.modern_hd_text = Some(ModernHDTextFrame { font: game.modern_hd_run_font(), ..Default::default() });
+}
+
+/// 只留 HD 美術（F2）：沒有 HD 文字層。
+pub(crate) fn art_only(game: &mut Game) {
+    game.interface_mode = PLAYER_INTERFACE_ORIGINAL.into();
+    game.modern_hd_text = None;
+}
+
+/// 640×400 畫面上一點的 RGBA。
+pub(crate) fn screen_px(screen: &Picture, x: i64, y: i64) -> [u8; 4] {
+    let i = ((y * screen.width + x) * 4) as usize;
+    let pixels = screen.read_pixels();
+    [pixels[i], pixels[i + 1], pixels[i + 2], pixels[i + 3]]
+}
+
+/// 教會對話類模式（確認、回覆、成功）要的狀態（Go `facilityDialogueTestOwner` 與 `churchConfirmationPrototypeState`）。
+pub(crate) fn set_church_dialogue_state(game: &mut Game, mode: &str) {
+    set_state(game, "church", mode, 0, 0);
+    game.church_class_id = 0;
+    (game.church_revive_id, game.church_revive_fee) = (0, 21);
+    (game.church_transfer_source, game.church_transfer_dest) = (0, 1);
+    game.church_transfer_items = vec![0];
+    game.revive_fee_rates = vec![0, 7, 7, 7, 7, 7];
+}
+
+/// 商店確認與回覆模式要的狀態：節點帶一件商品、選第一件（Go `shopDialogueTestState`）。
+pub(crate) fn set_shop_dialogue_state(game: &mut Game, variant: i64, mode: &str) {
+    set_state(game, "shop", mode, variant, 0);
+    game.camp = Some(campaign::new_runner(&campaign::Campaign {
+        start: "shop".into(),
+        nodes: BTreeMap::from([(
+            "shop".to_string(),
+            campaign::Node {
+                r#type: "shop".into(),
+                native_hub_variant: variant,
+                goods: vec![campaign::Good { id: 0, name: String::new(), price: 100 }],
+                ..Default::default()
+            },
+        )]),
+        ..Default::default()
+    }));
+    (game.shop_sel, game.native_shop_item_start) = (0, 0);
+    // 消耗品（0x20 以上）與裝備（0x20 以下）各走自己的收件人名冊。
+    game.shop_item_types.insert(0, if mode == "recipient_equipment" { 5 } else { 0x20 });
+}
+
+/// 一張成功頭像組（每格 480×480 的純色，已綁定場景與原生描述），給 `facility_success` 的測試放進主題。
+pub(crate) fn success_bank(game: &Game, resource: i64) -> ModernFacilitySuccessBank {
+    let originals: Vec<fdother::Frame> = if resource == 14 {
+        game.native_class_ui.as_ref().unwrap().revive_fx.clone()
+    } else {
+        game.native_shop_state().0.expect("商店素材").success_frames.clone()
+    };
+    let scene = game.modern_facility(resource).expect("場景").clone();
+    let pictures: Vec<Arc<Picture>> =
+        (0..originals.len()).map(|i| flat_picture(480, 480, [i as u8, 7, resource as u8])).collect();
+    ModernFacilitySuccessBank {
+        digests: pictures.iter().map(|p| sha256_bytes(p.read_pixels())).collect(),
+        frames: pictures.iter().map(|p| ModernStoryPortraitFrame { image: None, hd_image: Some(p.clone()) }).collect(),
+        native: originals.iter().enumerate().map(|(i, f)| facility_success_description(i as i64, f)).collect(),
+        pictures,
+        scene_image: Some(scene.image.clone()),
+        scene: Some(scene),
+        ..Default::default()
+    }
+}

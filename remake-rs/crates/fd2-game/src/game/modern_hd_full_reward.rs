@@ -13,6 +13,12 @@ pub(crate) struct FullRewardPhase(pub(crate) u8);
 pub(crate) const FULL_REWARD_OPENING: FullRewardPhase = FullRewardPhase(0);
 
 /// Go：沿用上一個常數的式子（`iota` 序列）。
+pub(crate) const FULL_REWARD_CHOICE: FullRewardPhase = FullRewardPhase(1);
+
+/// Go：沿用上一個常數的式子（`iota` 序列）。
+pub(crate) const FULL_REWARD_CHOICE_CLOSING: FullRewardPhase = FullRewardPhase(2);
+
+/// Go：沿用上一個常數的式子（`iota` 序列）。
 pub(crate) const FULL_REWARD_BLANK_CLOSING: FullRewardPhase = FullRewardPhase(3);
 
 /// Go：沿用上一個常數的式子（`iota` 序列）。

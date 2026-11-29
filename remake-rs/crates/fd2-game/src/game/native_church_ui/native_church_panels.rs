@@ -259,9 +259,13 @@ impl Game {
 
     /// 復活成功演出的時間軸：九格動畫、32 格調色盤升、停留、32 格調色盤降、停留，最後是還原頭像的畫格，共 76 步。
     ///
-    /// 對應 Go `beginNativeChurchReviveSuccess`（`native_church_revive_ui.go:325`）組時間軸的部分；HD 的
-    /// `bindModernFacilitySuccessTimeline`（R6）不建立。
-    pub(super) fn church_revive_timeline(&self) -> Result<Vec<NativeClassUITimelineStep>> {
+    /// 對應 Go `beginNativeChurchReviveSuccess`（`native_church_revive_ui.go:325`）組時間軸的部分。另回傳
+    /// `bindModernFacilitySuccessTimeline` 要的每步階段（`stages`）與白光量（`deltas`）：
+    /// 動畫各格依序是 0..8、白光 0；調色盤上升與等待、下降與等待都停在最後一格動畫（上升與下降各以該段最後一個量記等待）；
+    /// 最後一格是 -2（Go `native_church_revive_ui.go:393`）。
+    pub(super) fn church_revive_timeline_with_stages(
+        &self,
+    ) -> Result<(Vec<NativeClassUITimelineStep>, Vec<i64>, Vec<i64>)> {
         if self.native_class_ui.as_ref().is_none_or(|a| a.palette_dac.len() != 256 * 3) {
             return Err(game_err!("缺少復活演出的調色盤"));
         }
@@ -271,6 +275,7 @@ impl Game {
             campaign::compose_native_church_revive_success_frames(&question, &a.revive_fx, &a.portrait)?;
         let plan = campaign::plan_native_church_revive_success();
         let delay = GoDuration(plan.animation_delay_bios_ticks * NATIVE_BIOS_TICK_PERIOD.0);
+        let animation_count = animation.len() as i64;
         let last = animation.last().ok_or_else(|| game_err!("缺少復活動畫"))?.clone();
         let mut timeline = animation
             .into_iter()
@@ -316,6 +321,22 @@ impl Game {
             palette: a.palette.clone(),
             ..Default::default()
         });
-        Ok(timeline)
+        let last_stage = animation_count - 1;
+        let (mut stages, mut deltas): (Vec<i64>, Vec<i64>) =
+            ((0..animation_count).collect(), vec![0; animation_count as usize]);
+        for segment in [&plan.rise_palette_deltas, &plan.fall_palette_deltas] {
+            let last_delta = *segment.last().ok_or_else(|| game_err!("復活演出的調色盤量為空"))?;
+            for &delta in segment {
+                stages.push(last_stage);
+                deltas.push(delta);
+            }
+            // 每段之後的停留步驟沿用該段最後一個白光量。
+            stages.push(last_stage);
+            deltas.push(last_delta);
+        }
+        // 最後一格是製作端的最後一格（-2），白光 0（Go `native_church_revive_ui.go:393`）。
+        stages.push(-2);
+        deltas.push(0);
+        Ok((timeline, stages, deltas))
     }
 }

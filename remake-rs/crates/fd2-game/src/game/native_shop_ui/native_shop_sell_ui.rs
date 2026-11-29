@@ -190,7 +190,7 @@ impl Game {
     ///
     /// Go `composeNativeShopSellRoster`／`composeNativeShopSellItems`／`composeNativeShopSellEmpty` 的模式檢查；本體在
     /// `compose_native_secret_sale`；名冊與道具清單的在地化分支在 `compose_native_shop_party_roster` 與 `sell_items` 段。
-    fn compose_native_shop_sell_frame(&mut self, mode: &str) -> Option<Vec<u8>> {
+    pub(crate) fn compose_native_shop_sell_frame(&mut self, mode: &str) -> Option<Vec<u8>> {
         if self.native_shop_mode != mode {
             return None;
         }
@@ -271,7 +271,7 @@ impl Game {
     }
 
     /// 販賣詢問對話框（不含選項）。
-    fn compose_native_shop_sell_question(&mut self) -> Option<Vec<u8>> {
+    pub(crate) fn compose_native_shop_sell_question(&mut self) -> Option<Vec<u8>> {
         let (stable, ok) = self.compose_native_shop_stable();
         if !ok {
             return None;
@@ -282,8 +282,6 @@ impl Game {
     /// 販賣確認的四幀選項展開。
     ///
     /// Go：`native_shop_sell_ui.go:365`，`func (g *Game) beginNativeShopSellConfirmationOpening() bool`
-    ///
-    /// HD 綁定 `bindModernFacilityConfirmation` 在 Rust 尚未移植（R6），只建原版索引色畫格。
     pub(crate) fn begin_native_shop_sell_confirmation_opening(&mut self) -> bool {
         let Some(question) = self.compose_native_shop_sell_question() else {
             return false;
@@ -292,7 +290,9 @@ impl Game {
             return false;
         };
         self.reset_native_shop_ui_pulse();
-        self.native_shop_ui_job = Some(NativeClassUIJob { frames, ..Default::default() });
+        let mut job = NativeClassUIJob { frames, ..Default::default() };
+        self.bind_modern_facility_confirmation(&mut job, "opening", &[]);
+        self.native_shop_ui_job = Some(job);
         if self.cutscene_log {
             eprintln!("[shop] sell_confirm ready");
         }
@@ -302,8 +302,6 @@ impl Game {
     /// 販賣確認先收選項四幀，再以清單收合五幀收掉對話框，最後還原穩定畫面。
     ///
     /// Go：`native_shop_sell_ui.go:381`，`func (g *Game) beginNativeShopSellConfirmationClosing(after func()) bool`
-    ///
-    /// HD 綁定 `bindModernFacilityConfirmation` 在 Rust 尚未移植（R6）。
     pub(crate) fn begin_native_shop_sell_confirmation_closing(&mut self, after: Option<NativeShopAfter>) -> bool {
         let Some(question) = self.compose_native_shop_sell_question() else {
             return false;
@@ -315,8 +313,8 @@ impl Game {
     ///
     /// Go：`native_shop_sell_ui.go:410`，`func (g *Game) beginNativeShopSellSuccess() bool`
     ///
-    /// 入帳時間軸不帶特效遮罩（Go `native_shop_sell_ui.go:436`）。HD 的 `snapshotNativeGoldRoll` 與
-    /// `inheritModernFacilitySuccess`（#330 下一片）不建立。
+    /// 入帳時間軸不帶特效遮罩（Go `native_shop_sell_ui.go:436`），沿用成功演出最後一格的 HD 描述
+    /// （`inheritModernFacilitySuccess`，#330 第五片）。
     pub(crate) fn begin_native_shop_sell_success(&mut self) -> bool {
         self.try_begin_native_shop_sell_success().is_ok()
     }
@@ -344,7 +342,8 @@ impl Game {
         if credited_gold != next_gold {
             return Err(game_err!("販賣入帳金額不一致"));
         }
-        let credit = Self::native_secret_shop_gold_timeline(credit, final_step, false);
+        let mut credit = Self::native_secret_shop_gold_timeline(credit, final_step, false);
+        inherit_modern_facility_success(final_step, &mut credit);
         let gold_text = self.snapshot_native_gold_roll(Some(shop), self.gold, next_gold, true);
         self.native_shop_pending_unit = staged;
         self.native_shop_pending_gold = next_gold;

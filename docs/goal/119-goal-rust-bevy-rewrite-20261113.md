@@ -121,6 +121,26 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 
 ## 進度
 
+### R6 HD 設施轉場綁定（#330 第五片，RUNTIME-E1，2026-11-29）
+
+HD 美術下，商店與教會的轉場不再切回原版畫面。服務選單、清單、確認、回覆與成功演出都先綁定 HD 描述，再畫 HD 場景。
+
+- 移植 `bindModernFacilityServiceMenu`、`...List`、`...Reply`、`...Confirmation`、`...SuccessTimeline` 與對應的 HD 繪製，含清單文字擷取、成功頭像補丁與白光，共 29 個 Go 函式改 `ported`。
+- 商店三款：服務選單開收與還原；收件人、販賣、裝備、轉讓名冊與物品清單的開收；購買、裝備、販賣確認；金額不足、滿欄、無人可收、販賣清空、轉讓訊息；成功演出與金幣滾動。
+- 教會：主選單開收與還原；狀態、轉讓、復活名冊與轉讓物品清單；轉職與復活確認；復活與轉讓提示；復活成功演出（補丁加 63 步白光）。教會狀態檢視轉場屬 #331。
+- Go 的酒店沒有轉場工作，沒有可移植的綁定。
+- 綁定照 Go 在原版模式也執行，KNOWN_DIFFERENCES `facility-hd-precompute-faithful-skip` 拿掉。綁定只讀狀態與原生畫格。測試與沒有字型的孿生遊戲逐格比對，畫面、工作狀態、金幣、隊伍與亂數都相同；原版模式不新增稽核欄位。每次綁定 3 到 10 毫秒，只在工作開始時付。
+- Rust 的商店與教會清單開收共用一段，以 `bind_modern_shop_job`、`ChurchListBind` 依模式選綁定；模式集合與 Go 兩個綁定函式的拒收條件一致。
+- 偏離：Go 比對字型指標，Rust 比對 `FacilityFontId`（TTF 位址、基準尺寸、字級倍率）。轉場途中改字級時 Rust 退回原生畫格，屬失敗即關閉。
+
+只開 F2 時，商店與教會範圍沒有走得到的 `todo!`。HD 介面下仍停在 `todo!` 的是裝備比較圖示、物品列與教會費用圖示（圖示載入器未移植），外殼也還沒有對話外框與確認按鈕的圖層（資料已建立，屬 #331）。
+
+驗證：
+- fd2-game 767 項（新增 25 項）、fd2-app Clippy 通過。
+- `tools/rust_r6_facility.sh` 實際私人圖包 5 項：商店三款各 7 組、教會 9 組共 30 組轉場每一格畫出真實場景，4 組成功演出用真實成功頭像。腳本改為掛 Noto Sans CJK 並照 `FD2_REMAKE_ASSETS` 掛素材，字型缺檔或雜湊不符直接失敗。
+- 原版模式 30 章重播（`work/rust-parity-all-bind`）與 0abad3d5 相同。
+- 視窗實跑截圖與幀時間尚未量測。
+
 ### R6 HD 文字層核心與設施文字（#330 第四片，RUNTIME-E1，2026-11-29）
 
 HD 介面的文字層（Go `modern_hd_text.go`）與設施的 HD 文字、金幣、數字已移植。遊戲內介面開關仍固定原版（`main.rs` 的設定與工具列沒動），新功能先由測試直接開 `interface_mode = PLAYER_INTERFACE_HD` 驗證，開關等 #331 補完再打開。
@@ -130,7 +150,7 @@ HD 介面的文字層（Go `modern_hd_text.go`）與設施的 HD 文字、金幣
 - 設施：`modern_hd_facility_text`、`_facility_money`、`_shop_digits`、`_gold_roll` 全部移植，離城轉場的 HD 文字分支、服務圖示的來源綁定與圖層、設施對話（確認按鈕分支除外）接上。
 - 圖層：HD 文字以 CPU 畫成 1920×1200 的 `Picture`，以文字列內容、語系與字級為鍵快取。`window_layers` 在面板頭像之後依序放金幣底圖、文字面與服務圖示；這一組只看全白、全黑與 DAC 全黑，亮度是淡入淡出。fd2-app 不用改。
 
-23 個 Go 函式改 `ported`。主題清冊的 HD 圖示載入器（`loadModernHDServiceIcon`、`loadModernUIPanelIcon`）尚未移植，物品列與教會費用 `$` 圖示只有守門：清冊宣告了圖示而畫面需要時 `todo!`。開關打開後仍走得到的 `todo!` 清單在 `remake-rs/crates/fd2-game/PORTING.md`「R6 HD 文字層核心與設施文字」，大半屬 #331。另一項不是 `todo!` 的缺口：Rust 不建立 `bindModernFacility*` 轉場綁定，HD 文字層開著時服務選單開收、清單、確認與成功演出的轉場仍畫原生字模；打開開關前要決定移植綁定或改成失敗即關閉。
+23 個 Go 函式改 `ported`。主題清冊的 HD 圖示載入器（`loadModernHDServiceIcon`、`loadModernUIPanelIcon`）尚未移植，物品列與教會費用 `$` 圖示只有守門：清冊宣告了圖示而畫面需要時 `todo!`。開關打開後仍走得到的 `todo!` 清單在 `remake-rs/crates/fd2-game/PORTING.md`「R6 HD 文字層核心與設施文字」，大半屬 #331。轉場綁定（`bindModernFacility*`）在第五片移植。
 
 驗證：
 - fd2-game 742 項（新增 44 項）、fd2-app Clippy 通過。
@@ -149,7 +169,7 @@ HD 美術下，商店、教會、整備與離城轉場改畫 HD 場景；穩定�
 - 外殼精靈池從 16 張改成 48 張（整備名冊最多 30 位）。
 - 主迴圈修正：教會與酒店的標記重播每幀做兩次，子代理的版本每次深複製整份素材（含地圖人物圖庫與字型）。Go 那裡是淺複製結構，改成只暫換背景與頭像兩個欄位，用完換回。
 
-27 個 Go 函式改 `ported`。尚未接上：教會與酒店的轉場畫格，以及商店成功演出的 HD 頭像補丁與白光。Go 的 `bindModernFacility*` 要先經 HD 文字擷取，所以這幾段在 F2 下仍畫原版，穩定畫面與轉場之間會切換。教會狀態檢視的 HD 頭像屬 #331。只開 F2 時，商店、教會、城鎮、整備範圍內沒有走得到的 `todo!`。
+27 個 Go 函式改 `ported`。教會轉場畫格與商店成功演出的 HD 頭像補丁與白光在第五片接上。教會狀態檢視的 HD 頭像屬 #331。只開 F2 時，商店、教會、城鎮、整備範圍內沒有走得到的 `todo!`。
 
 驗證：
 - 新增 30 項測試，涵蓋原版不變、F2 遮罩與前景、失敗關閉。原版模式的商店成功演出，F2 與原版的整條時間軸與步進序列相同，每一步與 `present_native_class_frame` 逐像素相同。fd2-game 698 項、fd2-app Clippy 通過。

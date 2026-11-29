@@ -626,7 +626,8 @@ gap：戰後 `driveStory` 782、`settleTown` 36、城鎮游標 5、酒店輸入 
 | `system-info-locale-hd-overlay` | 非繁中語系的系統資訊畫面不做 Go 的 6 倍 HD 合成 | 第一章黃金是繁中，沒有打開系統資訊，0 張 | 本計畫「貼圖與語系分開」（使用者 2026-11-15）；`PORTING.md`「R5 階段 2：r5h」 |
 | `cosmetic-mouth-rng-fixed-seed` | 擷取關閉時嘴型亂數用 R4 的固定種子 | 畫格比對都打開擷取（`rand.Seed(4)` 對應的全域來源），0 張 | `PORTING.md` R4 B 組、「R5 階段 2：r5d」 |
 | `indexed-out-of-palette-transparent`、`png-16bit-premultiply`、`sampling-out-of-range-texel` | 畫布在正式素材不會走到的輸入上的處理 | 0 張（調色盤都是 256 色、沒有 16 位元 PNG、89 組取樣實測沒有越界） | `PORTING.md`「R5 階段 1」 |
-| `panel-ink-measure-only`、`facility-hd-precompute-faithful-skip`、`hd-preflight-scene-deferred` | HD 描述與 HD 面板墨跡在忠實模式不建立 | 只給 HD 繪製讀，原版美術的畫格 0 張 | `PORTING.md` R4 D、E 組 |
+| `panel-ink-measure-only`、`hd-preflight-scene-deferred` | HD 面板墨跡在忠實模式只量字級、不畫字 | 只給 HD 繪製讀，原版美術的畫格 0 張 | `PORTING.md` R4 D、E 組 |
+| `facility-hd-precompute-faithful-skip`（已移除，#330 第五片） | 原本：服務選單的 HD 描述在忠實模式不建立；第五片起忠實模式也照 Go 建立 | 描述只給 HD 繪製與輸入稽核的呈現紀錄讀，原版美術的畫格 0 張 | `PORTING.md`「R6 HD 設施轉場綁定（#330 第五片）」 |
 
 R4 其他 KNOWN_DIFFERENCES（錯誤文字、map 走訪順序、診斷輸出的時間前綴等）不進畫格。
 

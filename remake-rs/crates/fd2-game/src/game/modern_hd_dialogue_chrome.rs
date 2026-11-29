@@ -102,9 +102,13 @@ impl ModernHDDialogueChrome {
 /// HD 型別：只保留第一章忠實模式下執行到的函式用到的欄位（120「階段 1 骨架的對應規則」），其餘欄位在 R6 補上。
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct ModernHDDialoguePanel {
+    /// 成功演出的加白量（Go `whiteDelta`；#330 第五片）。
+    pub(crate) white_delta: i64,
     pub(crate) chrome: Option<ModernHDDialogueChrome>,
     /// Frozen native 320x200 coordinates, before clipping.
     pub(crate) rect: Rectangle,
+    /// 移動中的原生面板只畫這個範圍（Go `clip`；#330 第五片）。
+    pub(crate) clip: Rectangle,
     /// Only dialogue owners use the approved antique-gold material.
     pub(crate) gold: bool,
     /// Legacy story box geometry, snapped to HD pixels.

@@ -20,8 +20,8 @@ pub(crate) struct NativeClassUIJob {
     pub(crate) elapsed: GoDuration,
     pub(crate) preparation_text: Option<NativePreparationTransitionText>,
     pub(crate) gold_text: Option<NativeGoldRollText>,
-    pub(crate) facility_list: Option<NativeFacilityListPresentation>,
-    pub(crate) church_confirmation: Option<NativeChurchConfirmationPresentation>,
+    pub(crate) facility_list: Option<Box<NativeFacilityListPresentation>>,
+    pub(crate) church_confirmation: Option<Box<NativeChurchConfirmationPresentation>>,
     pub(crate) status_text: Option<NativeStatusTransitionText>,
     pub(crate) expiry_text: Option<NativeTransientExpiryPresentation>,
     /// 0x196CB 的戰場關框 owner 才宣告 0x19742；城鎮共用 job 不推定重繪。
@@ -160,13 +160,12 @@ mod native_class_ui_lifecycle_test;
 impl Game {
     /// Go：`native_class_ui_lifecycle.go:179`，`func (g *Game) drawNativeClassUIJob(screen *ebiten.Image) bool`
     ///
-    /// R5 階段 2 r5c。HD 路徑（`drawModernHDChurchConfirmation`、`drawModernHDFacilityList`、
-    /// `drawModernHDTransientExpiryMessage`、`drawModernHDStatusTransition`、`drawModernHDPreparationTransition`，R6）
-    /// 在忠實模式都回 false：前四個要 HD 描述（Rust 在忠實模式不建立）或 HD 呈現開關，最後一個要
-    /// `modernFacility` 場景或 `modernHDText`。描述存在或 HD 開著時 `todo!("r6:…")`。忠實模式下它們留下的唯一
-    /// 副作用是清掉 HD 狀態：`drawModernHDFacilityList` 開頭的 `facilityListRosterHD = nil`、
-    /// `appendModernHDPreparationDialogue` 開頭的 `modernHDOverlay = nil`，這裡照做。設施成功演出的 timeline
-    /// 分支在開場與第一章沒有走到（`todo!("r8:…")`）。
+    /// #330 第五片：`drawModernHDChurchConfirmation`、`drawModernHDFacilityList`（描述由綁定建立，忠實模式也建立，
+    /// 只有 HD 美術或 HD 文字層開著時才畫）與設施成功演出（`drawModernHDFacilitySuccess`）照 Go 的順序。
+    /// `drawModernHDTransientExpiryMessage`、`drawModernHDStatusTransition` 的 HD 分支仍是 `todo!("r6:…")`
+    /// （描述存在才到），`drawModernHDPreparationTransition` 見 `modern_hd_preparation_transition.rs`。
+    /// `drawModernHDFacilityList` 開頭清掉 `facilityListRosterHD`、`appendModernHDPreparationDialogue` 開頭清掉
+    /// `modernHDOverlay`，這裡照做。
     pub(crate) fn draw_native_class_ui_job(&mut self, screen: &mut Picture) -> bool {
         let Some(job) = self.native_class_ui_job.as_ref() else {
             return false;
@@ -174,14 +173,15 @@ impl Game {
         if job.frame < 0 {
             return false;
         }
-        if job.church_confirmation.is_some() {
-            todo!("r6:modern_hd_church_confirmation_transition.go:drawModernHDChurchConfirmation");
+        if self.draw_modern_hd_church_confirmation(screen, FacilityJobSlot::Class) {
+            self.native_class_ui_job.as_mut().unwrap().drawn = true;
+            return true;
         }
-        self.facility_list_roster_hd = None;
+        if self.draw_modern_hd_facility_list(screen, FacilityJobSlot::Class) {
+            self.native_class_ui_job.as_mut().unwrap().drawn = true;
+            return true;
+        }
         let job = self.native_class_ui_job.as_ref().unwrap();
-        if job.facility_list.is_some() {
-            todo!("r6:modern_hd_facility_list_transition.go:drawModernHDFacilityList");
-        }
         if job.expiry_text.is_some() && self.facility_hd_draw_active() {
             todo!("r6:modern_hd_transient_expiry.go:drawModernHDTransientExpiryMessage");
         }
@@ -197,10 +197,12 @@ impl Game {
             let finished = active.is_none();
             let step = active.unwrap_or_else(|| job.timeline.last().unwrap());
             let (frame, palette) = (step.frame.clone(), step.palette.clone());
-            self.present_native_class_frame_with_palette(screen, &frame, &palette);
-            let job = self.native_class_ui_job.as_mut().unwrap();
-            job.frame = i64::from(finished);
-            job.drawn = true;
+            let (index, _) = job.timeline_position();
+            self.native_class_ui_job.as_mut().unwrap().frame = i64::from(finished);
+            if !self.draw_modern_hd_facility_success(screen, FacilityJobSlot::Class, index) {
+                self.present_native_class_frame_with_palette(screen, &frame, &palette);
+            }
+            self.native_class_ui_job.as_mut().unwrap().drawn = true;
             return true;
         }
         let (pix, has_preparation_text) = if (job.frame as usize) < job.frames.len() {

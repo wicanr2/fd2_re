@@ -25,11 +25,11 @@
     "types_hd": 87,
     "vars": 19,
     "functions_by_status": {
-      "ported": 1226,
-      "r6": 39,
-      "r8": 657
+      "ported": 1255,
+      "r6": 35,
+      "r8": 632
     },
-    "status_updated": "2026-11-15 階段 2 整合：本體不是單一 todo!() 的標 ported，整個本體是 todo!(\"R5/R6/R8: …\") 的依標記標 r5／r6／r8；R5 階段 1：開場與第一章執行到的非 HD 繪圖函式標 r5、HD 檔的 r8 改 r6（tools/rust_r5_skeleton.sh）；R5 階段 2：移植完成的 r5 函式改 ported（tools/rust_r5_mark_ported.py）；R5 階段 4：外殼移植的函式改 ported（tools/rust_r5_mark_ported.py --stage4）；R8 逐章重播：章重播用到的函式移植後改 ported，統計重算（2026-11-26）；#330 第一片：HD 設施場景美術層 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第二片：HD 設施名冊 5 個函式移植後改 ported，統計重算（2026-11-29）；#330 第三片：商店、教會、整備與離城轉場的 HD 美術層 27 個函式移植後改 ported，統計重算（2026-11-29）；#330 第四片：HD 文字層核心、設施文字、金幣面板、HD 數字、金幣滾動、服務圖示圖層共 23 個函式移植後改 ported，統計重算（2026-11-29）"
+    "status_updated": "2026-11-15 階段 2 整合：本體不是單一 todo!() 的標 ported，整個本體是 todo!(\"R5/R6/R8: …\") 的依標記標 r5／r6／r8；R5 階段 1：開場與第一章執行到的非 HD 繪圖函式標 r5、HD 檔的 r8 改 r6（tools/rust_r5_skeleton.sh）；R5 階段 2：移植完成的 r5 函式改 ported（tools/rust_r5_mark_ported.py）；R5 階段 4：外殼移植的函式改 ported（tools/rust_r5_mark_ported.py --stage4）；R8 逐章重播：章重播用到的函式移植後改 ported，統計重算（2026-11-26）；#330 第一片：HD 設施場景美術層 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第二片：HD 設施名冊 5 個函式移植後改 ported，統計重算（2026-11-29）；#330 第三片：商店、教會、整備與離城轉場的 HD 美術層 27 個函式移植後改 ported，統計重算（2026-11-29）；#330 第四片：HD 文字層核心、設施文字、金幣面板、HD 數字、金幣滾動、服務圖示圖層共 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第五片：設施轉場綁定（服務選單、清單、回覆、確認、成功演出）與 HD 繪製共 29 個函式移植後改 ported，統計重算（2026-11-29）"
   },
   "excluded_go_files": [
     "assets_glob_js.go",
@@ -5988,14 +5988,14 @@
           "go": "nativeChurchConfirmationPresentation",
           "rust": "NativeChurchConfirmationPresentation",
           "go_line": 27,
-          "note": "HD：保留 7／20 個欄位"
+          "note": "#330 第五片：欄位補齊（Rust 的身分與字型欄位見 PORTING.md「R6 HD 設施轉場綁定」）"
         },
         {
           "kind": "struct",
           "go": "modernChurchConfirmationFrame",
           "rust": "ModernChurchConfirmationFrame",
           "go_line": 43,
-          "note": "HD：保留 5／9 個欄位"
+          "note": "#330 第五片：欄位補齊（Rust 的身分與字型欄位見 PORTING.md「R6 HD 設施轉場綁定」）"
         }
       ],
       "functions": [
@@ -6017,35 +6017,35 @@
           "name": "bindModernChurchConfirmation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::bind_modern_church_confirmation",
-          "status": "r8",
+          "status": "ported",
           "go_line": 78
         },
         {
           "name": "bindModernFacilityConfirmation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::bind_modern_facility_confirmation",
-          "status": "r8",
+          "status": "ported",
           "go_line": 82
         },
         {
           "name": "compose",
           "recv": "nativeChurchConfirmationPresentation",
           "rust": "fd2_game::game::NativeChurchConfirmationPresentation::compose",
-          "status": "r8",
+          "status": "ported",
           "go_line": 226
         },
         {
           "name": "drawModernHDChurchConfirmation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_modern_hd_church_confirmation",
-          "status": "r6",
+          "status": "ported",
           "go_line": 337
         },
         {
           "name": "drawModernHDFacilityConfirmation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_modern_hd_facility_confirmation",
-          "status": "r6",
+          "status": "ported",
           "go_line": 341
         }
       ],
@@ -6064,14 +6064,14 @@
           "name": "placements",
           "recv": "nativeChurchFeeCurrency",
           "rust": "fd2_game::game::NativeChurchFeeCurrency::placements",
-          "status": "r8",
+          "status": "ported",
           "go_line": 19
         },
         {
           "name": "prepareNativeChurchFeeCurrency",
           "recv": "Game",
           "rust": "fd2_game::game::Game::prepare_native_church_fee_currency",
-          "status": "r8",
+          "status": "ported",
           "go_line": 41
         },
         {
@@ -6702,7 +6702,7 @@
           "name": "placements",
           "recv": "modernHDConfirmation",
           "rust": "fd2_game::game::ModernHDConfirmation::placements",
-          "status": "r8",
+          "status": "ported",
           "go_line": 149
         },
         {
@@ -6963,28 +6963,28 @@
           "name": "cell",
           "recv": "facilityItemRowSource",
           "rust": "fd2_game::game::FacilityItemRowSource::cell",
-          "status": "r8",
+          "status": "ported",
           "go_line": 55
         },
         {
           "name": "validSources",
           "recv": "facilityItemRowSource",
           "rust": "fd2_game::game::FacilityItemRowSource::valid_sources",
-          "status": "r8",
+          "status": "ported",
           "go_line": 62
         },
         {
           "name": "frozen",
           "recv": "facilityItemRowSource",
           "rust": "fd2_game::game::FacilityItemRowSource::frozen",
-          "status": "r8",
+          "status": "ported",
           "go_line": 78
         },
         {
           "name": "modernFacilityItemRowSource",
           "recv": "Game",
           "rust": "fd2_game::game::Game::modern_facility_item_row_source",
-          "status": "r8",
+          "status": "ported",
           "go_line": 93
         },
         {
@@ -6998,7 +6998,7 @@
           "name": "placements",
           "recv": "facilityItemRowSource",
           "rust": "fd2_game::game::FacilityItemRowSource::placements",
-          "status": "r8",
+          "status": "ported",
           "go_line": 246
         },
         {
@@ -7029,14 +7029,14 @@
           "go": "nativeFacilityListPresentation",
           "rust": "NativeFacilityListPresentation",
           "go_line": 16,
-          "note": "HD：保留 4／23 個欄位"
+          "note": "#330 第五片：欄位補齊（Rust 的身分與字型欄位見 PORTING.md「R6 HD 設施轉場綁定」）"
         },
         {
           "kind": "struct",
           "go": "modernFacilityListRoster",
           "rust": "ModernFacilityListRoster",
           "go_line": 35,
-          "note": "HD：保留 3／6 個欄位"
+          "note": "#330 第五片：欄位補齊（Rust 的身分與字型欄位見 PORTING.md「R6 HD 設施轉場綁定」）"
         }
       ],
       "functions": [
@@ -7068,7 +7068,7 @@
           "name": "freezeModernShopListWriter",
           "recv": "Game",
           "rust": "fd2_game::game::Game::freeze_modern_shop_list_writer",
-          "status": "r8",
+          "status": "ported",
           "go_line": 84
         },
         {
@@ -7089,41 +7089,41 @@
           "name": "bindModernFacilityList",
           "recv": "Game",
           "rust": "fd2_game::game::Game::bind_modern_facility_list",
-          "status": "r8",
+          "status": "ported",
           "go_line": 117
         },
         {
           "name": "activeFacilityListJob",
           "recv": "Game",
           "rust": "fd2_game::game::Game::active_facility_list_job",
-          "status": "r8",
+          "status": "ported",
           "go_line": 257
         },
         {
           "name": "outsideFacilityList",
           "rust": "fd2_game::game::outside_facility_list",
-          "status": "r8",
+          "status": "ported",
           "go_line": 267
         },
         {
           "name": "placement",
           "recv": "nativeFacilityListPresentation",
           "rust": "fd2_game::game::NativeFacilityListPresentation::placement",
-          "status": "r8",
+          "status": "ported",
           "go_line": 284
         },
         {
           "name": "drawModernHDFacilityList",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_modern_hd_facility_list",
-          "status": "r6",
+          "status": "ported",
           "go_line": 298
         },
         {
           "name": "drawModernHDFacilityListRoster",
           "recv": "modernHDPresentation",
-          "rust": "fd2_game::game::ModernHDPresentation::draw_modern_hd_facility_list_roster",
-          "status": "r8",
+          "rust": "fd2_game::game::Game::append_facility_list_roster_layers",
+          "status": "ported",
           "go_line": 443
         }
       ],
@@ -7218,7 +7218,7 @@
     },
     {
       "go": "remake/cmd/fd2/modern_hd_facility_reply_transition.go",
-      "rust": null,
+      "rust": "remake-rs/crates/fd2-game/src/game/modern_hd_facility_reply_transition.rs",
       "go_lines": 109,
       "hd": true,
       "items": [],
@@ -7227,7 +7227,7 @@
           "name": "bindModernFacilityReply",
           "recv": "Game",
           "rust": "fd2_game::game::Game::bind_modern_facility_reply",
-          "status": "r8",
+          "status": "ported",
           "go_line": 11
         }
       ],
@@ -7462,53 +7462,53 @@
           "go": "nativeFacilitySuccessPresentation",
           "rust": "NativeFacilitySuccessPresentation",
           "go_line": 16,
-          "note": "HD：保留 4／11 個欄位"
+          "note": "#330 第五片：欄位補齊（Rust 的身分與字型欄位見 PORTING.md「R6 HD 設施轉場綁定」）"
         },
         {
           "kind": "struct",
           "go": "nativeFacilitySuccessStep",
           "rust": "NativeFacilitySuccessStep",
           "go_line": 27,
-          "note": "HD：保留 2／7 個欄位"
+          "note": "#330 第五片：欄位補齊（Rust 的身分與字型欄位見 PORTING.md「R6 HD 設施轉場綁定」）"
         }
       ],
       "functions": [
         {
           "name": "facilitySuccessDescription",
           "rust": "fd2_game::game::facility_success_description",
-          "status": "r8",
+          "status": "ported",
           "go_line": 42
         },
         {
           "name": "bindModernFacilitySuccessTimeline",
           "recv": "Game",
           "rust": "fd2_game::game::Game::bind_modern_facility_success_timeline",
-          "status": "r8",
+          "status": "ported",
           "go_line": 49
         },
         {
           "name": "facilitySuccessPosition",
           "rust": "fd2_game::game::facility_success_position",
-          "status": "r8",
+          "status": "ported",
           "go_line": 130
         },
         {
           "name": "inheritModernFacilitySuccess",
           "rust": "fd2_game::game::inherit_modern_facility_success",
-          "status": "r8",
+          "status": "ported",
           "go_line": 145
         },
         {
           "name": "facilitySuccessWhite",
           "rust": "fd2_game::game::facility_success_white",
-          "status": "r8",
+          "status": "ported",
           "go_line": 173
         },
         {
           "name": "drawModernHDFacilitySuccess",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_modern_hd_facility_success",
-          "status": "r8",
+          "status": "ported",
           "go_line": 185
         },
         {
@@ -9881,7 +9881,7 @@
           "go": "nativeServiceMenuPresentation",
           "rust": "NativeServiceMenuPresentation",
           "go_line": 14,
-          "note": "HD：保留 14／16 個欄位"
+          "note": "#330 第五片：欄位補齊（Rust 的身分與字型欄位見 PORTING.md「R6 HD 設施轉場綁定」）"
         }
       ],
       "functions": [
@@ -9919,14 +9919,14 @@
           "name": "modernServiceMenuIcons",
           "recv": "Game",
           "rust": "fd2_game::game::Game::modern_service_menu_icons",
-          "status": "r8",
+          "status": "ported",
           "go_line": 139
         },
         {
           "name": "drawModernHDFacilityServiceMenu",
           "recv": "Game",
-          "rust": "fd2_game::game::Game::draw_modern_hd_facility_service_menu",
-          "status": "r6",
+          "rust": "fd2_game::game::Game::draw_modern_hd_shop_service_menu",
+          "status": "ported",
           "go_line": 182
         }
       ],
@@ -23910,6 +23910,74 @@
           "r6:modern_hd_preparation_dialogue.go:appendModernHDPreparationDialogue 的 HD 對話框外框與按鈕"
         ],
         "note": "未動；beginModernHDPreparationText 接上後，整備畫面在 HD 文字層下停在這裡"
+      }
+    ]
+  },
+  "r6_330_bind": {
+    "rule": "#330 第五片（設施轉場綁定與 HD 繪製：服務選單、清單、確認、回覆、成功演出，F2 與 HD 文字層）：綁定在忠實模式也照 Go 執行（拿掉 facility-hd-precompute-faithful-skip 的提前返回）；開關仍固定原版（main.rs 的 interface_mode）。仍停在 todo!(\"r6…\") 的分支列在 todo_branches，守門都是 modern_hd_text.is_some() 或主題清冊宣告了 HD 圖示，屬 #331 與後續。",
+    "functions": [
+      {
+        "go": "modern_hd_facility_list_transition.go:298",
+        "func": "drawModernHDFacilityList",
+        "rust": "fd2_game::game::Game::draw_modern_hd_facility_list",
+        "todo_branches": [
+          "r6:modern_hd_shop_comparison.go:prepareModernHDShopComparison（裝備比較圖示，轉場分支；只在 HD 文字層的 recipient_equipment 清單）",
+          "r6:modern_hd_facility_item_rows.go:modernHDFacilityItemRowPlacements、modern_hd_church_fee_currency.go:modernHDChurchFeeCurrencyPlacements（主題有十張面板圖示時；Rust 的圖示載入器未移植，沒有圖示時回 None、清單轉場退回原生畫格，同 Go 載入沒有圖示的主題）"
+        ],
+        "note": "F2（modernStoryPortraits）不經過任何 todo；描述由工作持有，繪圖時取出放回"
+      },
+      {
+        "go": "modern_hd_service_menu_transition.go:182",
+        "func": "drawModernHDFacilityServiceMenu",
+        "rust": "fd2_game::game::Game::draw_modern_hd_shop_service_menu",
+        "todo_branches": [
+          "r6:modern_hd_service_icons.go:loadModernHDServiceIcon、modern_hd_item_panel_icons.go:loadModernUIPanelIcon（清冊宣告了 HD 圖示卻沒載入時，由 guard_unloaded_ui_icons 失敗即關閉；只在 HD 文字層）"
+        ],
+        "note": "商店與教會主選單的工作型別不同，Rust 分成 draw_modern_hd_shop_service_menu 與 draw_modern_hd_church_service_menu，共用同一個本體"
+      },
+      {
+        "go": "modern_hd_facility_success.go:185",
+        "func": "drawModernHDFacilitySuccess",
+        "rust": "fd2_game::game::Game::draw_modern_hd_facility_success",
+        "todo_branches": [],
+        "note": "成功頭像補丁與白光（F2）與金幣滾動（HD 文字層）；同一條時間軸的步驟以 Arc 共用一份描述"
+      },
+      {
+        "go": "modern_hd_church_confirmation_transition.go:341",
+        "func": "drawModernHDFacilityConfirmation",
+        "rust": "fd2_game::game::Game::draw_modern_hd_facility_confirmation",
+        "todo_branches": [],
+        "note": "選項按鈕收進 modernHDText.choices；按鈕本身的繪製（drawModernHDConfirmation 的圖層）屬 #331"
+      }
+    ],
+    "rust_only": [
+      {
+        "rust": "fd2_game::game::FacilityProducer",
+        "note": "Go 的 composeNative* 方法值（compose func() ([]byte, bool)）在 Rust 以列舉指名，Game::compose_facility_producer 呼叫"
+      },
+      {
+        "rust": "fd2_game::game::FacilityJobSlot",
+        "note": "Go 的 activeFacilityListJob 回傳工作指標；Rust 以欄位（nativeShopUIJob／nativeClassUIJob）識別"
+      },
+      {
+        "rust": "fd2_game::game::FacilityFontId",
+        "note": "Go 的 g.font != d.font（指標）；Rust 以 TTF 的 Arc 位址、基準尺寸與字級倍率識別，不保存整個 Font"
+      },
+      {
+        "rust": "fd2_game::game::Game::bind_modern_shop_job",
+        "note": "Go 各呼叫端自選 bindModernFacilityList 或 bindModernFacilityReply；Rust 的商店清單開收框是共用段，依模式選（兩個綁定函式一開頭就拒收對方的模式）"
+      },
+      {
+        "rust": "fd2_game::game::Game::present_modern_facility_scene_frame",
+        "note": "presentModernFacilityFrame(…, &modernFacilitySceneOverlay{scene, source: 整張}) 的共用段"
+      },
+      {
+        "rust": "fd2_game::game::Game::insert_facility_transition_audit",
+        "note": "input_audit_trace.go:303..:366 的 facility_success／service_menu／confirmation／reply／church_confirmation／list 呈現紀錄"
+      },
+      {
+        "rust": "fd2_game::game::Game::church_revive_timeline_with_stages",
+        "note": "beginNativeChurchReviveSuccess 組時間軸時一併算出 bindModernFacilitySuccessTimeline 要的 stages 與 deltas"
       }
     ]
   }

@@ -1091,6 +1091,9 @@ E 組的測試照 Go 測試直接寫 `drawn = true`，等同回報。
 
 ### E 組：忠實模式下的 HD 預檢
 
+> 已被取代（#330 第五片，2026-11-29）：Rust 不再跳過這份預檢，忠實模式也照 Go 建立描述與其餘四種轉場的描述，
+> 見「R6 HD 設施轉場綁定（#330 第五片）」。下面是當時（R5）的決定紀錄，`facility-hd-precompute-faithful-skip` 已移除。
+
 Go 的 `bindModernFacilityServiceMenu`（商店、教會服務選單的開框與收框）只看 `g.font.sf != nil`，與 HD 介面開關無關：載入 TTF 後，
 忠實模式也會預先建立 HD 描述，過程以 HD 文字擷取重組畫面（上面的 R6 函式）。這份描述只有 HD 繪製
 （`drawModernHDFacilityServiceMenu`，R6）與輸入稽核的 `lastDraw`（只由 HD 繪製寫入）讀取，不影響節點、交易或延續。Rust 照 Go 移植
@@ -1138,15 +1141,15 @@ C 組回報：`prepareNativePlayerMovement` 與物理演出在字型有 TTF、`l
 
 | 項目 | 原因 | 建議 |
 |---|---|---|
-| `facility-hd-precompute-faithful-skip` | 見「忠實模式下的 HD 預檢」 | 維持到 R6；R6 建立共享擷取狀態後拿掉 HD 開關的提前返回 |
-| `NativeServiceMenuPresentation::shop_job`／`church_job` | Go 存工作指標，HD 繪製以指標比對身分；Rust 的工作由 `Game` 擁有，欄位留 `None` | R6 改存工作的世代號或比對 `raw_frames` |
+| `facility-hd-precompute-faithful-skip` | 見「忠實模式下的 HD 預檢」 | 已解除（#330 第五片）：共享擷取狀態在第四片建立，提前返回拿掉，忠實模式也建立描述 |
+| `NativeServiceMenuPresentation::shop_job`／`church_job` | Go 存工作指標，HD 繪製以指標比對身分；Rust 的工作由 `Game` 擁有 | 已解除（#330 第五片）：描述由工作持有，欄位移除；身分見「R6 HD 設施轉場綁定」的「偏離 Go 的地方」 |
 
 ### E 組：KNOWN_DIFFERENCES
 
 | 名稱 | 差異 | 影響 |
 |---|---|---|
 | `preparation-roster-map-order` | `setupPreparation` 以 `range g.partyRoster`（隨機）補上不在 JOIN 順序裡的成員；Rust 依 ID 排序 | 只在名冊有 JOIN 順序以外的成員時影響選人順序；Go 本身不可重現 |
-| `facility-hd-precompute-faithful-skip` | HD 介面關閉時不建立服務選單的 HD 描述 | 只給 HD 繪製讀 |
+| `facility-hd-precompute-faithful-skip`（已移除，#330 第五片） | 原本：HD 介面關閉時不建立服務選單的 HD 描述 | 現在忠實模式也建立；只給 HD 繪製與輸入稽核的呈現紀錄讀 |
 | `panel-ink-measure-only` | HD 面板文字只量字級、不畫字 | 只給 HD 繪製讀；預檢的成敗與 Go 相同 |
 | `facility-dialogue-key-bytes` | `prepareModernHDFacilityDialogue` 的快取鍵是自訂位元組序列的 SHA-256，不是 Go `json.Marshal` 的 | 鍵只和自己比對 |
 | `facility-dialogue-font-identity` | Go 以 `h.font == g.font` 比字型指標，Rust 以 `same_panel_font` | 同 C 組 `panel-font-identity` |
@@ -3158,7 +3161,7 @@ Rust 的商店與教會繪圖不經 `drawModernHDFacilityFrame`，所以底圖�
 外殼：圖層精靈池由 16 改 48（整備名冊 30 位加場景、游標與補丁），超過時警告只印一次。
 
 偏離 Go 的地方：
-- 沒有轉場綁定。Go 的 `bindModernFacilityServiceMenu`、`bindModernFacilityList`、`bindModernFacilityConfirmation`、`bindModernFacilityReply`、`bindModernFacilitySuccessTimeline` 與對應的 `drawModernHDFacility*` 在 F2 也會跑，但建立描述要經 `captureModernFacilityConfirmationSource` 的 HD 文字擷取（`modernHDFacilityFont` 的 presenter）。Rust 的 F2 不建立描述（KNOWN_DIFFERENCES `facility-hd-precompute-faithful-skip`），等於 Go 綁定失敗時的退路：商店的轉場畫格走 `drawModernHDShopFrame`（HD 場景加下框對話區與價牌的原生像素），教會與酒店的轉場、商店成功演出的 HD 頭像補丁與白光仍畫原版畫格。
+- （已被取代：#330 第五片移植了全部轉場綁定，見「R6 HD 設施轉場綁定（#330 第五片）」。）當時：沒有轉場綁定。Go 的 `bindModernFacilityServiceMenu`、`bindModernFacilityList`、`bindModernFacilityConfirmation`、`bindModernFacilityReply`、`bindModernFacilitySuccessTimeline` 與對應的 `drawModernHDFacility*` 在 F2 也會跑，但建立描述要經 `captureModernFacilityConfirmationSource` 的 HD 文字擷取（`modernHDFacilityFont` 的 presenter）。Rust 的 F2 不建立描述（KNOWN_DIFFERENCES `facility-hd-precompute-faithful-skip`），等於 Go 綁定失敗時的退路：商店的轉場畫格走 `drawModernHDShopFrame`（HD 場景加下框對話區與價牌的原生像素），教會與酒店的轉場、商店成功演出的 HD 頭像補丁與白光仍畫原版畫格。
 - 教會狀態檢視的 HD 頭像（`addModernHDPanelPortrait`，單位狀態面板）屬 #331，沒有移植。
 - 整備名冊計畫的 `theme` 指標改記取用的 HD 人物圖（同設施名冊）；`cursor`、`native` 只在 HD 介面有值，遇到時 `todo!`。
 - `preparationDialoguePlacement` 的 `kind` 只給 HD 按鈕用，不保存。
@@ -3209,11 +3212,84 @@ HD 文字圖層與外殼需求：`render_modern_hd_text` 在 CPU 把 runs 畫進
 | `native_item_panel_ui.rs` 229、`native_player_input.rs` 143、266 | `modern_hd_interface_enabled()` 與狀態面板 | 單位狀態與道具面板（`preflightModernHDItemPanel`、`drawModernHDUnitStatus`、`drawModernHDStatusTransition`） |
 | `native_player_movement.rs` 191 | `modern_hd_interface_enabled()` | 移動面板 |
 | `main.rs` 10978、`native_field_event61.rs` 128 | `modern_hd_interface_enabled()` | 地圖 HUD 面板 |
-| `modern_hd_transient_expiry.rs` 41、`native_class_ui_lifecycle.rs` 178、183、186、208 | 描述存在（Rust 不建立 `church_confirmation`、`facility_list`）、`expiry_text` 且 `facility_hd_draw_active()`、`status_text` | 教會確認、設施清單、到期框、狀態轉場 |
-| `modern_hd_facility_list_transition.rs` 46 | 無條件（只有綁定會呼叫，Rust 不建立描述） | `captureModernFacilityListText` |
+| `modern_hd_transient_expiry.rs` 41、`native_class_ui_lifecycle.rs` 178、183、186、208 | 描述存在（#330 第五片起 `church_confirmation`、`facility_list` 的繪製已移植，不再 `todo!`）、`expiry_text` 且 `facility_hd_draw_active()`、`status_text` | 到期框、狀態轉場（教會確認與設施清單已在第五片完成） |
 | `modern_hd_preparation_transition.rs` 212、`modern_hd_preparation_background.rs`（HD 文字分支）、`modern_hd_preparation_dialogue.rs` 115、170、`modern_hd_preparation_roster.rs` 50 | `modern_hd_text.is_some()`、`interface_mode == HD` | 整備轉場文字、背景的 `writes` 遮罩與 `modernTownTextOutsideWrites`、對話框外框與按鈕、HD 游標 |
 | `native_shop_ui.rs` 856 | `modern_hd_text.is_some()` 且 `recipient_equipment` | `appendModernHDShopComparison` |
 | `modern_hd_facility_dialogue.rs`（`choices` 分支）、`modern_hd_facility_item_rows.rs`、`modern_hd_church_fee_currency.rs`、`modern_hd_service_icons.rs`（`guard_unloaded_ui_icons`） | `modern_hd_text.is_some()` | 確認按鈕（`appendModernHDConfirmation`）、物品列、費用圖示、圖示載入器 |
 | `title.rs` 802 | `modern_hd_text.is_some()` | `drawModernHDTitleMenuItem` |
 
-另有一項不是 `todo!` 的缺口：Rust 在 F2 與 HD 介面都不建立設施轉場綁定（`bindModernFacilityServiceMenu`、`...List`、`...Confirmation`、`...Reply`、`...SuccessTimeline`，KNOWN_DIFFERENCES `facility-hd-precompute-faithful-skip`）。HD 文字層開著時，這些轉場的畫格（服務選單開收、清單、確認、成功演出）是原生畫格（原生字模、不是 HD 文字），與 Go 綁定成功時不同；打開開關前要決定是移植綁定（要 `captureModernFacilityConfirmationSource` 與清單文字擷取）還是在轉場期間 `todo!`。
+（已被取代：#330 第五片移植了設施轉場綁定與 HD 繪製。）當時另有一項不是 `todo!` 的缺口：Rust 在 F2 與 HD 介面都不建立設施轉場綁定（`bindModernFacilityServiceMenu`、`...List`、`...Confirmation`、`...Reply`、`...SuccessTimeline`，KNOWN_DIFFERENCES `facility-hd-precompute-faithful-skip`）。HD 文字層開著時，這些轉場的畫格（服務選單開收、清單、確認、成功演出）是原生畫格（原生字模、不是 HD 文字），與 Go 綁定成功時不同；打開開關前要決定是移植綁定（要 `captureModernFacilityConfirmationSource` 與清單文字擷取）還是在轉場期間 `todo!`。
+
+### R6 HD 設施轉場綁定（#330 第五片）
+
+商店與教會的服務選單、清單、確認、回覆與成功演出，在原生工作公開之前由 `bindModernFacility*` 建立 HD 描述；只開 HD 美術（F2，`modernStoryPortraits`）時，這些轉場的每一格改畫 HD 場景，不再在穩定畫面與轉場之間切回原版。`main.rs` 固定原版介面、工具列「介面」鈕只切標題選單，都沒有動；HD 文字層（`modernHDText` 非 nil）由測試設 `interface_mode = PLAYER_INTERFACE_HD` 驗證。
+
+移植的 Go：`modern_hd_service_menu_transition.go` 全部（`bindModernFacilityServiceMenu`、`compose`、`modernServiceMenuIcons`、`drawModernHDFacilityServiceMenu`）、`modern_hd_facility_list_transition.go` 全部（`captureModernFacilityListText` 的擷取本體、`bindModernFacilityList`、`placement`、`outsideFacilityList`、`drawModernHDFacilityList`、`drawModernHDFacilityListRoster`）、`modern_hd_facility_reply_transition.go`（`bindModernFacilityReply`）、`modern_hd_church_confirmation_transition.go` 全部（`bindModernFacilityConfirmation`、`compose`、`drawModernHDFacilityConfirmation`）、`modern_hd_facility_success.go` 全部（`bindModernFacilitySuccessTimeline`、`inheritModernFacilitySuccess`、`drawModernHDFacilitySuccess`、`facilitySuccessWhite`），以及綁定要用的 `modernHDConfirmation.placements`、`facilityItemRowSource`（`cell`、`validSources`、`frozen`、`placements`、`modernFacilityItemRowSource`）、`nativeChurchFeeCurrency`（`placements`、`prepareNativeChurchFeeCurrency`）、`input_audit_trace.go` 的六個呈現紀錄。
+
+呼叫端：Go 的各 `begin*Opening`／`begin*Closing` 在工作公開前呼叫綁定函式，Rust 對應的位置照樣呼叫。
+
+| Go 呼叫端 | Rust |
+|---|---|
+| `native_church_ui.go`（主選單開收框） | `begin_native_church_menu_opening`／`closing`（先前已有，現在忠實模式也綁定） |
+| `native_shop_ui.go`（服務選單、購買清單、購買確認） | `begin_native_shop_service_opening`／`closing`、共用段 `begin_native_shop_list_opening`／`closing`、`begin_native_shop_confirmation_opening`、`..._choice_closing`、`begin_native_shop_dialogue_closing` |
+| `native_shop_recipient_ui.go`、`native_shop_sell_ui.go`、`native_shop_transfer_ui.go`、`native_shop_equip_ui.go` | 同一組共用段；裝備與販賣確認走 `begin_native_shop_equip_confirmation_opening`、`begin_native_shop_confirmation_dialogue_closing`、`begin_native_shop_sell_confirmation_opening` |
+| `native_class_ui_lifecycle.go`、`native_church_roster_ui.go`、`native_church_revive_ui.go`、`native_church_transfer_ui.go` | `native_church_ui/native_church_transitions.rs` 的共用段 `begin_church_list_opening`／`closing`（以 `ChurchListBind` 指定清單、回覆或不綁定）與 `begin_church_confirmation_opening`／`closing`、`begin_native_church_revive_choice_closing`、`begin_native_church_revive_success` |
+| `native_shop_transaction_ui.go:171,260`、`native_shop_sell_ui.go:436` | `native_secret_shop_success_effect`（綁定成功演出時間軸）、`begin_native_shop_purchase_success`、`try_begin_native_shop_sell_success`（`inheritModernFacilitySuccess`） |
+
+繪製端：`draw_native_class_ui_job`、`draw_native_shop_ui_job`、`draw_native_church_ui_job` 依 Go 的順序先試 HD 繪製（服務選單、確認、清單、成功演出、金幣滾動），失敗才畫原生畫格。
+
+#### 忠實模式與每幀成本
+
+Go 的綁定只看字型（`g.font.sf != nil`）與狀態，與 HD 開關無關，忠實模式也照樣預先建立描述。Rust 拿掉 `facility-hd-precompute-faithful-skip` 的提前返回，照 Go 做（`bind_modern_facility_service_menu` 以前在 HD 介面關閉時回 `None`）。綁定只讀狀態與原生畫格：不改工作的畫格、延遲、ACK、延續、交易、亂數、金幣或隊伍（測試以前後比對）。描述不進存檔、不影響節點。
+
+- 一次綁定的成本：商店與教會的 26 種確認、回覆與清單工作，每次 3 到 10 毫秒（測試映像，優化建置；包含重組原生畫面十次上下與 HD 文字擷取）。綁定只在工作開始時執行一次，繪圖不重算。
+- 每幀成本：忠實模式的繪製函式在清掉上一次紀錄之後，先看 `modern_story_portraits` 與 `modern_hd_text` 都是 `None` 就回 false，不比對畫格、不複製。Go 在那之前做的核對（`bytes.Equal` 畫格、調色盤）都是只回 false 的檢查，提前結束不改結果。
+- 不深複製大型素材：`compose_modern_shop_list_marker` 只暫換 `shops[variant].background` 與 `portraits[variant]`、呼叫後放回，不複製整份商店素材（骨架版本曾複製整份 `NativeShopUIAssets`）；`capture_modern_facility_list_text` 就地換字型與十進位字模、收尾換回（Go 複製 `nativeClassUI` 結構）；物品列來源只留 `RawCells`（不帶字型與字串）；描述是 `Box`／`Arc`，繪圖時取出放回。
+- 輸入稽核：忠實模式沒有新增欄位。`facility_success_presented`、`facility_service_menu_presented`、`facility_confirmation_presented`、`facility_reply_presented`、`church_confirmation_presented`、`facility_list_presented` 只在對應的 HD 繪製實際成功（`last_draw` 有值）之後出現，與 Go 相同；`facility_money_presented` 仍不寫。
+
+#### 偏離 Go 的地方
+
+- 描述由工作持有（`NativeClassUIJob::{service_menu, facility_list, church_confirmation}`、`NativeChurchUIJob::service_menu`），Go 靠工作指標辨識身分。Rust 以 `FacilityJobSlot`（`nativeShopUIJob` 或 `nativeClassUIJob`）與遞增的描述 `id` 取代：`activeFacilityListJob(owner) == job`、`plan.job`、`job.serviceMenu != d` 都成立與否由持有關係和 `id` 判定。繪圖時把描述 `take()` 出來、畫完放回，所有路徑都放回；`ModernFacilityListRoster` 記 `owner`、`id`、`frame`，圖層建構時回頭核對工作欄位。
+- 字型身分（Go 比 `*Font`）改 `FacilityFontId`：同一份 TTF（`Arc` 位址）、基準尺寸、字級倍率。字級倍率改變時 Go 的指標不變而 Rust 視為不同字型，轉場退回原生畫格（失敗即關閉，原版畫格不變）。
+- Go 的 `compose func() ([]byte, bool)` 方法值改成 `FacilityProducer` 列舉（`compose_facility_producer`），因為產生器需要 `&mut Game` 且分散在商店與教會的檔案；商店與教會各函式的模式檢查維持原樣，只把 `fn` 改 `pub(crate)`。
+- Go 各呼叫端自選 `bindModernFacilityList` 或 `bindModernFacilityReply`；Rust 的商店清單開收框是共用段，`bind_modern_shop_job` 依模式選。兩個 Go 綁定函式的第一個 `switch` 都拒收對方的模式，所以結果相同。`beginNativeShopDialogueClosing` 另自建工作並綁定 `dialogue_only` 確認（金額不足走回覆）。
+- `NativeFacilitySuccessStep` 的 `PartialEq` 不含描述的身分（只看描述是否存在與步驟自己的欄位）：同一條時間軸的步驟以 `Arc` 共用描述，`last_draw` 在 `Mutex` 內。
+- `ModernHDFacilityDialogue.buttons` 改 `Option<Arc<ModernHDConfirmation>>`（描述與按鈕位置共用，不複製四個語系字型）；`ModernHDDialoguePanel` 補 `clip`、`white_delta`；`FullRewardPhase` 補 `FULL_REWARD_CHOICE`、`FULL_REWARD_CHOICE_CLOSING`。
+- `native_secret_shop_success_effect` 改 `&mut self`（綁定要擷取原生畫面）。教會復活的時間軸一併回傳階段與白光量（`church_revive_timeline_with_stages`）。
+- 名冊清單的 `final` 畫格在 F2 的人物位置換成面板底圖（Go `copy(final[at:at+24], d.panel.Pixels[...])`），HD 人物以 `AboveGame` 圖層貼上（`append_facility_list_roster_layers`，排在設施名冊圖層之後），只貼與面板可視範圍相交的部分。
+
+#### F2 下畫 HD 的轉場
+
+只開 HD 美術（`modern_story_portraits` 帶對應的設施場景）時：
+
+| 擁有者 | 畫 HD 場景的轉場 |
+|---|---|
+| 商店（12、29、63） | 服務選單開收（含還原）、收件人／販賣／裝備／轉讓名冊與物品清單的開收、購買／裝備／販賣確認的選項開收與對話收合、金額不足與滿欄、無人可收、販賣清空、轉讓訊息的開收、成功演出（HD 頭像補丁與白光）與金幣滾動的最後一臉 |
+| 教會（14） | 主選單開收（含還原）、狀態／轉讓／復活名冊與轉讓物品清單的開收、轉職與復活確認、復活與轉讓提示訊息的開收、復活成功演出（HD 頭像補丁與白光） |
+
+酒店在 Go 沒有轉場工作（`native_hotel*.go` 不建立 `nativeClassUIJob`），Rust 同；酒店只有穩定畫面（第一片、第四片）。教會狀態檢視轉場（`statusText`）屬 #331，仍不建立描述。
+
+#### 仍停在 `todo!` 的分支
+
+| 位置 | 守門 | 可達性 | Go |
+|---|---|---|---|
+| `modern_hd_facility_list_transition.rs` `append_modern_hd_facility_list_text` | HD 文字層、`recipient_equipment` 清單轉場 | 只在 HD 介面 | `prepareModernHDShopComparison`（裝備比較圖示） |
+| `modern_hd_facility_list_transition.rs` `modern_hd_facility_item_row_placements`、`modern_hd_church_fee_currency_placements` | HD 文字層、主題有十張 `uiPanelIcons` | 只在 HD 介面（Rust 的圖示載入器未移植，主題沒有圖示時回 `None`，轉場退回原生畫格，同 Go 載入沒有圖示的主題） | `modernHDFacilityItemRowPlacements`、`modernHDChurchFeeCurrencyPlacements` |
+| `modern_hd_service_icons.rs` `guard_unloaded_ui_icons`（服務選單轉場呼叫） | HD 文字層、清冊宣告了 HD 圖示卻沒載入 | 只在 HD 介面 | `loadModernHDServiceIcon`、`loadModernUIPanelIcon` |
+| `native_class_ui_lifecycle.rs` `expiry_text`、`status_text` | 描述存在 | 描述 Rust 不建立（#331） | `drawModernHDTransientExpiryMessage`、`drawModernHDStatusTransition` |
+
+F2（只開 HD 美術）可達的範圍沒有 `todo!`。另有不是 `todo!` 的缺口：外殼還沒有 HD 文字層的對話外框（`modernHDText.panels`）、確認按鈕（`modernHDText.choices`，`drawModernHDConfirmation`）圖層，資料完整（位置、`owner`、`locale`、字型）但沒有圖層畫它，屬 #331；`window_layers` 的註解已列。
+
+#### 測試
+
+移植的 Go 測試：`TestModernHDServiceMenuSourceAndFallback`、`TestModernHDFacilityListTransitionSourceAndFallback`、`TestModernHDChurchListTransitionSourceAndFallback`、`TestModernHDFacilityReplySourceAndFallback`、`TestModernHDChurchConfirmationSourceAndFallback`、`TestModernHDFacilitySuccessSourceAndFallback`、`TestModernHDFacilitySuccessGoldInheritance` 的 CPU 部分（每個模式的綁定、凍結來源、各格的原生畫格與還原、失效條件）。未移植：全部 `*GPU*`、`*Prototype*` 與截圖收據。Rust 新增：忠實模式的綁定不改工作與畫面（與沒有字型的孿生遊戲逐格相同，涵蓋全部清單、確認、回覆、服務選單與成功演出）、F2 的遮罩與原生像素逐格核對（只有遮罩內畫原生像素）、名冊與按鈕圖層、HD 文字層的凍結問候語切分、成功頭像補丁與白光圖層、金幣滾動繼承、稽核紀錄、裝備比較 `todo!` 失敗即關閉、物品清單綁定。正式圖包的 `real_art_transitions_draw_over_the_scenes`（`tools/rust_r6_facility.sh`，該腳本現在另掛 Noto Sans CJK 並設 `FD2_REMAKE_ASSETS`）：商店三款（各 7 組）與教會（9 組）共 30 組轉場每一格畫出圖包的真實場景，成功演出四組用真實成功頭像組（補丁與白光量照步驟）。
+
+驗證（2026-11-29，工作樹 `work/wt-bind`，建置目錄 `target-shop`）：
+
+| 命令 | 結果 |
+|---|---|
+| `tools/rust_game_test.sh` | `cargo fmt --check`、`cargo clippy --all-targets -D warnings` 通過；`cargo test` 767 passed、0 failed、26 ignored（新增 25 個，另有 1 個 `#[ignore]` 的 `real_art_*`） |
+| `tools/rust_r6_facility.sh`（私人 HD 圖包） | 5 passed（含 `real_art_transitions_draw_over_the_scenes`） |
+| `tools/rust_r6_hd_text.sh` | 1 passed（襯線字型） |
+
+`display_list_test.rs` 的 `direct_pix_sites_are_reviewed` 表新增 `modern_hd_service_menu_transition.rs`（2 處，複製出來的圖示，不是畫面目標）。第 2 到 30 章的受控重播沒有在這一輪跑（主迴圈執行）。

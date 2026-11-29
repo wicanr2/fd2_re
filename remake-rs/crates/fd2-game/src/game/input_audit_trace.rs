@@ -13,10 +13,13 @@
 //! `hd_map_texture_quality`、`command_phase`、`command_source_layers`、`hd_timed_dialogue`、
 //! `hd_timed_phase`、`hd_timed_index`、`hd_battle`、`battle_hd_camera_active`、`battle_hd_impact_extra_ms`、
 //! `battle_body_job`、`battle_phase`、`battle_source_layers`、`hd_world*`、`hd_heal_overlays`、
-//! `facility_*_presented`、`church_confirmation_presented`、`gold_roll_*`（`modern_hd_gold_roll.go`）、
+//! `facility_money_presented`、`gold_roll_*`（`modern_hd_gold_roll.go`）、
 //! `panel_transition`（三個來源都是 HD 面板文字快照）、`hd_text_runs`、`hd_gold_dialogue_rects`、
 //! `hd_overlay_*`、`movement_panel_presented`、`system_info_hd`、`system_info_picture_sha256`、
 //! `system_info_captions`、`system_info_lines`、`hd_opening`（Rust 沒有 `modernOpeningEnabled` 的對應）。
+//! 設施轉場的 `facility_success_presented`、`facility_service_menu_presented`、`facility_confirmation_presented`、
+//! `facility_reply_presented`、`church_confirmation_presented`、`facility_list_presented`（#330 第五片）由
+//! [`Game::insert_facility_transition_audit`] 寫入；它們只在 HD 繪製成功（`last_draw` 有值）時才出現，忠實模式沒有這些欄位。
 //! 對應的 Go 輔助函式 `physicalBattleAuditSources`、`modernBattleAuditLayers` 只服務這些欄位，不移植。
 
 use super::*;
@@ -532,6 +535,7 @@ impl Game {
             r.insert("preparation_transition_required", (text.kind == NATIVE_PREPARATION_REQUIRED_QUESTION).into());
             r.insert("preparation_transition_closing", text.closing.into());
         }
+        self.insert_facility_transition_audit(&mut r);
         r.insert("help_visible", self.help_visible.into());
         if let Some(line) = self.dialog.last() {
             r.insert("dialogue_speaker", line.speaker.into());
@@ -681,6 +685,131 @@ impl Game {
         }
         r.insert("command_frame", frame.into());
         r.insert("command_pulse_black", pulse_black.into());
+    }
+}
+
+impl Game {
+    /// Go `recordInputAuditState` 中設施轉場的呈現紀錄（`input_audit_trace.go:303..:366`）：成功演出、服務選單、確認、回覆、
+    /// 教會確認與清單。每一項只在對應的 HD 繪製實際成功之後（`last_draw` 有值）才寫，忠實模式與原版畫面沒有這些欄位。
+    ///
+    /// 簽名改寫：Go 的 `job` 欄是工作指標的 `%p`；Rust 同樣寫工作位址（工作由 `Game` 擁有，位址在工作存活期間不變）。
+    pub(super) fn insert_facility_transition_audit(&self, r: &mut AuditRow) {
+        for slot in [FacilityJobSlot::Shop, FacilityJobSlot::Class] {
+            let Some(job) = self.facility_job(slot) else {
+                continue;
+            };
+            let Some(first) = job.timeline.first().and_then(|step| step.facility_success.as_ref()) else {
+                continue;
+            };
+            let Some(d) = first.presentation.as_ref() else {
+                continue;
+            };
+            let Some(drawn) = d.last_draw() else {
+                continue;
+            };
+            let Some(step) = usize::try_from(drawn.frame).ok().and_then(|i| job.timeline.get(i)) else {
+                continue;
+            };
+            let Some(step) =
+                step.facility_success.as_ref().filter(|s| s.presentation.as_ref().is_some_and(|p| Arc::ptr_eq(p, d)))
+            else {
+                continue;
+            };
+            r.insert(
+                "facility_success_presented",
+                AuditValue::Map(AuditRow::from([
+                    ("owner", d.owner.as_str().into()),
+                    ("resource", d.resource.into()),
+                    ("variant", d.variant.into()),
+                    ("presented_frame", drawn.frame.into()),
+                    ("animation_entry", drawn.choice_frame.into()),
+                    ("white_delta", step.delta.into()),
+                    ("interface_hd", drawn.interface_hd.into()),
+                    ("art_hd", drawn.art_hd.into()),
+                    ("rolling", job.gold_text.is_some().into()),
+                ])),
+            );
+        }
+        let menu = self
+            .native_shop_ui_job
+            .as_ref()
+            .and_then(|job| job.service_menu.as_deref())
+            .into_iter()
+            .chain(self.native_church_ui_job.as_ref().and_then(|job| job.service_menu.as_deref()))
+            .last();
+        if let Some(d) = menu
+            && let Some(drawn) = d.last_draw.as_ref()
+        {
+            r.insert(
+                "facility_service_menu_presented",
+                AuditValue::Map(AuditRow::from([
+                    ("owner", d.owner.as_str().into()),
+                    ("variant", d.variant.into()),
+                    ("resource", d.resource.into()),
+                    ("closing", d.closing.into()),
+                    ("presented_frame", drawn.frame.into()),
+                    ("phase", drawn.phase.as_str().into()),
+                    ("interface_hd", drawn.interface_hd.into()),
+                    ("art_hd", drawn.art_hd.into()),
+                    ("live_job", true.into()),
+                ])),
+            );
+        }
+        for slot in [FacilityJobSlot::Class, FacilityJobSlot::Shop] {
+            let Some(job) = self.facility_job(slot) else {
+                continue;
+            };
+            let Some(d) = job.church_confirmation.as_ref() else {
+                continue;
+            };
+            let Some(drawn) = d.last_draw.as_ref() else {
+                continue;
+            };
+            // The active owner's last actual Draw can precede this Update.
+            let record = AuditRow::from([
+                ("job", format!("{job:p}").into()),
+                ("owner", d.owner.as_str().into()),
+                ("mode", d.mode.as_str().into()),
+                ("variant", d.variant.into()),
+                ("resource", d.resource.into()),
+                ("kind", d.kind.as_str().into()),
+                ("closing", (d.kind != "opening" && !d.pane_opening).into()),
+                ("presented_frame", drawn.frame.into()),
+                ("phase", drawn.phase.as_str().into()),
+                ("choice_frame", drawn.choice_frame.into()),
+                ("interface_hd", drawn.interface_hd.into()),
+                ("art_hd", drawn.art_hd.into()),
+                ("live_job", (FacilityJobSlot::of_owner(&d.owner) == Some(slot)).into()),
+            ]);
+            r.insert("facility_confirmation_presented", AuditValue::Map(record.clone()));
+            if d.pane_opening || d.kind == "pane_closing" {
+                r.insert("facility_reply_presented", AuditValue::Map(record.clone()));
+            }
+            if d.owner == "church" {
+                r.insert("church_confirmation_presented", AuditValue::Map(record));
+            }
+        }
+        if let Some(plan) = self.facility_list_roster_hd.as_ref()
+            && let Some(active) = self.active_facility_list_job(&plan.owner)
+            && let Some(d) = active.facility_list.as_ref()
+            && d.id == plan.id
+        {
+            // Update may already have advanced the acknowledged job. This is the
+            // explicit last Draw, not a claim about a simultaneous GPU screenshot.
+            r.insert(
+                "facility_list_presented",
+                AuditValue::Map(AuditRow::from([
+                    ("job", format!("{active:p}").into()),
+                    ("owner", d.owner.as_str().into()),
+                    ("mode", d.mode.as_str().into()),
+                    ("variant", d.variant.into()),
+                    ("closing", d.closing.into()),
+                    ("presented_frame", plan.frame.into()),
+                    ("live_job", true.into()),
+                    ("rect", AuditValue::ints([plan.clip.min.x, plan.clip.min.y, plan.clip.max.x, plan.clip.max.y])),
+                ])),
+            );
+        }
     }
 }
 

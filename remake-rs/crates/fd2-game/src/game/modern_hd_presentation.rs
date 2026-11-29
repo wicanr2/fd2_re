@@ -76,7 +76,7 @@ impl Game {
     /// 4. `drawIndependentInterfaceHUD`（外殼）
     /// 5. 面板群（`!helpVisible && !fullDACWhite && !fullDACBlack && !DAC 全黑` 才畫；亮度是淡入淡出）：
     ///    `[ ]` movement panel、preparation roster（`append_preparation_roster_layers`）、facility roster（`append_facility_roster_layers`）、
-    ///    `[ ]` facility list roster、`[ ]` dialogue chrome、`[ ]` confirmation、`[ ]` system info
+    ///    facility list roster（`append_facility_list_roster_layers`）、`[ ]` dialogue chrome、`[ ]` confirmation、`[ ]` system info
     /// 6. `drawModernHDOverlay(overlay)`：對話頭像，外殼的 `WindowPortrait`（z 0.5）
     /// 7. 面板頭像：`append_panel_portrait_layers`
     /// 8. facility money（`append_modern_hd_money_layers`）、HD 文字（`append_modern_hd_text_layers`）、service icons
@@ -91,6 +91,7 @@ impl Game {
         if let Some(brightness) = self.window_fade_brightness(false, false) {
             self.append_preparation_roster_layers(&mut layers, brightness);
             self.append_facility_roster_layers(&mut layers, brightness);
+            self.append_facility_list_roster_layers(&mut layers, brightness);
         }
         self.append_panel_portrait_layers(&mut layers);
         if let Some(brightness) = self.window_dac_brightness() {

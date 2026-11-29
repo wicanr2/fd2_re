@@ -209,7 +209,7 @@ impl Game {
     ///
     /// Go `composeNativeShopTransferMessage`／`composeNativeShopTransferRoster`／`composeNativeShopTransferItems` 的模式
     /// 檢查；本體與在地化分支在 `compose_native_shop_transfer`（名冊在 `compose_native_shop_party_roster`）。
-    fn compose_native_shop_transfer_frame(&mut self, modes: &[&str]) -> Option<Vec<u8>> {
+    pub(crate) fn compose_native_shop_transfer_frame(&mut self, modes: &[&str]) -> Option<Vec<u8>> {
         if !modes.contains(&self.native_shop_mode.as_str()) {
             return None;
         }
@@ -218,6 +218,11 @@ impl Game {
             return None;
         }
         self.compose_native_shop_transfer(&stable).ok()
+    }
+
+    /// Go `composeNativeShopTransferMessage`：轉讓訊息（來源提示、空欄、目的提示、滿欄）畫面。#330 第五片起轉場綁定也用它。
+    pub(crate) fn compose_native_shop_transfer_message(&mut self) -> Option<Vec<u8>> {
+        self.compose_native_shop_transfer_frame(&NATIVE_SHOP_TRANSFER_MESSAGE_MODES)
     }
 
     /// 轉讓訊息（來源提示、空欄、目的提示、滿欄）的六幀展開。

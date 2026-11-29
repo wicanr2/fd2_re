@@ -370,6 +370,8 @@ fn direct_pix_sites_are_reviewed() {
         // 載入時逐像素核對場景與頭像、成功頭像組的雜湊，只讀已解碼的主題圖。
         ("game/modern_hd_facility_scene_pair.rs", 2),
         ("game/modern_hd_facility_success_assets.rs", 3),
+        // 服務選單轉場把主題載入的圖示複製一份，依原生索引 0 的寫入清掉透明像素；寫的是新複製的圖示，不是畫面目標。
+        ("game/modern_hd_service_menu_transition.rs", 2),
         ("game/modern_hd_battle_panel_chrome.rs", 1),
         ("game/modern_hd_battle_panel.rs", 3),
         ("game/native_physical_scene.rs", 1),

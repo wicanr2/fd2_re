@@ -13,7 +13,7 @@ pub(crate) struct ModernHDFacilityDialogue {
     pub(crate) key: [u8; 32],
     pub(crate) font: Option<Font>,
     pub(crate) chrome: Option<ModernHDDialogueChrome>,
-    pub(crate) buttons: Option<ModernHDConfirmation>,
+    pub(crate) buttons: Option<Arc<ModernHDConfirmation>>,
     pub(crate) borders: [Vec<u8>; 2],
 }
 
@@ -60,7 +60,7 @@ impl Game {
         }
         let chrome = freeze_modern_hd_dialogue_chrome(&a.dialogue, &a.palette)?;
         let (dialogue, choices, palette) = (a.dialogue.clone(), a.choices.clone(), a.palette.clone());
-        let buttons = freeze_modern_hd_confirmation(&choices, &palette, self.font.as_mut())?;
+        let buttons = freeze_modern_hd_confirmation(&choices, &palette, self.font.as_mut())?.map(Arc::new);
         let mut h = ModernHDFacilityDialogue { key, font: self.font.clone(), chrome, buttons, ..Default::default() };
         h.borders[0] = panel.pixels.clone();
         let mut tiled = vec![0u8; 64000];

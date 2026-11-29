@@ -87,7 +87,7 @@ impl Game {
     }
 
     /// 獨立裝備名冊畫面；模式不符或合成失敗時回傳 `None`。
-    fn compose_native_shop_equip_roster_frame(&mut self) -> Option<Vec<u8>> {
+    pub(crate) fn compose_native_shop_equip_roster_frame(&mut self) -> Option<Vec<u8>> {
         if self.native_shop_mode != "equip_roster" {
             return None;
         }

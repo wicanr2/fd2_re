@@ -229,12 +229,17 @@ mod native_church_ui_test;
 impl Game {
     /// Go：`native_church_ui.go:214`，`func (g *Game) drawNativeChurchUIJob(screen *ebiten.Image) bool`
     ///
-    /// R5 階段 2 r5c。`drawModernHDFacilityServiceMenu`（HD，R6）在 `job.serviceMenu` 為 nil 時回 false；Rust 在忠實
-    /// 模式不建立這份描述（KNOWN_DIFFERENCES `facility-hd-precompute-faithful-skip`），描述存在時 `todo!("r6:…")`。
+    /// R5 階段 2 r5c。#330 第五片：先試 `drawModernHDFacilityServiceMenu`（描述由綁定建立，忠實模式也建立，只有 HD 美術
+    /// 或 HD 文字層開著時才畫），失敗才畫原生畫格。
     pub(crate) fn draw_native_church_ui_job(&mut self, screen: &mut Picture) -> bool {
-        let Some(job) = self.native_church_ui_job.as_ref() else {
+        if self.native_church_ui_job.is_none() {
             return false;
-        };
+        }
+        if self.draw_modern_hd_church_service_menu(screen) {
+            self.native_church_ui_job.as_mut().unwrap().drawn = true;
+            return true;
+        }
+        let job = self.native_church_ui_job.as_ref().unwrap();
         let frame = job.frame;
         let pix = if frame < job.frames.len() as i64 {
             // Go 以負的 frame 索引切片會 panic；Rust 同樣 panic。
