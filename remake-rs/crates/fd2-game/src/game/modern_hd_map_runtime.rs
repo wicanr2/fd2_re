@@ -91,6 +91,8 @@ pub(crate) struct ModernHDMapFrame {
     pub(crate) hud_unit: Option<ModernHDMapHUDUnit>,
     /// #332 第一片：HD 介面的左下 HUD 面板（Go `HUDPanel`）。
     pub(crate) hud_panel: Option<ModernHDMapHUDPanel>,
+    /// #334 A 片：`terrain[0]` 是第 23 章整張舞台底圖（Go `modernHDTerrainDraw.Stage`；只會是第一個）。
+    pub(crate) stage_art: bool,
 }
 
 /// Go：`modern_hd_map_runtime.go:40`
@@ -165,6 +167,7 @@ pub(crate) fn prepare_modern_hd_map_frame(
     terrain_source: Option<(&TerrainMap, &TerrainColourContext)>,
     motion: ModernHDMapMotion,
     banner: Option<&dyn Fn(&mut [u8]) -> bool>,
+    stage_image: Option<Arc<Picture>>,
 ) -> Result<ModernHDMapFrame> {
     use ModernHDMapMotion::*;
     let work_size = indexedmap::NATIVE_UNIT_PRESENT_WORK_SIZE as usize;
@@ -223,26 +226,27 @@ pub(crate) fn prepare_modern_hd_map_frame(
     let viewport_base = layout.3 as usize;
     let stride = fdicon::NATIVE_MAP_STRIDE as usize;
     let project = |source: &[[u8; 4]]| viewport_picture(|x, y| source[viewport_base + (y - 4) * stride + (x - 4)]);
-    let range = if !step && !geometry.terrain.is_empty() && !matches!(before.range_mode, 0 | 6) {
-        let bank = before.range_bank.ok_or_else(|| game_err!("modern HD map: missing range bank"))?;
-        let pixels = overwrite_layer(work_size, palette, |dst| {
-            fdother::blit_native_range_overlay(
-                bank,
-                dst,
-                before.camera_x,
-                before.camera_y,
-                13,
-                8,
-                before.range_mode,
-                before.cursor_x,
-                before.cursor_y,
-            )?;
-            Ok(())
-        })?;
-        Some(Arc::new(project(&pixels)))
-    } else {
-        None
-    };
+    let range =
+        if !step && (!geometry.terrain.is_empty() || stage_image.is_some()) && !matches!(before.range_mode, 0 | 6) {
+            let bank = before.range_bank.ok_or_else(|| game_err!("modern HD map: missing range bank"))?;
+            let pixels = overwrite_layer(work_size, palette, |dst| {
+                fdother::blit_native_range_overlay(
+                    bank,
+                    dst,
+                    before.camera_x,
+                    before.camera_y,
+                    13,
+                    8,
+                    before.range_mode,
+                    before.cursor_x,
+                    before.cursor_y,
+                )?;
+                Ok(())
+            })?;
+            Some(Arc::new(project(&pixels)))
+        } else {
+            None
+        };
     let mut ui = if !step {
         let pixels = overwrite_layer(work_size, palette, |dst| {
             if let Some(overlay) = before.selection_overlay {
@@ -289,15 +293,30 @@ pub(crate) fn prepare_modern_hd_map_frame(
         rgba[3] = 255;
     }
     background.write_pixels(&pixels);
+    // 第 23 章的整張舞台底圖畫在所有地形圖格之下（Go：插在 `Terrain` 最前面）。
+    let (mut terrain, stage_art) = (geometry.terrain, stage_image.is_some());
+    if let Some(image) = stage_image {
+        terrain.insert(
+            0,
+            ModernHDTerrainDraw {
+                image,
+                rect: modern_hd_map_viewport(),
+                frame: 0,
+                work_offset: 0,
+                scale_to_rect: false,
+            },
+        );
+    }
     Ok(ModernHDMapFrame {
         background: Some(Arc::new(background)),
         ui: Some(Arc::new(ui)),
         range,
-        terrain: geometry.terrain,
+        terrain,
         units: geometry.units,
         foreground: geometry.foreground,
         terrain_seed,
         terrain_view_base: viewport_base,
+        stage_art,
         ..Default::default()
     })
 }
@@ -399,10 +418,23 @@ impl Game {
         let (offset, visible) = self.phase_banner_slide_offset();
         let glyphs = |dst: &mut [u8]| self.blit_phase_banner_glyphs(dst, offset);
         let glyphs = (visible && self.phase_banner_glyphs_available()).then_some(&glyphs as &dyn Fn(&mut [u8]) -> bool);
-        let mut frame =
-            prepare_modern_hd_map_frame(input, &seed, &palette, &theme.map_sprites_hd, tiles, motion, glyphs)?;
+        let stage_image = self.prepare_modern_hd_map_stage(&input.frame, &palette, -1, stage, theme)?.map(Arc::new);
+        let mut frame = prepare_modern_hd_map_frame(
+            input,
+            &seed,
+            &palette,
+            &theme.map_sprites_hd,
+            tiles,
+            motion,
+            glyphs,
+            stage_image,
+        )?;
         if matches!(motion, ModernHDMapMotion::Steady) {
             self.apply_modern_hd_map_hud(&mut frame, input, &palette, theme, None)?;
+        }
+        // 第 23 章：單位圖（含 HUD 單位圖）也依調色盤重新著色（Go `colourModernHDStageFigures`，在 HUD 之後）。
+        if stage.is_some() && assets.map_index == 23 {
+            self.colour_modern_hd_stage_figures(&mut frame, input, &palette, theme)?;
         }
         if story_motion {
             self.project_hd_story_motion(&mut frame, &input.frame, seed, &palette, tiles, &theme.map_sprites_hd)?;

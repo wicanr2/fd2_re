@@ -921,7 +921,7 @@ Rust 新增、沒有 Go 對應的項目：`native_command0_presentation.rs` 的 
 
 ### D 組：HD 預凍結延後
 
-Go 在忠實模式也會凍結 HD 地圖場景（`freezeNativeCommand9MapInput`、`newModernHDCompoundMapScene` 等），結果只存進 `hdScene`／`hdInput` 一類欄位，只有 HD 繪製讀。這些函式需要擁有資源的 `indexedmap::NativeFrameInput`（Go 存指標，`fd2-campaign` 的型別借用資源）與 `json.Marshal` 摘要，Rust 留到 R6，本體是 `todo!("R6: …")`；D 組在忠實模式的呼叫端（`begin_native_death_reward_message`）不呼叫，`hd_scene` 是 `None`。`freeze_modern_hd_dialogue_chrome` 另外移植了：A 組 HD 標題選單以 `?` 呼叫它，錯誤會影響流程。它要的金色素材 `modern_hd_gold_dialogue.png`（310 位元組、由 SVG 產生，不是原版美術）寫成位元組常數，單元測試核對 SHA-256。
+Go 在忠實模式也會凍結 HD 地圖場景（`freezeNativeCommand9MapInput`、`newModernHDCompoundMapScene` 等），結果只存進 `hdScene`／`hdInput` 一類欄位，只有 HD 繪製讀。這些函式需要擁有資源的 `indexedmap::NativeFrameInput`（Go 存指標，`fd2-campaign` 的型別借用資源）與 `json.Marshal` 摘要，Rust 留到 R6，本體是 `todo!("R6: …")`（#334 B 片起，天空之鑰、玩家指令 9 與第 28 章死亡的 HD 凍結已改用輸入食譜移植，見「#334 B 片」；複合場景與第 23 章舞台仍是 `todo!`）；D 組在忠實模式的呼叫端（`begin_native_death_reward_message`）不呼叫，`hd_scene` 是 `None`。`freeze_modern_hd_dialogue_chrome` 另外移植了：A 組 HD 標題選單以 `?` 呼叫它，錯誤會影響流程。它要的金色素材 `modern_hd_gold_dialogue.png`（310 位元組、由 SVG 產生，不是原版美術）寫成位元組常數，單元測試核對 SHA-256。
 
 物理攻擊的 HD 來源（`modern_hd_battle_{surface,scroll,runtime,panel}` 的 D 組函式）照 Go 移植：它們在忠實模式也跑，台座位置檢查等會讓整個演出失敗即關閉。
 
@@ -3952,12 +3952,12 @@ Go 在原版模式也執行，Rust 之前沒有；第二片依 Go 無條件執�
 
 | 位置 | 條件 | 屬於 |
 |---|---|---|
-| `modern_hd_compound.rs` `stage_modern_hd_compound_map` | 指令 32、33、34、35 的演出建立時，主題登錄了 125 組 HD 地圖精靈（正式圖包都有） | #334：複合地圖尾段的 HD 世界（`newModernHDCompoundMapScene`、`bindModernHDCompoundMap*`、`stageModernHDCompoundMap`、`drawModernHDCompoundMapFrame`） |
+| `modern_hd_compound.rs` `stage_modern_hd_compound_map` | 指令 32、33、34、35 的演出建立時，主題登錄了 125 組 HD 地圖精靈（正式圖包都有） | 已由 #334 A 片移植（見該小節）：複合地圖尾段的 HD 世界（`newModernHDCompoundMapScene`、`bindModernHDCompoundMap*`、`stageModernHDCompoundMap`、`drawModernHDCompoundMapFrame`） |
 | `native_command9_player_presentation.rs`（兩處） | 玩家指令 9（地圖治療）的 HD 幀 | #334 |
 | `native_ch28_post_present.rs`（兩處） | 第 28 章死亡素材 | #334 |
 | `native_ch20_sky_key.rs`（兩處） | 第 20 章天空之鑰 | #334 |
 
-指令 0、1、2、3、5、6、7、8、9 AI、28、24、29、30 的畫格庫在 F2 下全部走 HD，不再停在 `todo!`，也不退回原生畫面。指令 32 到 35 的戰鬥段（前奏、施放者、滑入、效果、背景台座）也畫 HD；地圖尾段在 `stage_modern_hd_compound_map` 停住，因為它需要 #334 的地圖世界凍結（`hd_map` 沒有被設定，`draw_modern_hd_compound_frame` 的 `hd_map` 分支不會被走到）。
+指令 0、1、2、3、5、6、7、8、9 AI、28、24、29、30 的畫格庫在 F2 下全部走 HD，不再停在 `todo!`，也不退回原生畫面。指令 32 到 35 的戰鬥段（前奏、施放者、滑入、效果、背景台座）也畫 HD；地圖尾段已由 #334 A 片移植（見「R6 HD 複合地圖尾段、道具與修飾、指令 10 到 12、第 23 章舞台（#334 A 片）」）。
 
 開關全開（F2 加 F11）另外走得到：`modern_hd_interface_enabled()` 且面板文字非空時戰鬥畫格要點陣化面板文字（已移植）；其餘與上表相同。#332 的指令環、HUD 與治療等地圖層項目在各自的小節。
 
@@ -3997,3 +3997,248 @@ Go 在原版模式也執行，Rust 之前沒有；第二片依 Go 無條件執�
 | `cargo test --release -p fd2-game --lib -- --ignored real_art_physical_battle_draws`（圖包） | 1 passed，數字見「每幀成本」 |
 
 第 2 到 30 章的受控重播沒有在這一輪跑（由主迴圈在合併後執行）。原版模式的畫格、狀態、延遲與 ACK 靠現有的 983 項測試保證（含原版素材的指令 24、29、30 建立測試、戰鬥、設施、整備、商店、教會、狀態、到期與獎勵畫格測試）。原版模式新增的行為都是 Go 無條件執行的檢查（見「原版模式的檢查」）與 `draw_quad` 的兩條位元相同的捷徑；重播若有任何一章改變，請先看一般指令的畫格庫綁定與背景台座的 LUT 比對。
+
+### R6 HD 複合地圖尾段、道具與修飾、指令 10 到 12、第 23 章舞台（#334 A 片）
+
+開關仍固定原版：`main.rs` 的 `interface_mode` 與工具列「介面」鈕沒有動。原版（F2、F11 都關）的畫格、狀態、延遲與 ACK 不變：場景與地圖來源只在主題登錄了 HD 地圖精靈（`map_sprites_hd` 非空）時建立，`bindModernHDCompoundMap*`、`bindModernHDItemDamage`、`bindModernHDModifierFrames` 的長度與重複綁定檢查照 Go 無條件執行（`scene` 為 `None` 時只檢查、不保存畫格來源）。
+
+#### 移植的 Go（`PORTING.json` 的 `r6_334_a`）
+
+- `modern_hd_compound_map.go` 全部：場景與畫格來源型別、`bindModernHDCompoundMap`、`...Ramp`、`...Mask`、`...MaskStage`、`stageModernHDCompoundMap`、`modernCompoundMapFrames`、`drawModernHDCompoundMapFrame`。`modern_hd_compound_map_source.go` 全部：`freezeCompoundMapInput`、場景與畫格來源的 `digest`、`seal`、`validate`、`newModernHDCompoundMapScene`。
+- `modern_hd_item_map.go` 全部：`colourModernHDMapLMI`、`bindModernHDItemDamage`、`prepareModernHDItemDamage`。`modern_hd_modifier_map.go` 全部：`freezeModernHDModifierScene`、`bindModernHDModifierPalette`、`bindModernHDModifierFrames`。`modern_hd_map_stage.go` 的 `shadeModernHDImage`、`shadeModernHDMapFigure`。
+- `modern_hd_commands10_12_map.go`：`commandHDFloor`、`commandHDSampledTerrain`、`prepareModernHDCommand1012`、`prepareModernHDCommandPrelude`。`modern_hd_commands1012_source.go`：`validateModernHDCommand1012Source`、`validateModernHDCommandPreludeSource`。`modern_hd_map_overlay_assets.go` 的 `modernMapOverlayHDIndices`。
+- 呼叫端：指令 32 到 35 的演出建立（`bindModernHDCompoundMapRamp`、`...Map`、`...MapMask`、`...MapMaskStage`、`stageModernHDCompoundMap`）、敵方道具三條路線（回復、指令傷害 0x1cd17、type21 0x1cac7）、玩家修飾八相位、敵方指令修飾（17 到 19）與指令 20 到 27 的尾段（敵方與玩家）、指令 10 到 12 的建立與繪製、0x2189A 前奏的建立與繪製。
+- 第 23 章舞台：`modern_hd_map_stage.go` 的 `loadModernMapStageHD`（`ModernStoryPortraitSet::load_map_stage`，在 `load_map_art` 結尾呼叫）、`validate`、`prepareModernHDMapStage`、`colourModernHDStageFigures`；`modern_hd_heal_source.go` 的 `prepareModernHDRadialStage`；`modern_hd_ch23.go` 的 `prepareModernHDCh23`。接線：`prepare_modern_hd_map_frame` 的 `stage_image`（整張舞台底圖插在 `terrain` 最前面，`ModernHDMapFrame::stage_art` 標記）、`prepare_hd_map` 與 `prepare_modern_hd_command_steady_stage`、單位圖的 `unit_colours` 與 HUD 單位的 `colour_image`（世界圖合成取它們優先）、治療的放射幀與前奏的放射幀（舞台底圖那一支）、第 23 章迴圈每次 draw 的 HD 世界。
+
+#### 凍結輸入與場景（偏離 Go）
+
+Go 的場景持有 `indexedmap.NativeFrameInput` 值，Rust 的輸入借用素材，不能存進 `Game`。改法：
+
+- `FrozenCompoundMapInput`（`modern_hd_compound_map_source.rs`）擁有輸入的可變部分（格子、單位、HUD、選擇器快取，選取覆蓋層以兩種全填背景的探針凍結成固定寫入，目的端相依的寫入拒收），素材庫的 bank、視差面在使用當下（`with_input`）從目前的 `NativeMapAssets` 借用；Go 的 bank 指標比對改成 `map_index` 比對。
+- 穩定合成（`compose_native_map_frame_buffers`，HD 世界準備好的那一次）同時凍結輸入，存在 `NativeMapHDSteady::input`；Go 的 `freezeNativeCommand9MapInput` 對應 `Game::steady_compound_input`（核對記下的 VGA 與目前的原生 VGA 相同）。交易前的場景取它，交易後的場景取演出建立函式裡剛組出的借用輸入（`freeze_compound_map_scene_input`）。玩家修飾的八個相位因此能各以自己的調色盤重新準備穩定世界（相同第 0 色的相位共用場景與世界）。
+- 準備（`stage_modern_hd_compound_map`）在演出建立函式內一次完成：每個場景準備穩定世界與事件世界，每格加上效果層、遮罩層或傷害混色層，核對重建的原生 VGA 與原生製作相同，全部成功才把準備好的畫格交給畫格來源；失敗就不建立演出，不退回原生畫格。
+- 簽章：Go 以 `json.Marshal` 取摘要，Rust 以 SHA-256 餵入同一批值；摘要只偵測封印後的改動。指令 10 到 12 與前奏的 `command1012SourceDigest`、`commandPreludeSourceDigest` 不移植（來源在同一個函式內組出、不可能被改寫），原生取樣面、放射十段與最後穩定畫面的重新合成比對照 Go 保留。
+
+#### 原版模式的檢查
+
+Go 在原版模式也執行、Rust 照樣無條件執行（沒有主題或沒有 HD 地圖精靈時只檢查、不保存畫格來源）：
+
+| 位置 | 失敗 |
+|---|---|
+| `bindModernHDCompoundMap`、`...Ramp`、`...Mask`、`...MaskStage`：畫格長度、重複綁定、遮罩序號、事件相位 | 演出建立失敗，不改任何單位或亂數 |
+| `bindModernHDItemDamage`、`bindModernHDModifierFrames`、`bindModernHDModifierPalette`：長度、重複綁定、第 0 色以外的調色盤項目變動 | 同上 |
+| `validateModernHDCommand1012Source`、`validateModernHDCommandPreludeSource` 的取樣面與放射段核對 | 同上（只在主題有 HD 地圖精靈時才準備來源，檢查跟著來源） |
+
+原版模式（F2、F11 都關）的畫格、狀態、延遲與 ACK 沒有改變：場景與來源只在 `modern_hd_compound_map_wanted()`（主題登錄了 HD 地圖精靈）時建立，既有的 983 項測試一項都沒有調整。
+
+#### 偏離 Go 的地方（KNOWN_DIFFERENCES）
+
+| 名稱 | 差異 | 影響 |
+|---|---|---|
+| `compound-frozen-input-owned` | 場景凍結的輸入由 `FrozenCompoundMapInput` 擁有（Go 持有借用素材的 `NativeFrameInput` 值）；bank 在使用時從目前素材借用，Go 的 bank 指標比對改成 `map_index` 相同 | 建立後換了地圖素材（不同章）會被 `validate` 拒收，與 Go 指標不同的結果一致；同章重載素材時 Go 會拒收、Rust 接受（bank 內容相同才可能發生，演出進行中不會重載） |
+| `compound-digest-sha256` | 簽章以 SHA-256 餵入同一批值，不用 `json.Marshal` | 只偵測封印後的改動，沒有可觀察的差異 |
+| `compound-selection-probe` | 選取覆蓋層以兩個全填背景（0 與 255）的探針凍結成固定寫入，目的端相依的寫入拒收 | 覆蓋層的寫入若依目的端內容而變，Rust 失敗即關閉而不是照 Go 重新執行 |
+| `compound-tint-cpu` | 調色盤漸變（`bindModernHDCompoundMapRamp`）以 CPU 的 `shade_pixel` 逐像素套用在 1920×1200 的世界上，不走 GPU 著色器 | 與 `battle-shader-cpu` 同一個理由；最後一位元可能差 1 |
+| `compound-no-restage` | 演出建立後換了主題，畫格退回原生畫面（以 `modern_theme_token()` 判斷），不重新準備 | 同 `indexed-transition-no-restage` |
+| `cmd1012-no-source-digest` | 指令 10 到 12 與前奏的來源在同一個函式內組出，不計 `command1012SourceDigest`、`commandPreludeSourceDigest` | 來源不會被改寫；原生取樣面、放射十段與最後穩定畫面的重新合成比對照 Go 保留 |
+| `ch23-no-source-freeze`、`ch23-no-restage` | 第 23 章迴圈就地試做並在失敗時還原，不凍結候選畫面的輸入（`freezeModernHDCh23Source`）也不在換主題時重做 | 失敗即關閉與原生退路與 Go 相同 |
+| `stage-art-marker` | 整張舞台底圖永遠是 `terrain[0]`，以 `ModernHDMapFrame::stage_art` 標記（Go 在 `modernHDTerrainDraw` 加 `Stage` 欄位） | 繪製與放射重新著色都只認第一項，行為相同 |
+
+#### 每幀與建立成本
+
+正式 HD 圖包，`tools/rust_r6_facility.sh` 的測試建置（`opt-level = 1`），4 處理器限制，同一台機器的其他負載使時間可差 1.5 倍。處理程序的常駐記憶體沒有量（映像沒有 `/usr/bin/time`），下表的記憶體是準備好的畫面裡不重複的圖的位元組數。
+
+| 演出 | 建立 | 世界格數 | 不重複的圖 | 整場畫完 |
+|---|---|---|---|---|
+| 指令 33 地圖尾段（含戰鬥段） | 261 ms | 81 | 68 張 6 MB | 11 秒（含 `run_compound` 的步進與逐格 1 tick） |
+| 敵方 type21 道具 | 72 ms | 38 | 57 張 5 MB | 1.6 秒（約 43 ms 每格，含繪到 640×400 畫布與步進） |
+| 敵方指令傷害道具（type24） | 106 ms | 40 | 66 張 5 MB | 1.0 秒 |
+| 玩家修飾八相位 | 13 ms | 8 相位各一個穩定世界 | 45 張 4 MB | 逐相位繪製通過 |
+| 指令 10 | 170 ms | 11 幀前奏加 22 張結果幀加主幀 | 57 張 30 MB | 繪製與步進通過 |
+
+調色盤漸變的每一格（`shade_pixel` 掃 1920×1200）是建立時一次做完，繪製時不再計算。指令 10 的 30 MB 是結果層用合成的純色圖（正式圖包沒有登錄 `map_overlays`），不代表正式素材的大小。
+
+#### 仍停在 `todo!` 與未做的分支
+
+只開 F2 時，A 片範圍內沒有可到達的 `todo!`。F2 加 F11 的 A 片路徑（介面開啟時的 HUD 面板與指令環）沿用 #332 的 `apply_modern_hd_map_hud`，也沒有新的 `todo!`。
+
+玩家指令 9、第 28 章死亡與第 20 章天空之鑰屬 B 片（本片沒有碰），見下一節。指令 10 到 12 的結果層要 `map_effects`、`map_overlays`，這兩類素材由 B 片的載入器（`loadModernMapOverlayHDAsset`）載入；整合後正式圖包下指令 10 到 12 能建立（見「A、B 整合」）。
+
+沒有做的項目：
+
+| 項目 | 原因 |
+|---|---|
+| 0x22253 單位登場的 HD 幀（`modern_hd_unit_present.go` 的 `freezeModernHDUnitPresentSource`、`validate...`、`prepareModernHDUnitPresent`、`rasterUnitPresentHDRegion`、`unitPresentHDStripRows`、`stageModernHDUnitPresent`，約 400 行） | 本片沒有排到。Rust 的 `NativeUnitPresentJob::hd_frames` 目前永遠是空的，F2 下單位登場畫原生畫格，沒有 `todo!` 擋住，要另開一片補 |
+| `modernHDCommand0Frames.resources`、`modernHDCommand1Frames.resources`、`modernHDCommand5Frames.resources`、`modernHDOrdinaryFrames.resources`、`modernHDSplitStrike.sourceFrames`、`modernCompoundEffectResource`、`modernCompoundFigureResources` | 只被 F2／F11 在演出進行中切換時對指令庫重新預備的程式呼叫（`player_shortcuts.go`），開關固定時走不到 |
+| 第 23 章整個迴圈在真實 HD 圖包下的整場繪製 | 只驗證舞台底圖載入、來源核對與合成夾具的繪製；整個 0x10652 迴圈需要整套第 23 章戰場，沒有夾具 |
+
+#### 測試
+
+| 檔案 | 內容 |
+|---|---|
+| `modern_hd_compound_map_test.rs` | 原版模式的檢查在沒有場景時照 Go 執行；綁定的原子性；漸變的混色與目標色；遮罩序列奇偶幀；畫格來源改動被偵測；沒有 HD 世界時階段不做事；原生道具演出不受主題影響；HD 道具演出畫完；道具傷害混色畫格與重新著色的人物；宣告的 LMI 圖庫核對與原生圖放大；LMI 重新著色保留恆等與 alpha；玩家修飾每個第 0 色一個世界；第 0 色以外變動被拒收；漸變世界朝目標混色；指令 32 到 35 各一個整場演出（子行程）；第 23 章迴圈的 HD 世界與換主題退回原生；4 項 `#[ignore]` 的 `real_art_*` |
+| `modern_hd_commands10_12_map_test.rs` | `commandHDFloor` 向負無限大取整；取樣地形沒有 HD 地形時透明、幾何錯誤失敗；指令 10 到 12 每一格與前奏準備並繪製；世界或圖庫不完整時失敗即關閉；原生取樣面改動被拒收 |
+| `modern_hd_map_stage_test.rs` | 列旋轉驗證；底圖只留在地形沒有寫入的像素；底圖隨調色盤；放射重新著色依計數取圖；穩定世界帶舞台與重新著色的人物；`#[ignore]` 的 `real_art_map_stage_loads_and_matches_the_original_source`（正式圖包、原生來源雜湊、完全不透明） |
+| 既有測試檔 | `native_ai_item_presentation_test.rs`、`native_command{10_12,32,33,34,35}_presentation/*_test.rs` 的夾具改成 `pub(crate)`，沒有改任何斷言 |
+
+#### 驗證
+
+2026-11-30，工作樹 `work/wt-compound`（`b31904e0` 之上），建置目錄 `target-compound`。
+
+| 命令 | 結果 |
+|---|---|
+| `cargo fmt --check` | 通過 |
+| `cargo clippy --offline --locked -p fd2-game --all-targets -- -D warnings` | 通過 |
+| `cargo test --offline --locked -p fd2-game --lib`（原版與 remake 素材由環境變數指定） | 1012 passed、0 failed、49 ignored（基線 983／44：新增 29 項、5 個 `#[ignore]`） |
+| `tools/rust_r6_facility.sh`（私人 HD 圖包） | 27 passed（基線 22 項加 4 項複合地圖與指令 10 的 `real_art_*` 加 1 項舞台） |
+
+第 2 到 30 章的受控重播沒有在這一輪跑（由主迴圈在合併後執行）。若有任何一章的原版模式畫格改變，先看 `native_command_modifier_presentation.rs` 與 `native_ai_item_presentation.rs` 的建立函式：它們是本片唯一在原版模式也會走的新程式，內容是 Go 無條件執行的長度與重複綁定檢查。
+
+### R6 HD 指令演出：覆蓋層載入器、第 28 章死亡、天空之鑰與指令 9（#334 B 片）
+
+開關仍固定原版：`main.rs` 的 `interface_mode` 與工具列「介面」鈕沒有動。原版（F2、F11 都關）的畫格、狀態、延遲與 ACK 不變：每個新分支都在 `modern_story_portraits`（HD 美術）之後。唯一在原版模式也執行的新程式是第 23 章死亡演出的凍結來源檢查（Go 同，見下「原版模式的檢查」）。
+
+移植的 Go（`PORTING.json` 的 `r6_334_b`，20 個函式加 7 個補上 HD 分支的函式）：
+
+- `modern_hd_map_overlay_assets.go`：`loadModernMapOverlayHDAsset`（`read_native_lmi_bank`：核對 `bank.json` 雜湊並讀原生 LMI1 圖庫）、`modernMapOverlayHDIndices`、`loadModernMapOverlayHDWithNative`。清冊分派與結尾的群組檢查（`hasPlayer9Results` 與 `mapEffects` 要成對）在 `ModernStoryPortraitSet::load_map_overlay_art`，接在 `player_theme_loader` 的 `load_battle_art` 之後。十組圖格（資源 5：死亡 12、玩家指令 9 結果 13、治療數字 10；資源 6：玩家指令 9 效果 27、道具 8、治療效果 7、複合尾段 12／65、修飾尾段 39、單位出場 11）共 204 張 PNG，載入時逐張核對檔案、雜湊、標頭尺寸（原生圖格的 6 倍）、來源圖格身分與透明度，全部成功才發布。治療因此改走 Go 的「宣告了 HD 圖格組」分支（`validate_heal_hd_banks` 逐格核對、效果與數字用 HD 圖）。
+- `modern_hd_death_runtime.go`、`modern_hd_death_stage.go`：`prepareModernHDDeathFrames`（26 幀：13 個姿勢、A 組六幀與 B 組六幀的 FDOTHER #5 圖層、最後的穩定重繪）、`modernHDDeathInput`、`deathStageDigest`、`validateModernHDDeathStageSource`。`todo!` 兩處（建立與繪製）移除。
+- `modern_hd_sky_key.go`、`modern_hd_sky_key_assets.go`：`modernSkyKeyWorld.digest`、`freezeModernSkyKeyWorld`、`prepareModernHDSkyKey`（捲動、FDOTHER #34 首段與尾段、ANI #0、白閃與還原）、`modernSkyKeyPair`、`preflightModernSkyKey`、`skyKeyPaletteMatches`，以及 `validateFDFrame`、`validateANIFrame` 的公開入口。`todo!` 兩處移除。
+- `modern_hd_player9_map.go`：`freezeNativeCommand9MapInput`、`prepareModernHDPlayer9Frames`（八段調色盤、27 張效果、22 張結果、保持段）；`native_command9_player_presentation.go` 的 HD 分支。`todo!` 三處（兩處在演出，一處在 `freeze_native_command9_map_input`）移除。
+- `modern_hd_map_stage.go`（只有調色盤的部分）：`shadeModernHDImage`、`shadeModernHDMapFigure`、`colourModernHDStageFigures`（整合後與 A 片的舞台載入、`prepareModernHDMapStage` 同在 `modern_hd_map_stage.rs`）。`ModernHDMapUnitDraw` 新增 `colour_image`（Go `ColourImage`），HD 世界合成與 HUD 單位以它取代主題的單位圖；`ModernHDMapUnitDraw` 因此不再是 `Copy`。
+- 稽核列：`native_death_audit.rs` 補上 HD 呈現時的 `unit_death_viewport` 與 `unit_death_layers`（`presentedHD` 為真且有呈現的世界時才寫，與 Go 相同）。
+
+#### 偏離 Go 的地方
+
+- Rust 的 `NativeFrameInput` 借用素材與戰場狀態，不能存進 `Game` 或工作（同 `modern_hd_steady_world.rs`）。Go 的 `nativeMapFrameSource`（穩定合成的整份輸入）在 Rust 以 A 片的 `FrozenCompoundMapInput` 取代（穩定合成成功時記進 `NativeMapHDSteady::input`，用時以目前素材庫借出）。B 片原本另做的輸入食譜（`NativeMapSteadyRecipe`、`with_native_map_steady_input`）已在整合時刪除，見「A、B 整合」。
+- 天空之鑰：凍結的世界存凍結輸入、`work`、`vga` 與簽章；準備幀時以目前素材庫借出輸入並以簽章核對（Go 同：凍結來源改變就失敗）。只有 HD 主題與天空之鑰圖庫都在時才凍結（Go 在原版模式也凍結，結果只給 HD 讀）。圖庫在 `Game::modern_opening.sky_key`（與開場共用 ANI #0），不在主題集合；`ModernOpening::load` 補上 Go 的成對檢查。
+- 玩家指令 9：凍結與準備在 `prepare_modern_hd_player9_frames` 內一氣呵成，錯誤直接回傳（Go 存進 `hdInputErr` 後由準備函式回報）；凍結輸入合成出的 VGA 必須等於目前的原生畫格，選取覆蓋層「不依目的緩衝」的檢查在凍結時做。整合後場景用 A 片的 `new_modern_hd_compound_map_scene`（封存、驗證、第 23 章暫存底層），見「A、B 整合」。
+- 死亡：Go 把每幀的輸入存在工作（`hdInputs`）；Rust 以 `state_frames` 的快照加 15 個 HUD 輸入重組（`modern_hd_death_input_source`：姿勢各自一個；A 組用最後一個可見姿勢，雖然發布的狀態已經 inactive；B 組用標記之後；最後一幀用重繪之後）。HD 幀、摘要與重組比對都在建立當下做完。摘要用位元組雜湊取代 JSON 雜湊，只比較同一份來源的兩次計算。
+- 載入器對同一資源的原生圖庫只讀一次（Go 每個清冊項目各讀一次）；`load_modern_map_overlay_hd_with_native` 回傳新圖格由呼叫端併入，失敗時不改主題（Go 就地發布，失敗時同樣不改）。
+- 換主題不重做幀（Go 的 `stageModernHDSkyKey`、死亡與指令 9 的 `applyTheme` 階段式發布不移植）：工作持有準備幀時的主題序號，序號不符就畫原生幀。天空之鑰每一步以目前的主題重新準備，所以換主題後下一步就是新主題的 HD 幀；死亡與指令 9 的幀在建立時一次準備好，換主題後該次演出剩下的幀畫原生幀。
+
+#### 原版模式的檢查
+
+Go 在第 23 章（map 23）的死亡演出建立時，原版模式也凍結每幀輸入（`freezeCompoundMapInput`）、封存 `deathStageDigest`，並以 `validateModernHDDeathStageSource` 重組 26 幀比對；失敗就整個死亡預檢失敗。Rust 之前沒有這個檢查，這一片照 Go 補上：
+
+| 位置 | 條件 | 失敗 |
+|---|---|---|
+| `start_native_unit_death_present_mode`（地圖編號 23） | 同幀暫存底層存在；每幀輸入沒有選取覆蓋層；摘要重算與封存相同；基準緩衝與色盤的尺寸；素材 bank 位址；前 13 幀、B 組暫存緩衝加六幀圖層、最後穩定重繪都能由凍結的輸入逐位元重組 | 整個演出不啟動（`start` 回錯誤，不改任何狀態） |
+
+其他地圖沒有暫存底層，不做這項檢查。這個檢查在原版模式的實測：整套測試沒有任何原版測試改變（983 項全過，含第一章的死亡演出）；`real_chapter_24_death_passes_the_frozen_stage_checks_in_faithful_mode` 以真實的第 24 章（map 23）戰場與原版分離素材跑過一次，預檢通過、封存的凍結來源與原生 26 幀逐位元相同。
+
+#### 沒有移植的項目與原因
+
+| 項目 | Go | 原因與現況 |
+|---|---|---|
+| 第 23 章舞台底圖 | `prepareModernHDMapStage`（`modern_hd_map_stage.go`）、`scene.stage` | 已在整合時接上（A 片的移植），見「A、B 整合」。 |
+| 換主題時重做幀 | `stageModernHDSkyKey`、死亡與指令 9 的 `applyTheme` | 見「偏離 Go 的地方」。 |
+| 複合場景 | `newModernHDCompoundMapScene`、`modernHDCompoundMapScene.digest`、`freezeCompoundMapInput` | 指令 9 已在整合時改用 A 片的實作。死亡以自己的摘要與狀態快照重組比對取代（`hdInputs` 是 26 份狀態快照，不是凍結輸入）。 |
+| 稽核列的 `unit_death_presented_hd`、`unit_death_targets` | `native_death_audit.go` | Go 在原版模式也寫，Rust 沒有（沿用先前的列），補上會改變原版模式的稽核輸出。 |
+
+#### KNOWN_DIFFERENCES
+
+| 名稱 | 差異 | 影響 |
+|---|---|---|
+| `sky-key-no-restage` | 換主題時不重做目前這一格的 HD 幀 | 換主題的那一格畫原生幀，下一步起是新主題的 HD 幀（Go 立刻重做） |
+| `sky-key-world-frozen-with-theme` | 只有 HD 主題與圖庫都在時才凍結世界 | 演出途中才打開 F2，該段（捲動、首段或尾段）剩下的步驟畫原生幀，下一次凍結（首段開始）起是 HD |
+| `death-no-restage` | 死亡演出建立之後換了主題，該次演出畫原生幀 | Go 換主題時重做 26 幀 |
+| `player9-no-restage` | 指令 9 建立之後換了主題，該次演出畫原生幀 | 同上 |
+| `steady-input-frozen-copy` | 穩定合成的輸入存成擁有資料的凍結輸入（A 片的 `FrozenCompoundMapInput`），素材庫的 bank 在使用時借用（取代 B 片原本的 `steady-recipe-rebuild`，輸入食譜已刪除） | 天空之鑰的簽章與指令 9 的 VGA 比對照 Go；建立後換了地圖素材會被 `validate` 拒收（見 A 片的 `compound-frozen-input-owned`） |
+| `death-audit-no-targets` | 稽核列沒有 `unit_death_presented_hd`、`unit_death_targets` | 見上表 |
+
+#332 第二片的 KNOWN_DIFFERENCES `heal-lmi-bank-not-loaded` 在這一片解除：載入器載入 `map_effects` 與 `map_overlays` 之後，治療的圖層走宣告了 HD 圖格組的分支。
+
+#### 成本（正式 HD 圖包，偵錯建置，`tools/rust_r6_facility.sh`）
+
+| 項目 | 時間 | 記憶體 |
+|---|---|---|
+| 載入十組覆蓋層（204 張 PNG：載入時逐張核對雜湊、標頭、透明度並解碼） | 優化建置 0.094 秒（偵錯建置約 70 毫秒） | RSS 268 到 283 MiB（+15 MiB，像素共 16449 KiB，其餘是解碼暫存與配置器保留） |
+| 死亡演出 26 幀（第一章 map0，一個倒下的單位） | 建立時同步 55 到 58 毫秒（兩輪） | 不重複的 HD 地形圖格與前景圖 39 張共 3 MB |
+| 玩家指令 9 整組 HD 幀 | 建立時同步 25 到 31 毫秒（兩輪，命中與不中相同） | 每幀一個覆蓋層 |
+| 天空之鑰預檢（逐格核對 101 加 96 格原版畫格與 196 個 HD 檔的雜湊）加第一步 | 239 到 284 毫秒（兩輪） | 圖庫快取最近 3 格 |
+| 天空之鑰整段序列每步準備（約 200 步） | 合計 3.6 到 4.5 秒（兩輪），平均約 18 到 22 毫秒，最慢一步 47 到 61 毫秒 | 每步一個世界加一個 FDOTHER 畫格 |
+
+載入量測（`tools/rust_hd_load_measure.sh`，優化建置，`FD2_RUST_TARGET=target-scenes`，機器上另有他人的建置在跑，同一階段的時間每次差可達 1.5 倍）：`measure_theme_load_phases` 的新階段 `map_overlay_art` 是 0.094 秒、RSS 268 到 283 MiB；六個階段加開場合計 5.899 秒、峰值 289 MiB（#333 第一片量到 4.758 秒、272 MiB，差異主要是其餘階段的負載波動，本階段只佔 0.09 秒與 15 MiB）。`measure_theme_load_whole` 的 `load_theme_art` 是 5.961 秒、載入後 RSS 288 MiB，丟棄後 205 MiB。
+
+每幀繪製：死亡演出每幀約 6 毫秒（第一幀與最後一幀約 55 毫秒，重合成 1920×1200 的世界圖）。
+
+#### 仍停在 `todo!` 的分支
+
+整合後 `fd2-game` 沒有 R6 的 `todo!`（見「A、B 整合」）。第 23 章（map 23）的 HD 死亡與 HD 指令 9 已接上 A 片的舞台底圖。
+
+#### 測試
+
+新增 25 項一般測試與 4 項 `#[ignore]` 的 `real_art_*`（`PORTING.json` 的 `r6_334_b`）：
+
+- 載入器（`modern_hd_map_overlay_assets_test.rs`，4 項加 1 項 `real_art_*`）：Go `TestModernHDDeathAssetLoader`（合法的死亡組載入十二格，八種壞項目加重複圖格與沒有墨跡都不收）、缺原生圖格、十組圖格編號、群組檢查；`real_art_map_overlays_load_from_the_private_pack`（正式圖包 35 加 169 格，逐格核對原生來源與尺寸，量測載入）。
+- 死亡（`modern_hd_death_test.rs`，10 項加 1 項 `real_art_*`）：Go `ScheduleAndAtomicPreflight`（26 幀、圖層累積、A 組保留最後姿勢、B 組不留倒下的單位、前 25 幀不畫介面）、壞來源整個演出不啟動、繪製與換主題退路、原版畫格不變；第 23 章（原版模式）凍結來源封存與重組、沒有暫存底層就不啟動、九種被改動的來源（Go `SourceAndReject`）都不通過、B 組以暫存底層播種、前 25 幀的輸入沒有輔助寫入；真實第 24 章戰場的預檢；`real_art_death_draws_every_frame_with_the_registered_art`。
+- 天空之鑰（`native_ch20_sky_key_hd_test.rs`，5 項加 1 項 `real_art_*`）：整段序列每一步都有 HD 幀、各階段的幀長、原生製作與沒有主題的對照逐步相同、演出各返回一次；沒有主題或沒有圖庫保持原版；圖庫不成對與缺完整人物失敗且不改地圖；凍結的世界被改該步失敗並整個還原；換主題的退路與下一步重新準備；`real_art_sky_key_draws_every_phase_with_the_registered_art`（第 21 戰第 20 張地圖，正式圖包）。
+- 指令 9（`modern_hd_player9_map_test.rs`，6 項加 1 項 `real_art_*`）：整組幀（宣告與沒宣告 HD 圖格組、命中與不中）、原生製作不變、每階段畫對的幀、舊主題保持原版與缺完整人物失敗、六種壞來源整個演出不啟動、凍結輸入必須合成出目前的原生畫格（含沒有穩定世界輸入時重算 HUD 的退路）、換主題退路；`real_art_player9_draws_every_phase_with_the_registered_art`。
+
+#### 驗證
+
+2026-11-30，工作樹 `work/wt-scenes`（`b31904e0` 的 detached worktree），建置目錄 `target-scenes`。
+
+| 命令 | 結果 |
+|---|---|
+| `tools/rust_game_test.sh` | `cargo fmt --check`、`cargo clippy --all-targets -D warnings` 通過；`cargo test` 1008 passed、0 failed、48 ignored（相對 #333 第二片後的 983／44 新增 25 項、4 個 `#[ignore]` 的 `real_art_*`；原有的 983 項全部照舊通過） |
+| `tools/rust_r6_facility.sh`（私人 HD 圖包） | 26 passed（原有 22 項加 4 項 `real_art_*`；`real_theme_set` 補載覆蓋層圖格後，治療的 `real_art_*` 走宣告 HD 圖格組的分支，仍通過） |
+
+第 2 到 30 章的受控重播與 `fd2-app` clippy 沒有在這一輪跑（`fd2-app` 未改；重播由主迴圈執行，請特別看第 24 章與所有死亡演出的章）。
+
+### R6 HD 指令演出：A、B 整合（#334）
+
+A 片（`wt-compound`）與 B 片（`wt-scenes`）各自從 `b31904e0` 分出，整合時合成同一棵樹。兩片各移植了一部分相同的 Go 函式與相同用途的輸入保存機制，這一節記錄去重與接線。
+
+#### 去重
+
+| 重複的項目 | 留下 | 刪除 | 理由 |
+|---|---|---|---|
+| 穩定合成輸入的保存：A 的 `FrozenCompoundMapInput`（`NativeMapHDSteady::input`、`Game::steady_compound_input`）與 B 的 `NativeMapSteadyRecipe`（`Game::native_map_steady_recipe`、`with_native_map_steady_input`、`check_selection_is_destination_independent`、`modern_hd_steady_input.rs`） | A 的凍結輸入 | B 的食譜與整個 `modern_hd_steady_input.rs` | Go 保存整份輸入的值（`freezeCompoundMapInput` 的結果）。食譜在用時以目前的戰場狀態重組，A 片的「交易前」場景用不了：場景建立時戰場狀態已經被交易改寫。凍結輸入擁有資料，兩邊的呼叫端都能用，選取覆蓋層的「不依目的緩衝」檢查已在凍結時做（食譜版本的 `check_selection_is_destination_independent` 與它是同一個檢查） |
+| `shadeModernHDImage`、`shadeModernHDMapFigure`、`colourModernHDStageFigures`：A 的 `modern_hd_map_stage.rs` 與 B 的 `modern_hd_sky_key_shade.rs` | 都放在 `modern_hd_map_stage.rs`（Go 的來源檔）。`shade_modern_hd_map_figure` 與 `colour_modern_hd_stage_figures` 取 B 的版本（`raw` 為 `Option`，對應 Go 的 `raw == nil` 檢查），`shade_modern_hd_image` 取 A 的（內部走 `shade_modern_hd_image_to`，目標調色盤可指定，舞台底圖的 LUT 重映射要用） | `modern_hd_sky_key_shade.rs` | 兩份實作逐行對過，預乘與還原預乘（`go_nrgba_from_rgba`、`premultiply_channel`）算法相同；只有簽名不同 |
+| 單位的重新著色圖：A 的 `ModernHDMapFrame::unit_colours`（加 `ModernHDMapHUDUnit::colour_image`）與 B 的 `ModernHDMapUnitDraw::colour_image` | B 的欄位 | A 的兩個欄位與 `draw_hud_unit_picture` 的額外參數 | Go 是 `unit.ColourImage` 欄位，HUD 單位的 `Unit` 也是同一個結構 |
+| `modernMapOverlayHDIndices`：A 的（五種組合）與 B 的（十種組合） | B 的（`modern_hd_map_overlay_assets.rs`，Go 的來源檔） | A 的 | B 的涵蓋全部已證實的組合 |
+
+#### 接線（原本各以 `todo!` 等對方）
+
+- 玩家指令 9（B 的 `prepare_modern_hd_player9_frames`）：凍結輸入改取 A 的凍結輸入（沒有穩定世界的輸入時照 Go 退回 `nativeCh28PostFrameInput`：重算 HUD 輸入，凍結後合成並比對原生畫格）；場景用 A 的 `new_modern_hd_compound_map_scene`（封存、驗證、第 23 章暫存底層），八段調色盤幀與保持段用 `prepare_modern_hd_command_steady_stage`（第 23 章帶整張舞台底圖與重新著色的單位圖）。`todo!` 移除。
+- 第 28 章與一般死亡（B 的 `prepare_modern_hd_death_frames`）：26 幀的版面改走新抽出的 `prepare_modern_hd_map_frame_stage_layout`（Go `prepareModernHDMapFrameStageLayout` 的事件版：舞台底圖、地形、單位、HUD、第 23 章單位著色），第 23 章每幀的種子先播凍結的暫存底層。`todo!` 移除。`prepare_modern_hd_command_steady_stage` 也改用同一個版面函式。
+- 天空之鑰（B 的 `ModernSkyKeyWorld`）：凍結取 A 的 `Game::steady_input`（不核對原生畫格，同 Go 直接取 `*g.nativeMapFrameSource`），帶選取覆蓋層就失敗（`freezeModernHDCommandGeometry`）；簽章用凍結輸入的摘要；準備幀以目前素材庫借出輸入。預覽路徑與天空之鑰的回復快照不再保存食譜。
+- 指令 10 到 12（A）：結果層取 B 的載入器載入的登錄圖格（`map_overlays` 的 94 到 103、116 到 118）；`real_art_command1012_samples_the_registered_terrain` 不再自備合成的結果層，指令 10、11、12 各建立一次、整場畫完。
+
+整合後 `fd2-game` 沒有 R6 的 `todo!`；`src` 裡剩下的 `todo!` 都是 R8（`FD2_SHOT_*` 截圖模式、章重播的未涵蓋動作）與註解。
+
+#### 新增的測試（2 項）
+
+| 測試 | 內容 |
+|---|---|
+| `modern_hd_death_runtime::tests::chapter_23_draws_the_stage_art_under_every_frame` | 第 23 章死亡 26 幀都帶整張舞台底圖與重新著色的單位圖，前 25 幀的視窗上移 24 個 HD 像素；主題沒有舞台底圖時照 Go 不畫（單位圖仍著色）；舞台底圖與暫存面的列旋轉對不上時整個演出不啟動，原生狀態不變 |
+| `modern_hd_player9_map::tests::chapter_23_draws_the_stage_art_under_every_frame` | 第 23 章玩家指令 9：八段調色盤幀、保持段、效果與結果幀都帶整張舞台底圖與重新著色的單位圖，整場畫完；列旋轉對不上時演出不啟動（子行程，要原版分離素材包） |
+
+既有測試沒有刪除，也沒有改斷言。改動的測試只有兩處：B 的 `the_frozen_input_must_compose_the_current_native_frame`（食譜相等改成「凍結的是穩定合成記下的那一份」，沒有穩定世界輸入改成清掉 `native_map_hd_steady`）、A 的 `modern_hd_map_stage_test.rs`（單位圖著色改看 `unit.colour_image`）。
+
+#### 整合後的建立成本（正式 HD 圖包，facility 測試建置，同機有別人的負載）
+
+| 演出 | 建立 | 備註 |
+|---|---|---|
+| 指令 10（登錄的結果層） | 63 ms | 57 張不重複的圖共 30 MB |
+| 指令 11、12（含 0x2189A 前奏 11 幀） | 912 ms、922 ms | 同上；前奏每幀要重新著色地形取樣面 |
+| 指令 33 地圖尾段（含戰鬥段） | 121 ms | 81 格，68 張共 6 MB |
+| type21、type24 道具 | 37 ms、53 ms | 38、40 格，各 5 MB；整場畫完 0.5 秒 |
+| 玩家修飾八相位 | 6.7 ms | |
+| 死亡演出 26 幀 | 41.5 ms | 39 張共 3 MB |
+| 玩家指令 9 | 29 ms、32 ms | 命中、不中 |
+| 天空之鑰預檢與第一步 | 238 ms | 整段每步準備合計 3.7 秒，最慢一步 49 ms |
+
+處理程序的常駐記憶體沒有量（映像沒有 `/usr/bin/time`）；覆蓋層圖格載入 59 ms。
+
+#### 驗證
+
+2026-11-30，工作樹 `work/wt-merge334`（`b31904e0` 之上，A 片暫存提交加 B 片），建置目錄 `target-merge334`。
+
+| 命令 | 結果 |
+|---|---|
+| `tools/rust_game_test.sh` | `cargo fmt --check`、`cargo clippy --all-targets -D warnings` 通過；`cargo test` 1039 passed、0 failed、53 ignored（983 加 A 片 29 加 B 片 25 加整合 2 項；ignored 44 加 5 加 4） |
+| `tools/rust_r6_facility.sh`（私人 HD 圖包） | 31 passed（A 片 5 項加 B 片 4 項 `real_art_*` 加基線 22 項；指令 10、11、12 在正式圖包下建立並整場畫完） |
+
+第 2 到 30 章的受控重播沒有在這一輪跑（由主迴圈執行；原版模式在 A、B 兩片各自的驗證下沒有變動，整合新增的程式都在 HD 守門之後）。

@@ -340,6 +340,30 @@ impl SkyKeyBank {
         self.rejected
     }
 
+    /// 核對 FDOTHER #34 第 `index` 格（含第 0 格的底圖）仍是載入時登錄的原生來源（Go `validateFDFrame`）。
+    pub(crate) fn validate_fd_frame(&self, index: usize, frame: &fdother::Frame) -> Result<()> {
+        match self.rows.get(index) {
+            Some(row) if self.source == Source::Fd34 => row.validate_fdother(frame),
+            _ => Err(game_err!("modern sky key: FDOTHER row absent")),
+        }
+    }
+
+    /// 核對 ANI #0 第 `index` 格的畫格與色盤仍是載入時登錄的原生來源（Go `validateANIFrame`）。
+    pub(crate) fn validate_ani_frame(&self, index: usize, pixels: &[u8], dac: &[u8]) -> Result<()> {
+        match self.rows.get(index) {
+            Some(row) if self.source == Source::Ani0 => row.validate_ani(pixels, dac),
+            _ => Err(game_err!("modern sky key: ANI row absent")),
+        }
+    }
+
+    /// 該格原生畫格用到的色盤索引（遞增，Go `plan.Frames[index].Colours`）。
+    pub(crate) fn source_colours(&self, index: usize) -> Result<&[u8]> {
+        self.rows
+            .get(index)
+            .map(|row| row.source_colours.as_slice())
+            .ok_or_else(|| game_err!("modern sky key: row absent"))
+    }
+
     /// `None` 代表像素或黑幕條件不符，呼叫端可退回原版。
     pub(crate) fn picture(&mut self, index: usize) -> Result<Option<Arc<Picture>>> {
         let file = index
@@ -443,4 +467,4 @@ fn used_colours(pixels: impl Iterator<Item = u8>) -> impl Iterator<Item = u8> {
 
 #[cfg(test)]
 #[path = "modern_hd_sky_key_assets_test.rs"]
-mod tests;
+pub(crate) mod tests;

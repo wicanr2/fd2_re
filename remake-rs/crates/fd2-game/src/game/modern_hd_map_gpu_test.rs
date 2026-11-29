@@ -39,6 +39,7 @@ fn frame(terrain: Vec<ModernHDTerrainDraw>, unit_frame: i64, x: i64) -> ModernHD
             rect: rect(x, 200, x + 144, 344),
             work_offset: 0,
             palette_band: unit_frame == 1,
+            colour_image: None,
         }],
         foreground: vec![ModernHDMapForegroundDraw {
             image: gradient(24, 24, 77),

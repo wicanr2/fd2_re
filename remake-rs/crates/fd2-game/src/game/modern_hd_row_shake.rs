@@ -55,6 +55,7 @@ impl Game {
                 terrain,
                 ModernHDMapMotion::Row(row as i64),
                 None,
+                None,
             )?;
             self.apply_modern_hd_map_hud(&mut frame, input, palette, set, Some(row as i64))?;
             let background =

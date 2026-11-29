@@ -121,6 +121,54 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 
 ## 進度
 
+### R6 HD 指令演出：複合地圖、道具與修飾、天空之鑰、死亡與指令 9（#334 A、B 片，RUNTIME-E1，2026-11-30）
+
+兩片同時在不同工作樹移植，再整合成一份。R6 的 `todo!` 剩 0，只開 F2 或開關全開都走不到中止點。
+
+**A 片**
+- 指令 32 到 35 的複合地圖尾段。
+- 敵方道具三條路線（回復、指令傷害、type21），以及敵方指令修飾 17 到 19 與 20 到 27 的尾段。
+- 玩家修飾的八個相位：每個不同的 DAC 第 0 色各做一個場景與一份穩定世界。
+- 指令 10 到 12：主幀、取樣地形、22 張結果幀、0x2189A 前奏 11 幀。
+- 第 23 張圖的舞台：底圖載入、驗證、著色、放射重新著色、單位圖著色，以及帶舞台的穩定世界。
+
+#332 第二片留下的「道具與修飾地圖演出在 HD 美術下畫原生畫格」由此補上。
+
+**B 片**
+- 主題載入器 `load_map_overlay_art`：十組 204 張，載入時逐張核對。治療改走宣告 HD 圖格組的分支，指令 10 到 12 的結果層也由它供應。
+- 第 20 章天空之鑰：各階段 HD 幀、預檢、世界凍結與簽章。
+- 第 28 章死亡 26 幀：原版模式補上 Go 的 `deathStageDigest` 與 `validateModernHDDeathStageSource`。真實第 24 章戰場（map 23）的預檢通過。
+- 指令 9：`freeze_native_command9_map_input` 與 HD 幀。
+
+**整合**
+- 單位著色圖：保留 `ModernHDMapUnitDraw::colour_image`，對應 Go 的 `unit.ColourImage`。
+- 著色函式：只留 `modern_hd_map_stage.rs` 一份。
+- 凍結輸入：保留 A 的 `FrozenCompoundMapInput`，刪除 B 的 `NativeMapSteadyRecipe`。B 的食譜要在用時依目前戰場狀態重組，而 A「交易前」的場景建立時，戰場狀態已被交易改寫，所以留 A 的。
+- 死亡仍由 26 份狀態快照重組輸入。
+- map 23 的指令 9 與死亡改走舞台版面。
+- PORTING.json 統計：ported 1587、r8 332、r6 3。
+
+**與 Go 的差異**
+- 建立後換主題時改畫原生畫格：`compound-no-restage`、`ch23-no-restage`、`death-no-restage`、`player9-no-restage`、`sky-key-no-restage`。
+- 指令 9 的 Go `probe.digest` 沒有移植，改由場景封存與重新合成驗證。
+- 修飾漸變與舞台著色用 CPU 運算，沒有和 Go GPU 逐像素比對。
+
+**還沒做**
+- 單位登場 HD（`modern_hd_unit_present.go` 的 0x22253，約 400 行）：`NativeUnitPresentJob::hd_frames` 永遠是空的，F2 下單位登場畫原生畫格，沒有 `todo!`。這與「直接補真正的 HD」不符，要另一片補。
+- 演出中切換 F2 或 F11 時重新準備素材：`resources()` 系列與 `player_shortcuts.go`。
+- 第 23 章 0x10652 整個迴圈沒有用真實 HD 圖包畫過一整場，缺整套戰場夾具。
+
+**成本**（facility 建置 `opt-level=1`）
+- 指令 11 與 12 含前奏，建立約 0.9 秒。
+- 指令 33 地圖尾段 121 毫秒，死亡 26 幀 42 毫秒，指令 9 約 30 毫秒。
+- 天空之鑰預檢 238 毫秒，之後每步最慢約 50 毫秒。
+- 覆蓋層載入約 0.1 秒、15 MiB。
+
+**驗證**
+- fd2-game 1039 項（新增 56 項）通過，fd2-app Clippy 通過。
+- `tools/rust_r6_facility.sh` 用實際私人圖包跑 31 項通過。
+- 原版模式 30 章重播與 0abad3d5 相同：A 片 `work/rust-parity-all-compound`、B 片 `work/rust-parity-all-scenes`、整合 `work/rust-parity-all-merge334`。
+
 ### R6 HD 戰鬥：素材、狀態欄、戰鬥世界與指令畫格庫（#333 第一、二片，RUNTIME-E1，2026-11-30）
 
 兩片一起合併：只有第一片時主題已載入戰鬥素材，但戰鬥繪製還沒移植，只開 F2 的每場戰鬥都會中止。

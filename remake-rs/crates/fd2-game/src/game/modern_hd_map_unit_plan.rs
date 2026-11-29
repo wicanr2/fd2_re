@@ -3,13 +3,15 @@
 use super::*;
 
 /// Go：`modern_hd_map_unit_plan.go:12`
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct ModernHDMapUnitDraw {
     pub(crate) group: i64,
     pub(crate) frame: i64,
     pub(crate) rect: Rectangle,
     pub(crate) work_offset: i64,
     pub(crate) palette_band: bool,
+    /// #334 B 片：依目前調色盤重新著色的單位圖（Go `ColourImage`，`modern_hd_map_unit_plan.go:13`）。有值時畫它，不畫主題的單位圖。
+    pub(crate) colour_image: Option<Arc<Picture>>,
 }
 
 pub(crate) fn build_modern_hd_map_unit_plan(
@@ -82,6 +84,7 @@ pub(crate) fn build_modern_hd_map_unit_region_plan(
             rect: hd_map_tile_rect(work_offset, viewport_base),
             work_offset,
             palette_band: unit.flags & 0x80 != 0,
+            colour_image: None,
         });
     }
     Ok(commands)

@@ -113,7 +113,11 @@ fn memo_steady_world(g: &mut Game) {
         background: Some(Arc::new(Picture::from_nrgba(320, 200, &[40, 50, 60, 255].repeat(320 * 200)))),
         ..Default::default()
     };
-    g.native_map_hd_steady = Some(NativeMapHDSteady { frame: Ok(Arc::new(frame)), vga: g.native_map_vga.clone() });
+    g.native_map_hd_steady = Some(NativeMapHDSteady {
+        frame: Ok(Arc::new(frame)),
+        vga: g.native_map_vga.clone(),
+        input: Err(game_err!("test")),
+    });
 }
 
 /// Go `TestModernHDSystemConfirmationNativeProducers`。

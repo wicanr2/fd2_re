@@ -98,12 +98,13 @@ impl Game {
         let mut frames = Vec::new();
         let (baseline_work, baseline_vga) = (self.native_map_work.clone(), self.native_map_vga.clone());
         let mut work = baseline_work.clone();
+        let (mut effect_pixels, mut effect_sources) = (Vec::new(), Vec::new());
         for index in schedule.effect_start..schedule.effect_start + schedule.effect_frames {
             let effect =
                 assets.fdother6.get(index as usize).ok_or_else(|| game_err!("缺少指令 {id} 的畫格 {index}"))?;
             work.copy_from_slice(&baseline_work);
             let mut pixels = baseline_vga.clone();
-            indexedmap::compose_native_command_heal_effect_frame(
+            let layers = indexedmap::compose_native_command_heal_effect_frame_with_sources(
                 &mut work,
                 &mut pixels,
                 &baseline_work,
@@ -111,7 +112,11 @@ impl Game {
                 &visible,
                 view.camera_x,
                 view.camera_y,
+                6,
+                index,
             )?;
+            effect_pixels.push(pixels.clone());
+            effect_sources.push(layers);
             frames.push(NativeCompoundPresentedFrame { image: Some(image(pixels)), delay: 1, ..Default::default() });
         }
         let sample = |selector| {
@@ -140,6 +145,7 @@ impl Game {
             state.native_map_frame_roster()?.cycles.idle,
             schedule.mask_index as u8,
         )?;
+        let mask_vga = mask.clone();
         let masks = [image(baseline_vga.clone()), image(mask)];
         for index in 0..schedule.mask_pairs * 2 + 1 {
             frames.push(NativeCompoundPresentedFrame {
@@ -182,10 +188,11 @@ impl Game {
                 queue = battle::append_native_presentation_miss(&queue, target.record_index);
             }
         }
+        let (mut digit_pixels, mut digit_sources) = (Vec::new(), Vec::new());
         for index in 0..schedule.digit_frames {
             work.copy_from_slice(&stage_work);
             let mut pixels = stage_vga.clone();
-            indexedmap::compose_native_command_heal_digit_frame(
+            let layers = indexedmap::compose_native_command_heal_digit_frame_with_sources(
                 &mut work,
                 &mut pixels,
                 &stage_work,
@@ -197,8 +204,36 @@ impl Game {
                 schedule.digit_vertical,
                 index,
             )?;
+            digit_pixels.push(pixels.clone());
+            digit_sources.push(layers);
             frames.push(NativeCompoundPresentedFrame { image: Some(image(pixels)), delay: 1, ..Default::default() });
         }
+        // HD 地圖尾段：交易前取穩定畫格凍結的輸入，交易後取剛組出的輸入（忠實模式與沒有 HD 地圖美術時不建立場景）。
+        let (initial, post_scene) = if self.modern_hd_compound_map_wanted() {
+            let frozen_post = self.freeze_compound_map_scene_input(&input);
+            (
+                Some(self.freeze_modern_hd_modifier_scene(&palette)),
+                Some(self.new_modern_hd_compound_map_scene(frozen_post, &stage_work, &stage_vga, &palette)),
+            )
+        } else {
+            (None, None)
+        };
+        self.bind_modern_hd_modifier_frames(
+            &mut frames,
+            &ModernHDModifierSources {
+                initial,
+                post: post_scene,
+                palettes: Vec::new(),
+                effects: effect_pixels,
+                digits: digit_pixels,
+                effect_sources,
+                digit_sources,
+                targets: visible.clone(),
+                mask: mask_vga,
+                mask_index: schedule.mask_index as u8,
+            },
+        )?;
+        self.stage_modern_hd_compound_map(&mut frames)?;
         let then = Box::new(move |g: &mut Game, result: battle::NativeCommandModifierResult| {
             let units = &mut g.st.as_mut().unwrap().units;
             let (a, t) = (&units[actor], &units[target]);
@@ -230,7 +265,7 @@ impl Game {
 
     /// 敵方指令 20／21／22／26／27 的 handler 尾段：與玩家表共用的 0x1541F 路線，敵方不播玩家專屬的 0x1D6C8
     /// 調色盤前奏。效果畫格 → 遮罩交替 → 發布 → 數字尾段，與指令 17～19 共用同一個演出擁有者。
-    /// 只做原版索引色畫面，HD 綁定與指令 17～19 的 Rust 版相同另期。
+    /// 效果、遮罩與數字尾段綁定 HD 地圖世界（`bindModernHDModifierFrames`，#334 A 片）。
     ///
     /// Go：`native_ai_modifier_presentation.go:70`，`func (g *Game) startNativeAICommand2022Presentation(...)`
     /// 與 `:74` `startNativeCommand2022Presentation` 的敵方分支（`player == false`）。
@@ -361,6 +396,7 @@ impl Game {
             Arc::new(Picture::from_indexed(&IndexedFrame { width: 320, height: 200, pix, palette: palette.clone() }))
         };
         let mut frames = Vec::new();
+        let mut hd_palettes: Vec<ColorPalette> = Vec::new();
         let (baseline_work, baseline_vga) = (self.native_map_work.clone(), self.native_map_vga.clone());
         if player {
             let flash = self.native_command_palette_flash.as_ref();
@@ -377,6 +413,7 @@ impl Game {
                 let mut dac = self.native_map_dac.clone();
                 dac[..3].copy_from_slice(&rgb);
                 let phase_palette = color_palette_from_nrgba(&fdother::vga_palette_from_dac(&dac)?);
+                hd_palettes.push(phase_palette.clone());
                 let indexed =
                     IndexedFrame { width: 320, height: 200, pix: baseline_vga.clone(), palette: phase_palette };
                 frames.push(NativeCompoundPresentedFrame {
@@ -389,12 +426,13 @@ impl Game {
         }
         let effect_start = frames.len();
         let mut work = baseline_work.clone();
+        let (mut effect_pixels, mut effect_sources) = (Vec::new(), Vec::new());
         for index in schedule.effect_start..schedule.effect_start + schedule.effect_frames {
             let effect =
                 assets.fdother6.get(index as usize).ok_or_else(|| game_err!("缺少指令 {id} 的畫格 {index}"))?;
             work.copy_from_slice(&baseline_work);
             let mut pixels = baseline_vga.clone();
-            indexedmap::compose_native_command_heal_effect_frame(
+            let layers = indexedmap::compose_native_command_heal_effect_frame_with_sources(
                 &mut work,
                 &mut pixels,
                 &baseline_work,
@@ -402,7 +440,11 @@ impl Game {
                 &effect_targets,
                 view.camera_x,
                 view.camera_y,
+                6,
+                index,
             )?;
+            effect_pixels.push(pixels.clone());
+            effect_sources.push(layers);
             frames.push(NativeCompoundPresentedFrame { image: Some(image(pixels)), delay: 1, ..Default::default() });
         }
         let sample = |selector| {
@@ -436,6 +478,7 @@ impl Game {
             state.native_map_frame_roster()?.cycles.idle,
             schedule.mask_index as u8,
         )?;
+        let mask_vga = mask.clone();
         let masks = [image(baseline_vga.clone()), image(mask)];
         for index in 0..schedule.mask_pairs * 2 + 1 {
             frames.push(NativeCompoundPresentedFrame {
@@ -507,11 +550,12 @@ impl Game {
             }
         }
         let has_digits = !queue.is_empty();
+        let (mut digit_pixels, mut digit_sources) = (Vec::new(), Vec::new());
         if has_digits {
             for index in 0..schedule.digit_frames {
                 work.copy_from_slice(&stage_work);
                 let mut pixels = stage_vga.clone();
-                indexedmap::compose_native_command_heal_digit_frame(
+                let layers = indexedmap::compose_native_command_heal_digit_frame_with_sources(
                     &mut work,
                     &mut pixels,
                     &stage_work,
@@ -523,6 +567,8 @@ impl Game {
                     schedule.digit_vertical,
                     index,
                 )?;
+                digit_pixels.push(pixels.clone());
+                digit_sources.push(layers);
                 frames.push(NativeCompoundPresentedFrame {
                     image: Some(image(pixels)),
                     delay: 1,
@@ -530,6 +576,32 @@ impl Game {
                 });
             }
         }
+        // HD 地圖尾段：交易前取穩定畫格凍結的輸入，交易後取剛組出的輸入（忠實模式與沒有 HD 地圖美術時不建立場景）。
+        let (initial, post_scene) = if self.modern_hd_compound_map_wanted() {
+            let frozen_post = self.freeze_compound_map_scene_input(&input);
+            (
+                Some(self.freeze_modern_hd_modifier_scene(&palette)),
+                Some(self.new_modern_hd_compound_map_scene(frozen_post, &stage_work, &stage_vga, &palette)),
+            )
+        } else {
+            (None, None)
+        };
+        self.bind_modern_hd_modifier_frames(
+            &mut frames,
+            &ModernHDModifierSources {
+                initial,
+                post: post_scene,
+                palettes: hd_palettes,
+                effects: effect_pixels,
+                digits: digit_pixels,
+                effect_sources,
+                digit_sources,
+                targets: effect_targets.clone(),
+                mask: mask_vga,
+                mask_index: schedule.mask_index as u8,
+            },
+        )?;
+        self.stage_modern_hd_compound_map(&mut frames)?;
         self.native_ai_command_modifier = Some(NativeAICommandModifierPresentationJob {
             actor: Some(actor),
             plan2022: Some(plan),
@@ -548,7 +620,30 @@ impl Game {
         Ok(())
     }
 
-    pub(crate) fn present_native_ai_command_modifier(&mut self, screen: Option<&mut Picture>) {
+    /// 畫目前的修飾演出畫格：HD 地圖尾段世界（`drawModernHDCompoundMapFrame`）優先，沒有就畫原生索引色畫格。
+    ///
+    /// Go：`native_ai_modifier_presentation.go:587`，`func (g *Game) drawNativeAICommandModifierPresentation(screen *ebiten.Image) bool`
+    pub(crate) fn present_native_ai_command_modifier(&mut self, mut screen: Option<&mut Picture>) {
+        let job = self.native_ai_command_modifier.as_mut().unwrap();
+        let index =
+            usize::try_from(job.frame).ok().filter(|&index| job.frames.get(index).is_some_and(|f| f.image.is_some()));
+        if let Some(index) = index.filter(|&index| job.frames[index].hd_map.is_some()) {
+            let frame = std::mem::take(&mut job.frames[index]);
+            let result = self.draw_modern_hd_compound_map_frame(screen.as_deref_mut(), &frame);
+            let job = self.native_ai_command_modifier.as_mut().unwrap();
+            job.frames[index] = frame;
+            match result {
+                Err(err) => {
+                    self.fail_native_ai_command_modifier_presentation(&err);
+                    return;
+                }
+                Ok(true) => {
+                    job.drawn = true;
+                    return;
+                }
+                Ok(false) => {}
+            }
+        }
         let job = self.native_ai_command_modifier.as_mut().unwrap();
         let Some(image) = job.frames.get(job.frame as usize).and_then(|frame| frame.image.as_ref()) else {
             self.fail_native_ai_command_modifier_presentation(&game_err!("狀態變更指令的畫格無效"));

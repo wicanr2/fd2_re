@@ -9,7 +9,7 @@ use super::*;
 use crate::test_support;
 
 /// Go：`native_ch20_sky_key_test.go:21` `recoveredCh20SkyKeySpec`
-fn recovered_ch20_sky_key_spec() -> campaign::NativeCh20SkyKeySequence {
+pub(super) fn recovered_ch20_sky_key_spec() -> campaign::NativeCh20SkyKeySequence {
     let script = campaign::HandlerScript {
         beats: vec![campaign::HandlerBeat {
             op: String::from("native_call"),
@@ -162,7 +162,7 @@ fn roster_has_item(roster: &BTreeMap<i64, battle::Unit>, item_id: i64) -> bool {
 }
 
 /// 兩個第 21 戰測試共用的子行程環境。
-fn chapter21_child(name: &str) -> bool {
+pub(super) fn chapter21_child(name: &str) -> bool {
     let need = ["animations/ANI_000/animation.json", "animations/fdother_034_ch20_sky_key/bank.json"];
     if need.iter().any(|rel| test_support::input("FD2_ASSET_PACK", rel).is_none()) {
         return false;
@@ -177,7 +177,7 @@ fn chapter21_child(name: &str) -> bool {
 /// 清掉前 16 格的六素材（0xD1..0xD6），再把原生視圖歸零並組出第一張地圖幀。
 ///
 /// Go 的兩個測試各自寫同一段；這只提供既有 JOIN／部署的資料形狀，不證明上一個整備節點或一般玩家路徑已執行。
-fn chapter21_battle() -> Game {
+pub(super) fn chapter21_battle() -> Game {
     let scenario = battle::load_scenario(&asset_path("assets/scenarios/ch21.json")).expect("LoadScenario ch21");
     let order: Vec<i64> = scenario.party.iter().map(|unit| unit.fig).collect();
     assert!(order.len() >= 16, "第21戰永久名冊={}，無法建立原版16名出戰前沿", order.len());

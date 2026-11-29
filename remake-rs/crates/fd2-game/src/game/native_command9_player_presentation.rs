@@ -1,6 +1,6 @@
 //! Go 來源：`remake/cmd/fd2/native_command9_player_presentation.go`（300 行）。
 //!
-//! Go 檔的 4 個函式都已移植；HD 的地圖凍結、複合場景與 HD 幀在 R6（PORTING.md「D 組：HD 預凍結延後」）。
+//! Go 檔的 4 個函式都已移植。#334 B 片補上 HD 指令 9：地圖凍結、HD 幀與繪製（`modern_hd_player9_map.rs`）；複合場景（A 片）不用。
 
 use super::*;
 
@@ -44,11 +44,11 @@ pub(crate) struct NativeCommand9PlayerJob {
     pub(crate) then: Option<Box<dyn FnOnce(&mut Game, Vec<battle::NativeCommandDamageResult>) + Send>>,
     pub(crate) effect_sources: Vec<Vec<indexedmap::NativeCommandTailLayer>>,
     pub(crate) result_sources: Vec<Vec<indexedmap::NativeCommandTailLayer>>,
-    pub(crate) hd_input: indexedmap::NativeFrameInput<'static>,
-    pub(crate) hd_input_err: Option<GameError>,
-    pub(crate) hd_scene: Option<ModernHDCompoundMapScene>,
+    /// Go 的 `hdInput`、`hdInputErr`、`hdScene` 不存：凍結輸入借用素材，在 `prepare_modern_hd_player9_frames` 內一氣呵成
+    /// （見 `modern_hd_player9_map.rs`）。
     pub(crate) hd_frames: Option<ModernHDPlayer9Frames>,
-    pub(crate) hd_theme: Option<ModernStoryPortraitSet>,
+    /// 準備 `hd_frames` 時的主題序號（Go `hdTheme` 是主題指標，[`Game::modern_theme_token`]）；0 是沒有。
+    pub(crate) hd_theme: u64,
 }
 
 impl Game {
@@ -218,11 +218,14 @@ impl Game {
             result_sources,
             ..Default::default()
         };
-        // Go 在這裡以 `freezeNativeCommand9MapInput`／`newModernHDCompoundMapScene` 凍結 HD 地圖場景（錯誤只存進
-        // `hdScene`）；Rust 留到 R6，`hd_scene` 是 `None`。只做地圖調色盤的錯誤檢查，與 Go 同一個 `return err`。
+        // Go 在這裡以 `freezeNativeCommand9MapInput`／`newModernHDCompoundMapScene` 凍結 HD 地圖場景（錯誤只存進 `hdScene`，
+        // 原版模式不影響演出）；Rust 只有 HD 主題開著時凍結與準備（見 `modern_hd_player9_map.rs`）。地圖調色盤的錯誤檢查與 Go
+        // 同一個 `return err`。
         fdother::vga_palette_from_dac(&self.native_map_dac)?;
+        let mut job = job;
         if self.modern_story_portraits.is_some() {
-            todo!("R6: native_command9_player_presentation.go:149 prepareModernHDPlayer9Frames（HD 主題）")
+            job.hd_frames = self.prepare_modern_hd_player9_frames(&job)?;
+            job.hd_theme = self.modern_theme_token();
         }
         self.native_cmd9_player = Some(job);
         let sfx = self.sfx_command9_player_palette.clone();
@@ -230,15 +233,34 @@ impl Game {
         Ok(())
     }
 
-    /// 原版索引色分支；HD 幀（`hdFrames`）屬 R6。
+    /// 原版索引色分支與 HD 幀（`hdFrames`，建立之後才換了主題就畫原生幀，KNOWN_DIFFERENCES `player9-no-restage`）。
     ///
     /// Go：`native_command9_player_presentation.go:236`，`func (g *Game) drawNativeCommand9PlayerPresentation(screen *ebiten.Image) bool`
     pub(crate) fn present_native_command9_player(&mut self, screen: Option<&mut Picture>) -> bool {
+        let token = self.modern_theme_token();
         let Some(j) = self.native_cmd9_player.as_ref() else {
             return false;
         };
-        if j.hd_frames.is_some() && self.modern_story_portraits.is_some() {
-            todo!("r6:native_command9_player_presentation.go:259 drawPreparedModernHDMapFrame（HD 指令 9 幀）")
+        if let Some(frames) = j.hd_frames.as_ref().filter(|_| token != 0 && j.hd_theme == token) {
+            let index = usize::try_from(j.frame).ok();
+            let frame = match j.phase {
+                NATIVE_COMMAND9_PLAYER_PALETTE => index.and_then(|at| frames.palette.get(at)),
+                NATIVE_COMMAND9_PLAYER_EFFECT => index.and_then(|at| frames.effects.get(at)),
+                NATIVE_COMMAND9_PLAYER_RESULT => index.and_then(|at| frames.results.get(at)),
+                NATIVE_COMMAND9_PLAYER_HOLD => frames.hold.as_ref(),
+                _ => None,
+            }
+            .cloned();
+            let drawn = match (frame, screen) {
+                (None, _) => false,
+                (Some(_), None) => true,
+                (Some(frame), Some(screen)) => self.draw_prepared_modern_hd_map_frame(screen, &frame),
+            };
+            if !drawn {
+                return false;
+            }
+            self.native_cmd9_player.as_mut().unwrap().drawn = true;
+            return true;
         }
         let frame = j.frame;
         let (pixels, palette) = match j.phase {
@@ -383,4 +405,4 @@ impl Game {
 
 #[cfg(test)]
 #[path = "native_command9_player_presentation/native_command9_player_presentation_test.rs"]
-mod native_command9_player_presentation_test;
+pub(crate) mod native_command9_player_presentation_test;

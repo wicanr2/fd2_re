@@ -10866,8 +10866,8 @@ impl Game {
         self.native_map_work = new_work.unwrap_or(work);
         self.native_map_vga = new_vga.unwrap_or(vga);
         // Go 只在穩定合成發布 `nativeMapFrameSource`；HD 對應見 `modern_hd_steady_world.rs`。
-        if let Some(frame) = steady {
-            self.native_map_hd_steady = Some(NativeMapHDSteady { frame, vga: self.native_map_vga.clone() });
+        if let Some((frame, input)) = steady {
+            self.native_map_hd_steady = Some(NativeMapHDSteady { frame, vga: self.native_map_vga.clone(), input });
         }
         // Go 在不走行、沒有回合橫幅時把這一幀的輸入 `in` 發布到 `g.nativeMapFrameSource`。它借用素材與戰場狀態，
         // Rust 不保存；讀它的都是 HD 呈現（`modern_hd_*`、`player_interface`、`player_poster`，R6），
@@ -10902,7 +10902,7 @@ impl Game {
         Option<NativeCh23AdapterState>,
         Option<ModernHDMapFrame>,
         Option<Picture>,
-        Option<Result<Arc<ModernHDMapFrame>>>,
+        Option<(Result<Arc<ModernHDMapFrame>>, Result<Arc<FrozenCompoundMapInput>>)>,
         Option<ModernHDMapHUDPanel>,
     )> {
         let overlay_fn;
@@ -10967,10 +10967,19 @@ impl Game {
         // 穩定畫格的 HD 世界（Go 的 `nativeMapFrameSource`，凍結給到期框、獎勵訊息與完整獎勵用）：HD 地圖美術開著才準備；
         // 失敗不讓合成失敗，凍結時才回報（見 `modern_hd_steady_world.rs`）。
         let steady = match (motion, self.modern_story_portraits.as_ref()) {
-            (ModernHDMapMotion::Steady, Some(theme)) if theme.map_sprites_hd.len() == 125 => Some(match &modern {
-                Some(frame) => Ok(Arc::new(frame.clone())),
-                None => self.prepare_hd_map(&in_, stage.as_ref(), candidate_dac, motion, false, theme).map(Arc::new),
-            }),
+            (ModernHDMapMotion::Steady, Some(theme)) if theme.map_sprites_hd.len() == 125 => Some((
+                match &modern {
+                    Some(frame) => Ok(Arc::new(frame.clone())),
+                    None => {
+                        self.prepare_hd_map(&in_, stage.as_ref(), candidate_dac, motion, false, theme).map(Arc::new)
+                    }
+                },
+                // Go `nativeMapFrameSource` 的凍結：複合地圖場景（指令 32 到 35、修飾、道具）取這份輸入重新準備世界。
+                self.native_map_assets
+                    .as_ref()
+                    .ok_or_else(|| game_err!("modern HD compound map: native assets absent"))
+                    .and_then(|assets| freeze_compound_map_input(assets.map_index, &in_).map(Arc::new)),
+            )),
             _ => None,
         };
         let mut poster_terrain = None;

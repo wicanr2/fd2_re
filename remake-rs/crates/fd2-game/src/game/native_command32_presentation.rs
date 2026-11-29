@@ -1,7 +1,7 @@
 //! Go 來源：`remake/cmd/fd2/native_command32_presentation.go`（522 行）。
 //!
-//! 原版索引色路徑與 HD 戰鬥段綁定（`bindModernHDCompound*`、`drawModernHDCompoundFrame`）都已移植；地圖尾段
-//! （`bindModernHDCompoundMap*`、`stageModernHDCompoundMap`）屬 #334。
+//! 原版索引色路徑、HD 戰鬥段綁定（`bindModernHDCompound*`、`drawModernHDCompoundFrame`）與地圖尾段
+//! （`bindModernHDCompoundMap*`、`stageModernHDCompoundMap`，#334 A 片）都已移植。
 //! `nativeCommandHealTailTargets`（Go `native_command_heal_presentation.go:60`）也放在這裡，指令 32～35 共用。
 
 use super::*;
@@ -160,8 +160,8 @@ impl Game {
     }
 
     /// 玩家指令 32（0x27FC9 複合演出）：前奏、施放者特效、FDOTHER #65 共用段、地圖調色盤漸變、
-    /// 地圖上的受擊與傷害數字。扣血與地圖畫面在數字段第一格才寫入。HD 戰鬥段（`bindModernHDCompound*`）一併綁定；地圖尾段的
-    /// `stageModernHDCompoundMap` 在主題登錄 HD 地圖精靈時停在 `todo!`（#334）。
+    /// 地圖上的受擊與傷害數字。扣血與地圖畫面在數字段第一格才寫入。HD 戰鬥段（`bindModernHDCompound*`）與地圖尾段
+    /// （`bindModernHDCompoundMap*`、`stageModernHDCompoundMap`，#334 A 片）一併綁定。
     ///
     /// Go：`native_command32_presentation.go:106`，`func (g *Game) startNativeCommand32Presentation(actor, confirmed *battle.Unit, then func(battle.NativeCompoundCommand32Result)) error`
     pub(crate) fn start_native_command32_presentation(
@@ -333,8 +333,21 @@ impl Game {
             view.camera_y,
             &tail_schedule,
         )?;
-        // Go 另凍結地圖輸入給 HD 複合地圖場景（`freezeNativeCommand9MapInput`、`newModernHDCompoundMapScene`，R6）。
         let map_palette = color_palette_from_nrgba(&fdother::vga_palette_from_dac(&self.native_map_dac)?);
+        // HD 複合地圖場景（交易前取穩定畫格凍結的輸入，交易後取剛組出的輸入）；忠實模式與沒有 HD 地圖美術時不建立。
+        let (map_before, map_after) = if self.modern_hd_compound_map_wanted() {
+            let before = self.new_modern_hd_compound_map_scene(
+                self.steady_compound_input(),
+                &self.native_map_work,
+                &self.native_map_vga,
+                &map_palette,
+            );
+            let frozen_post = self.freeze_compound_map_scene_input(&post_input);
+            let after = self.new_modern_hd_compound_map_scene(frozen_post, &post_work, &post_vga, &map_palette);
+            (Some(before), Some(after))
+        } else {
+            (None, None)
+        };
         let tail_effect_images = native_command24_indexed_images(&tail.effect, &map_palette)?;
         let toggle_images = native_command24_indexed_images(&tail.toggle, &map_palette)?;
         let result_images = native_command24_indexed_images(&tail.result, &map_palette)?;
@@ -411,13 +424,51 @@ impl Game {
         for index in (0..common_tail_len).step_by(2) {
             frames[tail_start + index].sound = common_sample1.clone();
         }
+        let ramp_start = frames.len();
         append_native_compound_frames(&mut frames, ramp_images, 6)?;
+        bind_modern_hd_compound_map_ramp(
+            &mut frames[ramp_start..],
+            map_before.as_ref(),
+            &ramp_pixels,
+            common_schedule.palette_rgb,
+        )?;
         let effect_start = frames.len();
         append_native_compound_frames(&mut frames, tail_effect_images, tail_schedule.effect_delay_ticks)?;
         frames[effect_start].sound = self.separated_command_sound(80, 9);
+        bind_modern_hd_compound_map(
+            &mut frames[effect_start..],
+            map_before.as_ref(),
+            &tail.effect,
+            Some(&tail.effect_sources),
+            &[],
+            0,
+            true,
+            "map-effect",
+        )?;
+        let toggle_start = frames.len();
         append_native_compound_frames(&mut frames, toggle_images, native_delay_ticks(tail_schedule.toggle_delay_ms))?;
+        bind_modern_hd_compound_map(
+            &mut frames[toggle_start..],
+            map_before.as_ref(),
+            &tail.toggle,
+            Some(&tail.toggle_sources),
+            &[],
+            0,
+            true,
+            "map-toggle",
+        )?;
         let publish_at = frames.len() as i64;
         append_native_compound_frames(&mut frames, result_images, 1)?;
+        bind_modern_hd_compound_map(
+            &mut frames[publish_at as usize..],
+            map_after.as_ref(),
+            &tail.result,
+            Some(&tail.result_sources),
+            &[],
+            0,
+            true,
+            "map-digits",
+        )?;
         if !os_mute_or_shot(Some(self))
             && [&frames[main_start].sound, &common_sample1, &frames[effect_start].sound].iter().any(|s| s.is_empty())
         {
@@ -430,7 +481,7 @@ impl Game {
             platform.as_ref(),
             self.modern_story_portraits.as_ref(),
         )?;
-        stage_modern_hd_compound_map(&frames, self.modern_story_portraits.as_ref());
+        self.stage_modern_hd_compound_map(&mut frames)?;
         if let Some(staged) = publish_hd {
             staged.publish();
         }
@@ -570,4 +621,4 @@ impl Game {
 
 #[cfg(test)]
 #[path = "native_command32_presentation/native_command32_presentation_test.rs"]
-mod native_command32_presentation_test;
+pub(crate) mod native_command32_presentation_test;

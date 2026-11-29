@@ -84,6 +84,7 @@ impl Game {
                 rect: rect(x * 6, y * 6, (x + 24) * 6, (y + 24) * 6),
                 work_offset: 0,
                 palette_band: false,
+                colour_image: None,
             },
             base: Some(Arc::new(base_patch)),
             above: Some(Arc::new(above_patch)),

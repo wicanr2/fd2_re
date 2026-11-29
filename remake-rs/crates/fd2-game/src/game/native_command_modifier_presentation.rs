@@ -64,12 +64,18 @@ impl Game {
             dac[..3].copy_from_slice(&rgb);
             palettes.push(color_palette_from_nrgba(&fdother::vga_palette_from_dac(&dac)?));
         }
+        // HD 地圖：八個相位只改 DAC 第 0 色，每個不同的第 0 色各準備一張穩定世界（忠實模式與沒有 HD 地圖美術時不建立場景）。
+        let mut hd_frames = vec![NativeCompoundPresentedFrame::default(); palettes.len()];
+        let scene = self.modern_hd_compound_map_wanted().then(|| self.freeze_modern_hd_modifier_scene(&palettes[0]));
+        self.bind_modern_hd_modifier_palette(&mut hd_frames, scene.as_ref(), &palettes)?;
+        self.stage_modern_hd_compound_map(&mut hd_frames)?;
         self.native_modifier_presentation = Some(NativeCommandModifierPresentationJob {
             command_id,
             baseline: self.native_map_vga.clone(),
             palettes,
             transaction: Some(transaction),
             then: Some(then),
+            hd_frames,
             ..Default::default()
         });
         let sample = self.sfx_command_modifier.clone();
@@ -77,10 +83,10 @@ impl Game {
         Ok(())
     }
 
-    /// 原版索引色分支：以目前階段的調色盤重畫進場時的畫面。
+    /// 畫目前階段：HD 地圖世界（該相位的調色盤各自準備）優先，沒有就以目前階段的調色盤重畫進場時的原生畫面。
     ///
     /// Go：`native_command_modifier_presentation.go:117`，`func (g *Game) drawNativeCommandModifierPresentation(screen *ebiten.Image) bool`
-    pub(crate) fn present_native_command_modifier(&mut self, screen: Option<&mut Picture>) -> bool {
+    pub(crate) fn present_native_command_modifier(&mut self, mut screen: Option<&mut Picture>) -> bool {
         let Some(j) = self.native_modifier_presentation.as_mut() else { return false };
         let phase = j.phase;
         if phase < 0
@@ -90,6 +96,22 @@ impl Game {
         {
             return false;
         }
+        // HD 地圖世界（`drawModernHDCompoundMapFrame`）優先；Go 在它出錯時回 false，不畫。
+        if phase < j.hd_frames.len() as i64 && j.hd_frames[phase as usize].hd_map.is_some() {
+            let frame = std::mem::take(&mut j.hd_frames[phase as usize]);
+            let result = self.draw_modern_hd_compound_map_frame(screen.as_deref_mut(), &frame);
+            let j = self.native_modifier_presentation.as_mut().expect("演出不會在繪製中被取消");
+            j.hd_frames[phase as usize] = frame;
+            match result {
+                Err(_) => return false,
+                Ok(true) => {
+                    j.drawn = true;
+                    return true;
+                }
+                Ok(false) => {}
+            }
+        }
+        let j = self.native_modifier_presentation.as_mut().expect("演出不會在繪製中被取消");
         if let Some(screen) = screen {
             let image = Picture::from_indexed(&IndexedFrame {
                 width: 320,

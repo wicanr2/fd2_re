@@ -44,13 +44,10 @@ pub(crate) struct NativeCommand1012Job {
     pub(crate) rng_before: u16,
     pub(crate) then: Option<Box<dyn FnOnce(&mut Game, Vec<battle::NativeCommandDamageResult>) + Send>>,
     pub(crate) result_sources: Vec<Vec<indexedmap::NativeCommandTailLayer>>,
-    pub(crate) hd_input: indexedmap::NativeFrameInput<'static>,
-    pub(crate) hd_baseline: indexedmap::NativeFrameInput<'static>,
-    pub(crate) hd_input_err: Option<GameError>,
-    pub(crate) hd_scene: Option<ModernHDCompoundMapScene>,
-    pub(crate) hd_signature: [u8; 32],
+    /// 建立時預備的 HD 幀（Go `hdFrames`）；製作來源（凍結輸入、基準場景）不存進工作，見 `modern_hd_commands10_12_map.rs`。
     pub(crate) hd_frames: Option<ModernHDCommand1012Frames>,
-    pub(crate) hd_theme: Option<ModernStoryPortraitSet>,
+    /// 預備它的主題序號（Go `hdTheme` 指標）；沒有主題是 0。
+    pub(crate) hd_theme: u64,
 }
 
 impl Game {
@@ -262,7 +259,36 @@ impl Game {
             assets.palette.clone()
         };
         let target_hp_before = plan.results.iter().map(|result| result.target.map_or(0, |t| st.units[t].hp)).collect();
-        // Go 另凍結 HD 地圖輸入、場景與簽章，主題存在時預備 HD 畫格（`prepareModernHDCommand1012`，R6）。
+        // 主題存在時預備 HD 畫格（Go `prepareModernHDCommand1012`）：基準場景取穩定畫格凍結的輸入，取樣面與結果面取這個輸入的幾何。
+        // 失敗就不建立演出（Go 同）。忠實模式（沒有主題）什麼都不做。
+        let geometry = freeze_modern_hd_command_geometry(&input)?;
+        let (hd_frames, hd_theme) = match self.modern_story_portraits.as_ref() {
+            None => (None, 0),
+            Some(set) => {
+                let frames = if self.modern_hd_compound_map_wanted() {
+                    let scene = self.new_modern_hd_compound_map_scene(
+                        self.steady_compound_input(),
+                        &baseline_work,
+                        &baseline_vga,
+                        &palette,
+                    );
+                    let source = ModernHDCommand1012Source {
+                        input: &geometry,
+                        scene: &scene,
+                        schedule: &schedule,
+                        baseline_work: &baseline_work,
+                        baseline_vga: &baseline_vga,
+                        palette: &palette,
+                        main_frames: &main_frames,
+                        result_sources: &result_sources,
+                    };
+                    self.prepare_modern_hd_command_1012(&source, set)?
+                } else {
+                    None
+                };
+                (frames, self.modern_theme_token())
+            }
+        };
         let prelude = schedule.prelude;
         self.native_cmd1012 = Some(NativeCommand1012Job {
             actor: Some(actor_index),
@@ -280,6 +306,8 @@ impl Game {
             rng_before: self.native_rng_state,
             then: Some(then),
             result_sources,
+            hd_frames,
+            hd_theme,
             ..Default::default()
         });
         if prelude.enabled {
@@ -320,15 +348,47 @@ impl Game {
         Ok(())
     }
 
-    /// 原版索引色分支；HD 畫格（`drawPreparedModernHDMapFrame`）屬 R6。
+    /// HD 幀（建立時預備、屬於目前主題）優先：保持取穩定世界，主段依取樣面週期取三個取樣面，結果段取結果幀；否則畫原版索引色。
     ///
     /// Go：`native_command10_12_presentation.go:299`，`func (g *Game) drawNativeCommand1012Presentation(screen *ebiten.Image) bool`
     pub(crate) fn present_native_command1012(&mut self, screen: Option<&mut Picture>) -> bool {
+        let token = self.modern_theme_token();
         let Some(j) = self.native_cmd1012.as_mut() else {
             return false;
         };
         if j.palette.len() != 256 || j.phase == NATIVE_COMMAND1012_PRELUDE {
             return false;
+        }
+        if let Some(hd) = j.hd_frames.as_ref().filter(|_| token != 0 && j.hd_theme == token) {
+            let frame = match j.phase {
+                NATIVE_COMMAND1012_MAIN => {
+                    let Some(&surface) = usize::try_from(j.frame)
+                        .ok()
+                        .filter(|&frame| frame < j.main_frames.len())
+                        .and_then(|frame| j.schedule.surface_cycle.get(frame % 4))
+                    else {
+                        return false;
+                    };
+                    hd.main.get(surface as usize).cloned()
+                }
+                NATIVE_COMMAND1012_RESULT => {
+                    let Some(frame) = usize::try_from(j.frame).ok().filter(|&frame| frame < hd.results.len()) else {
+                        return false;
+                    };
+                    hd.results.get(frame).cloned()
+                }
+                _ => hd.hold.clone(),
+            };
+            let drawn = match (frame, screen) {
+                (None, _) => false,
+                (Some(_), None) => true,
+                (Some(frame), Some(screen)) => self.draw_prepared_modern_hd_map_frame(screen, &frame),
+            };
+            if !drawn {
+                return false;
+            }
+            self.native_cmd1012.as_mut().expect("上面取得過").drawn = true;
+            return true;
         }
         let frames = match j.phase {
             NATIVE_COMMAND1012_MAIN => Some(&j.main_frames),
@@ -467,4 +527,4 @@ impl Game {
 
 #[cfg(test)]
 #[path = "native_command10_12_presentation/native_command10_12_presentation_test.rs"]
-mod native_command10_12_presentation_test;
+pub(crate) mod native_command10_12_presentation_test;

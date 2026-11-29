@@ -11,9 +11,10 @@ pub(crate) type Palette = [Rgb; 256];
 type DigestBytes = [u8; 32];
 
 pub(crate) struct TerrainColourContext {
-    base: Palette,
+    pub(crate) base: Palette,
     mapped: Palette,
-    raw: Palette,
+    /// Go `ctx.Raw`：目前調色盤（未經 LUT）的 RGB。#334 A 片的道具傷害混色會逐項改寫它。
+    pub(crate) raw: Palette,
     key: DigestBytes,
     basis: DigestBytes,
 }
@@ -22,6 +23,11 @@ impl TerrainColourContext {
     /// Go `ctx.Base`：基準調色盤的 RGB。
     pub(crate) fn base(&self) -> &Palette {
         &self.base
+    }
+
+    /// Go `ctx.Raw`：目前調色盤的 RGB（未經 LUT）。
+    pub(crate) fn raw(&self) -> &Palette {
+        &self.raw
     }
 
     /// Go `ctx.Mapped`：目前調色盤經 LUT 重映射後的 RGB。

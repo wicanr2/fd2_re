@@ -113,7 +113,7 @@ fn test_native_command9_player_rolls_back_late_publish_failure() {
 }
 
 /// Go：`modern_hd_player9_map_test.go:40` `player9MapTestGame`：map0 的指令測具，指令 9 的紀錄改成必中或必不中。
-fn player9_test_game(hit: bool) -> Option<(Game, UnitIdx, UnitIdx)> {
+pub(crate) fn player9_test_game(hit: bool) -> Option<(Game, UnitIdx, UnitIdx)> {
     let (mut g, actor, target) =
         crate::game::native_command_target_ui::native_command_target_ui_test::ordinary_command_test_game()?;
     g.st.as_mut().unwrap().native_command_book[9] = battle::NativeCommandRecord {

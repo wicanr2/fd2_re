@@ -21,7 +21,7 @@ fn command32_record() -> battle::NativeCommandRecord {
 
 /// Go：`native_command32_presentation_test.go:25` `nativeCommand32PresentationFixture`。map0 的施放者與目標，
 /// selector 4／5、指令 32 的紀錄。
-fn command32_test_game() -> Option<(Game, UnitIdx, UnitIdx)> {
+pub(crate) fn command32_test_game() -> Option<(Game, UnitIdx, UnitIdx)> {
     let (mut g, actor, target) = ordinary_command_test_game()?;
     let st = g.st.as_mut().unwrap();
     st.units[actor].battle_fig = 4;

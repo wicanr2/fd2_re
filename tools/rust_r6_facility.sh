@@ -21,6 +21,11 @@
 # #333 第二片的 `real_art_physical_battle_draws_every_stage_in_hd_and_measures_the_frame_cost`（`modern_hd_battle_scroll_test.rs`：第一章弓手
 # 對山賊的前奏、出發捲動與本體每一格走 HD 戰鬥世界，量每格合成時間）也用同一個過濾條件；要看優化建置的時間，把 `cargo test` 換成
 # `cargo test --release`。
+# #334 A 片的 `real_art_*` 測試（`modern_hd_compound_map_test.rs`：指令 32 到 35 的複合地圖尾段、敵方道具與修飾、玩家修飾八個相位、
+# 指令 10 到 12 的結果層與前奏；`modern_hd_map_stage_test.rs`：第 23 章舞台底圖的清冊載入與原生來源核對）也用同一個過濾條件，
+# 量場景建立時間、每個畫格的準備與繪製時間與記憶體。指令 10、11、12 的結果層取 B 片載入器載入的登錄圖格（`map_overlays`）。
+# #334 B 片的 `real_art_*` 測試（`modern_hd_map_overlay_assets_test.rs`：十組覆蓋層圖格載入；`modern_hd_death_test.rs`：死亡演出 26 幀；
+# `native_ch20_sky_key_hd_test.rs`：天空之鑰整段序列；`modern_hd_player9_map_test.rs`：玩家指令 9 整組幀）也用同一個過濾條件。
 # 用法：bash tools/rust_r6_facility.sh
 #   FD2_MODERN_THEME_PACK  HD 圖包（預設在工作區旁的 fd2-assets-private）
 #   FD2_ASSET_PACK         原版分離素材包（預設 remake/generated-assets/fd2-original-b97caf22）

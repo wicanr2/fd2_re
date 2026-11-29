@@ -152,7 +152,7 @@ fn test_reset_action_overlay_cancels_native_command34_stages() {
 
 /// Go：`native_command34_presentation_test.go:31` `nativeCommand34PresentationFixture`：map0 的施放者 `(0,0)` 與
 /// 同陣營目標 `(1,0)`，其他我方單位下場。
-fn command34_test_game() -> Option<(Game, UnitIdx, UnitIdx)> {
+pub(crate) fn command34_test_game() -> Option<(Game, UnitIdx, UnitIdx)> {
     let (mut g, actor, target) = ordinary_command_test_game()?;
     let st = g.st.as_mut().unwrap();
     for index in 1..4 {

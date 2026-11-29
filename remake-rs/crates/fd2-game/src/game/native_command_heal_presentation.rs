@@ -302,7 +302,7 @@ impl Game {
                     digit_sources: &digit_sources,
                     effect_targets: &effect_targets,
                     mask_index: tail.mask_index as u8,
-                    stage: stage.map(|stage| stage.staging.as_slice()),
+                    stage,
                 };
                 match self.prepare_modern_hd_heal(&hd_source, set)? {
                     Some(frames) => (Some(frames), self.modern_theme_token()),

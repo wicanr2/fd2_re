@@ -35,6 +35,13 @@ struct ModernHDMapFrameKey {
     banner: Option<(String, i64)>,
 }
 
+/// 世界圖朝 `target` 混色（Go `modernHDBattleShader` 在 `FillColor`、`Subtract` 為 0 時的 `Fragment`）。
+fn tint_world(world: &mut Picture, target: [f32; 3], mix: f32) {
+    for pixel in world.pixels_mut().as_chunks_mut::<4>().0 {
+        *pixel = shade_pixel(*pixel, None, 0.0, target, mix);
+    }
+}
+
 pub(crate) const HD_MAP_WIDTH: i64 = 1920;
 pub(crate) const HD_MAP_HEIGHT: i64 = 1200;
 
@@ -71,12 +78,15 @@ impl ModernHDMapGPU {
             .units
             .iter()
             .map(|unit| {
-                let image = theme
-                    .map_sprites_hd
-                    .get(&unit.group)
-                    .and_then(|frames| frames.get(unit.frame as usize))
-                    .and_then(Option::as_ref)
-                    .ok_or_else(|| game_err!("modern HD map: missing unit picture"))?;
+                let image = match &unit.colour_image {
+                    Some(coloured) => coloured,
+                    None => theme
+                        .map_sprites_hd
+                        .get(&unit.group)
+                        .and_then(|frames| frames.get(unit.frame as usize))
+                        .and_then(Option::as_ref)
+                        .ok_or_else(|| game_err!("modern HD map: missing unit picture"))?,
+                };
                 Ok((image.clone(), theme.map_sprite_visual_rect(unit.group, unit.frame, unit.rect)))
             })
             .collect::<Result<Vec<_>>>()?;
@@ -196,12 +206,15 @@ fn draw_unit(
     unit: &ModernHDMapUnitDraw,
     clip: Rectangle,
 ) -> Result<()> {
-    let image = theme
-        .map_sprites_hd
-        .get(&unit.group)
-        .and_then(|frames| frames.get(unit.frame as usize))
-        .and_then(Option::as_ref)
-        .ok_or_else(|| game_err!("modern HD map: missing unit picture"))?;
+    let image = match &unit.colour_image {
+        Some(coloured) => coloured,
+        None => theme
+            .map_sprites_hd
+            .get(&unit.group)
+            .and_then(|frames| frames.get(unit.frame as usize))
+            .and_then(Option::as_ref)
+            .ok_or_else(|| game_err!("modern HD map: missing unit picture"))?,
+    };
     draw_layer(world, image, theme.map_sprite_visual_rect(unit.group, unit.frame, unit.rect), clip, unit.palette_band);
     Ok(())
 }
@@ -213,11 +226,14 @@ fn draw_hud_unit_picture(
     unit: &ModernHDMapUnitDraw,
     region: Rectangle,
 ) -> Result<()> {
-    let image = theme
-        .and_then(|theme| theme.map_sprites_hd.get(&unit.group))
-        .and_then(|frames| frames.get(unit.frame as usize))
-        .and_then(Option::as_ref)
-        .ok_or_else(|| game_err!("modern HD map: missing HUD unit picture"))?;
+    let image = match &unit.colour_image {
+        Some(coloured) => coloured,
+        None => theme
+            .and_then(|theme| theme.map_sprites_hd.get(&unit.group))
+            .and_then(|frames| frames.get(unit.frame as usize))
+            .and_then(Option::as_ref)
+            .ok_or_else(|| game_err!("modern HD map: missing HUD unit picture"))?,
+    };
     draw_layer(world, image, at_size(unit.rect.min, 144, 144), region, false);
     Ok(())
 }
@@ -364,6 +380,17 @@ impl Game {
     /// `draw_modern_hd_map_frame` 另帶回合橫幅。Go 的 GPU 圖層快取（`frameKey`）由 [`ModernHDMapGPU::compose`] 的
     /// 輸入比對取代。合成失敗時寫 `load_err` 並回 `false`（Go 只有色盤相加失敗才寫）。
     pub(crate) fn draw_prepared_modern_hd_map_frame(&mut self, screen: &mut Picture, frame: &ModernHDMapFrame) -> bool {
+        self.draw_prepared_modern_hd_map_frame_tinted(screen, frame, None)
+    }
+
+    /// [`Game::draw_prepared_modern_hd_map_frame`]，世界圖合成之後可以朝一個顏色混色（Go `drawModernHDCompoundMapFrame` 的
+    /// `CompoundShader`：`FillColor` 0、`Subtract` 0，`Tint` 與 `Mix` 由調色盤漸變格給）。混色後的世界不能當下一幀的快取。
+    pub(crate) fn draw_prepared_modern_hd_map_frame_tinted(
+        &mut self,
+        screen: &mut Picture,
+        frame: &ModernHDMapFrame,
+        tint: Option<([f32; 3], f32)>,
+    ) -> bool {
         if frame.background.is_none() || frame.ui.is_none() {
             return false;
         }
@@ -376,6 +403,12 @@ impl Game {
                 return false;
             }
         };
+        if let Some((target, mix)) = tint {
+            if let Some(world) = renderer.world.as_mut() {
+                tint_world(Arc::make_mut(world), target, mix);
+            }
+            renderer.last = None;
+        }
         present_hd_world(screen, renderer, self.modern_hd_separate_world, ui);
         self.clear_modern_hd_text();
         self.modern_hd_world_visible = true;

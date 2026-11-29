@@ -3,8 +3,10 @@
 //! 骨架：Go 檔的 9 個函式中產生 5 個（階段 0 清單），其餘標 `r8`，見 `PORTING.json`。
 //!
 //! R4 B 組：5 個函式移植完。`0x1DB65` 是第 28 章戰後與一般死亡事件共用的單位消失演出；第一章經
-//! `startNativeUnitDeathPresentMode`（D 組的死亡演出呼叫）走到。第 24 章地圖（map 23）的同幀舞台與 HD
-//! 死亡素材分支停在 `todo!("R8／R6: …")`。
+//! `startNativeUnitDeathPresentMode`（D 組的死亡演出呼叫）走到。
+//!
+//! #334 B 片：第 23 章地圖（map 23）的凍結來源（`deathStageDigest`、`validateModernHDDeathStageSource`，Go 在原版模式也執行）與
+//! HD 死亡素材的 26 幀（`prepareModernHDDeathFrames`、`drawPreparedModernHDMapFrame`）。第 23 章整張舞台的 HD 底圖屬 A 片。
 
 use super::*;
 
@@ -18,8 +20,8 @@ use super::*;
 ///
 /// R4 B 組：`retained_state` 由 `Option<battle::State>` 改成 `bool`。Go 存的是 `g.st` 指標本身
 /// （`job.retainedState = g.st`），發布與 rollback 時再指回同一個物件；Rust 的 `g.st` 由 `Game` 擁有，
-/// 保留模式就是不替換 `g.st`，只同步 HUD 狀態。`hd_inputs` 只給 HD（map 23 舞台與 HD 死亡素材）用，
-/// 忠實模式不填。
+/// 保留模式就是不替換 `g.st`，只同步 HUD 狀態。Go 的 `hdInputs`（每幀的 `NativeFrameInput`，借用素材）不存：
+/// 建立時以 `state_frames` 的快照重組（`modern_hd_death_stage.rs`）。
 #[derive(Default)]
 pub(crate) struct NativeCh28PostPresentJob {
     pub(crate) work_frames: Vec<Vec<u8>>,
@@ -33,11 +35,13 @@ pub(crate) struct NativeCh28PostPresentJob {
     pub(crate) sfx_at: i64,
     pub(crate) then: Option<Box<dyn FnOnce(&mut Game) + Send>>,
     pub(crate) rollback: Option<Box<dyn FnOnce(&mut Game) + Send>>,
-    pub(crate) hd_inputs: Vec<indexedmap::NativeFrameInput<'static>>,
     pub(crate) hd_stage: Option<ModernHDDeathStageSource>,
     pub(crate) hd_targets: Vec<battle::NativeCh28PostOverlayTarget>,
     pub(crate) hd_frames: Vec<ModernHDMapFrame>,
-    pub(crate) hd_theme: Option<ModernStoryPortraitSet>,
+    /// 每幀 HD 輸入的 HUD 輸入（15 個，見 `modern_hd_death_input_source`）；只有需要 HD 輸入時（第 23 章或死亡素材組）才記。
+    pub(crate) hd_huds: Vec<indexedmap::NativeMapHUDInput>,
+    /// 準備 `hd_frames` 時的主題序號（Go `hdTheme` 是主題指標，[`Game::modern_theme_token`]）；0 是沒有。
+    pub(crate) hd_theme: u64,
     pub(crate) presented_frame: i64,
     pub(crate) presented_hd: bool,
     /// ordinary settlement keeps its live State/Unit identities
@@ -209,9 +213,12 @@ impl Game {
 
         let mut work = self.native_map_work.clone();
         let mut vga = self.native_map_vga.clone();
+        // 每幀 HD 輸入的 HUD 輸入（13 個姿勢、標記 inactive 之後、最後重繪之後），重組輸入用（`modern_hd_death_input_source`）。
+        let mut huds = Vec::with_capacity(15);
         for frame in 0..fdother::NATIVE_CH28_POST_POSE_FRAMES {
             battle::apply_native_ch28_post_pose_frame(Some(&mut candidate), frame)?;
             let r#in = self.native_ch28_post_frame_input(Some(&mut candidate))?;
+            huds.push(r#in.hud);
             let transition = native_transition_input(&r#in);
             if let Some(stage) = job.hd_stage.as_ref() {
                 stage.seed(&mut work)?;
@@ -226,6 +233,7 @@ impl Game {
         }
         battle::apply_native_ch28_post_inactive_mark(Some(&mut candidate))?;
         let after_input = self.native_ch28_post_frame_input(Some(&mut candidate))?;
+        huds.push(after_input.hud);
         let transition = native_transition_input(&after_input);
         let mut staged = vec![0u8; indexedmap::NATIVE_UNIT_PRESENT_WORK_SIZE as usize];
         if let Some(stage) = job.hd_stage.as_ref() {
@@ -256,6 +264,7 @@ impl Game {
         // Go：redraw := Game{st: candidate}; redraw.redrawNativeMapHUD()
         redraw_native_map_hud_state(&mut candidate);
         let mut after_input = self.native_ch28_post_frame_input(Some(&mut candidate))?;
+        huds.push(after_input.hud);
         if let Some(stage) = job.hd_stage.as_ref() {
             stage.seed(&mut steady_work)?;
         }
@@ -270,10 +279,24 @@ impl Game {
             return Err(GameError::new("native 0x1DB65 preflight produced an invalid 13+6+6+steady schedule"));
         }
         // Go 在 map 23 另凍結每幀的 HD 輸入（`freezeCompoundMapInput`）、算 `deathStageDigest` 並以
-        // `validateModernHDDeathStageSource` 重組比對；這些只給 HD 死亡畫面讀，重組必然與上面的畫面相同。Rust 留到 R6
-        // （PORTING.md「D 組：HD 預凍結延後」），`seed` 已照 Go 套在原生合成上。
-        if has_modern_hd_death_bank(self.modern_story_portraits.as_ref()) {
-            todo!("R6: modern_hd_death_runtime.go:prepareModernHDDeathFrames（HD 死亡素材）")
+        // `validateModernHDDeathStageSource` 重組比對（原版模式也做，失敗就整個演出預檢失敗），再準備 HD 幀。
+        // Rust 以狀態快照重組 26 幀輸入，檢查與準備都在建立當下做完。
+        let death_bank = has_modern_hd_death_bank(self.modern_story_portraits.as_ref());
+        if job.hd_stage.is_some() || death_bank {
+            job.hd_huds = huds;
+            let inputs = self.rebuild_modern_hd_death_inputs(&job.state_frames, &job.hd_huds)?;
+            if job.hd_stage.is_some() {
+                let signature = self.modern_hd_death_stage_digest(&job, &inputs)?;
+                if let Some(source) = job.hd_stage.as_mut() {
+                    (source.signature, source.sealed) = (signature, true);
+                }
+                self.validate_modern_hd_death_stage_source(&job, &inputs)?;
+            }
+            if death_bank {
+                let set = self.modern_story_portraits.as_ref().expect("has_modern_hd_death_bank 檢查過");
+                job.hd_frames = self.prepare_modern_hd_death_frames(&job, &inputs, set)?;
+                job.hd_theme = self.modern_theme_token();
+            }
         }
 
         let before_state =
@@ -366,7 +389,8 @@ impl Game {
     /// Go：`native_ch28_post_present.go:339`，`func (g *Game) drawNativeCh28PostPresent(screen *ebiten.Image) bool`
     ///
     /// R5 階段 2 r5b：逐行。`drawn`、`presentedFrame`、`presentedHD` 照 Go 在這裡設（`draw` 路徑）；HD 死亡素材
-    /// 的幀（`hasModernHDDeathBank`）是 `todo!("r6:…")`，忠實模式下 `prepare` 也不會建立 HD 幀。
+    /// 的幀（`hasModernHDDeathBank`）在 #334 B 片補上：建立時準備的 26 幀先於原生畫格，建立之後才換了主題就畫原生畫格
+    /// （KNOWN_DIFFERENCES `death-no-restage`）。
     pub(crate) fn draw_native_ch28_post_present(&mut self, screen: &mut Picture) -> bool {
         let Some(j) = self.native_ch28_post_present.as_ref() else {
             return false;
@@ -374,8 +398,23 @@ impl Game {
         if j.palette.len() != 256 || self.native_map_vga.len() as i64 != indexedmap::NATIVE_MAP_VGA_SIZE {
             return false;
         }
-        if has_modern_hd_death_bank(self.modern_story_portraits.as_ref()) {
-            todo!("r6:native_ch28_post_present.go:344 drawPreparedModernHDMapFrame（HD 死亡素材的幀）")
+        // 建立之後才換了主題（工作沒有或持有別的主題的 HD 幀）：畫原生幀（KNOWN_DIFFERENCES `death-no-restage`）。
+        let token = self.modern_theme_token();
+        if has_modern_hd_death_bank(self.modern_story_portraits.as_ref())
+            && token != 0
+            && j.hd_theme == token
+            && j.hd_frames.len() == 26
+        {
+            let Some(frame) = usize::try_from(j.frame).ok().and_then(|at| j.hd_frames.get(at)).cloned() else {
+                return false;
+            };
+            if !self.draw_prepared_modern_hd_map_frame(screen, &frame) {
+                return false;
+            }
+            let j = self.native_ch28_post_present.as_mut().unwrap();
+            (j.presented_frame, j.presented_hd) = (j.frame, true);
+            j.drawn = true;
+            return true;
         }
         // Go：image.NewPaletted(320×200, j.palette)，copy(img.Pix, g.nativeMapVGA)（長度已核對）。
         let img =

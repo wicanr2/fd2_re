@@ -1,6 +1,6 @@
 //! Go 來源：`remake/cmd/fd2/native_ch20_sky_key.go`（390 行）。
 //!
-//! Go 檔的函式都已移植；HD 的天空之鑰世界凍結、預檢與 HD 幀在 R6（PORTING.md「D 組：HD 預凍結延後」）。
+//! Go 檔的函式都已移植。#334 B 片補上 HD 天空之鑰：世界凍結、預檢與每一步的 HD 幀（`modern_hd_sky_key.rs`）。
 
 use super::*;
 
@@ -28,7 +28,8 @@ pub(crate) const NATIVE_CH20_SKY_KEY_TAIL_FRAMES: NativeCh20SkyKeyPhase = Native
 pub(crate) struct NativeCh20SkyKeyJob {
     pub(crate) hd_world: Option<ModernSkyKeyWorld>,
     pub(crate) hd_frame: Option<ModernHDMapFrame>,
-    pub(crate) hd_theme: Option<ModernStoryPortraitSet>,
+    /// 準備 `hd_frame` 時的主題序號（Go `hdTheme` 是主題指標，[`Game::modern_theme_token`]）；0 是沒有。
+    pub(crate) hd_theme: u64,
     pub(crate) hd_input_err: Option<GameError>,
     pub(crate) spec: campaign::NativeCh20SkyKeySequence,
     pub(crate) fd_frames: Vec<fdother::Frame>,
@@ -112,6 +113,8 @@ pub(crate) fn snapshot_native_ch20_sky_key_state(g: &Game) -> Box<NativeCh20SkyK
         clock: g.native_map_clock,
         palette_phase_tick: (g.native_fdother_palette_phase, g.native_fdother_palette_tick),
         source: g.native_map_frame_source.clone(),
+        // Go 的 `nativeMapFrameSource` 在 Rust 是穩定世界與它的凍結輸入（捲動的每次重繪都會改寫它們）。
+        hd_steady: g.native_map_hd_steady.clone(),
         hd_frame: g.modern_hd_map_frame.clone(),
         hd_presented: g.modern_hd_map_presented.clone(),
     })
@@ -127,6 +130,7 @@ pub(crate) struct NativeCh20SkyKeySnapshot {
     clock: NativeBIOSClock,
     palette_phase_tick: (i64, i64),
     source: Option<indexedmap::NativeFrameInput<'static>>,
+    hd_steady: Option<NativeMapHDSteady>,
     hd_frame: Option<ModernHDMapFrame>,
     hd_presented: Option<ModernHDMapFrame>,
 }
@@ -142,11 +146,23 @@ impl NativeCh20SkyKeySnapshot {
         g.native_map_clock = self.clock;
         (g.native_fdother_palette_phase, g.native_fdother_palette_tick) = self.palette_phase_tick;
         g.native_map_frame_source = self.source;
+        g.native_map_hd_steady = self.hd_steady;
         (g.modern_hd_map_frame, g.modern_hd_map_presented) = (self.hd_frame, self.hd_presented);
     }
 }
 
 impl NativeCh20SkyKeyJob {
+    /// Go `j.hdWorld, j.hdInputErr = freezeModernSkyKeyWorld(g)`。只有 HD 主題與天空之鑰圖庫都在時才凍結（見 `modern_hd_sky_key.rs`）。
+    fn freeze_hd_world(&mut self, g: &Game) {
+        if !g.modern_sky_key_active().unwrap_or(false) {
+            return;
+        }
+        (self.hd_world, self.hd_input_err) = match g.freeze_modern_sky_key_world() {
+            Ok(world) => (Some(world), None),
+            Err(err) => (None, Some(err)),
+        };
+    }
+
     /// Go：`native_ch20_sky_key.go:193`，`func (j *nativeCh20SkyKeyJob) refreshPalette() error`
     fn refresh_palette(&mut self) -> Result<()> {
         self.palette = color_palette_from_nrgba(&fdother::vga_palette_from_dac(&self.dac)?);
@@ -182,7 +198,7 @@ impl NativeCh20SkyKeyJob {
             return Err(game_err!("pan step could not publish native map view"));
         }
         g.compose_native_map_frame().map_err(|err| game_err!("pan redraw: {}", err.message()))?;
-        // Go 在這裡以 `freezeModernSkyKeyWorld` 凍結 HD 世界（結果只給 HD 幀讀）；Rust 留到 R6。
+        self.freeze_hd_world(g);
         self.vga.clone_from(&g.native_map_vga);
         self.dac.clone_from(&g.native_map_dac);
         self.ticks = 0;
@@ -194,6 +210,7 @@ impl NativeCh20SkyKeyJob {
         if g.native_map_vga.len() as i64 != indexedmap::NATIVE_MAP_VGA_SIZE {
             return Err(game_err!("native 0x24336 baseline framebuffer is incomplete"));
         }
+        self.freeze_hd_world(g);
         self.base.clone_from(&g.native_map_vga);
         let base = self.spec.base_frame;
         if let Err(err) = self.fd_frames[base as usize].blit(&mut self.base, 320, -1) {
@@ -298,11 +315,8 @@ impl Game {
         let clip = load_native_ch20_sky_key_ani(&spec)
             .map_err(|err| game_err!("ANI #{}: {}", spec.ani_resource, err.message()))?;
         validate_native_ch20_sky_key_assets(&spec, &frames, Some(&clip))?;
-        // Go 的 `preflightModernSkyKey` 在沒有 HD 主題（或主題沒有天空之鑰圖組）時回 nil；Rust 的主題還沒有
-        // 天空之鑰圖組欄位，有主題就停在 R6。
-        if self.modern_story_portraits.is_some() {
-            todo!("R6: modern_hd_sky_key_assets.go:452 preflightModernSkyKey／prepareModernHDSkyKey（HD 主題）")
-        }
+        // Go `preflightModernSkyKey`：沒有 HD 主題（或主題沒有天空之鑰圖組）時不做事；有就逐格再核對原版畫格、遮罩與色盤。
+        self.preflight_modern_sky_key(&frames, &clip)?;
         let rollback = snapshot_native_ch20_sky_key_state(self);
 
         // 先把整段捲動的終點算出來驗一次，再走第一格；終點要與 advance_pan 逐格走出來的結果相同，
@@ -336,12 +350,20 @@ impl Game {
             ..Default::default()
         };
         // Go 先把工作放進 `g.nativeCh20SkyKey` 再走第一步；`advancePan` 不讀這個欄位，Rust 走完才放。
-        if let Err(err) = job.advance_pan(self) {
+        // 第一步之後準備 HD 幀（`prepareModernHDSkyKey`），失敗就還原地圖交易。
+        if let Err(err) = job.advance_pan(self).and_then(|()| self.prepare_native_ch20_sky_key_hd(&mut job)) {
             rollback.restore(self);
             return Err(err);
         }
         job.rollback = Some(rollback);
         self.native_ch20_sky_key = Some(job);
+        Ok(())
+    }
+
+    /// Go `job.hdFrame, err = g.prepareModernHDSkyKey(job, g.modernStoryPortraits, false); job.hdTheme = g.modernStoryPortraits`。
+    fn prepare_native_ch20_sky_key_hd(&mut self, job: &mut NativeCh20SkyKeyJob) -> Result<()> {
+        job.hd_frame = self.prepare_modern_hd_sky_key(job)?;
+        job.hd_theme = self.modern_theme_token();
         Ok(())
     }
 
@@ -411,7 +433,8 @@ impl Game {
             }
             _ => Err(game_err!("unknown presentation phase")),
         };
-        // Go 在這裡以 `prepareModernHDSkyKey` 準備 HD 幀；沒有 HD 主題時回 nil（開始時已停在 R6），不做事。
+        // Go 在這裡以 `prepareModernHDSkyKey` 準備 HD 幀；沒有 HD 主題時回 nil，不做事。
+        let result = result.and_then(|()| self.prepare_native_ch20_sky_key_hd(&mut j));
         self.native_ch20_sky_key = Some(j);
         if let Err(err) = result {
             self.fail_native_ch20_sky_key(err.message());
@@ -420,15 +443,24 @@ impl Game {
 
     /// Go：`native_ch20_sky_key.go:370`，`func (g *Game) drawNativeCh20SkyKey(screen *ebiten.Image) bool`
     pub(crate) fn draw_native_ch20_sky_key(&mut self, screen: Option<&mut Picture>) -> bool {
+        let token = self.modern_theme_token();
         let Some(j) = self.native_ch20_sky_key.as_mut() else {
             return false;
         };
         if j.vga.len() as i64 != indexedmap::NATIVE_MAP_VGA_SIZE || j.palette.len() != 256 {
             return false;
         }
-        if j.hd_frame.is_some() {
-            todo!("r6:native_ch20_sky_key.go:375 drawPreparedModernHDMapFrame（HD 天空之鑰幀）")
+        // 準備幀之後才換了主題：畫原生幀（KNOWN_DIFFERENCES `sky-key-no-restage`）。
+        if let Some(frame) = j.hd_frame.clone().filter(|_| token != 0 && j.hd_theme == token) {
+            let drawn = screen.is_none_or(|screen| self.draw_prepared_modern_hd_map_frame(screen, &frame));
+            if !drawn {
+                self.fail_native_ch20_sky_key("HD frame unavailable");
+                return false;
+            }
+            self.native_ch20_sky_key.as_mut().expect("失敗才會清掉工作").drawn = true;
+            return true;
         }
+        let j = self.native_ch20_sky_key.as_mut().unwrap();
         if let Some(screen) = screen {
             let img = indexed_frame(320, 200, &j.vga, j.palette.clone());
             let mut options = DrawImageOptions::default();
@@ -443,3 +475,7 @@ impl Game {
 #[cfg(test)]
 #[path = "native_ch20_sky_key/native_ch20_sky_key_test.rs"]
 mod native_ch20_sky_key_test;
+
+#[cfg(test)]
+#[path = "native_ch20_sky_key/native_ch20_sky_key_hd_test.rs"]
+mod native_ch20_sky_key_hd_test;

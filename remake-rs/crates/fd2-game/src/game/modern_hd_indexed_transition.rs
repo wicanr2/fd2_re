@@ -200,6 +200,7 @@ impl Game {
                 work_offset: 0,
                 background: Some(&source.backgrounds[i]),
                 ground: Vec::new(),
+                stage: None,
             };
             let frame = self.prepare_modern_hd_radial_map(&spec, set, &normal, Some(&mut weights))?;
             frames.push(Arc::new(unit_present_hd_border(&frame, &job.frame_vga[i], &source.palette)));

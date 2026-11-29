@@ -81,9 +81,12 @@ pub(crate) struct ModernStoryPortraitSet {
     /// Go `battleSurfaces`：以來源封存（`BG.DAT`、`TAI.DAT`）與資源編號為鍵的戰鬥背景與台座（按需解碼）。
     pub(crate) battle_surfaces: BTreeMap<String, BTreeMap<i64, ModernBattleSurfaceHD>>,
     pub(crate) map_overlays: Option<ModernMapOverlayHDResource>,
-    /// Go `mapEffects`（`modern_story_portrait.go:54`）：FDOTHER #6 效果圖格的 HD 重繪。主題載入器（`loadModernMapOverlayHDAsset`）
-    /// 還沒移植，所以正式主題目前載不到這個欄位（#334，與死亡素材組一起）；測試以合成的圖格組填入。
+    /// Go `mapEffects`（`modern_story_portrait.go:54`）：FDOTHER #6 效果圖格的 HD 重繪。由 `load_map_overlay_art`
+    /// （`modern_hd_map_overlay_assets.rs`，#334 B 片）載入；測試以合成的圖格組填入。
     pub(crate) map_effects: Option<ModernMapOverlayHDResource>,
+    /// Go `mapStages`（`modern_story_portrait.go`）：第 23 章整張舞台底圖的 HD 重繪（鍵是 FDOTHER 資源 42）。由
+    /// `load_map_stage`（`modern_hd_map_stage.rs`，#334 A 片）載入。
+    pub(crate) map_stages: BTreeMap<i64, Arc<ModernMapStageHD>>,
     pub(crate) physical_sfx: BTreeMap<[i64; 2], Vec<u8>>,
     pub(crate) battle_presentation: Option<ModernBattlePresentationProfile>,
     /// Go `facilitySuccess`（`modern_story_portrait.go:29`）。

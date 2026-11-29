@@ -98,6 +98,8 @@ pub(crate) struct ModernHDRadialMapSpec<'a> {
     pub(crate) work_offset: i64,
     pub(crate) background: Option<&'a [u8]>,
     pub(crate) ground: Vec<ModernHDRadialGroundLayer>,
+    /// 第 23 章的暫存狀態（Go `Stage`）；穩定世界帶整張舞台底圖時必須有。
+    pub(crate) stage: Option<&'a NativeCh23AdapterState>,
 }
 
 /// Go `color.NRGBAModel.Convert(color.RGBA)`：預乘值還原成非預乘（16 位元的整數除法，再取高 8 位元）。
@@ -217,8 +219,21 @@ impl Game {
         let frame = &input.frame;
         let terrain_map = self.hd_terrain_map(set)?;
         let mut shades: HashMap<(i64, bool), [Arc<Picture>; 4]> = HashMap::new();
-        for tile in &normal.terrain {
+        for (tile_index, tile) in normal.terrain.iter().enumerate() {
             let rect = rect_add(tile.rect, Point { x: -24, y: -24 });
+            // 第 23 章整張舞台底圖（Go `tile.Stage`）：四個放射計數各著色一次，依計數逐像素取。
+            if normal.stage_art && tile_index == 0 {
+                let picture = self.prepare_modern_hd_radial_stage(spec, set, &tc, &luts)?;
+                f.terrain.push(ModernHDTerrainDraw {
+                    image: Arc::new(picture),
+                    rect,
+                    frame: 0,
+                    work_offset: 0,
+                    scale_to_rect: false,
+                });
+                f.stage_art = true;
+                continue;
+            }
             // Normal rectangles include the native four-pixel inset.
             let (col, row) = ((tile.rect.min.x - 24) / 144, (tile.rect.min.y - 24) / 144);
             let at = (frame.camera_y + row) * frame.map_width + frame.camera_x + col;
@@ -400,6 +415,46 @@ impl Game {
     }
 }
 
+impl Game {
+    /// 第 23 章整張舞台底圖的放射重新著色：四個計數各以「計數次 LUT 之後的調色盤」著色一張舞台圖，輸出的每個像素取該位置的計數
+    /// 對應的那一張。
+    ///
+    /// Go：`modern_hd_heal_source.go:94`，`func (g *Game) prepareModernHDRadialStage(spec modernHDRadialMapSpec, set *modernStoryPortraitSet, counts []byte, luts [4][]byte) (*image.RGBA, error)`
+    pub(crate) fn prepare_modern_hd_radial_stage(
+        &self,
+        spec: &ModernHDRadialMapSpec<'_>,
+        set: &ModernStoryPortraitSet,
+        counts: &[u8],
+        luts: &[[u8; 256]; 4],
+    ) -> Result<Picture> {
+        if spec.stage.is_none() {
+            return Err(game_err!("modern HD radial: whole stage source absent"));
+        }
+        let mut shades: Vec<Picture> = Vec::with_capacity(4);
+        for lut in luts {
+            let palette: Vec<ColorRgba> = lut.iter().map(|&index| spec.palette[usize::from(index)]).collect();
+            let picture = self
+                .prepare_modern_hd_map_stage(&spec.input.frame, &palette, -1, spec.stage, set)?
+                .filter(|picture| (picture.width, picture.height) == (1872, 1152))
+                .ok_or_else(|| game_err!("modern HD radial: whole stage art absent"))?;
+            shades.push(picture);
+        }
+        let mut out = Picture::new_image(1872, 1152);
+        let data = out.pixels_mut();
+        for y in 0..1152i64 {
+            for x in 0..1872i64 {
+                let count = heal_hd_count_at(counts, x / 6, y / 6);
+                if count > 3 {
+                    return Err(game_err!("modern HD radial: stage remap count outside contract"));
+                }
+                let at = ((y * 1872 + x) * 4) as usize;
+                data[at..at + 4].copy_from_slice(&shades[usize::from(count)].read_pixels()[at..at + 4]);
+            }
+        }
+        Ok(out)
+    }
+}
+
 /// 治療 HD 幀的製作來源（Go 從 `nativeCommandHealPresentationJob` 取，Rust 在演出開始時以同一份借用輸入組出）。
 pub(crate) struct ModernHDHealSource<'a> {
     /// 轉場輸入轉成的幾何輸入（Go `hdInput`：目前戰場的單位與前景單位，沒有選取覆蓋層）。
@@ -419,7 +474,7 @@ pub(crate) struct ModernHDHealSource<'a> {
     pub(crate) effect_targets: &'a [indexedmap::NativeCommandHealTailTarget],
     pub(crate) mask_index: u8,
     /// 第 23 章的暫存底層（Go `mapStage`）；只用來播種前段的地面合成。
-    pub(crate) stage: Option<&'a [u8]>,
+    pub(crate) stage: Option<&'a NativeCh23AdapterState>,
 }
 
 /// 這一組圖格有沒有 HD 重繪（宣告了或有圖）。
@@ -496,12 +551,13 @@ impl Game {
             self.native_map_assets.as_ref().ok_or_else(|| game_err!("modern HD heal: native assets missing"))?;
         let palette = source.palette;
         let steady = self.freeze_modern_hd_steady_world(source.baseline_vga)?;
-        let objects = self.prepare_modern_hd_command_steady(
+        let objects = self.prepare_modern_hd_command_steady_stage(
             source.geometry,
             source.baseline_work,
             source.baseline_vga,
             palette,
             set,
+            source.stage,
         )?;
         let event = Arc::new(modern_player9_event_frame(&steady, source.baseline_vga, palette));
         let post_steady = Arc::new(self.prepare_modern_hd_command_steady(
@@ -526,7 +582,7 @@ impl Game {
             let mut work = vec![0u8; indexedmap::NATIVE_UNIT_PRESENT_WORK_SIZE as usize];
             let mut vga = vec![0u8; indexedmap::NATIVE_MAP_VGA_SIZE as usize];
             if let Some(stage) = source.stage {
-                indexedmap::seed_native_ch23_staging(&mut work, stage)?;
+                indexedmap::seed_native_ch23_staging(&mut work, &stage.staging)?;
             }
             indexedmap::compose_native_transition_frame(&mut work, &mut vga, &ground, *pass, lut)?;
             let spec = ModernHDRadialMapSpec {
@@ -537,6 +593,7 @@ impl Game {
                 work_offset: 0,
                 background: Some(&vga),
                 ground: Vec::new(),
+                stage: source.stage,
             };
             frames.front.push(Arc::new(self.prepare_modern_hd_radial_map(&spec, set, &objects, Some(&mut weights))?));
         }

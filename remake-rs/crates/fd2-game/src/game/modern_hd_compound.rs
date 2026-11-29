@@ -3,8 +3,8 @@
 //! 複合指令（28、32 到 35）與一般指令（0、1、2、3、5、6、7、8、9 AI）的 HD 畫格共用部分：把每一格已驗證的原生來源綁成
 //! `modernHDBattleSources`，演出建立時一次預備 HD 素材，繪製時交給 `publishModernHDBattlePlan`。
 //!
-//! 複合地圖尾段（`hdMap`、`drawModernHDCompoundMapFrame`、`bindModernHDCompoundMap`）屬 #334，不在這裡：主題登錄了 HD
-//! 地圖精靈時，`stage_modern_hd_compound_map` 以 `todo!` 停下，不靜默畫原生畫格。
+//! 複合地圖尾段（`hdMap`、`drawModernHDCompoundMapFrame`、`bindModernHDCompoundMap`）在 `modern_hd_compound_map.rs`（#334 A 片）；
+//! 畫格帶 `hd_map` 時 `draw_modern_hd_compound_frame` 交給它。
 //!
 //! Go 的 `sourceFrames()` 回傳指向實際來源的值複本；Rust 的畫格直接持有來源，所以以 [`ModernHDCommandBank`] 的
 //! `source_frames` 與 `source_frames_mut` 取得。
@@ -397,22 +397,6 @@ pub(crate) fn bind_modern_hd_compound_actor_slide(
     Ok(())
 }
 
-/// Go：`modern_hd_compound_map.go:119`，`func (g *Game) stageModernHDCompoundMap(frames []nativeCompoundPresentedFrame, set *modernStoryPortraitSet) (func(), error)`
-///
-/// Go 在主題沒有 HD 地圖精靈時回空函式；有時要凍結每個地圖尾段的 HD 世界（#334 的複合地圖場景）。Rust 尚未移植那一段，
-/// 有 HD 地圖精靈時停在這裡，不讓指令 32 到 35 的地圖尾段靜默畫原生畫格。
-pub(crate) fn stage_modern_hd_compound_map(
-    frames: &[NativeCompoundPresentedFrame],
-    set: Option<&ModernStoryPortraitSet>,
-) {
-    if frames.is_empty() || set.is_none_or(|set| set.map_sprites_hd.is_empty()) {
-        return;
-    }
-    todo!(
-        "R6: modern_hd_compound_map.go:119 stageModernHDCompoundMap（#334 複合地圖場景：HD 地圖精靈已登錄，地圖尾段要畫 HD 世界）"
-    )
-}
-
 impl Game {
     /// Go：`modern_hd_compound.go:156`，`func (g *Game) drawModernHDCompoundFrame(screen *ebiten.Image, frame *nativeCompoundPresentedFrame) (bool, error)`
     ///
@@ -423,7 +407,7 @@ impl Game {
         frame: &mut NativeCompoundPresentedFrame,
     ) -> Result<bool> {
         if frame.hd_map.is_some() {
-            todo!("R6: modern_hd_compound_map.go drawModernHDCompoundMapFrame（#334 複合地圖尾段 HD 世界）");
+            return self.draw_modern_hd_compound_map_frame(screen, frame);
         }
         if frame.hd_sources.is_none() || !self.hd_presentation_enabled() {
             return Ok(false);

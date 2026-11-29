@@ -7,7 +7,7 @@ use super::*;
 
 /// Go 兩個原版道具測試共用的第一章 map0 場景：只留兩名單位，`(0,0)` 使用者、`(1,0)` 目標。
 /// 缺原版地圖素材時回傳 `None`（`FD2_REQUIRE_ORIGINAL=1` 下失敗）。
-fn item_fixture(actor_camp: battle::Camp) -> Option<Game> {
+pub(crate) fn item_fixture(actor_camp: battle::Camp) -> Option<Game> {
     let mut g = Game {
         rng: Some(battle::GoMathRand::new(13)),
         native_ui_palette: load_native_ui_palette(),
@@ -58,7 +58,7 @@ fn item_fixture(actor_camp: battle::Camp) -> Option<Game> {
     Some(g)
 }
 
-fn item_plan(item_id: i64) -> battle::AIPlan {
+pub(crate) fn item_plan(item_id: i64) -> battle::AIPlan {
     battle::AIPlan {
         u: Some(0),
         target: Some(1),
@@ -71,7 +71,7 @@ fn item_plan(item_id: i64) -> battle::AIPlan {
 }
 
 /// 每格延遲改 1 後逐格 Draw／Step 到演出結束；`check` 在每步之後檢查交易沒有提早寫回。
-fn run_item_presentation(g: &mut Game, mut check: impl FnMut(&Game, i64)) {
+pub(crate) fn run_item_presentation(g: &mut Game, mut check: impl FnMut(&Game, i64)) {
     for frame in &mut g.native_ai_item_presentation.as_mut().unwrap().frames {
         frame.delay = 1;
     }

@@ -1,7 +1,7 @@
 //! Go 來源：`remake/cmd/fd2/native_command34_presentation.go`（536 行）。
 //!
-//! 原版索引色路徑與 HD 戰鬥段綁定（`bindModernHDCompound*`、`drawModernHDCompoundFrame`）都已移植；地圖尾段
-//! （`bindModernHDCompoundMap*`、`stageModernHDCompoundMap`）屬 #334。
+//! 原版索引色路徑、HD 戰鬥段綁定（`bindModernHDCompound*`、`drawModernHDCompoundFrame`）與地圖尾段
+//! （`bindModernHDCompoundMap*`、`stageModernHDCompoundMap`，#334 A 片）都已移植。
 
 use super::*;
 
@@ -53,7 +53,7 @@ pub(crate) fn native_command34_cloned_state(
 
 impl Game {
     /// 玩家指令 34（0x27FC9 → 0x22721／0x22866／0x22997）：前段與指令 33 相同（FDOTHER #67），地圖尾段
-    /// 連跑三段效果、遮罩與數字，每段數字的第一格寫入那一段的結果。HD 戰鬥段一併綁定，地圖尾段的 `stageModernHDCompoundMap` 在主題登錄 HD 地圖精靈時停在 `todo!`（#334）。
+    /// 連跑三段效果、遮罩與數字，每段數字的第一格寫入那一段的結果。HD 戰鬥段與地圖尾段（#334 A 片）一併綁定。
     ///
     /// Go：`native_command34_presentation.go:57`，`func (g *Game) startNativeCommand34Presentation(actor, confirmed *battle.Unit, then func(battle.NativeCompoundCommand34Result)) error`
     pub(crate) fn start_native_command34_presentation(
@@ -209,7 +209,6 @@ impl Game {
                     && (view.camera_y - 1..=view.camera_y + 8).contains(&t.y)
             })
             .collect();
-        // Go 另凍結地圖輸入給 HD 複合地圖場景（`freezeNativeCommand9MapInput`，R6）。
         let (baseline_work, baseline_vga) = (self.native_map_work.clone(), self.native_map_vga.clone());
         let roster = st.native_map_frame_roster()?;
         let (hud, hud_ok) = self.native_map_hud_input();
@@ -223,13 +222,28 @@ impl Game {
         let mut stage_work: [Vec<u8>; 3] = Default::default();
         let mut stage_vga: [Vec<u8>; 3] = Default::default();
         let (mut stage_base_work, mut stage_base_vga) = (baseline_work.clone(), baseline_vga.clone());
+        // HD 複合地圖場景：每一段的交易前場景接在上一段的交易後輸入上（第一段取穩定畫格凍結的輸入）。忠實模式與沒有 HD
+        // 地圖美術時不建立。
+        let map_wanted = self.modern_hd_compound_map_wanted();
+        let mut stage_input = map_wanted.then(|| self.steady_compound_input());
+        let mut map_before_stage: [Option<Arc<ModernHDCompoundMapScene>>; 3] = Default::default();
+        let mut map_after_stage: [Option<Arc<ModernHDCompoundMapScene>>; 3] = Default::default();
+        let mut effect_sources: [Vec<Vec<indexedmap::NativeCommandTailLayer>>; 3] = Default::default();
+        let mut digit_sources: [Vec<Vec<indexedmap::NativeCommandTailLayer>>; 3] = Default::default();
+        let mut effect_pixels_by_stage: [Vec<Vec<u8>>; 3] = Default::default();
+        let mut mask_pixels_by_stage: [Vec<Vec<u8>>; 3] = Default::default();
+        let mut digit_pixels_by_stage: [Vec<Vec<u8>>; 3] = Default::default();
         for (stage_index, schedule) in tail_schedule.iter().enumerate() {
             let st = self.st.as_ref().unwrap();
             let a = self.native_map_assets.as_ref().unwrap();
+            if let Some(input) = stage_input.take() {
+                map_before_stage[stage_index] =
+                    Some(self.new_modern_hd_compound_map_scene(input, &stage_base_work, &stage_base_vga, &map_palette));
+            }
             let mut effect_pixels = Vec::with_capacity(schedule.effect_frames as usize);
             for frame in 0..schedule.effect_frames {
                 let (mut work, mut vga) = (stage_base_work.clone(), stage_base_vga.clone());
-                indexedmap::compose_native_command_heal_effect_frame_with_sources(
+                let layers = indexedmap::compose_native_command_heal_effect_frame_with_sources(
                     &mut work,
                     &mut vga,
                     &stage_base_work,
@@ -241,6 +255,7 @@ impl Game {
                     schedule.effect_start + frame,
                 )?;
                 effect_pixels.push(vga);
+                effect_sources[stage_index].push(layers);
             }
             let (mut mask_work, mut mask_vga) = (stage_base_work.clone(), stage_base_vga.clone());
             indexedmap::compose_native_command_heal_mask_frame(
@@ -265,6 +280,16 @@ impl Game {
             let (mut post_work, mut post_vga) = (baseline_work.clone(), baseline_vga.clone());
             indexedmap::compose_native_frame(&mut post_work, &mut post_vga, &mut post_input)?;
             (stage_work[stage_index], stage_vga[stage_index]) = (post_work.clone(), post_vga.clone());
+            if map_wanted {
+                let frozen_post = self.freeze_compound_map_scene_input(&post_input);
+                map_after_stage[stage_index] = Some(self.new_modern_hd_compound_map_scene(
+                    frozen_post.clone(),
+                    &post_work,
+                    &post_vga,
+                    &map_palette,
+                ));
+                stage_input = Some(frozen_post);
+            }
             (stage_base_work, stage_base_vga) = (post_work.clone(), post_vga.clone());
             let stage = &plan.result.stages[stage_index];
             let mut queue = Vec::with_capacity(tail_targets.len() * 4);
@@ -292,7 +317,7 @@ impl Game {
             let mut digit_pixels = Vec::with_capacity(schedule.digit_frames as usize);
             for frame in 0..schedule.digit_frames {
                 let (mut work, mut vga) = (post_work.clone(), post_vga.clone());
-                indexedmap::compose_native_command_heal_digit_frame_with_sources(
+                let layers = indexedmap::compose_native_command_heal_digit_frame_with_sources(
                     &mut work,
                     &mut vga,
                     &post_work,
@@ -305,7 +330,11 @@ impl Game {
                     frame,
                 )?;
                 digit_pixels.push(vga);
+                digit_sources[stage_index].push(layers);
             }
+            (effect_pixels_by_stage[stage_index], digit_pixels_by_stage[stage_index]) =
+                (effect_pixels.clone(), digit_pixels.clone());
+            mask_pixels_by_stage[stage_index] = vec![baseline_vga.clone(), mask_vga.clone()];
             tail_effect_images[stage_index] = native_command24_indexed_images(&effect_pixels, &map_palette)?;
             mask_images[stage_index] =
                 native_command24_indexed_images(&[baseline_vga.clone(), mask_vga], &map_palette)?;
@@ -370,7 +399,14 @@ impl Game {
         )?;
         let sample1_at = main_start + common_schedule.sample1_frame as usize - 1;
         frames[sample1_at].sound = self.separated_command_sound(93, 1);
+        let ramp_start = frames.len();
         append_native_compound_frames(&mut frames, ramp_images, 6)?;
+        bind_modern_hd_compound_map_ramp(
+            &mut frames[ramp_start..],
+            map_before_stage[0].as_ref(),
+            &ramp_pixels,
+            common_schedule.palette_rgb,
+        )?;
         let (mut publish_at, mut stage_end) = ([0i64; 3], [0i64; 3]);
         let mut required = vec![frames[sample1_at].sound.clone()];
         for (stage_index, schedule) in tail_schedule.iter().enumerate() {
@@ -384,14 +420,43 @@ impl Game {
                 }
                 frames[effect_start + raw_frame as usize].sound = sample.clone();
             }
+            bind_modern_hd_compound_map(
+                &mut frames[effect_start..],
+                map_before_stage[stage_index].as_ref(),
+                &effect_pixels_by_stage[stage_index],
+                Some(&effect_sources[stage_index]),
+                &[],
+                0,
+                true,
+                &format!("map-effect-{stage_index}"),
+            )?;
             let mask_start = frames.len();
             for index in 0..schedule.mask_pairs * 2 + 1 {
                 let image = mask_images[stage_index][index as usize % 2].clone();
                 frames.push(NativeCompoundPresentedFrame { image, delay: 1, ..Default::default() });
             }
             frames[mask_start].sound = self.separated_command_sound(80, 1);
+            bind_modern_hd_compound_map_mask_stage(
+                &mut frames[mask_start..],
+                map_before_stage[0].as_ref(),
+                map_before_stage[stage_index].as_ref(),
+                &mask_pixels_by_stage[stage_index],
+                &effect_targets,
+                schedule.mask_index as u8,
+                &format!("map-mask-{stage_index}"),
+            )?;
             publish_at[stage_index] = frames.len() as i64;
             append_native_compound_frames(&mut frames, std::mem::take(&mut digit_images[stage_index]), 1)?;
+            bind_modern_hd_compound_map(
+                &mut frames[publish_at[stage_index] as usize..],
+                map_after_stage[stage_index].as_ref(),
+                &digit_pixels_by_stage[stage_index],
+                Some(&digit_sources[stage_index]),
+                &[],
+                0,
+                true,
+                &format!("map-digits-{stage_index}"),
+            )?;
             stage_end[stage_index] = frames.len() as i64;
             required.push(frames[effect_start].sound.clone());
             required.push(frames[mask_start].sound.clone());
@@ -406,7 +471,7 @@ impl Game {
             platform.as_ref(),
             self.modern_story_portraits.as_ref(),
         )?;
-        stage_modern_hd_compound_map(&frames, self.modern_story_portraits.as_ref());
+        self.stage_modern_hd_compound_map(&mut frames)?;
         if let Some(staged) = publish_hd {
             staged.publish();
         }
@@ -559,4 +624,4 @@ impl Game {
 
 #[cfg(test)]
 #[path = "native_command34_presentation/native_command34_presentation_test.rs"]
-mod native_command34_presentation_test;
+pub(crate) mod native_command34_presentation_test;

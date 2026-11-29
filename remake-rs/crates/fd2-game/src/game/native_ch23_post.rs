@@ -24,10 +24,10 @@ pub(crate) struct NativeCh23AdapterState {
 /// 不 derive `Debug`／`Clone`：欄位含 callback（`Box<dyn FnOnce>`）、檔案或亂數產生器等做不到的型別。
 #[derive(Default)]
 pub(crate) struct NativeCh23LoopJob {
-    pub(crate) hd_source: Option<ModernHDCh23Source>,
-    pub(crate) hd_frame: Option<ModernHDMapFrame>,
-    pub(crate) hd_theme: Option<ModernStoryPortraitSet>,
-    pub(crate) hd_input_err: Option<GameError>,
+    /// 這一次 draw 的 HD 世界（Go `hdFrame`），製作來源不存進工作，見 `modern_hd_ch23.rs`。
+    pub(crate) hd_frame: Option<Arc<ModernHDMapFrame>>,
+    /// 預備它的主題序號（Go `hdTheme` 指標）；沒有主題是 0。
+    pub(crate) hd_theme: u64,
     pub(crate) spec: fdother::NativeCh23LoopSpec,
     pub(crate) stage: i64,
     pub(crate) draw: i64,
@@ -216,7 +216,7 @@ impl Game {
             self.native_ch23_state.as_mut().unwrap().latch = stage;
         }
         let before = self.snapshot_native_ch23_loop_state();
-        let result = (|| -> Result<ColorPalette> {
+        let result = (|| -> Result<(ColorPalette, Option<Arc<ModernHDMapFrame>>)> {
             let raw_tick = self.native_map_clock.sample(now);
             let adapter = self.native_ch23_state.as_mut().unwrap();
             if raw_tick != adapter.tick_snapshot {
@@ -233,12 +233,16 @@ impl Game {
             self.modern_hd_map_composing = false;
             self.compose_native_map_frame_at_with_palette_cycle(now, false, true)
                 .map_err(|err| game_err!("indexed draw: {}", err.message()))?;
-            Ok(color_palette_from_nrgba(&fdother::vga_palette_from_dac(&self.native_map_dac)?))
+            let palette = color_palette_from_nrgba(&fdother::vga_palette_from_dac(&self.native_map_dac)?);
+            // HD 世界（Go `prepareModernHDCh23`）：失敗就整個 draw 失敗並還原。
+            Ok((palette, self.prepare_modern_hd_ch23()?))
         })();
         match result {
-            Ok(palette) => {
+            Ok((palette, hd_frame)) => {
+                let token = self.modern_theme_token();
                 let j = self.native_ch23_loop.as_mut().unwrap();
                 (j.palette, j.wait_frames, j.drawn) = (palette, 3, false);
+                (j.hd_frame, j.hd_theme) = (hd_frame, token);
                 Ok(())
             }
             Err(err) => {
@@ -317,14 +321,25 @@ impl Game {
         self.step_native_ch23_loop_at(now);
     }
 
-    /// 原版索引色分支：以本次 draw 的調色盤畫目前 VGA 並承認呈現。
+    /// HD 世界（準備它的主題是目前的主題）優先，否則以本次 draw 的調色盤畫目前 VGA 並承認呈現。
     ///
     /// Go：`native_ch23_post.go:307`，`func (g *Game) drawNativeCh23Loop(screen *ebiten.Image) bool`
     pub(crate) fn draw_native_ch23_loop(&mut self, screen: Option<&mut Picture>) -> bool {
         let vga_ok = self.native_map_vga.len() as i64 == indexedmap::NATIVE_MAP_VGA_SIZE;
+        let token = self.modern_theme_token();
         let Some(j) = self.native_ch23_loop.as_mut().filter(|j| j.palette.len() == 256 && vga_ok) else {
             return false;
         };
+        if let Some(frame) = j.hd_frame.clone().filter(|_| token != 0 && j.hd_theme == token) {
+            if let Some(screen) = screen
+                && !self.draw_prepared_modern_hd_map_frame(screen, &frame)
+            {
+                self.fail_native_ch23_loop("HD frame unavailable");
+                return false;
+            }
+            self.native_ch23_loop.as_mut().expect("上面取得過").drawn = true;
+            return true;
+        }
         if let Some(screen) = screen {
             let img = indexed_frame(320, 200, &self.native_map_vga, j.palette.clone());
             let mut options = DrawImageOptions::default();

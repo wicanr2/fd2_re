@@ -35,6 +35,7 @@ fn load_theme_art() -> Result<ModernThemeArt> {
     set.load_facility_art(catalog, &root)?;
     set.load_ui_icon_art(catalog, &root)?;
     set.load_battle_art(catalog, &root)?;
+    set.load_map_overlay_art(catalog, &root)?;
     let opening = ModernOpening::load(catalog, &root, Path::new(&separated_asset_path("")))?
         .ok_or_else(|| game_err!("modern theme: HD opening unavailable"))?;
     Ok(ModernThemeArt { set, opening })

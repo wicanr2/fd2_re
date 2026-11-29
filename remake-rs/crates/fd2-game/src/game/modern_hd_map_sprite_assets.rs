@@ -195,6 +195,8 @@ impl ModernStoryPortraitSet {
         self.map_sprites_hd = pictures(hd);
         self.map_sprite_feet = feet;
         self.terrain_hd = Some(terrain_hd);
+        // 第 23 章整張舞台底圖（清冊有這個角色才載入，Go `loadModernMapStageHD`）。
+        self.load_map_stage(catalog, root)?;
         Ok(())
     }
 

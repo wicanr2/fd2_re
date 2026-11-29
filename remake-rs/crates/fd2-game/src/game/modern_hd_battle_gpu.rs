@@ -125,7 +125,7 @@ fn is_valid_unit(value: f32) -> bool {
 }
 
 /// 著色器對一個取樣點的運算（`modernHDBattleShader` 的 `Fragment`，`color` 是 1）。`src` 是預乘 RGBA 的 8 位元。
-fn shade_pixel(src: [u8; 4], fill: Option<[f32; 3]>, subtract: f32, tint: [f32; 3], mix: f32) -> [u8; 4] {
+pub(crate) fn shade_pixel(src: [u8; 4], fill: Option<[f32; 3]>, subtract: f32, tint: [f32; 3], mix: f32) -> [u8; 4] {
     if src[3] == 0 {
         return [0; 4];
     }

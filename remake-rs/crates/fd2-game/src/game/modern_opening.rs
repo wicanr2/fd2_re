@@ -283,6 +283,10 @@ impl ModernOpening {
                 CatalogEntry::Other => {}
             }
         }
+        // Go `loadModernStoryPortraitSetWithProgress` 的群組檢查：天空之鑰的兩個圖庫要成對。
+        if opening.sky_key.fd34.is_some() != opening.sky_key.ani0.is_some() {
+            return Err(game_err!("modern sky key: animation pair is incomplete"));
+        }
         match opening.banks.len() {
             0 => Ok(None),
             12 if opening.sky_key.ani0.is_some() => Ok(Some(opening)),

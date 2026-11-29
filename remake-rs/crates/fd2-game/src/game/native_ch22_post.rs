@@ -20,17 +20,11 @@ pub(crate) struct Native2189AJob {
     pub(crate) drawn: bool,
     pub(crate) then: Option<Box<dyn FnOnce(&mut Game) + Send>>,
     pub(crate) rollback: Option<Box<dyn FnOnce(&mut Game) + Send>>,
-    pub(crate) hd_input: indexedmap::NativeFrameInput<'static>,
-    pub(crate) hd_input_err: Option<GameError>,
-    pub(crate) hd_terrain: Vec<u8>,
-    pub(crate) hd_radial: Vec<fdother::RadialLUTRemap>,
-    pub(crate) hd_luts: Vec<Vec<u8>>,
-    pub(crate) hd_frames: Vec<ModernHDMapFrame>,
-    pub(crate) hd_theme: Option<ModernStoryPortraitSet>,
+    /// 指令 11、12 的前奏 HD 幀（十段放射幀加穩定世界；Go `hdFrames`），製作來源不存進工作，見 `modern_hd_command_prelude.rs`。
+    pub(crate) hd_frames: Vec<Arc<ModernHDMapFrame>>,
+    /// 預備它的主題序號（Go `hdTheme` 指標）；沒有主題是 0。
+    pub(crate) hd_theme: u64,
     pub(crate) map_stage: Option<NativeCh23AdapterState>,
-    pub(crate) hd_scene: Option<ModernHDCompoundMapScene>,
-    pub(crate) hd_steady: Option<ModernHDCompoundMapScene>,
-    pub(crate) hd_signature: [u8; 32],
 }
 
 /// Go：`native_ch22_post.go:39`，`func nativeTransitionInput(in indexedmap.NativeFrameInput) indexedmap.NativeTransitionFrameInput`
@@ -66,7 +60,7 @@ pub(crate) fn native_transition_input<'a>(
 
 impl Game {
     /// 0x2189A 十段圓形 LUT 演出：十段畫面加上 0x219A3 呼叫 0x11CAC(0) 的穩定畫面全部預先算好，才發布第一段。
-    /// HD 綁定（指令 10～12 的前奏）與其他 Rust 演出相同另期。
+    /// 指令 10～12 的前奏在主題存在時另備 HD 幀（#334 A 片）。
     ///
     /// Go：`native_ch22_post.go:52`，`func (g *Game) startNative2189A(loop campaign.Native2189ALoop, then func()) error`
     pub(crate) fn start_native_2189a(
@@ -95,8 +89,6 @@ impl Game {
         {
             return Err(GameError::new("native 0x2189A call differs from recovered ch22/command11-12 contracts"));
         }
-        // Go 在 `nativeCmd1012` 存在時另凍結 HD 前奏用的地圖輸入、徑向 LUT 與穩定場景（`hdInput`、`hdRadial`、
-        // `hdSteady`），錯誤只記在工作上不擲出；這些 HD 欄位屬 R6，原版路徑不受影響。
         if self.st.as_ref().is_none_or(|st| !st.has_native_map_view_state)
             || self.m.is_none()
             || !native_map_assets_available(self.native_map_assets.as_ref())
@@ -158,25 +150,28 @@ impl Game {
         let center_y = (i64::from(presentation.y) - transition.camera_y) * 24 + 18;
         let (mut work_frames, mut vga_frames) = (Vec::with_capacity(11), Vec::with_capacity(11));
         let offset = lp.work_offset as usize;
+        // 指令 10 到 12 的前奏（`nativeCmd1012` 存在）另記每段的放射範圍與 LUT 給 HD 幀用（Go `hdRadial`、`hdLUTs`）。
+        let command_prelude = self.native_cmd1012.is_some();
+        let (mut hd_radial, mut hd_luts) = (Vec::new(), Vec::new());
         for i in 0..10 {
             let mut work = snapshot.clone();
             let mut vga = map_vga.clone();
             let radius = initial_radius + i as i64 * radius_step;
-            fdother::apply_radial_lut_remap(
-                &mut work[offset..],
-                lp.work_stride,
-                &assets.luts[i],
-                fdother::RadialLUTRemap {
-                    center_x,
-                    center_y,
-                    radius,
-                    scale: 12,
-                    start_y: 0,
-                    end_y: lp.clip_height,
-                    clip_width: lp.clip_width,
-                },
-            )
-            .map_err(|err| game_err!("native 0x2189A pass {i}: {err}"))?;
+            let spec = fdother::RadialLUTRemap {
+                center_x,
+                center_y,
+                radius,
+                scale: 12,
+                start_y: 0,
+                end_y: lp.clip_height,
+                clip_width: lp.clip_width,
+            };
+            if command_prelude {
+                hd_radial.push(spec);
+                hd_luts.push(assets.luts[i].clone());
+            }
+            fdother::apply_radial_lut_remap(&mut work[offset..], lp.work_stride, &assets.luts[i], spec)
+                .map_err(|err| game_err!("native 0x2189A pass {i}: {err}"))?;
             indexedmap::redraw_native_unit_present_objects(&mut work, &transition)
                 .map_err(|err| game_err!("native 0x2189A pass {i} object redraw: {err}"))?;
             indexedmap::copy_native_unit_present_viewport(&mut vga, &work)
@@ -193,6 +188,28 @@ impl Game {
             .map_err(|err| game_err!("native 0x2189A steady restore: {err}"))?;
         work_frames.push(steady_work);
         vga_frames.push(steady_vga);
+        // 指令 10 到 12 在主題存在且已準備好 HD 幀時，前奏也準備 HD 幀（Go：`nativeCmd1012.hdFrames != nil`）；失敗就不啟動。
+        let mut hd_frames = Vec::new();
+        let hd_theme = self.modern_theme_token();
+        if let (Some(set), true) = (
+            self.modern_story_portraits.as_ref(),
+            self.native_cmd1012.as_ref().is_some_and(|job| job.hd_frames.is_some()),
+        ) {
+            let geometry = freeze_modern_hd_command_geometry(&input)?;
+            let source = ModernHDPreludeSource {
+                input: &geometry,
+                stage: stage.as_ref(),
+                scene_work: &map_work,
+                scene_vga: &map_vga,
+                palette: &palette,
+                terrain: &snapshot,
+                radial: &hd_radial,
+                luts: &hd_luts,
+                work_frames: &work_frames,
+                vga_frames: &vga_frames,
+            };
+            hd_frames = self.prepare_modern_hd_command_prelude(&source, set)?;
+        }
         let rollback: Box<dyn FnOnce(&mut Game) + Send> = Box::new(move |g: &mut Game| {
             (g.native_map_work, g.native_map_vga) = (map_work, map_vga);
         });
@@ -203,6 +220,8 @@ impl Game {
             then: Some(then),
             rollback: Some(rollback),
             map_stage: stage,
+            hd_frames,
+            hd_theme,
             ..Default::default()
         });
         self.publish_native_2189a_frame();
@@ -252,9 +271,24 @@ impl Game {
     /// Go：`native_ch22_post.go:229`，`func (g *Game) drawNative2189A(screen *ebiten.Image) bool`
     pub(crate) fn draw_native_2189a(&mut self, screen: Option<&mut Picture>) -> bool {
         let vga_ok = self.native_map_vga.len() as i64 == indexedmap::NATIVE_MAP_VGA_SIZE;
+        let token = self.modern_theme_token();
         let Some(j) = self.native2189_a.as_mut().filter(|j| j.palette.len() == 256 && vga_ok) else {
             return false;
         };
+        // HD 幀（準備它的主題是目前的主題）優先：第 `index` 張。
+        if !j.hd_frames.is_empty() && token != 0 && j.hd_theme == token {
+            let Some(frame) = usize::try_from(j.index).ok().and_then(|i| j.hd_frames.get(i)).cloned() else {
+                return false;
+            };
+            if let Some(screen) = screen
+                && !self.draw_prepared_modern_hd_map_frame(screen, &frame)
+            {
+                return false;
+            }
+            self.native2189_a.as_mut().expect("上面取得過").drawn = true;
+            return true;
+        }
+        let j = self.native2189_a.as_mut().expect("上面取得過");
         if let Some(screen) = screen {
             let img = indexed_frame(320, 200, &self.native_map_vga, j.palette.clone());
             let mut options = DrawImageOptions::default();

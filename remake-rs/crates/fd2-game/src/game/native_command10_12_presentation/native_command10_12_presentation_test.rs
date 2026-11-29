@@ -115,7 +115,7 @@ fn test_native_command1012_prelude_cannot_disappear_silently() {
 
 /// Go：`modern_hd_commands10_12_map_test.go:15` `command1012HDTestGame` 與 `modern_hd_player9_map_test.go:40`
 /// `player9MapTestGame`（命中版）：map0 的施放者 `(1,6)`、目標 `(2,6)`。HD 主題屬 R6。
-fn command1012_test_game(id: i64) -> Option<(Game, UnitIdx, UnitIdx)> {
+pub(crate) fn command1012_test_game(id: i64) -> Option<(Game, UnitIdx, UnitIdx)> {
     let (mut g, actor, target) = ordinary_command_test_game()?;
     let st = g.st.as_mut().unwrap();
     let record = battle::NativeCommandRecord {

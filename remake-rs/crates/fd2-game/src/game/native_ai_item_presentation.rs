@@ -124,11 +124,12 @@ impl Game {
         let baseline_work = self.native_map_work.clone();
         let baseline_vga = self.native_map_vga.clone();
         let mut frames = Vec::new();
+        let (mut effect_pixels, mut effect_sources) = (Vec::new(), Vec::new());
         for index in tail.effect_start..tail.effect_start + tail.effect_frames {
             let effect = map.fdother6.get(index as usize).ok_or_else(|| game_err!("缺少敵方道具演出格 {index}"))?;
             let mut work = baseline_work.clone();
             let mut pixels = baseline_vga.clone();
-            indexedmap::compose_native_command_heal_effect_frame(
+            let layers = indexedmap::compose_native_command_heal_effect_frame_with_sources(
                 &mut work,
                 &mut pixels,
                 &baseline_work,
@@ -136,7 +137,11 @@ impl Game {
                 &effect_targets,
                 view.camera_x,
                 view.camera_y,
+                6,
+                index,
             )?;
+            effect_pixels.push(pixels.clone());
+            effect_sources.push(layers);
             frames.push(NativeCompoundPresentedFrame {
                 image: Some(image(pixels)),
                 delay: tail.effect_frame_delay_ticks,
@@ -157,6 +162,7 @@ impl Game {
             idle,
             tail.mask_index as u8,
         )?;
+        let mask_vga = mask.clone();
         let masks = [image(baseline_vga.clone()), image(mask)];
         let mask_start = frames.len();
         for index in 0..tail.mask_pairs * 2 + 1 {
@@ -193,10 +199,11 @@ impl Game {
                 visible,
             )?;
         }
+        let (mut digit_pixels, mut digit_sources) = (Vec::new(), Vec::new());
         for index in 0..tail.digit_frames {
             let mut work = post_transaction_work.clone();
             let mut pixels = post_vga.clone();
-            indexedmap::compose_native_command_heal_digit_frame(
+            let layers = indexedmap::compose_native_command_heal_digit_frame_with_sources(
                 &mut work,
                 &mut pixels,
                 &post_transaction_work,
@@ -208,6 +215,8 @@ impl Game {
                 tail.digit_vertical,
                 index,
             )?;
+            digit_pixels.push(pixels.clone());
+            digit_sources.push(layers);
             frames.push(NativeCompoundPresentedFrame { image: Some(image(pixels)), delay: 1, ..Default::default() });
         }
         for (index, selector) in [(0, tail.effect_sample), (mask_start, tail.mask_sample)] {
@@ -217,6 +226,43 @@ impl Game {
                 return Err(game_err!("敵方道具缺少原版樣本 80/{selector}"));
             }
         }
+        // HD 地圖尾段（交易前取穩定畫格凍結的輸入，交易後取剛組出的輸入）；忠實模式與沒有 HD 地圖美術時不建立場景。
+        let (map_before, map_after) = self.modern_hd_before_after_scenes(
+            &palette,
+            (&baseline_work, &baseline_vga),
+            &input,
+            (&post_transaction_work, &post_vga),
+        );
+        bind_modern_hd_compound_map(
+            &mut frames[..mask_start],
+            map_before.as_ref(),
+            &effect_pixels,
+            Some(&effect_sources),
+            &[],
+            0,
+            true,
+            "item-effect",
+        )?;
+        bind_modern_hd_compound_map_mask(
+            &mut frames[mask_start..publish_at],
+            map_before.as_ref(),
+            &baseline_vga,
+            &mask_vga,
+            &effect_targets,
+            tail.mask_index as u8,
+            "item-mask",
+        )?;
+        bind_modern_hd_compound_map(
+            &mut frames[publish_at..],
+            map_after.as_ref(),
+            &digit_pixels,
+            Some(&digit_sources),
+            &[],
+            0,
+            true,
+            "item-digits",
+        )?;
+        self.stage_modern_hd_compound_map(&mut frames)?;
         Ok(NativeAIItemPresentationJob {
             transaction: Some(transaction),
             frames,
@@ -304,10 +350,11 @@ impl Game {
         let baseline_work = self.native_map_work.clone();
         let baseline_vga = self.native_map_vga.clone();
         let mut frames = Vec::new();
+        let (mut effect_pixels, mut effect_sources) = (Vec::new(), Vec::new());
         for index in schedule.effect_start..schedule.effect_start + schedule.effect_frames {
             let effect = &map.fdother6[index as usize];
             let (mut work, mut pixels) = (baseline_work.clone(), baseline_vga.clone());
-            indexedmap::compose_native_command_heal_effect_frame(
+            let layers = indexedmap::compose_native_command_heal_effect_frame_with_sources(
                 &mut work,
                 &mut pixels,
                 &baseline_work,
@@ -315,13 +362,19 @@ impl Game {
                 &visible,
                 view.camera_x,
                 view.camera_y,
+                6,
+                index,
             )?;
+            effect_pixels.push(pixels.clone());
+            effect_sources.push(layers);
             frames.push(NativeCompoundPresentedFrame {
                 image: Some(image(pixels)),
                 delay: schedule.effect_frame_delay_ticks,
                 ..Default::default()
             });
         }
+        let effect_end = frames.len();
+        let mut blend_pixels = Vec::new();
         for &blend in schedule.blend.iter().take(schedule.blend_frames as usize) {
             let (mut work, mut pixels) = (baseline_work.clone(), baseline_vga.clone());
             indexedmap::compose_native_ai_item_damage_blend_frame(
@@ -337,6 +390,7 @@ impl Game {
                 blend,
                 schedule.raw_base as u8,
             )?;
+            blend_pixels.push(pixels.clone());
             frames.push(NativeCompoundPresentedFrame {
                 image: Some(image(pixels)),
                 delay: schedule.blend_delay_ticks,
@@ -372,9 +426,10 @@ impl Game {
                 queue = battle::append_native_presentation_miss(&queue, target.record_index);
             }
         }
+        let (mut digit_pixels, mut digit_sources) = (Vec::new(), Vec::new());
         for index in 0..schedule.digit_frames {
             let (mut work, mut pixels) = (post_transaction_work.clone(), post_vga.clone());
-            indexedmap::compose_native_command_heal_digit_frame(
+            let layers = indexedmap::compose_native_command_heal_digit_frame_with_sources(
                 &mut work,
                 &mut pixels,
                 &post_transaction_work,
@@ -386,6 +441,8 @@ impl Game {
                 schedule.digit_vertical,
                 index,
             )?;
+            digit_pixels.push(pixels.clone());
+            digit_sources.push(layers);
             frames.push(NativeCompoundPresentedFrame {
                 image: Some(image(pixels)),
                 delay: schedule.digit_frame_delay_ticks,
@@ -397,6 +454,41 @@ impl Game {
         if !os_mute_or_shot(Some(self)) && frames[0].sound.is_empty() {
             return Err(game_err!("native AI item required raw sample unavailable"));
         }
+        let (map_before, map_after) = self.modern_hd_before_after_scenes(
+            &palette,
+            (&baseline_work, &baseline_vga),
+            &input,
+            (&post_transaction_work, &post_vga),
+        );
+        bind_modern_hd_compound_map(
+            &mut frames[..effect_end],
+            map_before.as_ref(),
+            &effect_pixels,
+            Some(&effect_sources),
+            &[],
+            0,
+            true,
+            "item-effect",
+        )?;
+        bind_modern_hd_item_damage(
+            &mut frames[effect_end..publish_at],
+            map_before.as_ref(),
+            &blend_pixels,
+            &visible,
+            &schedule.blend,
+            schedule.raw_base as u8,
+        )?;
+        bind_modern_hd_compound_map(
+            &mut frames[publish_at..],
+            map_after.as_ref(),
+            &digit_pixels,
+            Some(&digit_sources),
+            &[],
+            0,
+            true,
+            "item-digits",
+        )?;
+        self.stage_modern_hd_compound_map(&mut frames)?;
         Ok(NativeAIItemPresentationJob {
             transaction: Some(transaction),
             frames,
@@ -522,6 +614,12 @@ impl Game {
                 palette: palette.clone(),
             }))
         };
+        let (map_before, map_after) = self.modern_hd_before_after_scenes(
+            &palette,
+            (&baseline_work, &baseline_vga),
+            &input,
+            (&post_transaction_work, &post_vga),
+        );
         let mut frames = Vec::new();
         let push = |frames: &mut Vec<NativeCompoundPresentedFrame>, layer: &[Vec<u8>], delay: i64| -> Result<()> {
             if layer.is_empty() || delay <= 0 {
@@ -533,6 +631,7 @@ impl Game {
             Ok(())
         };
         push(&mut frames, &tail.effect, schedule.effect_delay_ticks)?;
+        let effect_end = frames.len();
         push(&mut frames, &tail.toggle, native_delay_ticks(schedule.toggle_delay_ms))?;
         let publish_at = frames.len();
         push(&mut frames, &tail.result, 1)?;
@@ -545,6 +644,37 @@ impl Game {
         if !os_mute_or_shot(Some(self)) && frames[0].sound.is_empty() {
             return Err(game_err!("native AI item required raw sample unavailable"));
         }
+        bind_modern_hd_compound_map(
+            &mut frames[..effect_end],
+            map_before.as_ref(),
+            &tail.effect,
+            Some(&tail.effect_sources),
+            &[],
+            0,
+            true,
+            "item-effect",
+        )?;
+        bind_modern_hd_compound_map(
+            &mut frames[effect_end..publish_at],
+            map_before.as_ref(),
+            &tail.toggle,
+            Some(&tail.toggle_sources),
+            &[],
+            0,
+            true,
+            "item-toggle",
+        )?;
+        bind_modern_hd_compound_map(
+            &mut frames[publish_at..],
+            map_after.as_ref(),
+            &tail.result,
+            Some(&tail.result_sources),
+            &[],
+            0,
+            true,
+            "item-digits",
+        )?;
+        self.stage_modern_hd_compound_map(&mut frames)?;
         Ok(NativeAIItemPresentationJob {
             transaction: Some(transaction),
             frames,
@@ -558,11 +688,38 @@ impl Game {
         })
     }
 
+    /// 畫目前的道具演出畫格：HD 地圖尾段世界（`drawModernHDCompoundMapFrame`）優先，沒有就畫原生索引色畫格。
+    ///
+    /// Go：`native_ai_item_presentation.go:625`，`func (g *Game) drawNativeAIItemPresentation(screen *ebiten.Image) bool`
+    ///
+    /// 偏離 Go：Go 在主題登錄了 125 組 HD 地圖精靈而畫格沒有畫成 HD 時失敗（演出中換主題由 `applyTheme` 重新準備，所以不會
+    /// 發生）；Rust 不重新準備，演出建立之後才換了主題的畫格改畫原生畫格（KNOWN_DIFFERENCES `compound-map-no-restage`）。
     pub(crate) fn draw_native_ai_item_presentation(&mut self, screen: &mut Picture) -> bool {
         let Some(job) = self.native_ai_item_presentation.as_mut() else { return false };
-        let Some(image) = job.frames.get(job.frame as usize).and_then(|frame| frame.image.as_ref()) else {
+        let Some(index) =
+            usize::try_from(job.frame).ok().filter(|&index| job.frames.get(index).is_some_and(|f| f.image.is_some()))
+        else {
             return false;
         };
+        if job.frames[index].hd_map.is_some() {
+            let frame = std::mem::take(&mut job.frames[index]);
+            let result = self.draw_modern_hd_compound_map_frame(Some(&mut *screen), &frame);
+            let job = self.native_ai_item_presentation.as_mut().expect("演出不會在繪製中被取消");
+            job.frames[index] = frame;
+            match result {
+                Err(err) => {
+                    self.fail_native_ai_item_presentation(&err);
+                    return false;
+                }
+                Ok(true) => {
+                    self.native_ai_item_presentation.as_mut().expect("上面檢查過").drawn = true;
+                    return true;
+                }
+                Ok(false) => {}
+            }
+        }
+        let job = self.native_ai_item_presentation.as_mut().expect("上面檢查過");
+        let Some(image) = job.frames[index].image.as_ref() else { return false };
         let mut draw = DrawImageOptions::default();
         draw.geo_m.scale(2.0, 2.0);
         screen.draw_image(image, &draw);
@@ -674,4 +831,4 @@ impl Game {
 
 #[cfg(test)]
 #[path = "native_ai_item_presentation_test.rs"]
-mod native_ai_item_presentation_test;
+pub(crate) mod native_ai_item_presentation_test;

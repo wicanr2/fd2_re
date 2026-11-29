@@ -1,29 +1,73 @@
 //! Go 來源：`remake/cmd/fd2/modern_hd_player9_map.go`（251 行）。
 //!
 //! 骨架：Go 檔的 3 個函式中產生 1 個（階段 0 清單），其餘標 `r8`，見 `PORTING.json`。
-//! HD 檔：型別只保留第一章忠實模式執行到的欄位，其餘欄位與函式在 R6。
 //!
 //! #332 第二片：移植 `modernPlayer9EventFrame`（索引轉場、治療與事件 61 的 HD 幀都由它把穩定世界轉成「不含介面的事件幀」）。
-//! `freezeNativeCommand9MapInput` 仍是 `todo!`：Rust 的 `NativeFrameInput` 借用素材，不能凍結進 `Game`，#331 第一片起改用
-//! `modern_hd_steady_world.rs` 的凍結世界。`prepareModernHDPlayer9Frames`（指令 9）屬 #334。
+//! #334 B 片：移植 `modernHDPlayer9Frames`、`freezeNativeCommand9MapInput` 與 `prepareModernHDPlayer9Frames`（玩家指令 9 的 HD 幀）。
+//!
+//! 偏離 Go（Rust 的 `NativeFrameInput` 借用素材與戰場狀態，不能存進工作，見 `modern_hd_compound_map_source.rs`）：
+//! - `freezeNativeCommand9MapInput` 回傳凍結輸入（[`FrozenCompoundMapInput`]，取最近一次穩定合成記下的），不是借用的整份輸入；檢查照
+//!   Go：選取覆蓋層不得依目的緩衝而變（凍結時以兩種背景探針檢查）、凍結輸入合成出的 VGA 必須等於目前的原生畫格
+//!   （`typed input differs from frozen VGA snapshot`）。
+//! - 複合場景（`newModernHDCompoundMapScene`、`scene.validate`）用 A 片的實作，在建立當下封印並驗證；Go 的 `probe.digest`（以工作持有的
+//!   輸入、基準緩衝重算摘要）在 Rust 的輸入就是剛凍結的那份，沒有可變動的空間，不另算。
+//! - 只有 HD 主題開著時才凍結（Go 在原版模式也凍結，錯誤只存進 `hdInputErr`，結果只給 HD 讀）。
+//! - 第 23 章的暫存底層（`scene.stage`）由場景持有，`prepare_modern_hd_command_steady_stage` 依它畫整張 HD 舞台底圖。
 
 use super::*;
 
-/// Go：`modern_hd_player9_map.go:14`
+/// 玩家指令 9 的 HD 幀：八段調色盤閃爍、27 張效果、22 張結果與保持段（Go `modernHDPlayer9Frames`）。
 ///
-/// HD 型別：只保留第一章忠實模式下執行到的函式用到的欄位（120「階段 1 骨架的對應規則」），其餘欄位在 R6 補上。
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub(crate) struct ModernHDPlayer9Frames {}
+/// Go：`modern_hd_player9_map.go:14`
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct ModernHDPlayer9Frames {
+    pub(crate) palette: Vec<Arc<ModernHDMapFrame>>,
+    pub(crate) effects: Vec<Arc<ModernHDMapFrame>>,
+    pub(crate) results: Vec<Arc<ModernHDMapFrame>>,
+    pub(crate) hold: Option<Arc<ModernHDMapFrame>>,
+    pub(crate) uses_hd_effects: bool,
+}
 
 impl Game {
     /// Capture the input published with the actual steady snapshot. Legacy direct
     /// fixtures may supply a reconstructed input only if its complete VGA matches.
     ///
     /// Go：`modern_hd_player9_map.go:22`，`func (g *Game) freezeNativeCommand9MapInput() (indexedmap.NativeFrameInput, error)`
-    pub(crate) fn freeze_native_command9_map_input(&mut self) -> Result<indexedmap::NativeFrameInput<'static>> {
-        todo!(
-            "R6: modern_hd_player9_map.go:22 freezeNativeCommand9MapInput（HD 凍結來源；Go 在忠實模式也執行，結果只給 HD 繪製讀。需要擁有資源的 NativeFrameInput，D 組的忠實模式呼叫端不呼叫，見 PORTING.md「D 組：HD 預凍結延後」）"
-        )
+    ///
+    /// 回傳凍結輸入（見模組說明）。沒有穩定合成的輸入時照 Go 退回 `nativeCh28PostFrameInput(g.st)`：HUD 輸入重算，沒有選取覆蓋層與輔助相位。
+    pub(crate) fn freeze_native_command9_map_input(&mut self) -> Result<Arc<FrozenCompoundMapInput>> {
+        let frozen = match self.steady_input() {
+            Some(input) => input?,
+            None => {
+                let (hud, ok) = self.native_map_hud_input();
+                if !ok {
+                    return Err(game_err!("native ch28 post: HUD provenance unavailable"));
+                }
+                let assets =
+                    self.native_map_assets.as_ref().ok_or_else(|| game_err!("native map frame: incomplete assets"))?;
+                let input = build_native_map_frame_input(
+                    Some(assets),
+                    self.m.as_ref(),
+                    self.st.as_ref(),
+                    NativeMapFrameRuntime { hud, ..Default::default() },
+                )?;
+                Arc::new(freeze_compound_map_input(assets.map_index, &input)?)
+            }
+        };
+        let assets = self.native_map_assets.as_ref().ok_or_else(|| game_err!("native map frame: incomplete assets"))?;
+        let (mut work, mut vga) = (self.native_map_work.clone(), self.native_map_vga.clone());
+        if assets.map_index == 23 {
+            // 第 23 章的暫存底層：播種是原生合成的一部分。
+            let Some(stage) = self.native_ch23_state.as_ref() else {
+                return Err(game_err!("modern HD player9: same-compose stage absent"));
+            };
+            indexedmap::seed_native_ch23_staging(&mut work, &stage.staging)?;
+        }
+        frozen.with_input(assets, |input| Ok(indexedmap::compose_native_frame(&mut work, &mut vga, input)?))?;
+        if vga != self.native_map_vga {
+            return Err(game_err!("modern HD player9: typed input differs from frozen VGA snapshot"));
+        }
+        Ok(frozen)
     }
 }
 
@@ -87,3 +131,159 @@ pub(crate) fn modern_player9_event_frame(
     frame.overlays_above_ui = true;
     frame
 }
+
+impl Game {
+    /// 玩家指令 9 整組 HD 幀。主題沒有完整的 HD 地圖人物（只有人物頭像的舊主題）回 `None`；主題宣告了效果或結果圖格卻沒有完整人物
+    /// 是錯誤。
+    ///
+    /// Go：`modern_hd_player9_map.go:104`，`func (g *Game) prepareModernHDPlayer9Frames(job *nativeCommand9PlayerJob, set *modernStoryPortraitSet) (*modernHDPlayer9Frames, error)`
+    ///
+    /// 簽名改寫：`&mut self`（凍結輸入要在沒有穩定世界的輸入時重算 HUD 輸入）；凍結（Go `job.hdInput`、`job.hdScene`）在這裡一氣呵成，
+    /// 錯誤直接回傳（Go 存進 `hdInputErr` 後由這個函式回報）。
+    pub(crate) fn prepare_modern_hd_player9_frames(
+        &mut self,
+        job: &NativeCommand9PlayerJob,
+    ) -> Result<Option<ModernHDPlayer9Frames>> {
+        let Some(set) = self.modern_story_portraits.as_ref() else {
+            return Err(game_err!("modern HD player9: owner/theme absent"));
+        };
+        if set.map_sprites_hd.len() != 125 {
+            if set.map_effects.is_some() || set.map_overlays.as_ref().is_some_and(|bank| bank.frames.contains_key(&94))
+            {
+                return Err(game_err!("modern HD player9: registered effects require the complete HD world"));
+            }
+            // Legacy portrait-only themes.
+            return Ok(None);
+        }
+        let frozen = self.freeze_native_command9_map_input()?;
+        let set = self.modern_story_portraits.as_ref().expect("上面檢查過");
+        if job.palettes.len() != 8
+            || job.effect_frames.len() != 27
+            || job.result_frames.len() != 22
+            || job.effect_sources.len() != 27
+            || job.result_sources.len() != 22
+        {
+            return Err(game_err!("modern HD player9: incomplete native producer"));
+        }
+        let assets =
+            self.native_map_assets.as_ref().ok_or_else(|| game_err!("modern HD player9: native assets absent"))?;
+        let palette = color_palette_from_nrgba(&fdother::vga_palette_from_dac(&self.native_map_dac)?);
+        // Go `scene := job.hdScene; scene.validate(g)`：場景封印後重新合成並核對；第 23 章的暫存底層由場景持有。
+        let scene = self.new_modern_hd_compound_map_scene(Ok(frozen), &job.baseline_work, &job.baseline_vga, &palette);
+        scene.validate(self)?;
+        let scene_input = scene.input.as_ref().ok_or_else(|| game_err!("modern HD player9: scene input absent"))?;
+        let has_effects = set.map_effects.is_some();
+        let has_results = set.map_overlays.as_ref().is_some_and(|bank| bank.frames.contains_key(&94));
+        if has_effects != has_results {
+            return Err(game_err!("modern HD player9: partial registered effect/result group"));
+        }
+        if has_effects {
+            for (resource, count) in [(5, 13), (6, 27)] {
+                let (bank, entries) = if resource == 6 {
+                    (set.map_effects.as_ref(), &assets.fdother6)
+                } else {
+                    (set.map_overlays.as_ref(), &assets.command_heal_digits)
+                };
+                let bank = bank.ok_or_else(|| game_err!("modern HD player9: incomplete native bank"))?;
+                for index in modern_map_overlay_hd_indices(resource, count) {
+                    let entry = usize::try_from(index).ok().and_then(|at| entries.get(at));
+                    let Some(entry) =
+                        entry.filter(|e| bank.native.get(&index) == Some(&modern_lmi_hd_description(index, e)))
+                    else {
+                        return Err(game_err!("modern HD player9: incomplete native bank"));
+                    };
+                    if !bank.frames.get(&index).is_some_and(|f| f.rect == rect(0, 0, entry.width * 6, entry.height * 6))
+                    {
+                        return Err(game_err!("modern HD player9: incomplete registered bank"));
+                    }
+                }
+            }
+        }
+        scene_input.with_input(assets, |input| {
+            let prepare = |p: &[ColorRgba]| -> Result<Arc<ModernHDMapFrame>> {
+                Ok(Arc::new(self.prepare_modern_hd_command_steady_stage(
+                    input,
+                    &scene.work,
+                    &job.baseline_vga,
+                    p,
+                    set,
+                    scene.stage.as_ref(),
+                )?))
+            };
+            let mut frames = ModernHDPlayer9Frames { uses_hd_effects: has_effects, ..Default::default() };
+            for p in &job.palettes {
+                frames.palette.push(prepare(p)?);
+            }
+            let hold = prepare(&palette)?;
+            let base = modern_player9_event_frame(&hold, &job.baseline_vga, &palette);
+            frames.hold = Some(hold);
+            let mut native_fallback: BTreeMap<[i64; 2], Arc<Picture>> = BTreeMap::new();
+            let mut layers = |sources: &[indexedmap::NativeCommandTailLayer]| -> Result<Arc<ModernHDMapFrame>> {
+                let mut frame = base.clone();
+                for source in sources {
+                    let (bank, entries) = match source.resource {
+                        6 => (set.map_effects.as_ref(), &assets.fdother6),
+                        5 => (set.map_overlays.as_ref(), &assets.command_heal_digits),
+                        _ => return Err(game_err!("modern HD player9: unknown LMI source")),
+                    };
+                    let entry = usize::try_from(source.entry)
+                        .ok()
+                        .and_then(|at| entries.get(at))
+                        .ok_or_else(|| game_err!("modern HD player9: source entry absent"))?;
+                    let picture = if has_effects {
+                        let changed = || {
+                            game_err!("modern HD player9: native source {}/{} changed", source.resource, source.entry)
+                        };
+                        let bank = bank.ok_or_else(changed)?;
+                        if bank.native.get(&source.entry) != Some(&modern_lmi_hd_description(source.entry, entry)) {
+                            return Err(changed());
+                        }
+                        match bank.frames.get(&source.entry) {
+                            Some(frame) if frame.rect == rect(0, 0, entry.width * 6, entry.height * 6) => {
+                                Arc::new(picture_from_go_rgba(frame))
+                            }
+                            _ => return Err(game_err!("modern HD player9: registered source absent")),
+                        }
+                    } else {
+                        native_fallback
+                            .entry([source.resource, source.entry])
+                            .or_insert_with(|| {
+                                let mut picture = Picture::new_image(entry.width * 6, entry.height * 6);
+                                let data = picture.pixels_mut();
+                                for y in 0..entry.height * 6 {
+                                    for x in 0..entry.width * 6 {
+                                        let value = entry.pixels[(y / 6 * entry.width + x / 6) as usize];
+                                        if value != 0 {
+                                            let c = palette[usize::from(value)];
+                                            let at = ((y * entry.width * 6 + x) * 4) as usize;
+                                            data[at..at + 4].copy_from_slice(&[c.r, c.g, c.b, c.a]);
+                                        }
+                                    }
+                                }
+                                Arc::new(picture)
+                            })
+                            .clone()
+                    };
+                    frame.overlays.push(ModernHDMapOverlayDraw {
+                        entry: source.entry,
+                        rect: rect_add(picture.bounds(), Point { x: source.x * 6, y: source.y * 6 }),
+                        image: Some(picture),
+                        scale_to_rect: false,
+                    });
+                }
+                Ok(Arc::new(frame))
+            };
+            for sources in &job.effect_sources {
+                frames.effects.push(layers(sources)?);
+            }
+            for sources in &job.result_sources {
+                frames.results.push(layers(sources)?);
+            }
+            Ok(Some(frames))
+        })
+    }
+}
+
+#[cfg(test)]
+#[path = "modern_hd_player9_map_test.rs"]
+mod tests;

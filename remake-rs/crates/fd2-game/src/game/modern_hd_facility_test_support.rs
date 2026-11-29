@@ -190,6 +190,7 @@ pub(crate) fn real_theme_set() -> ModernStoryPortraitSet {
     set.load_map_art(&catalog, &pack).expect("地圖美術");
     set.load_facility_art(&catalog, &pack).expect("設施美術");
     set.load_ui_icon_art(&catalog, &pack).expect("圖示美術");
+    set.load_map_overlay_art(&catalog, &pack).expect("覆蓋層圖格");
     set
 }
 
