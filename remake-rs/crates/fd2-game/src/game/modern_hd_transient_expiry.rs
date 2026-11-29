@@ -38,6 +38,8 @@ pub(crate) struct NativeTransientExpiryPresentation {
     pub(crate) theme: u64,
     pub(crate) chrome: Option<ModernHDDialogueChrome>,
     pub(crate) chrome_err: Option<GameError>,
+    /// 建立時的穩定來源快照（Go `scene`）：換主題或換介面時重新準備世界用，原版模式也留住。
+    pub(crate) steady: Option<NativeMapHDSteady>,
 }
 
 impl Game {
@@ -67,6 +69,7 @@ impl Game {
             source: self.native_map_vga.clone(),
             chrome,
             chrome_err,
+            steady: self.native_map_hd_steady.clone(),
             ..Default::default()
         };
         p.world = self.prepare_modern_hd_transient_expiry_world(&p)?;
@@ -96,7 +99,22 @@ impl Game {
         if set.map_sprites_hd.len() != 125 {
             return Err(game_err!("modern HD expiry: frozen source unavailable"));
         }
-        self.freeze_modern_hd_steady_world(&p.source).map(Some)
+        let scene = p.steady.as_ref().ok_or_else(|| game_err!("modern HD compound map: frozen source absent"))?;
+        self.steady_world_from(scene, &p.source).map(Some)
+    }
+
+    /// 換主題或換介面時替進行中的狀態到期框重新準備世界（Go `stageModernHDTransientExpiry`）。
+    pub(crate) fn stage_modern_hd_transient_expiry(&self) -> Result<StagedAction> {
+        let Some(p) = self.native_class_ui_job.as_ref().and_then(|job| job.expiry_text.as_ref()) else {
+            return Ok(Box::new(|_| {}));
+        };
+        let world = self.prepare_modern_hd_transient_expiry_world(p)?;
+        let token = self.modern_theme_token();
+        Ok(Box::new(move |g: &mut Game| {
+            if let Some(p) = g.native_class_ui_job.as_mut().and_then(|job| job.expiry_text.as_mut()) {
+                (p.world, p.theme) = (world, token);
+            }
+        }))
     }
 
     /// Check the new HD sources on private states before publishing the countdown.

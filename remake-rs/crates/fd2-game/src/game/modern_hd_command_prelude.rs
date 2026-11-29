@@ -31,7 +31,44 @@ pub(crate) struct ModernHDPreludeSource<'a> {
     pub(crate) vga_frames: &'a [Vec<u8>],
 }
 
+/// 前奏 HD 製作來源的擁有版本（Go 存在 `native2189AJob` 的 `hdInput`、`hdScene`、`hdTerrain`、`hdRadial`、`hdLUTs`）。
+#[derive(Debug, Clone)]
+pub(crate) struct ModernHDPreludeOwned {
+    pub(crate) input: FrozenCompoundMapInput,
+    pub(crate) scene_work: Vec<u8>,
+    pub(crate) scene_vga: Vec<u8>,
+    pub(crate) terrain: Vec<u8>,
+    pub(crate) radial: Vec<fdother::RadialLUTRemap>,
+    pub(crate) luts: Vec<Vec<u8>>,
+}
+
 impl Game {
+    /// 以工作持有的擁有來源重新準備前奏的 11 張 HD 幀（換主題或換介面）。
+    pub(crate) fn prepare_modern_hd_prelude_owned(
+        &self,
+        job: &Native2189AJob,
+        set: &ModernStoryPortraitSet,
+    ) -> Result<Vec<Arc<ModernHDMapFrame>>> {
+        let (Some(owned), Some(assets)) = (job.hd_source.as_ref(), self.native_map_assets.as_ref()) else {
+            return Err(game_err!("modern HD prelude: frozen source absent"));
+        };
+        owned.input.with_input(assets, |input| {
+            let source = ModernHDPreludeSource {
+                input,
+                stage: job.map_stage.as_ref(),
+                scene_work: &owned.scene_work,
+                scene_vga: &owned.scene_vga,
+                palette: &job.palette,
+                terrain: &owned.terrain,
+                radial: &owned.radial,
+                luts: &owned.luts,
+                work_frames: &job.work_frames,
+                vga_frames: &job.vga_frames,
+            };
+            self.prepare_modern_hd_command_prelude(&source, set)
+        })
+    }
+
     /// Go：`modern_hd_commands1012_source.go:86`，`func (g *Game) validateModernHDCommandPreludeSource(j *native2189AJob) error`
     ///
     /// 簽章比對不移植（見模組說明）。重新合成地形快照、十段放射重映射與最後的穩定畫面，與原生製作逐位元比對。

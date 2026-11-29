@@ -408,3 +408,52 @@ impl Game {
 #[cfg(test)]
 #[path = "modern_hd_commands10_12_map_test.rs"]
 mod tests;
+
+impl Game {
+    /// 換主題或換介面時替進行中的指令 10 到 12（含 0x2189A 前奏）重新準備 HD 幀。前奏只在指令 10 到 12 已準備好 HD 幀時才準備
+    /// （Go `applyTheme` 的 `command1012Frames != nil && g.native2189A != nil`）。
+    ///
+    /// Go：`player_shortcuts.go` 的 `applyTheme` 對 `g.nativeCmd1012` 的 `prepareModernHDCommand1012`、`prepareModernHDCommandPrelude`。
+    pub(crate) fn stage_modern_hd_command_1012(&self) -> Result<StagedAction> {
+        let Some(job) = self.native_cmd1012.as_ref() else { return Ok(Box::new(|_| {})) };
+        let set = self.modern_story_portraits.as_ref();
+        let assets = self.native_map_assets.as_ref();
+        let frames = match set {
+            None => None,
+            Some(set) => {
+                let (Some(input), Some(scene), Some(assets)) = (job.hd_input.as_ref(), job.hd_scene.as_ref(), assets)
+                else {
+                    return Err(game_err!("modern HD command10-12: scene absent"));
+                };
+                input.with_input(assets, |geometry| {
+                    let source = ModernHDCommand1012Source {
+                        input: geometry,
+                        scene,
+                        schedule: &job.schedule,
+                        baseline_work: &job.baseline_work,
+                        baseline_vga: &job.baseline_vga,
+                        palette: &job.palette,
+                        main_frames: &job.main_frames,
+                        result_sources: &job.result_sources,
+                    };
+                    self.prepare_modern_hd_command_1012(&source, set)
+                })?
+            }
+        };
+        let prelude_frames = match (set, frames.is_some(), self.native2189_a.as_ref()) {
+            (Some(set), true, Some(prelude)) => Some(self.prepare_modern_hd_prelude_owned(prelude, set)?),
+            _ => None,
+        };
+        let token = self.modern_theme_token();
+        Ok(Box::new(move |g: &mut Game| {
+            if let Some(job) = g.native_cmd1012.as_mut() {
+                (job.hd_frames, job.hd_theme) = (frames, token);
+            }
+            if g.native_cmd1012.is_some()
+                && let Some(prelude) = g.native2189_a.as_mut()
+            {
+                (prelude.hd_frames, prelude.hd_theme) = (prelude_frames.unwrap_or_default(), token);
+            }
+        }))
+    }
+}

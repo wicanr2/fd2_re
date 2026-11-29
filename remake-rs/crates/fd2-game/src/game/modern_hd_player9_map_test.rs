@@ -1,8 +1,8 @@
 //! #334 B 片：玩家指令 9 的 HD 幀測試。
 //!
 //! Go 對應：`modern_hd_player9_map_test.go` 的 `FrozenInputMatchesSnapshot`、`FrozenInputRejectsDifferentSnapshot`、
-//! `FullThemePreflightAndF2Atomic`（HD 幀整組備妥、原生製作不變、來源不符失敗即關閉）。Go 的 `applyTheme` 階段式發布在 Rust 沒有對應
-//! （KNOWN_DIFFERENCES `player9-no-restage`）。夾具是第一章 map0 的指令測具（原版分離素材包與 FLAME2，子行程環境與
+//! `FullThemePreflightAndF2Atomic`（HD 幀整組備妥、原生製作不變、來源不符失敗即關閉）。Go 的 `applyTheme` 階段式準備在 Rust 是 `Game::stage_modern_hd_player9`
+//! （R6 開關前，`restage_*` 測試）。夾具是第一章 map0 的指令測具（原版分離素材包與 FLAME2，子行程環境與
 //! `native_command9_player_presentation_test.rs` 相同）加合成的 HD 主題；正式 HD 圖包的版本在
 //! `real_art_player9_draws_every_phase_with_the_registered_art`。
 
@@ -280,7 +280,7 @@ fn chapter_23_draws_the_stage_art_under_every_frame() {
     assert!(g.native_cmd9_player.is_none());
 }
 
-/// 建立之後才換了主題：退回原生畫格（KNOWN_DIFFERENCES `player9-no-restage`）。
+/// 建立之後換了主題序號卻沒有重新準備（沒有走 `stage_modern_hd_jobs`）：退回原生畫格。
 #[test]
 fn a_theme_change_falls_back_to_the_native_frames() {
     if !child("a_theme_change_falls_back_to_the_native_frames") {
@@ -322,4 +322,64 @@ fn real_art_player9_draws_every_phase_with_the_registered_art() {
         }
         assert!(g.native_cmd9_player.is_none() && g.load_err.is_empty(), "{}", g.load_err);
     }
+}
+
+/// 玩家指令 9 進行中開 F2、換主題、關 F2：整組 HD 幀（八段調色盤、效果、結果、保持）依新主題重新準備，與一開始就帶主題準備的
+/// 相同；關 F2 後畫原生畫格。
+#[test]
+fn restage_follows_the_theme_and_the_interface_during_the_presentation() {
+    use crate::game::modern_hd_restage::tests::{apply_interface, apply_theme};
+    if !child("restage_follows_the_theme_and_the_interface_during_the_presentation") {
+        return;
+    }
+    let (mut fresh, fresh_actor, fresh_target) = game(true, Some(true)).unwrap();
+    start(&mut fresh, fresh_actor, fresh_target).unwrap();
+    let (mut g, actor, target) = game(true, None).unwrap();
+    start(&mut g, actor, target).unwrap();
+    assert!(g.native_cmd9_player.as_ref().unwrap().hd_frames.is_none());
+    let declared = theme(&g, true);
+    apply_theme(&mut g, Some(declared.clone())).unwrap();
+    let j = g.native_cmd9_player.as_ref().unwrap();
+    assert_eq!(j.hd_theme, g.modern_theme_token());
+    assert_eq!(j.hd_frames, fresh.native_cmd9_player.as_ref().unwrap().hd_frames, "重新準備與一開始就準備的不同");
+    // 每個階段畫新主題的 HD 幀。
+    let mut screen = Picture::new_image(LOGICAL_W, LOGICAL_H);
+    for phase in [NATIVE_COMMAND9_PLAYER_PALETTE, NATIVE_COMMAND9_PLAYER_EFFECT, NATIVE_COMMAND9_PLAYER_RESULT] {
+        let j = g.native_cmd9_player.as_mut().unwrap();
+        (j.phase, j.frame, j.drawn) = (phase, 3, false);
+        g.modern_hd_world_visible = false;
+        assert!(g.present_native_command9_player(Some(&mut screen)));
+        assert!(g.modern_hd_world_visible, "階段 {phase:?} 沒有畫 HD 世界");
+    }
+    // 換主題：新序號，重新準備。
+    let before = g.modern_theme_token();
+    apply_theme(&mut g, Some(declared)).unwrap();
+    assert_ne!(g.native_cmd9_player.as_ref().unwrap().hd_theme, before);
+    apply_interface(&mut g, PLAYER_INTERFACE_HD).unwrap();
+    apply_interface(&mut g, PLAYER_INTERFACE_ORIGINAL).unwrap();
+    assert!(g.native_cmd9_player.as_ref().unwrap().hd_frames.is_some());
+    // 關 F2：沒有 HD 幀，畫原生畫格。
+    apply_theme(&mut g, None).unwrap();
+    assert!(g.native_cmd9_player.as_ref().unwrap().hd_frames.is_none());
+    g.modern_hd_world_visible = false;
+    g.native_cmd9_player.as_mut().unwrap().drawn = false;
+    assert!(g.present_native_command9_player(Some(&mut screen)) && !g.modern_hd_world_visible);
+}
+
+/// 原版建立的演出，新主題宣告不全（沒有完整人物卻宣告了效果）：整個切換失敗，演出與主題不變。
+#[test]
+fn restage_rejects_a_bad_theme_and_changes_nothing() {
+    use crate::game::modern_hd_restage::tests::apply_theme;
+    if !child("restage_rejects_a_bad_theme_and_changes_nothing") {
+        return;
+    }
+    let (mut g, actor, target) = game(true, Some(true)).unwrap();
+    start(&mut g, actor, target).unwrap();
+    let (token, frames) = (g.modern_theme_token(), g.native_cmd9_player.as_ref().unwrap().hd_frames.clone());
+    let mut bad = theme(&g, true);
+    bad.map_effects.as_mut().unwrap().frames.remove(&113);
+    assert!(apply_theme(&mut g, Some(bad)).is_err());
+    assert_eq!(g.modern_theme_token(), token);
+    let j = g.native_cmd9_player.as_ref().unwrap();
+    assert!(j.hd_theme == token && j.hd_frames == frames);
 }

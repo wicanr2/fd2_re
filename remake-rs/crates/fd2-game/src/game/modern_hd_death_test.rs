@@ -2,7 +2,7 @@
 //!
 //! Go 對應：`modern_hd_death_test.go` 的 `ScheduleAndAtomicPreflight`（26 幀、圖層累積、壞來源整個演出不啟動）與
 //! `RetainsAuxiliarySeedWithoutSteadyWriter`；`modern_hd_death_stage_test.go` 的 `SourceAndReject`（改動任何一項凍結來源就不通過）、
-//! `ColdFailureIsAtomic`、`UsesSnapshotSeed`。Go 的 `applyTheme` 階段式發布在 Rust 沒有對應（KNOWN_DIFFERENCES `death-no-restage`）。
+//! `ColdFailureIsAtomic`、`UsesSnapshotSeed`。Go 的 `applyTheme` 階段式準備在 Rust 是 `Game::stage_modern_hd_death`（R6 開關前，`restage_*` 測試）。
 //! 夾具是合成的素材加一個站著的單位（`complete_native_map_frame_fixture`）加合成的 HD 主題；第 23 章的整張 HD 舞台底圖（A 片）
 //! 以每個像素都不同的合成舞台驗證，原版模式的凍結來源與重組比對（Go 在原版模式也執行）另有測試。
 
@@ -151,7 +151,7 @@ fn a_bad_hd_source_rejects_the_whole_presentation() {
     }
 }
 
-/// 每一幀畫對的 HD 世界；建立之後才換了主題就畫原生幀（KNOWN_DIFFERENCES `death-no-restage`）。
+/// 每一幀畫對的 HD 世界；建立之後換了主題序號卻沒有重新準備（沒有走 `stage_modern_hd_jobs`）就畫原生幀。
 #[test]
 fn draws_the_hd_frames_and_falls_back_after_a_theme_change() {
     let mut g = hd_game();
@@ -183,7 +183,7 @@ fn native_draw_is_unchanged_without_a_theme() {
     let mut screen = Picture::new_image(LOGICAL_W, LOGICAL_H);
     assert!(g.draw_native_ch28_post_present(&mut screen));
     let j = g.native_ch28_post_present.as_ref().unwrap();
-    assert!(j.drawn && !j.presented_hd && !g.modern_hd_world_visible && j.hd_huds.is_empty());
+    assert!(j.drawn && !j.presented_hd && !g.modern_hd_world_visible && j.hd_frames.is_empty());
     let c = j.palette[usize::from(g.native_map_vga[0])];
     assert_eq!(screen.read_pixels()[..4], [c.r, c.g, c.b, 255]);
 }
@@ -275,8 +275,9 @@ fn chapter_23_overlay_b_uses_the_stage_snapshot_seed() {
 fn death_inputs_drop_the_steady_only_writers_before_the_last_frame() {
     let g = started(None, 0);
     let j = g.native_ch28_post_present.as_ref().unwrap();
-    // 這個夾具沒有 HD 需求（沒有主題、不是第 23 章），建立時沒有記 HUD 輸入；這裡直接組輸入。
-    assert!(j.hd_huds.is_empty());
+    // 這個夾具沒有 HD 需求（沒有主題、不是第 23 章），建立時仍無條件記下 15 個 HUD 輸入（演出途中才開 F2 時重組 26 幀用）；
+    // 這裡用預設的 HUD 輸入組，檢查清掉的寫入端。
+    assert_eq!(j.hd_huds.len(), 15);
     let huds = vec![indexedmap::NativeMapHUDInput::default(); 15];
     let inputs = g.rebuild_modern_hd_death_inputs(&j.state_frames, &huds).unwrap();
     for (i, input) in inputs.iter().enumerate() {
@@ -461,4 +462,63 @@ fn chapter_23_draws_the_stage_art_under_every_frame() {
     assert!(kill(&mut g).is_err_and(|e| e.message().contains("indexed row rotation changed")));
     assert!(g.native_ch28_post_present.is_none());
     assert_eq!((format!("{:?}", g.st), &g.native_map_work, &g.native_map_vga), (state, &work, &vga));
+}
+
+/// 演出進行中開 F2、換主題、關 F2、開與關 F11：26 張 HD 幀依新主題重新準備，與一開始就帶主題準備的逐位元相同；之後每一幀畫
+/// 對的世界；關 F2 後畫原生畫格。
+#[test]
+fn restage_follows_the_theme_and_the_interface_during_the_death() {
+    use crate::game::modern_hd_restage::tests::{apply_interface, apply_theme};
+    let theme = death_theme(&game(None, 0));
+    let fresh = started(Some(theme.clone()), 0);
+    let mut g = started(None, 0);
+    assert!(g.native_ch28_post_present.as_ref().unwrap().hd_frames.is_empty());
+    apply_theme(&mut g, Some(theme.clone())).unwrap();
+    let j = g.native_ch28_post_present.as_ref().unwrap();
+    assert_eq!((j.hd_frames.len(), j.hd_theme), (26, g.modern_theme_token()));
+    assert_eq!(j.hd_frames, fresh.native_ch28_post_present.as_ref().unwrap().hd_frames, "重新準備與一開始就準備的不同");
+    // 換主題：新序號，仍是 26 幀。
+    let before = g.modern_theme_token();
+    apply_theme(&mut g, Some(theme.clone())).unwrap();
+    let j = g.native_ch28_post_present.as_ref().unwrap();
+    assert!(j.hd_theme != before && j.hd_theme == g.modern_theme_token() && j.hd_frames.len() == 26);
+    // 開與關 F11：幀不含介面，重新準備後不變。
+    let frames = j.hd_frames.clone();
+    apply_interface(&mut g, PLAYER_INTERFACE_HD).unwrap();
+    apply_interface(&mut g, PLAYER_INTERFACE_ORIGINAL).unwrap();
+    assert_eq!(g.native_ch28_post_present.as_ref().unwrap().hd_frames, frames);
+    // 走完整個演出：每一幀畫新主題的 HD 世界。
+    let mut screen = Picture::new_image(LOGICAL_W, LOGICAL_H);
+    for _ in 0..30 {
+        if g.native_ch28_post_present.is_none() {
+            break;
+        }
+        assert!(g.draw_native_ch28_post_present(&mut screen), "{}", g.load_err);
+        let j = g.native_ch28_post_present.as_ref().unwrap();
+        assert!(j.presented_hd, "第 {} 幀沒有畫 HD 世界", j.frame);
+        g.native_ch28_post_present.as_mut().unwrap().wait = 0;
+        g.step_native_ch28_post_present();
+    }
+    assert!(g.native_ch28_post_present.is_none(), "演出沒有走完");
+    // 關 F2：沒有 HD 幀，畫原生畫格。
+    let mut g = started(Some(theme), 0);
+    apply_theme(&mut g, None).unwrap();
+    assert!(g.native_ch28_post_present.as_ref().unwrap().hd_frames.is_empty());
+    g.modern_hd_world_visible = false;
+    assert!(g.draw_native_ch28_post_present(&mut screen) && !g.modern_hd_world_visible);
+}
+
+/// 新主題沒有死亡圖格組：HD 幀清空（Go 的 `hasModernHDDeathBank(set)` 為假）；主題宣告不全時整個切換失敗。
+#[test]
+fn restage_without_the_death_bank_keeps_the_native_frames_and_a_bad_bank_rejects() {
+    use crate::game::modern_hd_restage::tests::apply_theme;
+    let mut g = started(None, 0);
+    apply_theme(&mut g, Some(hd_theme(125))).unwrap();
+    let j = g.native_ch28_post_present.as_ref().unwrap();
+    assert!(j.hd_frames.is_empty() && j.hd_theme == g.modern_theme_token(), "沒有死亡圖格組也準備了幀");
+    let mut bad = death_theme(&game(None, 0));
+    bad.map_overlays.as_mut().unwrap().frames.remove(&70);
+    let token = g.modern_theme_token();
+    assert!(apply_theme(&mut g, Some(bad)).is_err());
+    assert_eq!(g.modern_theme_token(), token, "失敗的切換改了主題");
 }

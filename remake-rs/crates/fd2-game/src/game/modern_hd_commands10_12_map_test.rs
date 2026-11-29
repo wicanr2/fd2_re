@@ -275,3 +275,64 @@ fn hd_command1012_rejects_a_changed_native_sampled_frame() {
     assert!(make(&changed).is_err_and(|e| e.message().contains("sampled producer changed")));
     assert!(make(&j.main_frames[..59]).is_err_and(|e| e.message().contains("native frames absent")));
 }
+
+/// 指令 10 到 12（含 0x2189A 前奏）進行中開 F2、換主題、關 F2：整組 HD 幀依新主題重新準備，與一開始就帶主題準備的逐位元相同；
+/// 前奏的 11 張幀只在指令 10 到 12 已準備好 HD 幀時才有。關 F2 後畫原生畫格。
+#[test]
+fn restage_follows_the_theme_during_the_command() {
+    use crate::game::modern_hd_restage::tests::{apply_interface, apply_theme};
+    for id in [10, 11, 12] {
+        let (Some((fresh, fresh_actor, _)), Some((mut g, actor, _))) =
+            (command1012_test_game(id), command1012_test_game(id))
+        else {
+            return;
+        };
+        let mut fresh = themed(fresh, hd_theme(125), true);
+        start(&mut fresh, fresh_actor, id).unwrap();
+        start(&mut g, actor, id).unwrap();
+        let j = g.native_cmd1012.as_ref().unwrap();
+        assert!(j.hd_frames.is_none() && j.hd_theme == 0, "沒有主題就沒有 HD 幀");
+        let with_prelude = g.native2189_a.is_some();
+        assert!(!with_prelude || g.native2189_a.as_ref().unwrap().hd_frames.is_empty());
+        let mut theme = hd_theme(125);
+        theme.map_overlays = Some(result_bank(&g));
+        apply_theme(&mut g, Some(theme.clone())).unwrap_or_else(|err| panic!("command{id}: {}", err.message()));
+        let (j, f) = (g.native_cmd1012.as_ref().unwrap(), fresh.native_cmd1012.as_ref().unwrap());
+        assert_eq!(j.hd_theme, g.modern_theme_token());
+        assert_eq!(j.hd_frames, f.hd_frames, "command{id}: 重新準備與一開始就準備的不同");
+        if with_prelude {
+            let (p, fp) = (g.native2189_a.as_ref().unwrap(), fresh.native2189_a.as_ref().unwrap());
+            assert_eq!((p.hd_frames.len(), p.hd_theme), (11, g.modern_theme_token()), "command{id}: 前奏");
+            assert_eq!(p.hd_frames, fp.hd_frames, "command{id}: 前奏重新準備與一開始就準備的不同");
+        }
+        // 換主題：新序號，重新準備。
+        let before = g.modern_theme_token();
+        apply_theme(&mut g, Some(theme)).unwrap();
+        assert_ne!(g.native_cmd1012.as_ref().unwrap().hd_theme, before, "command{id}");
+        // 開與關 F11：HD 美術下 HD 幀仍在。
+        apply_interface(&mut g, PLAYER_INTERFACE_HD).unwrap();
+        apply_interface(&mut g, PLAYER_INTERFACE_ORIGINAL).unwrap();
+        assert!(g.native_cmd1012.as_ref().unwrap().hd_frames.is_some(), "command{id}");
+        // 關 F2：沒有 HD 幀（含前奏）。
+        apply_theme(&mut g, None).unwrap();
+        let j = g.native_cmd1012.as_ref().unwrap();
+        assert!(j.hd_frames.is_none() && j.hd_theme == 0, "command{id}");
+        if with_prelude {
+            assert!(g.native2189_a.as_ref().unwrap().hd_frames.is_empty(), "command{id}: 前奏");
+        }
+    }
+}
+
+/// 新主題少了結果圖格組（指令 10 到 12 的 HD 幀需要它）：整個切換失敗，進行中的演出與主題不變。
+#[test]
+fn restage_rejects_a_missing_result_bank_and_changes_nothing() {
+    use crate::game::modern_hd_restage::tests::apply_theme;
+    let Some((g, actor, _)) = command1012_test_game(10) else { return };
+    let mut g = themed(g, hd_theme(125), true);
+    start(&mut g, actor, 10).unwrap();
+    let (token, frames) = (g.modern_theme_token(), g.native_cmd1012.as_ref().unwrap().hd_frames.clone());
+    assert!(apply_theme(&mut g, Some(hd_theme(125))).is_err());
+    assert_eq!(g.modern_theme_token(), token);
+    let j = g.native_cmd1012.as_ref().unwrap();
+    assert!(j.hd_theme == token && j.hd_frames == frames);
+}

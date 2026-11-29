@@ -152,11 +152,9 @@ impl NativeCh20SkyKeySnapshot {
 }
 
 impl NativeCh20SkyKeyJob {
-    /// Go `j.hdWorld, j.hdInputErr = freezeModernSkyKeyWorld(g)`。只有 HD 主題與天空之鑰圖庫都在時才凍結（見 `modern_hd_sky_key.rs`）。
+    /// Go `j.hdWorld, j.hdInputErr = freezeModernSkyKeyWorld(g)`。無條件凍結（原版模式也凍結，失敗是潛伏的錯誤，見
+    /// `modern_hd_sky_key.rs`），演出途中才開 F2 或換主題時用它重新準備。
     fn freeze_hd_world(&mut self, g: &Game) {
-        if !g.modern_sky_key_active().unwrap_or(false) {
-            return;
-        }
         (self.hd_world, self.hd_input_err) = match g.freeze_modern_sky_key_world() {
             Ok(world) => (Some(world), None),
             Err(err) => (None, Some(err)),
@@ -362,7 +360,7 @@ impl Game {
 
     /// Go `job.hdFrame, err = g.prepareModernHDSkyKey(job, g.modernStoryPortraits, false); job.hdTheme = g.modernStoryPortraits`。
     fn prepare_native_ch20_sky_key_hd(&mut self, job: &mut NativeCh20SkyKeyJob) -> Result<()> {
-        job.hd_frame = self.prepare_modern_hd_sky_key(job)?;
+        job.hd_frame = self.prepare_modern_hd_sky_key(job, false)?;
         job.hd_theme = self.modern_theme_token();
         Ok(())
     }
@@ -450,7 +448,7 @@ impl Game {
         if j.vga.len() as i64 != indexedmap::NATIVE_MAP_VGA_SIZE || j.palette.len() != 256 {
             return false;
         }
-        // 準備幀之後才換了主題：畫原生幀（KNOWN_DIFFERENCES `sky-key-no-restage`）。
+        // 序號不符（沒有走 `stage_modern_hd_sky_key` 重新準備）：畫原生幀。
         if let Some(frame) = j.hd_frame.clone().filter(|_| token != 0 && j.hd_theme == token) {
             let drawn = screen.is_none_or(|screen| self.draw_prepared_modern_hd_map_frame(screen, &frame));
             if !drawn {

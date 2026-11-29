@@ -82,10 +82,10 @@ impl Game {
             target_x: spec.x,
             target_y: spec.y,
             native_view: true,
-            then: Some(Box::new(move |g: &mut Game| {
-                g.native_unit_present = Some(job);
-                g.publish_native_unit_present_frame();
-            })),
+            // Go `unitPresent: job, then: func() { g.nativeUnitPresent = job; publish }`：工作放在 `unit_present`
+            // （換主題時找得到它重新準備），對焦結束時由 `step_focus_unit` 發布；`then` 只是不讓一般對焦接手下一拍。
+            unit_present: Some(job),
+            then: Some(Box::new(|_: &mut Game| {})),
             ..Default::default()
         });
         Ok(())

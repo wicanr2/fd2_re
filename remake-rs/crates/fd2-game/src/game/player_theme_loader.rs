@@ -15,7 +15,13 @@ pub(crate) struct ModernThemeLoad {
     done: Receiver<Result<ModernThemeArt>>,
     persist: bool,
     started: std::time::Instant,
+    /// 載入完成後要補做的切換（Go `pendingArt`、`pendingInterface`）；可以同時有美術與介面。
+    pub(super) pending_art: bool,
+    pub(super) pending_interface: bool,
 }
+
+/// 第一次切到 HD 介面時主題包還在背景載入：這次切換延後到載入完成（Go `errModernThemeLoading`）。
+pub(crate) const THEME_LOADING_ERROR: &str = "現代主題載入中";
 
 const THEME_LOADING: &str = "HD 主題素材載入中，完成後自動切換……";
 
@@ -49,8 +55,20 @@ pub(crate) fn modern_theme_startup_deferred() -> bool {
 
 impl Game {
     pub(crate) fn request_modern_theme_art(&mut self, persist: bool) {
+        self.request_modern_theme(persist, true, false);
+    }
+
+    /// Go `requestModernThemeLoad(modernThemePendingInterface)`：F11 第一次切到 HD 介面時載入主題包，完成後補做介面切換
+    /// （只放進快取，不安裝美術）。
+    pub(crate) fn request_modern_theme_interface(&mut self) {
+        self.request_modern_theme(true, false, true);
+    }
+
+    fn request_modern_theme(&mut self, persist: bool, art: bool, interface: bool) {
         if let Some(load) = &mut self.modern_theme_loading {
             load.persist |= persist;
+            load.pending_art |= art;
+            load.pending_interface |= interface;
             self.msg = THEME_LOADING.into();
             return;
         }
@@ -71,7 +89,13 @@ impl Game {
             let _ = send.send(candidate);
         }) {
             Ok(_) => {
-                self.modern_theme_loading = Some(ModernThemeLoad { done, persist, started: std::time::Instant::now() });
+                self.modern_theme_loading = Some(ModernThemeLoad {
+                    done,
+                    persist,
+                    started: std::time::Instant::now(),
+                    pending_art: art,
+                    pending_interface: interface,
+                });
                 self.msg = THEME_LOADING.into();
                 if self.cutscene_log {
                     eprintln!("[theme] {}", self.msg);
@@ -95,13 +119,36 @@ impl Game {
             Err(TryRecvError::Disconnected) => Err(game_err!("modern theme: background worker exited")),
             Ok(candidate) => candidate,
         };
-        let persist = load.persist;
+        let (persist, pending_art, pending_interface) = (load.persist, load.pending_art, load.pending_interface);
         let background = load.started.elapsed();
         self.modern_theme_loading = None;
         let install = std::time::Instant::now();
-        match candidate.and_then(|art| self.install_modern_theme_art(art)) {
-            Ok(()) => self.finish_modern_theme_art_switch(persist),
+        // Go `pollModernThemeLoad`：成功就先放進快取；要補做美術切換才安裝（只要介面時不換美術），再補做介面切換。
+        match candidate {
             Err(err) => self.msg = format!("現代主題不可用：{err}"),
+            Ok(art) if pending_art && self.modern_story_portraits.is_none() => {
+                match self.install_modern_theme_art(art) {
+                    Ok(()) => {
+                        self.finish_modern_theme_art_switch(persist);
+                        if pending_interface && !self.modern_hd_interface_enabled() {
+                            let art_message = self.msg.clone();
+                            self.cycle_interface_mode();
+                            if self.msg.starts_with("介面：") && art_message.starts_with("主題：") {
+                                self.msg = format!("{art_message}　{}", self.msg);
+                            }
+                        }
+                    }
+                    Err(err) => self.msg = format!("現代主題不可用：{err}"),
+                }
+            }
+            Ok(art) => {
+                if self.modern_theme_cache.is_none() {
+                    self.modern_theme_cache = Some(art);
+                }
+                if pending_interface && !self.modern_hd_interface_enabled() {
+                    self.cycle_interface_mode();
+                }
+            }
         }
         if self.cutscene_log {
             eprintln!(
@@ -154,12 +201,33 @@ impl Game {
                     return;
                 }
             };
+            // Go `applyTheme(nil)`：暫時裝上「沒有主題」（舊主題進快取，介面 HD 時介面素材仍取它）讓準備函式讀到，
+            // 進行中的工作全部以沒有 HD 美術重新準備；失敗時還原（見 `modern_hd_restage.rs`）。
             self.modern_theme_epoch += 1;
-            self.modern_theme_cache = self.modern_opening.take().map(|opening| ModernThemeArt { set, opening });
+            let restaged = match self.modern_opening.take() {
+                Some(opening) => {
+                    self.modern_theme_cache = Some(ModernThemeArt { set, opening });
+                    match self.stage_modern_hd_jobs() {
+                        Ok(restaged) => Some(restaged),
+                        Err(err) => {
+                            let ModernThemeArt { set, opening } = self.modern_theme_cache.take().expect("上面放進去的");
+                            self.modern_story_portraits = Some(set);
+                            self.modern_opening = Some(opening);
+                            self.modern_theme_epoch -= 1;
+                            self.msg = format!("主題切換失敗：{err}");
+                            return;
+                        }
+                    }
+                }
+                None => None,
+            };
             self.native_dialogue_modern_portrait = None;
             self.clear_modern_theme_view();
             staged.publish(self);
             self.publish_staged_system_info(system_info);
+            if let Some(restaged) = restaged {
+                restaged(self);
+            }
             self.finish_modern_theme_art_switch(true);
         } else if let Some(art) = self.modern_theme_cache.take() {
             match self.install_modern_theme_art(art) {
@@ -214,20 +282,35 @@ impl Game {
                 return Err(err);
             }
         };
+        // Go `applyTheme`：先替每一種進行中的工作階段式準備（失敗整個切換失敗，什麼都沒發布）。Rust 暫時裝上目標主題與
+        // 序號讓準備函式讀到它，失敗時還原（見 `modern_hd_restage.rs`）。
+        let previous_epoch = self.modern_theme_epoch;
         self.modern_theme_epoch += 1;
-        self.modern_story_portraits = Some(art.set);
-        self.modern_opening = Some(art.opening);
+        let ModernThemeArt { set, opening } = art;
+        self.modern_story_portraits = Some(set);
+        let previous_opening = self.modern_opening.replace(opening);
+        let restaged = match self.stage_modern_hd_jobs() {
+            Ok(restaged) => restaged,
+            Err(err) => {
+                let set = self.modern_story_portraits.take().expect("上面裝上的");
+                let opening = std::mem::replace(&mut self.modern_opening, previous_opening).expect("上面裝上的");
+                self.modern_theme_epoch = previous_epoch;
+                self.modern_theme_cache = Some(ModernThemeArt { set, opening });
+                return Err(err);
+            }
+        };
         self.native_dialogue_modern_portrait = portrait;
         self.native_dialogue_hd_masks = masks;
         self.clear_modern_theme_view();
         self.modern_hd_map_frame = world;
         staged.publish(self);
         self.publish_staged_system_info(system_info);
+        restaged(self);
         Ok(())
     }
 
     /// `stageModernHDSystemInfo` 回傳的 `publish`：把備好的戰場資訊 HD 圖寫回目前的資訊畫面。
-    fn publish_staged_system_info(&mut self, prepared: Option<ModernHDSystemInfo>) {
+    pub(crate) fn publish_staged_system_info(&mut self, prepared: Option<ModernHDSystemInfo>) {
         if let (Some(hd), Some(state)) = (prepared, self.native_system_info_ui.as_mut()) {
             state.hd = Some(hd);
         }

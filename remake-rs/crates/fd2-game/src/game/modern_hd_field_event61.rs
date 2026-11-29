@@ -11,8 +11,9 @@
 //!   時程常數與每一幀在 8×2 矩形外沒有任何寫入；來源簽章（`hashes`）不保存，因為幀就是剛才算出來的。
 //! - `prepareModernHDFieldEvent61NativeHUD`：原版美術加 HD 介面時，HUD 面板就是 `compose_native_map_frame` 剛存進
 //!   `native_interface_hud` 的那一個（Go 以凍結輸入重新準備同一個面板）。
-//! - `stageModernHDFieldEvent61`（換主題時替進行中的事件重做 HD 幀）不移植：工作持有建立時的主題序號，序號不符時
-//!   `draw_native_field_event61` 退回原生幀（KNOWN_DIFFERENCES `event61-no-restage`）。
+//! - `stageModernHDFieldEvent61`（換主題時替進行中的事件重做 HD 幀）：工作持有事件建立時的穩定來源快照
+//!   （[`NativeMapHDSteady`]，Go 的 `h.scene`），換主題或換介面時由 [`Game::stage_modern_hd_field_event61`] 用它重新準備
+//!   （R6 開關前，解除 `event61-no-restage`）。事件建立時沒有主題也照 Go 留住來源快照。
 
 use super::*;
 
@@ -81,19 +82,42 @@ impl Game {
         plan: &battle::NativeFieldEvent61Plan,
         frames: &[Vec<u8>],
     ) -> Result<Option<ModernHDFieldEvent61>> {
+        self.prepare_modern_hd_field_event61_from(
+            plan,
+            frames,
+            self.native_map_hd_steady.as_ref(),
+            &self.native_map_vga,
+            &self.native_map_dac,
+            false,
+        )
+    }
+
+    /// [`Game::prepare_modern_hd_field_event61`] 對一份凍結的來源（Go 的 `h.scene`：穩定來源快照、事件建立時的 VGA 與 DAC）。
+    /// `recompute_hud` 為真時原版美術加 HD 介面的 HUD 面板由來源的輸入重新準備（換主題或換介面，Go
+    /// `prepareModernHDFieldEvent61NativeHUD`）；否則取事件開始時 `compose_native_map_frame` 剛存進 `native_interface_hud` 的那一個。
+    pub(crate) fn prepare_modern_hd_field_event61_from(
+        &self,
+        plan: &battle::NativeFieldEvent61Plan,
+        frames: &[Vec<u8>],
+        scene: Option<&NativeMapHDSteady>,
+        vga: &[u8],
+        dac: &[u8],
+        recompute_hud: bool,
+    ) -> Result<Option<ModernHDFieldEvent61>> {
         let hd_world = self.modern_story_portraits.as_ref().filter(|set| !set.map_sprites_hd.is_empty());
         let hud_only = self.modern_story_portraits.is_none() && self.modern_hd_interface_enabled();
         if hd_world.is_none() && !hud_only {
             return Ok(None);
         }
-        let palette = color_palette_from_nrgba(&fdother::vga_palette_from_dac(&self.native_map_dac)?);
+        let palette = color_palette_from_nrgba(&fdother::vga_palette_from_dac(dac)?);
         let mut hd = ModernHDFieldEvent61 { palette: palette.clone(), ..Default::default() };
         if let Some(set) = hd_world {
             if set.map_sprites_hd.len() != 125 {
                 return Err(game_err!("modern HD event61: incomplete world or frozen source"));
             }
-            validate_modern_hd_field_event61(plan, frames, &self.native_map_vga)?;
-            let base = self.freeze_modern_hd_steady_world(&self.native_map_vga)?;
+            validate_modern_hd_field_event61(plan, frames, vga)?;
+            let scene = scene.ok_or_else(|| game_err!("modern HD compound map: frozen source absent"))?;
+            let base = self.steady_world_from(scene, vga)?;
             for (i, source) in frames.iter().enumerate() {
                 let mut patch = Picture::new_image(48, 12);
                 let data = patch.pixels_mut();
@@ -115,10 +139,36 @@ impl Game {
             }
             hd.theme = self.modern_theme_token();
         } else {
-            validate_modern_hd_field_event61(plan, frames, &self.native_map_vga)?;
-            hd.native_hud = self.native_interface_hud.clone();
+            validate_modern_hd_field_event61(plan, frames, vga)?;
+            hd.native_hud = if recompute_hud {
+                let scene = scene.ok_or_else(|| game_err!("modern HD compound map: frozen source absent"))?;
+                let input = scene.input.clone()?;
+                let assets =
+                    self.native_map_assets.as_ref().ok_or_else(|| game_err!("native map assets unavailable"))?;
+                input.with_input(assets, |input| self.prepare_modern_hd_map_hud_panel(input, &palette, None))?
+            } else {
+                self.native_interface_hud.clone()
+            };
         }
         Ok(Some(hd))
+    }
+
+    /// 換主題或換介面時替進行中的事件 61 重新準備 HD 幀與（原版美術加 HD 介面的）HUD 面板。
+    ///
+    /// Go：`modern_hd_field_event61.go:113`，`func (g *Game) stageModernHDFieldEvent61(set *modernStoryPortraitSet) (func(), error)`
+    pub(crate) fn stage_modern_hd_field_event61(&self) -> Result<StagedAction> {
+        let Some(job) = self.native_field_event61.as_ref() else { return Ok(Box::new(|_| {})) };
+        let (vga, dac) = match job.scene.as_ref() {
+            Some(scene) => (scene.vga.as_slice(), scene.dac.as_slice()),
+            None => (&[][..], &[][..]),
+        };
+        let hd =
+            self.prepare_modern_hd_field_event61_from(&job.plan, &job.frames, job.scene.as_ref(), vga, dac, true)?;
+        Ok(Box::new(move |g: &mut Game| {
+            if let Some(job) = g.native_field_event61.as_mut() {
+                job.hd = hd;
+            }
+        }))
     }
 }
 

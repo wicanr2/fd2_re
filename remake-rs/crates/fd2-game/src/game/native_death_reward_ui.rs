@@ -140,7 +140,8 @@ impl Game {
             dialogue: dialogue.clone(),
             hd: None,
         };
-        if self.hd_presentation_enabled() {
+        // Go 無條件凍結 `prompt.hd`（演出途中才開 F2 或 F11 時要用）；錯誤只存進 `hd`，原版模式不讀、不失敗。
+        {
             let palette = self.native_class_ui.as_ref().unwrap().palette.clone();
             let ui = self.native_preparation_ui.as_ref().unwrap();
             let (chrome, chrome_err) = match freeze_modern_hd_dialogue_chrome(&ui.dialogue, &palette) {
@@ -154,6 +155,7 @@ impl Game {
                     Err(err) => (None, Some(err)),
                 };
             let mut hd = ModernHDFullReward {
+                scene: self.native_map_hd_steady.clone(),
                 question: question.clone(),
                 canceled: canceled.clone(),
                 kind: FULL_REWARD_OPENING,

@@ -133,15 +133,45 @@ pub(crate) fn modern_player9_event_frame(
 }
 
 impl Game {
+    /// 演出建立時凍結玩家指令 9 的 HD 地圖場景（Go `job.hdInput, job.hdInputErr = g.freezeNativeCommand9MapInput()`，
+    /// `job.hdScene = g.newModernHDCompoundMapScene(...)`）：無條件做，原版模式的失敗是潛伏的（回傳錯誤，呼叫端存進
+    /// `hd_input_err`）。
+    pub(crate) fn freeze_modern_hd_player9_scene(
+        &mut self,
+        baseline_work: &[u8],
+        baseline_vga: &[u8],
+    ) -> Result<Arc<ModernHDCompoundMapScene>> {
+        let frozen = self.freeze_native_command9_map_input()?;
+        let palette = color_palette_from_nrgba(&fdother::vga_palette_from_dac(&self.native_map_dac)?);
+        Ok(self.new_modern_hd_compound_map_scene(Ok(frozen), baseline_work, baseline_vga, &palette))
+    }
+
+    /// 換主題或換介面時替進行中的玩家指令 9 重新準備整組 HD 幀。
+    ///
+    /// Go：`player_shortcuts.go` 的 `applyTheme` 對 `g.nativeCmd9Player` 的 `prepareModernHDPlayer9Frames(…, set)` 與發布。
+    pub(crate) fn stage_modern_hd_player9(&self) -> Result<StagedAction> {
+        let Some(job) = self.native_cmd9_player.as_ref() else { return Ok(Box::new(|_| {})) };
+        let frames = match self.modern_story_portraits {
+            Some(_) => self.prepare_modern_hd_player9_frames(job)?,
+            None => None,
+        };
+        let token = self.modern_theme_token();
+        Ok(Box::new(move |g: &mut Game| {
+            if let Some(job) = g.native_cmd9_player.as_mut() {
+                (job.hd_frames, job.hd_theme) = (frames, token);
+            }
+        }))
+    }
+
     /// 玩家指令 9 整組 HD 幀。主題沒有完整的 HD 地圖人物（只有人物頭像的舊主題）回 `None`；主題宣告了效果或結果圖格卻沒有完整人物
     /// 是錯誤。
     ///
     /// Go：`modern_hd_player9_map.go:104`，`func (g *Game) prepareModernHDPlayer9Frames(job *nativeCommand9PlayerJob, set *modernStoryPortraitSet) (*modernHDPlayer9Frames, error)`
     ///
-    /// 簽名改寫：`&mut self`（凍結輸入要在沒有穩定世界的輸入時重算 HUD 輸入）；凍結（Go `job.hdInput`、`job.hdScene`）在這裡一氣呵成，
-    /// 錯誤直接回傳（Go 存進 `hdInputErr` 後由這個函式回報）。
+    /// 簽名改寫：凍結（Go `job.hdInput`、`job.hdScene`，[`Game::freeze_modern_hd_player9_scene`]）在演出建立時無條件做好並存進
+    /// 工作；這個函式讀工作持有的場景，換主題或換介面時也用同一份重新準備。場景缺少時回報凍結的錯誤（Go `hdInputErr`）。
     pub(crate) fn prepare_modern_hd_player9_frames(
-        &mut self,
+        &self,
         job: &NativeCommand9PlayerJob,
     ) -> Result<Option<ModernHDPlayer9Frames>> {
         let Some(set) = self.modern_story_portraits.as_ref() else {
@@ -155,7 +185,11 @@ impl Game {
             // Legacy portrait-only themes.
             return Ok(None);
         }
-        let frozen = self.freeze_native_command9_map_input()?;
+        let scene = match (&job.hd_scene, &job.hd_input_err) {
+            (Some(scene), _) => scene.clone(),
+            (None, Some(err)) => return Err(game_err!("modern HD player9: frozen source unavailable: {err}")),
+            (None, None) => return Err(game_err!("modern HD player9: owner absent")),
+        };
         let set = self.modern_story_portraits.as_ref().expect("上面檢查過");
         if job.palettes.len() != 8
             || job.effect_frames.len() != 27
@@ -169,7 +203,6 @@ impl Game {
             self.native_map_assets.as_ref().ok_or_else(|| game_err!("modern HD player9: native assets absent"))?;
         let palette = color_palette_from_nrgba(&fdother::vga_palette_from_dac(&self.native_map_dac)?);
         // Go `scene := job.hdScene; scene.validate(g)`：場景封印後重新合成並核對；第 23 章的暫存底層由場景持有。
-        let scene = self.new_modern_hd_compound_map_scene(Ok(frozen), &job.baseline_work, &job.baseline_vga, &palette);
         scene.validate(self)?;
         let scene_input = scene.input.as_ref().ok_or_else(|| game_err!("modern HD player9: scene input absent"))?;
         let has_effects = set.map_effects.is_some();

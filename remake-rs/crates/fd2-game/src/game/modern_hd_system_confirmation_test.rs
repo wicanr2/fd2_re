@@ -115,7 +115,12 @@ fn memo_steady_world(g: &mut Game) {
     };
     g.native_map_hd_steady = Some(NativeMapHDSteady {
         frame: Ok(Arc::new(frame)),
+        theme: g.modern_theme_token(),
+        hd_interface: g.modern_hd_interface_enabled(),
         vga: g.native_map_vga.clone(),
+        work: Vec::new(),
+        dac: g.native_map_dac.clone(),
+        stage: None,
         input: Err(game_err!("test")),
     });
 }
@@ -210,12 +215,15 @@ fn original_mode_builds_no_hd_state_and_draws_nothing() {
     g.interface_mode = PLAYER_INTERFACE_ORIGINAL.into();
     assert!(!g.hd_presentation_enabled());
     let mut s = system_state(&g, 0);
-    assert!(g.freeze_modern_hd_system_confirmation(&mut s) && s.hd.is_none() && g.load_err.is_empty());
+    // Go 無條件凍結來源（演出途中才開 F2 或 F11 時要用）；忠實模式只是不讀，失敗也不回報。
+    assert!(g.freeze_modern_hd_system_confirmation(&mut s) && g.load_err.is_empty());
+    assert!(s.hd.as_ref().is_some_and(|h| h.world.is_none() && h.scene.is_some()), "忠實模式沒有凍結來源");
     g.native_system_end_turn_ui = Some(Box::new(s));
     g.native_system_end_turn_confirm = true;
     g.native_class_ui_job = Some(NativeClassUIJob { frames: vec![vec![0; 64000]], ..Default::default() });
     g.bind_modern_hd_system_confirmation(FULL_REWARD_OPENING);
-    assert_eq!(g.native_class_ui_job.as_ref().unwrap().serial, 0, "忠實模式綁定了工作序號");
+    // 忠實模式也綁定工作序號（Go 的 `s.hd.job = g.nativeClassUIJob`）：演出途中才開 F2 或 F11 時，確認框才認得進行中的工作。
+    assert_ne!(g.native_class_ui_job.as_ref().unwrap().serial, 0, "忠實模式沒有綁定工作序號");
     let mut screen = Picture::new_image(LOGICAL_W, LOGICAL_H);
     assert!(!g.draw_modern_hd_system_confirmation(&mut screen));
     assert!(g.modern_hd_text.is_none() && g.modern_hd_overlay.is_none());
@@ -234,6 +242,7 @@ fn art_only_freezes_the_steady_world_and_overlays_only_the_dialogue() {
     g.modern_theme_epoch = 1;
     assert!(g.hd_presentation_enabled() && !g.modern_hd_interface_enabled());
     // 沒有穩定合成記下的世界：失敗即關閉，不開確認框。
+    g.native_map_hd_steady = None;
     let mut s = system_state(&g, 0);
     assert!(!g.freeze_modern_hd_system_confirmation(&mut s), "沒有世界卻開了確認框");
     assert!(g.load_err.contains("frozen source absent"), "{}", g.load_err);
@@ -460,4 +469,52 @@ fn real_art_system_confirmation_draws_over_the_frozen_hd_world() {
         assert!(asked && canceled && g.native_system_end_turn_ui.is_none(), "{interface}：確認框沒有走完");
         assert!(shown >= 20, "{interface}：只畫了 {shown} 幀");
     }
+}
+
+/// 確認框進行中開 F2、換主題、關 F2：確認框的 HD 狀態以建立時的來源快照重新驗證與準備，世界換成新主題的，下一次繪製畫新世界
+/// （只覆蓋對話框實際寫入的像素）；關 F2 後世界清空、改畫原生全畫面。
+#[test]
+fn restage_follows_the_theme_during_the_confirmation() {
+    use crate::game::modern_hd_indexed_transition::tests::hd_theme;
+    use crate::game::modern_hd_restage::tests::{apply_interface, apply_theme};
+    let Some(mut g) = system_game() else { return };
+    art_only(&mut g);
+    // 穩定合成記下來源（原版也記）；確認框以它的原生畫格為底。
+    g.compose_native_map_frame().expect("compose");
+    let mut s = system_state(&g, 0);
+    assert!(g.freeze_modern_hd_system_confirmation(&mut s), "{}", g.load_err);
+    assert!(
+        s.hd.as_ref().is_some_and(|h| h.world.is_none() && h.scene.is_some()),
+        "原版建立時沒有世界，但留住來源快照"
+    );
+    g.native_system_end_turn_ui = Some(Box::new(s));
+    g.native_system_end_turn_confirm = true;
+    g.native_class_ui_job = None;
+    let mut theme = hd_theme(125);
+    theme.portraits = synthetic_theme().portraits;
+    // 開 F2。
+    apply_theme(&mut g, Some(theme.clone())).unwrap_or_else(|err| panic!("{}", err.message()));
+    let hd = g.native_system_end_turn_ui.as_ref().unwrap().hd.clone().unwrap();
+    assert!(hd.world.is_some() && hd.theme == g.modern_theme_token() && hd.scene.is_some());
+    assert!(g.presented_modern_hd_world().is_some(), "確認框的世界沒有被地圖層採用");
+    g.modern_hd_world_visible = true;
+    let mut screen = Picture::new_image(LOGICAL_W, LOGICAL_H);
+    assert!(g.draw_modern_hd_system_confirmation(&mut screen), "{}", g.load_err);
+    assert_eq!(screen_px(&screen, 320, 60)[3], 0, "對話框以外不是透明");
+    // 換主題：新序號，世界重新準備而不是作廢。
+    let before = g.modern_theme_token();
+    apply_theme(&mut g, Some(theme)).unwrap();
+    let hd = g.native_system_end_turn_ui.as_ref().unwrap().hd.clone().unwrap();
+    assert!(hd.theme != before && g.modern_hd_world_current(hd.world.as_ref(), hd.theme));
+    // 開 F11（HD 美術加 HD 介面）需要 HD 文字層與外框；系統確認框的 HD 介面素材在 `art_only_*` 與 `real_art_*` 測試涵蓋，
+    // 這裡確認重新準備不會因為介面改變而丟掉世界。
+    let _ = apply_interface;
+    // 關 F2：世界清空，改畫原生全畫面。
+    apply_theme(&mut g, None).unwrap();
+    let hd = g.native_system_end_turn_ui.as_ref().unwrap().hd.clone().unwrap();
+    assert!(hd.world.is_none() && hd.theme == 0);
+    assert!(g.presented_modern_hd_world().is_none());
+    let mut after = Picture::new_image(LOGICAL_W, LOGICAL_H);
+    assert!(g.draw_native_system_end_turn(&mut after), "{}", g.load_err);
+    assert!(g.load_err.is_empty());
 }

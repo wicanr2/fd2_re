@@ -693,7 +693,8 @@ impl Game {
     /// Go：`native_ai_item_presentation.go:625`，`func (g *Game) drawNativeAIItemPresentation(screen *ebiten.Image) bool`
     ///
     /// 偏離 Go：Go 在主題登錄了 125 組 HD 地圖精靈而畫格沒有畫成 HD 時失敗（演出中換主題由 `applyTheme` 重新準備，所以不會
-    /// 發生）；Rust 不重新準備，演出建立之後才換了主題的畫格改畫原生畫格（KNOWN_DIFFERENCES `compound-map-no-restage`）。
+    /// 發生）；Rust 的重新準備同樣由 `stage_modern_hd_compound_map_jobs` 做，只有沒走重新準備而序號不符的畫格（測試直接改序號）
+    /// 改畫原生畫格。
     pub(crate) fn draw_native_ai_item_presentation(&mut self, screen: &mut Picture) -> bool {
         let Some(job) = self.native_ai_item_presentation.as_mut() else { return false };
         let Some(index) =

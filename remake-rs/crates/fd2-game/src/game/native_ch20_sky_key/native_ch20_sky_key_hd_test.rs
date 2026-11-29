@@ -2,7 +2,8 @@
 //!
 //! Go 對應：`modern_hd_sky_key_test.go` 的 `FullSequenceNativeControl`（整段序列的 HD 幀與原生製作逐項相同）、
 //! `ThemeTransactionRejects`（世界被改、圖庫不成對失敗即關閉）與 `FailureAndLegacy`（失敗不外洩地圖交易、沒有圖組的舊主題保持原版）。
-//! Go 的 `applyTheme` 階段式發布（換主題時重做幀）在 Rust 沒有對應（KNOWN_DIFFERENCES `sky-key-no-restage`），改測主題序號不符的退路。
+//! Go 的 `applyTheme` 階段式準備（換主題時重做幀）是 Rust 的 `Game::stage_modern_hd_sky_key`（R6 開關前，`restage_*` 測試），
+//! 主題序號不符的退路另測。
 //! 夾具是第 21 戰的第 20 張地圖（原版分離素材包與 FLAME2），HD 圖庫是以原版畫格合成的單色圖（`synthetic_sky_key`）；正式 HD 圖包的版本在
 //! `real_art_sky_key_draws_every_phase_with_the_registered_art`。
 
@@ -163,7 +164,8 @@ fn without_a_theme_or_the_sky_key_art_the_native_frames_play() {
     for g in [&mut plain, &mut legacy] {
         g.start_native_ch20_sky_key_sequence(spec, None).unwrap();
         let j = g.native_ch20_sky_key.as_ref().unwrap();
-        assert!(j.hd_frame.is_none() && j.hd_world.is_none(), "沒有圖庫就沒有 HD 幀或凍結的世界");
+        // 世界與 Go 一樣無條件凍結（演出途中才開 F2 時要用），沒有圖庫就沒有 HD 幀。
+        assert!(j.hd_frame.is_none() && j.hd_world.is_some(), "沒有圖庫就沒有 HD 幀，世界照樣凍結");
         let mut screen = Picture::new_image(LOGICAL_W, LOGICAL_H);
         assert!(g.draw_native_ch20_sky_key(Some(&mut screen)) && !g.modern_hd_world_visible);
     }
@@ -225,7 +227,7 @@ fn a_changed_frozen_world_fails_closed_and_restores_the_map() {
     assert_eq!(native_state(&g), before, "失敗外洩了地圖交易");
 }
 
-/// 建立之後才換了主題：這一格畫原生幀（KNOWN_DIFFERENCES `sky-key-no-restage`），下一步以新的主題重新準備。
+/// 建立之後換了主題序號卻沒有重新準備（沒有走 `stage_modern_hd_jobs`）：這一格畫原生幀，下一步以新的主題重新準備。
 #[test]
 fn a_theme_change_draws_the_native_frame_and_the_next_step_prepares_again() {
     if !child("a_theme_change_draws_the_native_frame_and_the_next_step_prepares_again") {
@@ -297,4 +299,47 @@ fn real_art_sky_key_draws_every_phase_with_the_registered_art() {
     assert!(g.native_ch20_sky_key.is_none(), "{}", g.load_err);
     assert_eq!(phases.len(), 6, "{phases:?}");
     eprintln!("天空之鑰整段序列每步準備：合計 {total:?}，最慢一步 {slowest:?}");
+}
+
+/// 天空之鑰在原版建立（沒有 HD 美術），進行中開 F2、換主題、關 F2：目前這一步的 HD 幀以凍結的世界重新準備（含圖庫檔案的重新核對），
+/// 下一次繪製畫新主題的 HD 幀；關 F2 後沒有 HD 幀、畫原生畫格。
+#[test]
+fn restage_follows_the_theme_during_the_sequence() {
+    use crate::game::modern_hd_restage::tests::{apply_interface, apply_theme};
+    if !child("restage_follows_the_theme_during_the_sequence") {
+        return;
+    }
+    let mut g = battle(Some("sky-key-restage"), true);
+    g.modern_story_portraits = None;
+    g.modern_theme_epoch = 0;
+    g.start_native_ch20_sky_key_sequence(recovered_ch20_sky_key_spec(), None).unwrap();
+    let j = g.native_ch20_sky_key.as_ref().unwrap();
+    assert!(j.hd_frame.is_none() && j.hd_world.is_some(), "原版建立時沒有 HD 幀，但世界照樣凍結");
+    while g.native_ch20_sky_key.as_ref().unwrap().phase != NATIVE_CH20_SKY_KEY_FIRST_FRAMES {
+        g.native_ch20_sky_key.as_mut().unwrap().drawn = true;
+        g.step_native_ch20_sky_key();
+    }
+    let mut screen = Picture::new_image(LOGICAL_W, LOGICAL_H);
+    assert!(g.draw_native_ch20_sky_key(Some(&mut screen)) && !g.modern_hd_world_visible);
+    // 開 F2：這一步的 HD 幀以新主題準備。
+    apply_theme(&mut g, Some(hd_theme(125))).unwrap_or_else(|err| panic!("{}", err.message()));
+    let j = g.native_ch20_sky_key.as_ref().unwrap();
+    assert!(j.hd_frame.is_some() && j.hd_theme == g.modern_theme_token(), "{}", g.load_err);
+    g.native_ch20_sky_key.as_mut().unwrap().drawn = false;
+    assert!(g.draw_native_ch20_sky_key(Some(&mut screen)) && g.modern_hd_world_visible, "{}", g.load_err);
+    // 換主題：新序號，仍有 HD 幀。
+    let before = g.modern_theme_token();
+    apply_theme(&mut g, Some(hd_theme(125))).unwrap();
+    let j = g.native_ch20_sky_key.as_ref().unwrap();
+    assert!(j.hd_theme != before && j.hd_frame.is_some());
+    // 開與關 F11：HD 美術下 HD 幀仍在。
+    apply_interface(&mut g, PLAYER_INTERFACE_HD).unwrap();
+    apply_interface(&mut g, PLAYER_INTERFACE_ORIGINAL).unwrap();
+    assert!(g.native_ch20_sky_key.as_ref().unwrap().hd_frame.is_some());
+    // 關 F2：沒有 HD 幀，畫原生畫格。
+    apply_theme(&mut g, None).unwrap();
+    assert!(g.native_ch20_sky_key.as_ref().unwrap().hd_frame.is_none());
+    g.modern_hd_world_visible = false;
+    g.native_ch20_sky_key.as_mut().unwrap().drawn = false;
+    assert!(g.draw_native_ch20_sky_key(Some(&mut screen)) && !g.modern_hd_world_visible);
 }

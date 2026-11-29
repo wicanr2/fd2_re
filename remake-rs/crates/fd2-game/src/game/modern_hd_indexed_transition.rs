@@ -10,9 +10,10 @@
 //! - 凍結來源（Go `modernHDIndexedTransitionSource.Input`）與簽章不存進 `NativeIndexedTransitionJob`：凍結、驗證與準備在
 //!   `start_native_indexed_transition` 內以同一份借用輸入一氣呵成，來源不可能在中間被改寫，所以 Go 在準備前重算簽章的
 //!   「凍結來源改變」比對只在凍結當下做一次（凍結輸入與工作輸入的身分相同、素材庫相同、九段重新合成相同）。
-//! - `stageModernHDIndexedTransition`（換主題時替進行中的工作重做 HD 幀）不移植：工作持有建立時的主題序號
-//!   （[`Game::modern_theme_token`]），序號不符時 `draw_native_indexed_transition` 退回原生索引畫格（KNOWN_DIFFERENCES
-//!   `indexed-transition-no-restage`）。Go 的 `hdCached` 快取是為了重新套用同一主題，Rust 不需要。
+//! - `stageModernHDIndexedTransition`（換主題或換介面時替進行中的工作重做 HD 幀）由 `Game::stage_modern_hd_indexed_transition`
+//!   移植（R6 開關前，`modern_hd_restage.rs`）：工作持有的原生幀就是凍結來源，重新準備 41 張並連同主題序號
+//!   （[`Game::modern_theme_token`]）一起發布。沒有走重新準備而序號不符時（測試直接改序號），`draw_native_indexed_transition`
+//!   退回原生索引畫格。Go 的 `hdCached` 快取是為了重新套用同一主題，Rust 不需要。
 
 use sha2::{Digest, Sha256};
 

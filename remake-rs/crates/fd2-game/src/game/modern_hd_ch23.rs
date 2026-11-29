@@ -4,8 +4,9 @@
 //! （`freezeModernHDCh23Source`，含簽章 `digest`），`prepareModernHDCh23` 驗證後以暫存狀態重做一張穩定世界；Rust 的迴圈就地試做、
 //! 失敗還原，候選畫面的合成（`compose_native_map_frame_at_with_palette_cycle`）已經用同一份輸入記下穩定世界
 //! （`native_map_hd_steady`，帶第 23 章的舞台底圖），所以這裡只凍結它（補原生邊框與覆蓋層在介面之上）。
-//! `freezeModernHDCh23Source`、`modernHDCh23Source.digest` 與 `stageModernHDCh23`（換主題時重做）不移植（KNOWN_DIFFERENCES
-//! `ch23-no-source-freeze`、`ch23-no-restage`）。
+//! `freezeModernHDCh23Source` 與 `modernHDCh23Source.digest` 不移植（KNOWN_DIFFERENCES `ch23-no-source-freeze`）；
+//! `stageModernHDCh23`（換主題或換介面時重做）由 `Game::stage_modern_hd_ch23` 移植（R6 開關前，`modern_hd_restage.rs`），
+//! 以最近一次穩定合成的來源快照重新準備。
 
 use super::*;
 

@@ -3,7 +3,7 @@
 //! Go 對應：`modern_hd_indexed_transition_test.go`（`TestModernHDIndexedTransitionFrozenFramesAndNativeControl`、
 //! `...UsesPreviousNativeWork`、`...MaskKeepsFullWorkOrigin`、`...ColdStartRejects`）。Go 的 `applyTheme` 階段式發布與
 //! 快取重新驗證（`RejectsBeforePublication`、`StagesAllOwnersAtomically`、`CachedF2Revalidates`）在 Rust 沒有對應：
-//! Rust 不在換主題時重做幀（KNOWN_DIFFERENCES `indexed-transition-no-restage`），改測主題序號不符的退路。
+//! R6 開關前：換主題與換介面時由 `Game::stage_modern_hd_indexed_transition` 重新準備（`restage_*` 測試），主題序號不符的退路另測。
 
 use super::*;
 use crate::game::native_map_frame_input::native_map_frame_input_test::complete_native_map_frame_fixture;
@@ -336,7 +336,7 @@ fn draw_picks_the_hd_frame_of_each_phase() {
     assert!(g.indexed_transition.is_some() && !g.indexed_transition.as_ref().unwrap().drawn);
 }
 
-/// 建立後換了主題（序號不同）：退回原生索引畫格，工作照常往下走（KNOWN_DIFFERENCES `indexed-transition-no-restage`）。
+/// 建立後換了主題序號卻沒有重新準備（沒有走 `stage_modern_hd_jobs`）：退回原生索引畫格，工作照常往下走，不畫過期的 HD 幀。
 #[test]
 fn a_theme_change_falls_back_to_the_native_indexed_frame() {
     let mut g = game(Some(hd_theme(125)));
@@ -505,4 +505,90 @@ fn real_art_indexed_transition_recolours_the_registered_terrain() {
         assert!(g.draw_native_indexed_transition(Some(&mut screen)), "調色盤步驟 {step}：{}", g.load_err);
         eprintln!("調色盤步驟 {step} 畫一幀：{:?}", drawing.elapsed());
     }
+}
+
+/// 演出進行中開 F2、換主題、關 F2、開與關 F11：每一次下一次繪製畫新主題的 HD 幀（沒有主題畫原生畫格），HD 幀與演出開始時
+/// 就帶主題準備的逐位元相同。
+#[test]
+fn restage_follows_the_theme_and_the_interface_during_the_transition() {
+    use crate::game::modern_hd_restage::tests::{apply_interface, apply_theme};
+    let mut fresh = game(Some(hd_theme(125)));
+    fresh.start_native_indexed_transition(&spec(), "", Box::new(|_| {})).unwrap();
+    let mut g = game(None);
+    g.start_native_indexed_transition(&spec(), "", Box::new(|_| {})).unwrap();
+    assert!(g.indexed_transition.as_ref().unwrap().hd_frames.is_empty());
+    let mut screen = Picture::new_image(LOGICAL_W, LOGICAL_H);
+    assert!(g.draw_native_indexed_transition(Some(&mut screen)) && !g.modern_hd_world_visible);
+    // 開 F2：新主題的 41 張幀，與一開始就帶主題準備的相同。
+    apply_theme(&mut g, Some(hd_theme(125))).unwrap();
+    let j = g.indexed_transition.as_ref().unwrap();
+    assert_eq!((j.hd_frames.len(), j.hd_theme), (41, g.modern_theme_token()));
+    assert_eq!(j.hd_frames, fresh.indexed_transition.as_ref().unwrap().hd_frames, "重新準備與一開始就準備的不同");
+    let first = j.hd_frames[0].clone();
+    g.indexed_transition.as_mut().unwrap().drawn = false;
+    assert!(g.draw_native_indexed_transition(Some(&mut screen)) && g.modern_hd_world_visible);
+    // 換另一個主題：新序號，幀重新準備（位址不同、內容相同）。
+    let before = g.modern_theme_token();
+    apply_theme(&mut g, Some(hd_theme(125))).unwrap();
+    let j = g.indexed_transition.as_ref().unwrap();
+    assert_ne!(j.hd_theme, before);
+    assert!(!Arc::ptr_eq(&j.hd_frames[0], &first) && *j.hd_frames[0] == *first);
+    // 開 F11：HD 美術下幀不含介面，重新準備後仍是 41 張而且畫得出來。
+    apply_interface(&mut g, PLAYER_INTERFACE_HD).unwrap();
+    assert_eq!(g.indexed_transition.as_ref().unwrap().hd_frames.len(), 41);
+    apply_interface(&mut g, PLAYER_INTERFACE_ORIGINAL).unwrap();
+    // 關 F2：沒有 HD 幀，畫原生畫格。
+    apply_theme(&mut g, None).unwrap();
+    let j = g.indexed_transition.as_ref().unwrap();
+    assert!(j.hd_frames.is_empty() && j.hd_theme == 0);
+    g.modern_hd_world_visible = false;
+    g.indexed_transition.as_mut().unwrap().drawn = false;
+    assert!(g.draw_native_indexed_transition(Some(&mut screen)) && !g.modern_hd_world_visible);
+    assert!(g.indexed_transition.as_ref().unwrap().drawn);
+}
+
+/// 新主題只有部分 HD 人物：整個切換失敗，進行中的轉場與主題都沒有改變。
+#[test]
+fn restage_rejects_a_partial_world_and_changes_nothing() {
+    use crate::game::modern_hd_restage::tests::apply_theme;
+    let mut g = game(Some(hd_theme(125)));
+    g.start_native_indexed_transition(&spec(), "", Box::new(|_| {})).unwrap();
+    let (token, first) = (g.modern_theme_token(), g.indexed_transition.as_ref().unwrap().hd_frames[0].clone());
+    assert!(apply_theme(&mut g, Some(hd_theme(100))).is_err());
+    assert_eq!(g.modern_theme_token(), token, "失敗的切換改了主題");
+    let j = g.indexed_transition.as_ref().unwrap();
+    assert!(j.hd_theme == token && Arc::ptr_eq(&j.hd_frames[0], &first));
+}
+
+/// 正式 HD 圖包加 map0 的真實地形：轉場在原版建立，演出途中開 F2 時 41 張 HD 幀（九張放射幀的 HD 地形）依新主題重新準備；
+/// 量測切換的時間，之後九段加調色盤步驟都畫得出來。
+#[test]
+#[ignore = "需要正式 HD 圖包，由 tools/rust_r6_facility.sh 執行"]
+fn real_art_indexed_transition_restages_when_the_theme_switches() {
+    use crate::game::modern_hd_facility_test_support::real_theme_set;
+    use crate::game::modern_hd_restage::tests::apply_theme;
+    use crate::game::native_command_target_ui::native_command_target_ui_test::ordinary_command_test_game;
+    let Some((mut g, _, _)) = ordinary_command_test_game() else { return };
+    let mut unit = game(None).story_actors.remove(0);
+    (unit.x, unit.y) = (3, 2);
+    (g.st, g.story_actors) = (None, vec![unit]);
+    let centred = campaign::HandlerIndexedTransition { tile_x: 200, tile_y: 150, ..spec() };
+    g.start_native_indexed_transition(&centred, "", Box::new(|_| {})).unwrap_or_else(|err| panic!("{}", err.message()));
+    assert!(g.indexed_transition.as_ref().unwrap().hd_frames.is_empty());
+    let theme = real_theme_set();
+    let started = std::time::Instant::now();
+    apply_theme(&mut g, Some(theme.clone())).unwrap_or_else(|err| panic!("{}", err.message()));
+    eprintln!("索引轉場途中開 F2，41 張 HD 幀重新準備：{:?}", started.elapsed());
+    assert_eq!(g.indexed_transition.as_ref().unwrap().hd_frames.len(), 41);
+    let started = std::time::Instant::now();
+    apply_theme(&mut g, Some(theme)).unwrap();
+    eprintln!("索引轉場途中換主題，41 張 HD 幀重新準備：{:?}", started.elapsed());
+    let mut screen = Picture::new_image(LOGICAL_W, LOGICAL_H);
+    for index in [0, 4, 8] {
+        g.indexed_transition.as_mut().unwrap().frame = index;
+        g.frame += 1;
+        assert!(g.draw_native_indexed_transition(Some(&mut screen)), "第 {index} 段：{}", g.load_err);
+    }
+    let j = g.indexed_transition.as_ref().unwrap();
+    assert!(j.hd_frames[..9].iter().all(|frame| frame.terrain.len() >= 104), "每張放射幀帶 HD 地形圖格");
 }

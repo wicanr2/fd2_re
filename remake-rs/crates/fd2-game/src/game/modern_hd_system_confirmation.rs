@@ -28,6 +28,8 @@ use super::*;
 /// 不 derive `Debug`：外框與確認按鈕沒有全部實作。
 #[derive(Clone, Default)]
 pub(crate) struct ModernHDSystemConfirmation {
+    /// 建立時的穩定來源快照（Go `scene`）：換主題或換介面時重新準備世界用，原版模式也留住。
+    pub(crate) scene: Option<NativeMapHDSteady>,
     pub(crate) speaker: i64,
     pub(crate) treasure_seal: [u8; 32],
     pub(crate) world: Option<Arc<ModernHDMapFrame>>,
@@ -365,20 +367,31 @@ impl Game {
     /// 簽名改寫：`s` 是尚未安裝的確認框狀態（Go 同樣在安裝前呼叫）。失敗時訊息存在 `load_err`、回 false，呼叫端
     /// 不開確認框。忠實模式（HD 呈現關閉）什麼都不做、回 true（見模組文件）。
     pub(crate) fn freeze_modern_hd_system_confirmation(&mut self, s: &mut NativeSystemEndTurnUIState) -> bool {
-        if !self.hd_presentation_enabled() {
-            return true;
-        }
+        // Go 無條件凍結（演出途中才開 F2 或 F11 時要用），失敗只有 HD 呈現開著才回報。原版模式的失敗是潛伏的：不留
+        // `s.hd`，之後換主題時回報「來源不可用」並整個切換失敗。
+        let hd_on = self.hd_presentation_enabled();
         let Some(palette) = self.native_class_ui.as_ref().map(|ui| ui.palette.clone()) else {
-            self.load_err = String::from("modern HD system confirmation: changed source");
-            return false;
+            if hd_on {
+                self.load_err = String::from("modern HD system confirmation: changed source");
+            }
+            return !hd_on;
         };
-        s.hd = Some(ModernHDSystemConfirmation { kind: FULL_REWARD_OPENING, palette, ..Default::default() });
+        s.hd = Some(ModernHDSystemConfirmation {
+            kind: FULL_REWARD_OPENING,
+            palette,
+            scene: self.native_map_hd_steady.clone(),
+            ..Default::default()
+        });
         let units = self.st.as_ref().map(|st| st.units.as_slice());
         let speaker = match system_confirmation_source_portrait(s, self.native_preparation_ui.as_ref(), units) {
             Ok((_, speaker)) => speaker,
             Err(err) => {
-                self.load_err = err.message().to_string();
-                return false;
+                if hd_on {
+                    self.load_err = err.message().to_string();
+                    return false;
+                }
+                s.hd = None;
+                return true;
             }
         };
         let treasure_seal = treasure_confirmation_source_seal(Some(s), units);
@@ -390,12 +403,31 @@ impl Game {
         s.hd.as_mut().unwrap().seal = seal;
         match self.prepare_modern_hd_system_confirmation(s) {
             Ok(h) => s.hd = Some(h),
-            Err(err) => {
+            Err(err) if hd_on => {
                 self.load_err = err.message().to_string();
                 return false;
             }
+            Err(_) => s.hd = None,
         }
         true
+    }
+
+    /// 換主題或換介面時替進行中的系統確認框重新準備（Go `stageModernHDSystemConfirmation`）：以目前的主題與介面重新驗證來源、
+    /// 重新凍結外框與確認按鈕、重新準備世界。進行中的確認框沒有 HD 狀態（Go `s.hd == nil`：原版模式建立時凍結失敗）時什麼都不做。
+    pub(crate) fn stage_modern_hd_system_confirmation(&mut self) -> Result<StagedAction> {
+        let Some(state) = self.native_system_end_turn_ui.take() else { return Ok(Box::new(|_| {})) };
+        if state.hd.is_none() {
+            self.native_system_end_turn_ui = Some(state);
+            return Ok(Box::new(|_| {}));
+        }
+        let prepared = self.prepare_modern_hd_system_confirmation(&state);
+        self.native_system_end_turn_ui = Some(state);
+        let h = prepared?;
+        Ok(Box::new(move |g: &mut Game| {
+            if let Some(state) = g.native_system_end_turn_ui.as_mut() {
+                state.hd = Some(h);
+            }
+        }))
     }
 
     /// Go：`modern_hd_system_confirmation.go:209`，`func (g *Game) prepareModernHDSystemConfirmation(s *nativeSystemEndTurnUIState, set *modernStoryPortraitSet) (*modernHDSystemConfirmation, error)`
@@ -507,7 +539,8 @@ impl Game {
             if set.map_sprites_hd.len() != 125 {
                 return Err(changed("world unavailable"));
             }
-            h.world = Some(self.freeze_modern_hd_steady_world(&s.source)?);
+            let scene = h.scene.as_ref().ok_or_else(|| game_err!("modern HD compound map: frozen source absent"))?;
+            h.world = Some(self.steady_world_from(scene, &s.source)?);
         }
         Ok(h)
     }

@@ -160,3 +160,62 @@ fn real_art_row_shake_prepares_hd_rows_with_the_registered_terrain() {
         assert!(g.load_err.is_empty() && g.modern_hd_world_visible, "第 {index} 列：{}", g.load_err);
     }
 }
+
+/// 列震動進行中開 F2、換主題、關 F2：兩列 HD 幀依新主題重新準備，與一開始就帶主題準備的逐位元相同，下一次繪製畫新主題的
+/// HD 列；關 F2 後畫原生索引畫格。
+#[test]
+fn restage_follows_the_theme_and_the_interface_during_the_row_shake() {
+    use crate::game::modern_hd_restage::tests::{apply_interface, apply_theme};
+    let mut fresh = game(Some(hd_theme(125)));
+    fresh.start_native_24b4d(3, 20, Box::new(|_| {})).unwrap();
+    let mut g = game(None);
+    g.start_native_24b4d(3, 20, Box::new(|_| {})).unwrap();
+    assert!(g.transition_reveal.as_ref().unwrap().hd_frames.is_empty());
+    let mut screen = Picture::new_image(LOGICAL_W, LOGICAL_H);
+    g.draw(&mut screen);
+    assert!(!g.modern_hd_world_visible, "沒有主題卻畫了 HD 世界");
+    apply_theme(&mut g, Some(hd_theme(125))).unwrap();
+    let j = g.transition_reveal.as_ref().unwrap();
+    assert_eq!((j.hd_frames.len(), j.hd_theme), (2, g.modern_theme_token()));
+    assert_eq!(j.hd_frames, fresh.transition_reveal.as_ref().unwrap().hd_frames, "重新準備與一開始就準備的不同");
+    g.draw(&mut screen);
+    assert_eq!(g.load_err, "");
+    assert!(g.modern_hd_world_visible, "重新準備後沒有畫 HD 世界");
+    // 換主題：新序號，下一次繪製仍是 HD 列。
+    let before = g.modern_theme_token();
+    apply_theme(&mut g, Some(hd_theme(125))).unwrap();
+    assert_ne!(g.transition_reveal.as_ref().unwrap().hd_theme, before);
+    g.modern_hd_world_visible = false;
+    g.transition_reveal.as_mut().unwrap().index = 1;
+    g.draw(&mut screen);
+    assert!(g.modern_hd_world_visible);
+    assert_eq!(g.modern_hd_map_presented.as_ref().unwrap().terrain_view_base, 0x8088 + 456);
+    // 開與關 F11：HD 美術下列幀不變。
+    let frames = g.transition_reveal.as_ref().unwrap().hd_frames.clone();
+    apply_interface(&mut g, PLAYER_INTERFACE_HD).unwrap();
+    apply_interface(&mut g, PLAYER_INTERFACE_ORIGINAL).unwrap();
+    assert_eq!(g.transition_reveal.as_ref().unwrap().hd_frames, frames);
+    // 關 F2：回原生索引畫格。
+    apply_theme(&mut g, None).unwrap();
+    assert!(g.transition_reveal.as_ref().unwrap().hd_frames.is_empty());
+    g.modern_hd_world_visible = false;
+    g.draw(&mut screen);
+    assert!(!g.modern_hd_world_visible && g.transition_reveal.is_some() && g.load_err.is_empty());
+}
+
+/// 新主題只有部分 HD 人物：整個切換失敗，進行中的列震動與主題都沒有改變。
+#[test]
+fn restage_rejects_a_partial_world_and_changes_nothing() {
+    use crate::game::modern_hd_restage::tests::apply_theme;
+    let mut g = game(Some(hd_theme(125)));
+    g.start_native_24b4d(3, 20, Box::new(|_| {})).unwrap();
+    let (token, frames) = (g.modern_theme_token(), g.transition_reveal.as_ref().unwrap().hd_frames.clone());
+    assert!(apply_theme(&mut g, Some(hd_theme(124))).is_err());
+    assert_eq!(g.modern_theme_token(), token);
+    let j = g.transition_reveal.as_ref().unwrap();
+    assert!(j.hd_theme == token && j.hd_frames == frames);
+    // 凍結的原生來源被改：重新準備前的重組比對失敗。
+    g.transition_reveal.as_mut().unwrap().frames[0][5] ^= 1;
+    assert!(apply_theme(&mut g, Some(hd_theme(125))).is_err());
+    assert_eq!(g.modern_theme_token(), token);
+}

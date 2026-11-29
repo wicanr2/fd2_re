@@ -12,18 +12,32 @@
 //!
 //! 偏離 Go 的地方：世界在合成當下用合成當下的色盤準備（Go 在凍結時以當時的色盤重新準備；兩者之間色盤不變時相同，
 //! 邊框的原生色仍用凍結時的色盤）；來源完整性的雜湊核對（`validate` 的重組比對）不做，因為世界直接來自那次合成。
-//! 凍結來源不保存，所以換主題時不能替進行中的演出重做世界：主題序號（[`Game::modern_theme_token`]）不符的世界不用，
-//! 該演出剩下的畫格畫原版（失敗即關閉，不畫近似畫面）。
+//! R6 開關前：演出建立時留住這份來源快照（[`NativeMapHDSteady`]），換主題或換介面時用 [`Game::steady_world_from`] 重新準備世界。
+//! 主題序號（[`Game::modern_theme_token`]）不符、又沒有重新準備的世界不用，該演出剩下的畫格畫原版（失敗即關閉，不畫近似畫面）。
 
 use super::*;
 
-/// 最近一次穩定合成的 HD 世界（Go `nativeMapFrameSource` 的 HD 對應）。
-#[derive(Clone)]
+/// 最近一次穩定合成的世界與它的來源（Go `nativeMapFrameSource` 加合成當時的 `nativeMapWork`、`nativeMapVGA`、DAC）。
+///
+/// R6 開關前：來源（`input`、`work`、`vga`、`dac`、`stage`）在每次穩定合成都無條件記下，不論當時有沒有 HD 美術，所以演出建立
+/// 之後才開 F2 或換主題時，可以用同一份來源重新準備世界（[`Game::steady_world_from`]）。`frame` 只在合成當下 HD 地圖美術開著時
+/// 備好（`theme` 是那時的主題序號，0 是沒有）。
+#[derive(Debug, Clone)]
 pub(crate) struct NativeMapHDSteady {
-    /// 準備好的世界；失敗時是當時的錯誤。
+    /// 準備好的世界；失敗或合成當下沒有 HD 美術時是錯誤（`theme` 為 0）。
     pub(crate) frame: Result<Arc<ModernHDMapFrame>>,
+    /// 準備 `frame` 時的主題序號（[`Game::modern_theme_token`]），0 是沒有。
+    pub(crate) theme: u64,
+    /// 準備 `frame` 時 HD 介面是否開著（世界帶 HUD 面板與否取決於它）：換介面後 `frame` 不能沿用。
+    pub(crate) hd_interface: bool,
     /// 該次合成的原生 VGA 畫格。
     pub(crate) vga: Vec<u8>,
+    /// 該次合成的暫存緩衝（Go 的 `scene.work`）。
+    pub(crate) work: Vec<u8>,
+    /// 該次合成的 DAC（Go 的 `scene.palette` 由它取得）。
+    pub(crate) dac: Vec<u8>,
+    /// 該次合成的第 23 章暫存底層（沒有是 `None`）。
+    pub(crate) stage: Option<NativeCh23AdapterState>,
     /// #334 A 片：該次合成的凍結輸入（Go `nativeMapFrameSource` 經 `freezeCompoundMapInput` 的結果）。複合地圖場景
     /// （指令 32 到 35、修飾、道具）取它在不同調色盤與狀態下重新準備世界；失敗時是凍結的錯誤。
     pub(crate) input: Result<Arc<FrozenCompoundMapInput>>,
@@ -65,24 +79,58 @@ impl Game {
         self.native_map_hd_steady.as_ref().map(|steady| steady.input.clone())
     }
 
-    /// 凍結一張 HD 世界給進行中的演出：取最近一次穩定合成的世界，核對它的原生畫格就是 `source`，補原生邊框並讓覆蓋層
-    /// 畫在介面之上（Go `prepareModernHDCommandSteadyStage` 的結尾）。
+    /// 凍結一張 HD 世界給進行中的演出：取最近一次穩定合成的世界，核對它的原生畫格就是 `source`，補原生邊框並讓覆蓋層畫在
+    /// 介面之上（Go `prepareModernHDCommandSteadyStage` 的結尾）。
     ///
     /// Go：`modern_hd_commands10_12_map.go:43`，`func (g *Game) prepareModernHDCommandSteadyStage(in indexedmap.NativeFrameInput, work, vga []byte, palette color.Palette, set *modernStoryPortraitSet, stage *nativeCh23AdapterState) (*modernHDMapFrame, error)`
     pub(crate) fn freeze_modern_hd_steady_world(&self, source: &[u8]) -> Result<Arc<ModernHDMapFrame>> {
         let Some(steady) = self.native_map_hd_steady.as_ref() else {
             return Err(game_err!("modern HD compound map: frozen source absent"));
         };
-        let frame = match &steady.frame {
-            Ok(frame) => frame,
-            Err(err) => {
-                return Err(game_err!("modern HD compound map: frozen source unavailable: {}", err.message()));
-            }
-        };
+        self.steady_world_from(steady, source)
+    }
+
+    /// [`Game::freeze_modern_hd_steady_world`] 對一份演出持有的穩定來源快照（Go 的 `scene`）：快照的世界屬於目前主題就直接用，
+    /// 否則（建立之後才開 F2 或換了主題）以快照的輸入、暫存緩衝、VGA 與 DAC 重新準備，同 Go `stageModernHD*` 的重新準備。
+    pub(crate) fn steady_world_from(&self, steady: &NativeMapHDSteady, source: &[u8]) -> Result<Arc<ModernHDMapFrame>> {
         if steady.vga.len() != 64000 || source.len() != 64000 || steady.vga != source {
             return Err(game_err!("modern HD player9: typed input differs from frozen VGA snapshot"));
         }
-        let palette = color_palette_from_nrgba(&fdother::vga_palette_from_dac(&self.native_map_dac)?);
+        let token = self.modern_theme_token();
+        let palette = color_palette_from_nrgba(&fdother::vga_palette_from_dac(&steady.dac)?);
+        let frame = if token != 0 && steady.theme == token && steady.hd_interface == self.modern_hd_interface_enabled()
+        {
+            match &steady.frame {
+                Ok(frame) => frame.clone(),
+                Err(err) => {
+                    return Err(game_err!("modern HD compound map: frozen source unavailable: {}", err.message()));
+                }
+            }
+        } else {
+            let (Some(set), Some(assets)) = (
+                self.modern_story_portraits.as_ref().filter(|set| set.map_sprites_hd.len() == 125),
+                self.native_map_assets.as_ref(),
+            ) else {
+                return Err(game_err!("modern HD compound map: frozen source unavailable: no HD world for this theme"));
+            };
+            let input = match &steady.input {
+                Ok(input) => input.clone(),
+                Err(err) => {
+                    return Err(game_err!("modern HD compound map: frozen source unavailable: {}", err.message()));
+                }
+            };
+            let frame = input.with_input(assets, |input| {
+                self.prepare_modern_hd_command_steady_stage(
+                    input,
+                    &steady.work,
+                    &steady.vga,
+                    &palette,
+                    set,
+                    steady.stage.as_ref(),
+                )
+            })?;
+            return Ok(Arc::new(frame));
+        };
         let Some(background) = frame.background.as_ref() else {
             return Err(game_err!("modern HD world: incomplete published sources"));
         };
@@ -97,7 +145,7 @@ impl Game {
         }
         let mut picture = Picture::new_image(320, 200);
         picture.write_pixels(&pixels);
-        let mut frozen = (**frame).clone();
+        let mut frozen = (*frame).clone();
         frozen.background = Some(Arc::new(picture));
         frozen.overlays_above_ui = true;
         Ok(Arc::new(frozen))

@@ -33,6 +33,12 @@ pub(crate) trait ModernHDCommandBank {
     fn source_frames(&self) -> Vec<&NativeCompoundPresentedFrame>;
 
     fn source_frames_mut(&mut self) -> Vec<&mut NativeCompoundPresentedFrame>;
+
+    /// Go：`modern_hd_command0.go:219`、`modern_hd_command1.go:61`、`modern_hd_command5.go:51`、`modern_hd_ordinary.go:72` 的
+    /// `resources()`（四個畫格庫各一份，內容都是 `modernCompoundFigureResources(f.sourceFrames())`）：這個庫用到的 FIGANI 資源。
+    fn resources(&self) -> Vec<i64> {
+        modern_compound_figure_resources(&self.source_frames())
+    }
 }
 
 /// 持有畫格庫的演出工作（Go 各 `nativeCommandNPresentationJob.modernFrame()`）。
@@ -98,6 +104,12 @@ pub(crate) trait FrameSource {
 impl<T: ModernHDCommandBank> FrameSource for T {
     fn frames(&self) -> Vec<&NativeCompoundPresentedFrame> {
         self.source_frames()
+    }
+}
+
+impl FrameSource for Vec<NativeCompoundPresentedFrame> {
+    fn frames(&self) -> Vec<&NativeCompoundPresentedFrame> {
+        self.iter().collect()
     }
 }
 

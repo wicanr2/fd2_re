@@ -48,6 +48,10 @@ pub(crate) struct NativeCommand1012Job {
     pub(crate) hd_frames: Option<ModernHDCommand1012Frames>,
     /// 預備它的主題序號（Go `hdTheme` 指標）；沒有主題是 0。
     pub(crate) hd_theme: u64,
+    /// HD 製作來源（Go `hdInput`、`hdScene`）：演出建立時無條件凍結，換主題或換介面時重新準備（見
+    /// `modern_hd_commands10_12_map.rs`）。
+    pub(crate) hd_input: Option<FrozenCompoundMapInput>,
+    pub(crate) hd_scene: Option<Arc<ModernHDCompoundMapScene>>,
 }
 
 impl Game {
@@ -259,34 +263,31 @@ impl Game {
             assets.palette.clone()
         };
         let target_hp_before = plan.results.iter().map(|result| result.target.map_or(0, |t| st.units[t].hp)).collect();
-        // 主題存在時預備 HD 畫格（Go `prepareModernHDCommand1012`）：基準場景取穩定畫格凍結的輸入，取樣面與結果面取這個輸入的幾何。
-        // 失敗就不建立演出（Go 同）。忠實模式（沒有主題）什麼都不做。
+        // Go 無條件凍結 HD 製作來源（輸入與基準場景）；主題存在時預備 HD 畫格（Go `prepareModernHDCommand1012`），失敗就不建立演出
+        // （Go 同）。基準場景取穩定畫格凍結的輸入，取樣面與結果面取這個輸入的幾何。
         let geometry = freeze_modern_hd_command_geometry(&input)?;
+        let map_index = self.native_map_assets.as_ref().map_or(0, |assets| assets.map_index);
+        let hd_input = freeze_compound_map_input(map_index, &geometry)?;
+        let hd_scene = self.new_modern_hd_compound_map_scene(
+            self.steady_compound_input(),
+            &baseline_work,
+            &baseline_vga,
+            &palette,
+        );
         let (hd_frames, hd_theme) = match self.modern_story_portraits.as_ref() {
             None => (None, 0),
             Some(set) => {
-                let frames = if self.modern_hd_compound_map_wanted() {
-                    let scene = self.new_modern_hd_compound_map_scene(
-                        self.steady_compound_input(),
-                        &baseline_work,
-                        &baseline_vga,
-                        &palette,
-                    );
-                    let source = ModernHDCommand1012Source {
-                        input: &geometry,
-                        scene: &scene,
-                        schedule: &schedule,
-                        baseline_work: &baseline_work,
-                        baseline_vga: &baseline_vga,
-                        palette: &palette,
-                        main_frames: &main_frames,
-                        result_sources: &result_sources,
-                    };
-                    self.prepare_modern_hd_command_1012(&source, set)?
-                } else {
-                    None
+                let source = ModernHDCommand1012Source {
+                    input: &geometry,
+                    scene: &hd_scene,
+                    schedule: &schedule,
+                    baseline_work: &baseline_work,
+                    baseline_vga: &baseline_vga,
+                    palette: &palette,
+                    main_frames: &main_frames,
+                    result_sources: &result_sources,
                 };
-                (frames, self.modern_theme_token())
+                (self.prepare_modern_hd_command_1012(&source, set)?, self.modern_theme_token())
             }
         };
         let prelude = schedule.prelude;
@@ -308,6 +309,8 @@ impl Game {
             result_sources,
             hd_frames,
             hd_theme,
+            hd_input: Some(hd_input),
+            hd_scene: Some(hd_scene),
             ..Default::default()
         });
         if prelude.enabled {

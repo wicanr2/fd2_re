@@ -357,6 +357,7 @@ impl Game {
         }
         scene.seal(assets);
         if scene.err.is_none()
+            && self.modern_hd_compound_map_validates_now()
             && let Err(err) = scene.validate(self)
         {
             scene.err = Some(err);
@@ -374,9 +375,16 @@ impl Game {
         freeze_compound_map_input(assets.map_index, input).map(Arc::new)
     }
 
-    /// 場景需要凍結：主題登錄了 HD 地圖精靈（Go `stageModernHDCompoundMap` 在 `set == nil` 或沒有地圖精靈時回空函式，場景的
-    /// 結果從不被讀）。忠實模式與沒有 HD 地圖美術時不建立場景，也就沒有 Go 在忠實模式白做的重新合成與驗證。
+    /// 場景要不要建立：Go 無條件建立（`stageModernHDCompoundMap` 在 `set == nil` 或沒有地圖精靈時回空函式，結果不被讀，
+    /// 但演出途中才開 F2 或換主題時要用它重新準備），Rust 同樣無條件建立與綁定（R6 開關前）。原版模式（沒有 HD 地圖美術）
+    /// 建立時不做 Go 白做的重新合成驗證（見 [`Game::new_modern_hd_compound_map_scene`]），驗證留到準備世界時
+    /// （`prepare_modern_hd_compound_map` 對每個場景都 `validate`）。
     pub(crate) fn modern_hd_compound_map_wanted(&self) -> bool {
+        true
+    }
+
+    /// 建立場景時要不要立刻重新合成驗證：主題登錄了 HD 地圖精靈才需要（Go 在原版模式驗證了但結果從不被讀）。
+    fn modern_hd_compound_map_validates_now(&self) -> bool {
         self.modern_story_portraits.as_ref().is_some_and(|set| !set.map_sprites_hd.is_empty())
     }
 }

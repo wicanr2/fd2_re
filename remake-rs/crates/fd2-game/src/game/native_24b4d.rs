@@ -95,8 +95,16 @@ impl Game {
             NativeMapFrameRuntime { hud, ..Default::default() },
         )?;
         // Go `freezeModernHDCommandGeometry(in)`：合成前先留一份（合成會改寫 `cells`）；選取覆蓋層必須是空的。
-        let hd_input =
-            if self.modern_story_portraits.is_some() { Some(freeze_modern_hd_command_geometry(&input)?) } else { None };
+        // Go 無條件凍結來源；原版模式（沒有主題）的失敗是潛伏的（換主題時才回報）。
+        let themed = self.modern_story_portraits.is_some();
+        let (hd_source, hd_source_err) = match freeze_modern_hd_command_geometry(&input).and_then(|hd_input| {
+            let assets = self.native_map_assets.as_ref().ok_or_else(|| game_err!("native map assets unavailable"))?;
+            ModernHDRowShakeSource::freeze(assets, &hd_input, &map_work, &map_vga)
+        }) {
+            Ok(source) => (Some(source), None),
+            Err(err) if !themed => (None, Some(err.message().to_string())),
+            Err(err) => return Err(err),
+        };
         let mut work = map_work.clone();
         indexedmap::compose_native24_b4_d_staging(&mut work, &native_transition_input(&input))?;
         let mut steady_vga = map_vga.clone();
@@ -115,15 +123,15 @@ impl Game {
             )
             .map_err(|err| game_err!("native 0x24B4D row {row} viewport: {err}"))?;
         }
-        let hd_frames = match hd_input.as_ref() {
-            Some(hd_input) => self.prepare_modern_hd_row_shake(
-                hd_input,
-                &map_work,
-                &palette,
-                &frames,
-                self.modern_story_portraits.as_ref(),
-            )?,
-            None => None,
+        let hd_frames = match (self.modern_story_portraits.as_ref(), hd_source.as_ref()) {
+            (Some(set), Some(source)) => {
+                let assets =
+                    self.native_map_assets.as_ref().ok_or_else(|| game_err!("native map assets unavailable"))?;
+                source.input.with_input(assets, |hd_input| {
+                    self.prepare_modern_hd_row_shake(hd_input, &map_work, &palette, &frames, Some(set))
+                })?
+            }
+            _ => None,
         };
         let delay = (delay_ms * 60 / 1000).max(1);
         let rollback: Box<dyn FnOnce(&mut Game) + Send> = Box::new(move |g: &mut Game| {
@@ -141,6 +149,8 @@ impl Game {
             rollback: Some(rollback),
             hd_theme: if hd_frames.is_some() { self.modern_theme_token() } else { 0 },
             hd_frames: hd_frames.unwrap_or_default(),
+            hd_source,
+            hd_source_err,
             ..Default::default()
         });
         Ok(())

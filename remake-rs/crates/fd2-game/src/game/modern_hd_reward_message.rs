@@ -32,7 +32,23 @@ impl Game {
         if source.len() != 64000 {
             return Err(game_err!("modern HD reward: frozen sources unavailable"));
         }
-        self.freeze_modern_hd_steady_world(source).map(Some)
+        let scene =
+            message.hd_scene.as_ref().ok_or_else(|| game_err!("modern HD compound map: frozen source absent"))?;
+        self.steady_world_from(scene, source).map(Some)
+    }
+
+    /// 換主題或換介面時替進行中的獎勵訊息重新準備世界（Go `applyTheme` 的 `prepareModernHDRewardWorld(state.rewardMessage, state.source, set)`）。
+    pub(crate) fn stage_modern_hd_reward_message(&self) -> Result<StagedAction> {
+        let Some(state) = self.native_system_end_turn_ui.as_ref() else { return Ok(Box::new(|_| {})) };
+        let Some(message) = state.reward_message.as_ref() else { return Ok(Box::new(|_| {})) };
+        let world = self.prepare_modern_hd_reward_world(message, &state.source)?;
+        let token = self.modern_theme_token();
+        Ok(Box::new(move |g: &mut Game| {
+            if let Some(message) = g.native_system_end_turn_ui.as_mut().and_then(|state| state.reward_message.as_mut())
+            {
+                (message.hd_world, message.hd_theme) = (world, token);
+            }
+        }))
     }
 
     /// Returns the actual source-to-destination shift of the existing native job.

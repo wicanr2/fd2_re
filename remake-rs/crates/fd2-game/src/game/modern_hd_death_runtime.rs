@@ -11,6 +11,28 @@
 use super::*;
 
 impl Game {
+    /// 換主題或換介面時替進行中的第 28 章死亡（與一般死亡）演出重新準備 26 張 HD 幀（主題沒有死亡圖格組時清空）。
+    ///
+    /// Go：`player_shortcuts.go` 的 `applyTheme`：`hasModernHDDeathBank(set) && g.nativeCh28PostPresent != nil` 時
+    /// `prepareModernHDDeathFrames(g.nativeCh28PostPresent, set)`，發布 `job.hdFrames, job.hdTheme = deathFrames, set`。
+    pub(crate) fn stage_modern_hd_death(&self) -> Result<StagedAction> {
+        let Some(job) = self.native_ch28_post_present.as_ref() else { return Ok(Box::new(|_| {})) };
+        let set = self.modern_story_portraits.as_ref().filter(|set| has_modern_hd_death_bank(Some(set)));
+        let frames = match set {
+            Some(set) => {
+                let inputs = self.rebuild_modern_hd_death_inputs(&job.state_frames, &job.hd_huds)?;
+                self.prepare_modern_hd_death_frames(job, &inputs, set)?
+            }
+            None => Vec::new(),
+        };
+        let token = self.modern_theme_token();
+        Ok(Box::new(move |g: &mut Game| {
+            if let Some(job) = g.native_ch28_post_present.as_mut() {
+                (job.hd_frames, job.hd_theme) = (frames, token);
+            }
+        }))
+    }
+
     /// Go：`modern_hd_death_runtime.go:15`，`func (g *Game) prepareModernHDDeathFrames(job *nativeCh28PostPresentJob, set *modernStoryPortraitSet) ([]*modernHDMapFrame, error)`
     ///
     /// 簽名改寫：多收重組的 26 幀輸入（`rebuild_modern_hd_death_inputs`）。Go 以 `view := *g; view.modernStoryPortraits = set`

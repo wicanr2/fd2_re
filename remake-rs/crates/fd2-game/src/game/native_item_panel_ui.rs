@@ -813,21 +813,28 @@ impl Game {
                     format!("物品 {:02X}h：原始移位效果完成", g.native_item_target_id)
                 };
             }));
-        disappear_job.then = Some(Box::new(move |g: &mut Game| {
-            g.native_unit_present = Some(appear_job);
+        // Go `disappearJob.then = func() { g.nativeUnitPresent = appearJob; publish }`、`disappearJob.hdNext = appearJob` 與
+        // `g.nativeModifierPresentation.unitPresent = disappearJob`：兩段工作在調色盤前奏期間就可以由換主題找到（`unit_present`
+        // 與 `hd_next`），消失段完成時 `step_native_unit_present` 把 `hd_next` 交給回呼。
+        disappear_job.then = Some(Box::new(|g: &mut Game| {
+            g.native_unit_present = g.native_unit_present_follow.take();
             g.publish_native_unit_present_frame();
         }));
-        let mut disappear_job = Some(disappear_job);
+        disappear_job.hd_next = Some(Box::new(appear_job));
         self.start_native_command_palette_presentation(
             23,
             |_| Ok(()),
-            Box::new(move |g: &mut Game| {
-                g.native_unit_present = disappear_job.take();
+            Box::new(|g: &mut Game| {
+                g.native_unit_present = g.native_modifier_presentation.as_mut().and_then(|j| j.unit_present.take());
                 g.publish_native_unit_present_frame();
                 Ok(())
             }),
             Box::new(|_| {}),
         )?;
+        self.native_modifier_presentation
+            .as_mut()
+            .ok_or_else(|| game_err!("native relocation presentation owner is unavailable"))?
+            .unit_present = Some(disappear_job);
         Ok(true)
     }
 

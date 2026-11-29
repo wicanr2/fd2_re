@@ -282,8 +282,9 @@ impl Game {
         // `validateModernHDDeathStageSource` 重組比對（原版模式也做，失敗就整個演出預檢失敗），再準備 HD 幀。
         // Rust 以狀態快照重組 26 幀輸入，檢查與準備都在建立當下做完。
         let death_bank = has_modern_hd_death_bank(self.modern_story_portraits.as_ref());
+        // 每幀的 HUD 輸入無條件記下：演出途中才開 F2 或換主題時用 `state_frames` 與它重組 26 幀輸入重新準備（`stage_modern_hd_death`）。
+        job.hd_huds = huds;
         if job.hd_stage.is_some() || death_bank {
-            job.hd_huds = huds;
             let inputs = self.rebuild_modern_hd_death_inputs(&job.state_frames, &job.hd_huds)?;
             if job.hd_stage.is_some() {
                 let signature = self.modern_hd_death_stage_digest(&job, &inputs)?;
@@ -389,8 +390,8 @@ impl Game {
     /// Go：`native_ch28_post_present.go:339`，`func (g *Game) drawNativeCh28PostPresent(screen *ebiten.Image) bool`
     ///
     /// R5 階段 2 r5b：逐行。`drawn`、`presentedFrame`、`presentedHD` 照 Go 在這裡設（`draw` 路徑）；HD 死亡素材
-    /// 的幀（`hasModernHDDeathBank`）在 #334 B 片補上：建立時準備的 26 幀先於原生畫格，建立之後才換了主題就畫原生畫格
-    /// （KNOWN_DIFFERENCES `death-no-restage`）。
+    /// 的幀（`hasModernHDDeathBank`）在 #334 B 片補上：準備好的 26 幀先於原生畫格（建立時或換主題、換介面時由 `stage_modern_hd_death`
+    /// 準備），序號不符的畫原生畫格。
     pub(crate) fn draw_native_ch28_post_present(&mut self, screen: &mut Picture) -> bool {
         let Some(j) = self.native_ch28_post_present.as_ref() else {
             return false;
@@ -398,7 +399,7 @@ impl Game {
         if j.palette.len() != 256 || self.native_map_vga.len() as i64 != indexedmap::NATIVE_MAP_VGA_SIZE {
             return false;
         }
-        // 建立之後才換了主題（工作沒有或持有別的主題的 HD 幀）：畫原生幀（KNOWN_DIFFERENCES `death-no-restage`）。
+        // 序號不符（沒有走 `stage_modern_hd_death` 重新準備）：畫原生幀。
         let token = self.modern_theme_token();
         if has_modern_hd_death_bank(self.modern_story_portraits.as_ref())
             && token != 0

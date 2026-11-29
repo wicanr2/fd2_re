@@ -121,6 +121,33 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 
 ## 進度
 
+### R6 開關前：單位登場、切換重新準備與換主題重做（RUNTIME-E1，2026-11-30）
+
+- 單位登場 HD（0x22253）：`modern_hd_unit_present.go` 其餘函式全部移植，F2 下單位登場畫 HD 幀。排隊的後續段以 `hd_next` 與 `native_unit_present_follow` 槽位取代 Go 的指標串接。
+- 切換流程 `modern_hd_restage.rs`：`Game::stage_modern_hd_jobs` 依 Go `applyTheme` 的順序重新準備每個進行中的演出。
+  - Rust 的 `Game` 不能複製，所以先暫時裝上目標狀態（主題、序號、`interface_mode`），全部準備成功才發布，任一失敗就還原，演出不變。
+  - F2 的 `install_modern_theme_art`、`cycle_theme_art_inner`，以及 F11 的 `set_interface_mode`、`cycle_interface_mode` 都走這條。
+  - 第一次切到 HD 介面時主題包若還在載入，回 `THEME_LOADING_ERROR` 並登記待補做，對應 Go `errModernThemeLoading`。
+- `resources()` 系列與分割打擊、複合演出的資源列舉接進畫格庫驗證。
+- 換主題重做，照 Go 解除下列差異：`indexed-transition-no-restage`、`event61-no-restage`、`heal-no-restage`、`compound-no-restage`、`ch23-no-restage`、`death-no-restage`、`player9-no-restage`、`sky-key-no-restage`、`row-shake-no-frozen-source`，以及獎勵訊息、完整獎勵、狀態到期、系統確認框的世界失效。
+- 演出來源改成建立時無條件保留，與 Go 相同。原版模式的來源錯誤先潛伏，要等有主題要準備或切換時才回報，原版本身不會因此失敗。
+- PORTING.json：新增群組 `r6_switch`，29 個 r8 改為 ported，統計為 ported 1616、r8 303、r6 3。
+
+**成本**（facility 建置，主執行緒同步，與 Go 相同）
+- 每次穩定合成多做的來源快照約 7 µs，只量了 map0。
+- 演出途中開 F2：單位登場 7.4 秒，治療 4.2 秒，索引轉場 3.1 秒，獎勵訊息 1.4 秒。併入 #329。
+
+**未驗證**
+- 事件 61、列震動、指令 10 到 12、指令 9、死亡、天空之鑰、第 23 章迴圈的切換，只用合成主題測過，沒有實際圖包測試。
+- 重做出的穩定世界只在治療與第 23 章迴圈逐欄位比對過，其他演出只檢查畫得出來。
+- 單位登場排隊與三個重做入口，沒有在真實戰役裡途中切換過。
+- 原版模式每次穩定合成都保留來源，大地圖與長時間重播的記憶體沒有量。
+
+**驗證**
+- fd2-game 1073 項（新增 34 項）通過，fd2-app Clippy 通過。既有測試改了九處斷言，從「原版不建立來源」改成「原版建立來源但沒有準備好的世界」。
+- `tools/rust_r6_facility.sh` 用實際私人圖包跑 38 項通過。
+- 原版模式 30 章重播（`work/rust-parity-all-switch`）與 0abad3d5 相同。
+
 ### R6 HD 指令演出：複合地圖、道具與修飾、天空之鑰、死亡與指令 9（#334 A、B 片，RUNTIME-E1，2026-11-30）
 
 兩片同時在不同工作樹移植，再整合成一份。R6 的 `todo!` 剩 0，只開 F2 或開關全開都走不到中止點。

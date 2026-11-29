@@ -44,8 +44,10 @@ pub(crate) struct NativeCommand9PlayerJob {
     pub(crate) then: Option<Box<dyn FnOnce(&mut Game, Vec<battle::NativeCommandDamageResult>) + Send>>,
     pub(crate) effect_sources: Vec<Vec<indexedmap::NativeCommandTailLayer>>,
     pub(crate) result_sources: Vec<Vec<indexedmap::NativeCommandTailLayer>>,
-    /// Go 的 `hdInput`、`hdInputErr`、`hdScene` 不存：凍結輸入借用素材，在 `prepare_modern_hd_player9_frames` 內一氣呵成
-    /// （見 `modern_hd_player9_map.rs`）。
+    /// Go 的 `hdScene`（凍結的穩定輸入、基準暫存緩衝與 VGA、調色盤，第 23 章的暫存底層）與 `hdInputErr`：演出建立時無條件凍結，
+    /// 換主題或換介面時重新準備（見 `modern_hd_player9_map.rs`）。
+    pub(crate) hd_scene: Option<Arc<ModernHDCompoundMapScene>>,
+    pub(crate) hd_input_err: Option<String>,
     pub(crate) hd_frames: Option<ModernHDPlayer9Frames>,
     /// 準備 `hd_frames` 時的主題序號（Go `hdTheme` 是主題指標，[`Game::modern_theme_token`]）；0 是沒有。
     pub(crate) hd_theme: u64,
@@ -218,11 +220,14 @@ impl Game {
             result_sources,
             ..Default::default()
         };
-        // Go 在這裡以 `freezeNativeCommand9MapInput`／`newModernHDCompoundMapScene` 凍結 HD 地圖場景（錯誤只存進 `hdScene`，
-        // 原版模式不影響演出）；Rust 只有 HD 主題開著時凍結與準備（見 `modern_hd_player9_map.rs`）。地圖調色盤的錯誤檢查與 Go
-        // 同一個 `return err`。
+        // Go 在這裡以 `freezeNativeCommand9MapInput`／`newModernHDCompoundMapScene` 無條件凍結 HD 地圖場景（錯誤存進
+        // `hdInputErr`，原版模式不影響演出，換主題時才回報）。地圖調色盤的錯誤檢查與 Go 同一個 `return err`。
         fdother::vga_palette_from_dac(&self.native_map_dac)?;
         let mut job = job;
+        match self.freeze_modern_hd_player9_scene(&job.baseline_work, &job.baseline_vga) {
+            Ok(scene) => job.hd_scene = Some(scene),
+            Err(err) => job.hd_input_err = Some(err.message().to_string()),
+        }
         if self.modern_story_portraits.is_some() {
             job.hd_frames = self.prepare_modern_hd_player9_frames(&job)?;
             job.hd_theme = self.modern_theme_token();
@@ -233,7 +238,7 @@ impl Game {
         Ok(())
     }
 
-    /// 原版索引色分支與 HD 幀（`hdFrames`，建立之後才換了主題就畫原生幀，KNOWN_DIFFERENCES `player9-no-restage`）。
+    /// 原版索引色分支與 HD 幀（`hdFrames`；換主題或換介面時由 `stage_modern_hd_player9` 重新準備，序號不符的幀畫原生幀）。
     ///
     /// Go：`native_command9_player_presentation.go:236`，`func (g *Game) drawNativeCommand9PlayerPresentation(screen *ebiten.Image) bool`
     pub(crate) fn present_native_command9_player(&mut self, screen: Option<&mut Picture>) -> bool {

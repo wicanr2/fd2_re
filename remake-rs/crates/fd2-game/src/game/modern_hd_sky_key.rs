@@ -7,10 +7,10 @@
 //! 偏離 Go 的地方（Rust 的 `NativeFrameInput` 借用素材與戰場狀態，不能存進工作，見 `modern_hd_compound_map_source.rs`）：
 //! - 凍結的世界存凍結輸入（[`FrozenCompoundMapInput`]，取最近一次穩定合成記下的）、`work`、`vga` 與簽章；要準備幀時以目前的素材庫借出
 //!   輸入，簽章核對（Go 同：凍結來源改變就失敗）。
-//! - 只有 HD 主題與天空之鑰圖庫都在時才凍結世界（Go 在原版模式也凍結，結果只給 HD 讀）。F2 在演出途中打開時，這一段沒有凍結的世界，該步畫原生幀
-//!   （KNOWN_DIFFERENCES `sky-key-world-frozen-with-theme`）。
-//! - 換主題不重做目前這一格的 HD 幀（Go `stageModernHDSkyKey`）：工作持有準備幀時的主題序號，序號不符就畫原生幀，下一步以新的主題
-//!   重新準備（KNOWN_DIFFERENCES `sky-key-no-restage`）。
+//! - 世界與 Go 一樣在每個捲動步與首段無條件凍結（原版模式也凍結，結果只給 HD 讀；失敗是潛伏的錯誤 `hd_input_err`，
+//!   只有主題與圖庫都在時才回報）。演出途中打開 F2 或換主題時用目前這一段凍結的世界重做（解除 `sky-key-world-frozen-with-theme`）。
+//! - 換主題或換介面時重新準備目前這一格的 HD 幀（Go `stageModernHDSkyKey`，[`Game::stage_modern_hd_sky_key`]，`recheck = true`
+//!   重新核對圖庫的檔案與每一張原生畫格），解除 `sky-key-no-restage`。
 
 use sha2::{Digest as _, Sha256};
 
@@ -115,14 +115,24 @@ impl Game {
     ///
     /// Go：`modern_hd_sky_key.go:62`，`func (g *Game) prepareModernHDSkyKey(j *nativeCh20SkyKeyJob, set *modernStoryPortraitSet, recheck bool) (*modernHDMapFrame, error)`
     ///
-    /// 簽名改寫：`&mut self`（按需解碼的圖庫要寫快取）；`recheck` 只有換主題的 `stageModernHDSkyKey` 用 `true`，Rust 不重做（見模組說明），
-    /// 所以省略。
-    pub(crate) fn prepare_modern_hd_sky_key(&mut self, j: &NativeCh20SkyKeyJob) -> Result<Option<ModernHDMapFrame>> {
+    /// 簽名改寫：`&mut self`（按需解碼的圖庫要寫快取）；`recheck` 只有換主題的 `stageModernHDSkyKey` 用 `true`。
+    pub(crate) fn prepare_modern_hd_sky_key(
+        &mut self,
+        j: &NativeCh20SkyKeyJob,
+        recheck: bool,
+    ) -> Result<Option<ModernHDMapFrame>> {
         if !self.modern_sky_key_active()? {
             return Ok(None);
         }
         if let Some(err) = &j.hd_input_err {
             return Err(err.clone());
+        }
+        if recheck {
+            self.modern_opening.as_ref().expect("modern_sky_key_active 檢查過").sky_key.recheck(
+                &j.fd_frames,
+                &j.ani_pixels,
+                &j.ani_dac,
+            )?;
         }
         if !sky_key_palette_matches(&j.dac, &j.palette) {
             return Err(game_err!("modern sky key: published DAC changed"));
@@ -271,5 +281,26 @@ impl Game {
             scale_to_rect: false,
         });
         Ok(Some(frame))
+    }
+}
+
+impl Game {
+    /// 換主題或換介面時替進行中的天空之鑰重新準備目前這一步的 HD 幀（沒有主題或沒有這組圖庫時清空）。
+    ///
+    /// Go：`modern_hd_sky_key.go:214`，`func (g *Game) stageModernHDSkyKey(set *modernStoryPortraitSet) (func(), error)`
+    ///
+    /// 簽名改寫：`&mut self`（準備函式要寫圖庫的解碼快取）；工作暫時取出再放回。
+    pub(crate) fn stage_modern_hd_sky_key(&mut self) -> Result<StagedAction> {
+        let Some(job) = self.native_ch20_sky_key.take() else { return Ok(Box::new(|_| {})) };
+        let frame = self.prepare_modern_hd_sky_key(&job, true);
+        self.native_ch20_sky_key = Some(job);
+        let frame = frame?;
+        let token = self.modern_theme_token();
+        Ok(Box::new(move |g: &mut Game| {
+            if let Some(job) = g.native_ch20_sky_key.as_mut() {
+                job.hd_frame = frame;
+                job.hd_theme = token;
+            }
+        }))
     }
 }

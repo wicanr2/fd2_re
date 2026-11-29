@@ -25,6 +25,9 @@ pub(crate) struct Native2189AJob {
     /// 預備它的主題序號（Go `hdTheme` 指標）；沒有主題是 0。
     pub(crate) hd_theme: u64,
     pub(crate) map_stage: Option<NativeCh23AdapterState>,
+    /// 前奏的 HD 製作來源（Go `hdInput`、`hdTerrain`、`hdRadial`、`hdLUTs`、`hdScene`）：指令 10 到 12 的前奏無條件凍結，
+    /// 換主題或換介面時重新準備（見 `modern_hd_command_prelude.rs`）。
+    pub(crate) hd_source: Option<ModernHDPreludeOwned>,
 }
 
 /// Go：`native_ch22_post.go:39`，`func nativeTransitionInput(in indexedmap.NativeFrameInput) indexedmap.NativeTransitionFrameInput`
@@ -189,26 +192,39 @@ impl Game {
         work_frames.push(steady_work);
         vga_frames.push(steady_vga);
         // 指令 10 到 12 在主題存在且已準備好 HD 幀時，前奏也準備 HD 幀（Go：`nativeCmd1012.hdFrames != nil`）；失敗就不啟動。
+        // Go 在指令 10 到 12 的前奏無條件凍結來源（輸入、地形快照、每段放射範圍與 LUT、基準場景）。
         let mut hd_frames = Vec::new();
         let hd_theme = self.modern_theme_token();
-        if let (Some(set), true) = (
-            self.modern_story_portraits.as_ref(),
-            self.native_cmd1012.as_ref().is_some_and(|job| job.hd_frames.is_some()),
-        ) {
+        let mut hd_source = None;
+        if command_prelude {
             let geometry = freeze_modern_hd_command_geometry(&input)?;
-            let source = ModernHDPreludeSource {
-                input: &geometry,
-                stage: stage.as_ref(),
-                scene_work: &map_work,
-                scene_vga: &map_vga,
-                palette: &palette,
-                terrain: &snapshot,
-                radial: &hd_radial,
-                luts: &hd_luts,
-                work_frames: &work_frames,
-                vga_frames: &vga_frames,
+            let owned = ModernHDPreludeOwned {
+                input: freeze_compound_map_input(assets.map_index, &geometry)?,
+                scene_work: map_work.clone(),
+                scene_vga: map_vga.clone(),
+                terrain: snapshot.clone(),
+                radial: hd_radial.clone(),
+                luts: hd_luts.clone(),
             };
-            hd_frames = self.prepare_modern_hd_command_prelude(&source, set)?;
+            if let (Some(set), true) = (
+                self.modern_story_portraits.as_ref(),
+                self.native_cmd1012.as_ref().is_some_and(|job| job.hd_frames.is_some()),
+            ) {
+                let source = ModernHDPreludeSource {
+                    input: &geometry,
+                    stage: stage.as_ref(),
+                    scene_work: &map_work,
+                    scene_vga: &map_vga,
+                    palette: &palette,
+                    terrain: &snapshot,
+                    radial: &hd_radial,
+                    luts: &hd_luts,
+                    work_frames: &work_frames,
+                    vga_frames: &vga_frames,
+                };
+                hd_frames = self.prepare_modern_hd_command_prelude(&source, set)?;
+            }
+            hd_source = Some(owned);
         }
         let rollback: Box<dyn FnOnce(&mut Game) + Send> = Box::new(move |g: &mut Game| {
             (g.native_map_work, g.native_map_vga) = (map_work, map_vga);
@@ -222,6 +238,7 @@ impl Game {
             map_stage: stage,
             hd_frames,
             hd_theme,
+            hd_source,
             ..Default::default()
         });
         self.publish_native_2189a_frame();

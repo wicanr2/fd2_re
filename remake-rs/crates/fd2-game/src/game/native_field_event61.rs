@@ -18,6 +18,8 @@ pub(crate) struct NativeFieldEvent61Job {
     pub(crate) clock: NativeBIOSClock,
     pub(crate) after: Option<Box<dyn FnOnce(&mut Game) + Send>>,
     pub(crate) hd: Option<ModernHDFieldEvent61>,
+    /// 事件建立時的穩定來源快照（Go `h.scene`）：換主題或換介面時重新準備 HD 幀用，原版模式也留住。
+    pub(crate) scene: Option<NativeMapHDSteady>,
 }
 
 /// `assets/story/ch26.json` 第 `scene_index` 幕的 `line..line+count` 句轉成可編輯對白；有 `speaker_slot`、
@@ -125,8 +127,9 @@ impl Game {
                     Ok(hd) => hd,
                     Err(err) => return Err((err, after)),
                 };
+                let scene = self.native_map_hd_steady.clone();
                 self.native_field_event61 =
-                    Some(NativeFieldEvent61Job { plan, frames, after, hd, ..Default::default() });
+                    Some(NativeFieldEvent61Job { plan, frames, after, hd, scene, ..Default::default() });
                 Ok(())
             }
             Err(err) => Err((err, after)),
@@ -268,7 +271,7 @@ impl Game {
             .then(|| job.hd.as_ref().filter(|hd| hd.theme == token))
             .flatten()
             .map(|hd| hd.frames.get(job.frame as usize).cloned());
-        // 主題在建立之後才換（工作沒有或持有別的主題的 HD 幀）：退回原生幀（KNOWN_DIFFERENCES `event61-no-restage`）。
+        // 序號不符（沒有走 `stage_modern_hd_field_event61` 重新準備）：退回原生幀。
         if let Some(frame) = hd_frame {
             let drawn = match (frame, screen) {
                 (None, _) => false,

@@ -9,11 +9,13 @@
 //!
 //! 偏離 Go 的地方：
 //! - 場景持有凍結的輸入（[`FrozenCompoundMapInput`]），見 `modern_hd_compound_map_source.rs`。
-//! - 忠實模式與沒有 HD 地圖美術時不建立場景（Go 建立了但結果從不被讀）。`bindModernHDCompoundMap*` 的長度與重複綁定檢查
-//!   照 Go 無條件執行：`scene` 為 `None` 時只檢查、不保存畫格來源。
+//! - 場景與畫格來源照 Go 無條件建立與綁定（R6 開關前：演出途中才開 F2 或換主題時要用來重新準備）；原版模式（沒有 HD 地圖
+//!   美術）建立場景時省略 Go 白做的重新合成驗證，留到準備世界時再驗證。`bindModernHDCompoundMap*` 的長度與重複綁定檢查
+//!   照 Go 無條件執行：`scene` 為 `None`（單元測試直接傳入）時只檢查、不保存畫格來源。
 //! - 準備的時機：Go 在 `stageModernHDCompoundMap` 先驗證再 `publish`，Rust 的準備結果在成功後一次寫進畫格來源，
-//!   失敗時畫格不變（演出整個不建立）。換主題時不替進行中的演出重做（Go 的 `player_shortcuts.go` 重新準備；Rust 的來源帶
-//!   建立時的主題序號，序號不符就畫原生畫格，KNOWN_DIFFERENCES `compound-map-no-restage`）。
+//!   失敗時畫格不變（演出整個不建立）。換主題或換介面時由 [`Game::stage_modern_hd_compound_map_jobs`]（Go 的
+//!   `stageModernHDCompoundMap(g.modernCompoundMapFrames(), set)`）替進行中的演出重新準備；來源帶準備時的主題序號，
+//!   序號不符就畫原生畫格（解除 `compound-no-restage`、`compound-map-no-restage`）。
 //! - Go 的 `CompoundOwner` 只用來讓 GPU 圖層快取不沿用複合地圖的圖；Rust 的世界圖合成以完整輸入比對快取，沒有這個欄位。
 
 use std::collections::HashMap;
@@ -330,6 +332,31 @@ impl Game {
         Ok(prepared)
     }
 
+    /// 換主題或換介面時替進行中的複合地圖演出重新準備（Go `applyTheme` 的 `stageModernHDCompoundMap(g.modernCompoundMapFrames(), set)`）。
+    /// 全部成功才回傳發布函式；沒有主題或主題沒有 HD 地圖精靈時什麼都不做（畫格的主題序號不符，畫原生畫格）。
+    pub(crate) fn stage_modern_hd_compound_map_jobs(&self) -> Result<StagedAction> {
+        let frames = self.modern_compound_map_frames();
+        let Some(set) = self.modern_story_portraits.as_ref().filter(|set| !set.map_sprites_hd.is_empty()) else {
+            return Ok(Box::new(|_| {}));
+        };
+        if frames.is_empty() {
+            return Ok(Box::new(|_| {}));
+        }
+        if set.map_sprites_hd.len() != 125 {
+            return Err(game_err!("modern HD compound map: incomplete HD world"));
+        }
+        let staged = self.prepare_modern_hd_compound_map(frames, set)?;
+        let token = self.modern_theme_token();
+        Ok(Box::new(move |g: &mut Game| {
+            let frames = g.modern_compound_map_frames_mut();
+            for (at, picture) in staged {
+                if let Some(source) = frames.get_mut(at).and_then(|frame| frame.hd_map.as_mut()) {
+                    (source.prepared, source.theme) = (Some(picture), token);
+                }
+            }
+        }))
+    }
+
     /// 一格效果或數字 LMI 的 HD 圖：主題宣告了這一格就逐項核對來源與尺寸並依調色盤重新著色；沒有宣告就把原生圖格放大六倍
     /// （索引 0 透明，其餘取場景調色盤）。
     fn compound_map_lmi_image(
@@ -430,8 +457,7 @@ impl Game {
         Ok(())
     }
 
-    /// 目前主動演出的複合地圖畫格（Go `modernCompoundMapFrames`，給換主題時重新準備用；Rust 沒有重新準備，保留給測試與
-    /// 呼叫端查詢）。
+    /// 目前主動演出的複合地圖畫格（Go `modernCompoundMapFrames`，給換主題時重新準備用）。
     ///
     /// Go：`modern_hd_compound_map.go:268`，`func (g *Game) modernCompoundMapFrames() []nativeCompoundPresentedFrame`
     pub(crate) fn modern_compound_map_frames(&self) -> &[NativeCompoundPresentedFrame] {
@@ -457,6 +483,32 @@ impl Game {
             return &job.frames;
         }
         &[]
+    }
+
+    /// [`Game::modern_compound_map_frames`] 的可變版本（同一個擁有者優先順序）。
+    pub(crate) fn modern_compound_map_frames_mut(&mut self) -> &mut [NativeCompoundPresentedFrame] {
+        if let Some(job) = &mut self.native_ai_item_presentation {
+            return &mut job.frames;
+        }
+        if let Some(job) = &mut self.native_modifier_presentation {
+            return &mut job.hd_frames;
+        }
+        if let Some(job) = &mut self.native_ai_command_modifier {
+            return &mut job.frames;
+        }
+        if let Some(job) = &mut self.native_cmd32_presentation {
+            return &mut job.frames;
+        }
+        if let Some(job) = &mut self.native_cmd33_presentation {
+            return &mut job.frames;
+        }
+        if let Some(job) = &mut self.native_cmd34_presentation {
+            return &mut job.frames;
+        }
+        if let Some(job) = &mut self.native_cmd35_presentation {
+            return &mut job.frames;
+        }
+        &mut []
     }
 
     /// 畫準備好的地圖尾段世界。沒有準備好的世界、準備它的主題不是目前的主題、或沒有主題，回 `Ok(false)`（呼叫端畫原生畫格）。

@@ -164,7 +164,7 @@ fn stage_is_inert_without_the_hd_world() {
     assert!(!g.modern_hd_compound_map_wanted() || g.modern_story_portraits.is_some());
 }
 
-/// 原版（沒有主題）：道具演出沒有地圖來源，畫格與有主題時的原生製作逐位元相同。
+/// 原版（沒有主題）：道具演出的地圖來源沒有準備好的世界，畫格與有主題時的原生製作逐位元相同。
 #[test]
 fn native_item_presentation_is_unchanged_by_the_theme() {
     let (Some(mut native), Some(mut hd)) = (type21_game(None), type21_game(Some(hd_theme(125)))) else { return };
@@ -172,7 +172,8 @@ fn native_item_presentation_is_unchanged_by_the_theme() {
     start_item(&mut hd);
     let (n, h) =
         (native.native_ai_item_presentation.as_ref().unwrap(), hd.native_ai_item_presentation.as_ref().unwrap());
-    assert!(n.frames.iter().all(|f| f.hd_map.is_none()), "原版不綁地圖來源");
+    // 場景與畫格來源無條件綁定（Go 同；演出途中才開 F2 或換主題時用來重新準備），原版只是沒有準備好的世界。
+    assert!(n.frames.iter().all(|f| f.hd_map.as_ref().is_some_and(|s| s.prepared.is_none() && s.theme == 0)));
     assert!(h.frames.iter().all(|f| f.hd_map.as_ref().is_some_and(|s| s.prepared.is_some())), "HD 每格都準備好");
     assert_eq!(n.frames.len(), h.frames.len());
     for (a, b) in n.frames.iter().zip(&h.frames) {
@@ -363,7 +364,7 @@ fn modifier_game(theme: Option<ModernStoryPortraitSet>) -> Option<Game> {
 }
 
 /// 玩家修飾的八個調色盤相位：只改 DAC 第 0 色，每個不同的第 0 色各準備一張穩定世界（兩種顏色，場景共用），世界的背景
-/// 在第 0 色不同時不同；沒有主題時沒有地圖來源。
+/// 在第 0 色不同時不同；沒有主題時有地圖來源但沒有準備好的世界。
 #[test]
 fn player_modifier_prepares_one_world_per_palette_zero() {
     let (Some(mut hd), Some(mut native)) = (modifier_game(Some(hd_theme(125))), modifier_game(None)) else { return };
@@ -373,7 +374,10 @@ fn player_modifier_prepares_one_world_per_palette_zero() {
     }
     let (job, control) =
         (hd.native_modifier_presentation.as_ref().unwrap(), native.native_modifier_presentation.as_ref().unwrap());
-    assert!(control.hd_frames.iter().all(|f| f.hd_map.is_none()), "原版沒有地圖來源");
+    assert!(
+        control.hd_frames.iter().all(|f| f.hd_map.as_ref().is_some_and(|s| s.prepared.is_none() && s.theme == 0)),
+        "原版有地圖來源但沒有準備好的世界"
+    );
     assert_eq!((&job.palettes, &job.baseline), (&control.palettes, &control.baseline), "原生階段不變");
     assert_eq!(job.hd_frames.len(), 8);
     let scene = |i: usize| job.hd_frames[i].hd_map.as_ref().unwrap().scene.clone().unwrap();
@@ -445,7 +449,13 @@ fn check_compound_tail(
     token: u64,
     phases: &[(&str, usize)],
 ) {
-    assert!(native.iter().all(|f| f.hd_map.is_none()), "原版不綁地圖來源");
+    // 原版與 HD 綁定的畫格相同（Go 無條件綁定場景；演出途中才開 F2 或換主題時用來重新準備），原版只是沒有準備好的世界。
+    let bound = |frames: &[NativeCompoundPresentedFrame]| frames.iter().filter(|f| f.hd_map.is_some()).count();
+    assert_eq!(bound(native), bound(hd), "原版與 HD 綁地圖來源的畫格數不同");
+    assert!(
+        native.iter().filter_map(|f| f.hd_map.as_ref()).all(|s| s.prepared.is_none() && s.theme == 0),
+        "原版綁了準備好的世界"
+    );
     assert_eq!(hd.len(), native.len());
     for (i, (a, b)) in hd.iter().zip(native).enumerate() {
         assert_eq!(
@@ -792,7 +802,7 @@ fn ch23_loop_world_follows_the_steady_compose_and_the_theme() {
     g.modern_hd_world_visible = false;
     assert!(g.draw_native_ch23_loop(Some(&mut screen)) && g.modern_hd_world_visible);
     assert!(g.native_ch23_loop.as_ref().unwrap().drawn);
-    // 建立之後換了主題：退回原生畫格（Rust 不重新準備，KNOWN_DIFFERENCES `ch23-no-restage`）。
+    // 建立之後換了主題序號卻沒有重新準備（沒有走 `stage_modern_hd_jobs`）：退回原生畫格。
     g.modern_theme_epoch += 1;
     g.modern_hd_world_visible = false;
     g.native_ch23_loop.as_mut().unwrap().drawn = false;
@@ -802,4 +812,123 @@ fn ch23_loop_world_follows_the_steady_compose_and_the_theme() {
     assert!(g.prepare_modern_hd_ch23().is_err_and(|e| e.message().contains("incomplete HD world")));
     g.modern_story_portraits = Some(ModernStoryPortraitSet::default());
     assert!(g.prepare_modern_hd_ch23().unwrap().is_none(), "沒有 HD 地圖精靈");
+}
+
+/// 第 23 章迴圈進行中開 F2、換主題、關 F2：這一次 draw 的 HD 世界以最近一次穩定合成的來源快照重新準備（Go
+/// `stageModernHDCh23`），下一次繪製畫新主題的世界；關 F2 後沒有 HD 世界、畫原生畫格；精靈不是 125 組整個切換失敗。
+#[test]
+fn restage_follows_the_theme_during_the_ch23_loop() {
+    use crate::game::modern_hd_restage::tests::apply_theme;
+    let (Some(mut g), Some(fresh)) = (type21_game(None), type21_game(Some(hd_theme(125)))) else { return };
+    let palette = color_palette_from_nrgba(&fdother::vga_palette_from_dac(&g.native_map_dac).unwrap());
+    g.native_ch23_loop = Some(NativeCh23LoopJob { palette, ..Default::default() });
+    let mut screen = Picture::new_image(LOGICAL_W, LOGICAL_H);
+    assert!(g.draw_native_ch23_loop(Some(&mut screen)) && !g.modern_hd_world_visible);
+    apply_theme(&mut g, Some(hd_theme(125))).unwrap_or_else(|err| panic!("{}", err.message()));
+    let j = g.native_ch23_loop.as_ref().unwrap();
+    assert!(j.hd_frame.is_some() && j.hd_theme == g.modern_theme_token());
+    let want = fresh.prepare_modern_hd_ch23().unwrap().expect("HD 世界");
+    crate::game::modern_hd_restage::tests::assert_same_frame(j.hd_frame.as_ref().unwrap(), &want, "第 23 章迴圈的世界");
+    g.native_ch23_loop.as_mut().unwrap().drawn = false;
+    assert!(g.draw_native_ch23_loop(Some(&mut screen)) && g.modern_hd_world_visible);
+    // 換主題：新序號。
+    let before = g.modern_theme_token();
+    apply_theme(&mut g, Some(hd_theme(125))).unwrap();
+    assert_ne!(g.native_ch23_loop.as_ref().unwrap().hd_theme, before);
+    // 精靈不是 125 組：整個切換失敗，迴圈與主題不變。
+    let token = g.modern_theme_token();
+    assert!(apply_theme(&mut g, Some(hd_theme(124))).is_err());
+    assert_eq!(g.modern_theme_token(), token);
+    // 關 F2：沒有 HD 世界，畫原生畫格。
+    apply_theme(&mut g, None).unwrap();
+    assert!(g.native_ch23_loop.as_ref().unwrap().hd_frame.is_none());
+    g.modern_hd_world_visible = false;
+    g.native_ch23_loop.as_mut().unwrap().drawn = false;
+    assert!(g.draw_native_ch23_loop(Some(&mut screen)) && !g.modern_hd_world_visible);
+}
+
+/// 道具演出進行中開 F2、換主題、關 F2、開與關 F11：每一格的 HD 世界依新主題重新準備，與一開始就帶主題準備的逐位元相同；
+/// 之後整場畫完；關 F2 後畫原生畫格。
+#[test]
+fn restage_follows_the_theme_and_the_interface_during_the_item_presentation() {
+    use crate::game::modern_hd_restage::tests::{apply_interface, apply_theme};
+    let (Some(mut fresh), Some(mut g)) = (type21_game(Some(hd_theme(125))), type21_game(None)) else { return };
+    start_item(&mut fresh);
+    start_item(&mut g);
+    let prepared = |g: &Game| -> Vec<Option<Arc<ModernHDMapFrame>>> {
+        g.native_ai_item_presentation
+            .as_ref()
+            .unwrap()
+            .frames
+            .iter()
+            .map(|f| f.hd_map.as_ref().and_then(|s| s.prepared.clone()))
+            .collect()
+    };
+    assert!(prepared(&g).iter().all(Option::is_none), "原版沒有準備好的世界");
+    // 開 F2。
+    apply_theme(&mut g, Some(hd_theme(125))).unwrap_or_else(|err| panic!("{}", err.message()));
+    let token = g.modern_theme_token();
+    assert!(
+        g.native_ai_item_presentation
+            .as_ref()
+            .unwrap()
+            .frames
+            .iter()
+            .all(|f| f.hd_map.as_ref().is_some_and(|s| s.theme == token && s.prepared.is_some()))
+    );
+    assert_eq!(prepared(&g), prepared(&fresh), "重新準備與一開始就準備的不同");
+    // 換主題：新序號，仍是 HD 世界。
+    apply_theme(&mut g, Some(hd_theme(125))).unwrap();
+    let token = g.modern_theme_token();
+    assert!(
+        g.native_ai_item_presentation
+            .as_ref()
+            .unwrap()
+            .frames
+            .iter()
+            .all(|f| f.hd_map.as_ref().unwrap().theme == token)
+    );
+    // 開與關 F11：HD 美術下世界不含介面，重新準備後不變。
+    let before = prepared(&g);
+    apply_interface(&mut g, PLAYER_INTERFACE_HD).unwrap();
+    apply_interface(&mut g, PLAYER_INTERFACE_ORIGINAL).unwrap();
+    assert_eq!(prepared(&g), before);
+    // 整場畫完。
+    run_item_presentation(&mut g, |g, _| assert!(g.load_err.is_empty(), "{}", g.load_err));
+    assert!(g.modern_hd_world_visible, "重新準備後沒有畫出 HD 世界");
+    // 關 F2：原生畫格（世界的主題序號不符）。
+    let Some(mut off) = type21_game(Some(hd_theme(125))) else { return };
+    start_item(&mut off);
+    apply_theme(&mut off, None).unwrap();
+    off.modern_hd_world_visible = false;
+    run_item_presentation(&mut off, |g, _| assert!(g.load_err.is_empty(), "{}", g.load_err));
+    assert!(!off.modern_hd_world_visible, "關掉 F2 後還在畫 HD 世界");
+}
+
+/// 新主題只有部分 HD 人物：整個切換失敗，進行中的道具演出與主題都沒有改變。
+#[test]
+fn restage_rejects_a_partial_world_and_changes_nothing() {
+    use crate::game::modern_hd_restage::tests::apply_theme;
+    let Some(mut g) = type21_game(Some(hd_theme(125))) else { return };
+    start_item(&mut g);
+    let token = g.modern_theme_token();
+    let before: Vec<_> = g
+        .native_ai_item_presentation
+        .as_ref()
+        .unwrap()
+        .frames
+        .iter()
+        .map(|f| f.hd_map.as_ref().unwrap().prepared.clone())
+        .collect();
+    assert!(apply_theme(&mut g, Some(hd_theme(100))).is_err());
+    assert_eq!(g.modern_theme_token(), token);
+    let after: Vec<_> = g
+        .native_ai_item_presentation
+        .as_ref()
+        .unwrap()
+        .frames
+        .iter()
+        .map(|f| f.hd_map.as_ref().unwrap().prepared.clone())
+        .collect();
+    assert_eq!(before, after);
 }

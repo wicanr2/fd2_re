@@ -5,8 +5,9 @@
 //! `TestModernHDRewardTextAndNativeAssets` 的繪製部分（`modern_hd_reward_message_test.go`）、
 //! `TestModernHDFullRewardGlyphClears`、`TestModernHDFullRewardQuestion`、`TestModernHDFullRewardChromeRejectsBeforeQueue`
 //! （`modern_hd_full_reward_test.go`）。
-//! 未移植：`TestModernHDRewardTextAndNativeAssets` 結尾與 `TestModernHDFullRewardSource` 的 `applyTheme` 逐項比對
-//! （Rust 不在換主題時替進行中的演出重做世界，見 `modern_hd_steady_world.rs`）；`*GPU*` 與截圖收據。
+//! `TestModernHDRewardTextAndNativeAssets` 結尾與 `TestModernHDFullRewardSource` 的 `applyTheme` 逐項比對：R6 開關前由
+//! `Game::stage_modern_hd_reward_message`、`stage_modern_hd_full_reward`、`stage_modern_hd_transient_expiry` 重新準備
+//! （`real_art_*_restage*` 測試）；未移植 `*GPU*` 與截圖收據。
 //! Rust 新增：凍結世界取自穩定畫格、主題序號作廢、`modernHDMapFrameAdmission` 的新分支、`real_art_*` 實際圖包測試。
 //!
 //! 需要原版素材包（`FD2_ASSET_PACK`）、`FD2_FLAME2_DIR`、`FD2_REMAKE_ASSETS` 與系統 Noto CJK，缺檔時略過。
@@ -443,7 +444,9 @@ fn full_reward_chrome_rejects_before_queue() {
                 "HD-only source check blocked native mode {}",
                 g.load_err
             );
-            assert!(g.native_death_reward_ui.as_ref().unwrap().hd.is_none(), "忠實模式不建立 HD 狀態");
+            // Go 無條件凍結 `prompt.hd`（演出途中才開 F2 或 F11 時要用）；忠實模式只是不讀它，也沒有世界。
+            let hd = g.native_death_reward_ui.as_ref().unwrap().hd.as_ref().expect("忠實模式也凍結 HD 狀態");
+            assert!(hd.world.is_none() && hd.theme == 0, "忠實模式準備了世界");
         }
     }
 }
@@ -688,4 +691,121 @@ fn real_art_expiry_draws_over_the_frozen_hd_world() {
     assert!(calls.load(std::sync::atomic::Ordering::SeqCst) == 1 && counters.len() == 6, "到期鏈沒有跑完 {counters:?}");
     assert!(worlds >= 66 && overlays >= 30, "worlds={worlds} overlays={overlays}");
     assert_eq!(g.st.as_ref().unwrap().units[actor].hp, before_hp);
+}
+
+/// 實際圖包：獎勵訊息在原版建立，演出途中開 F2：世界取建立時的穩定來源快照重新準備，下一幀畫 HD 世界，關 F2 畫原生對話框。
+#[test]
+#[ignore = "需要正式 HD 圖包，由 tools/rust_r6_facility.sh 執行"]
+fn real_art_reward_message_restages_when_the_theme_switches() {
+    use crate::game::modern_hd_restage::tests::apply_theme;
+    let Some((mut g, actor)) = reward_game() else { return };
+    art_only(&mut g);
+    g.compose_native_map_frame().expect("compose");
+    g.begin_native_death_reward_message(
+        PendingNativeDeathRewardMessage { killer: Some(actor), kind: 1, value: 123 },
+        actor,
+        None,
+    )
+    .expect("begin");
+    let message = g.native_system_end_turn_ui.as_ref().unwrap().reward_message.as_ref().unwrap();
+    assert!(message.hd_world.is_none() && message.hd_scene.is_some(), "原版建立時沒有世界，但留住來源快照");
+    let mut screen = Picture::new_image(LOGICAL_W, LOGICAL_H);
+    draw_whole_game(&mut g, &mut screen);
+    assert!(!g.modern_hd_world_visible, "沒有主題卻畫了 HD 世界");
+    let started = std::time::Instant::now();
+    apply_theme(&mut g, Some(real_theme_set())).unwrap_or_else(|err| panic!("{}", err.message()));
+    eprintln!("獎勵訊息演出途中開 F2 重新準備世界：{:?}", started.elapsed());
+    let message = g.native_system_end_turn_ui.as_ref().unwrap().reward_message.as_ref().unwrap();
+    let world = message.hd_world.clone().expect("重新準備後沒有世界");
+    assert!(world.overlays_above_ui && message.hd_theme == g.modern_theme_token());
+    draw_whole_game(&mut g, &mut screen);
+    assert!(g.load_err.is_empty(), "{}", g.load_err);
+    assert!(g.modern_hd_world_visible, "重新準備後沒有畫 HD 世界");
+    assert_eq!(g.modern_hd_map_presented.as_ref(), Some(&*world), "畫的不是重新準備的世界");
+    // 換主題：新序號，世界重新準備而不是作廢。
+    let before = g.modern_theme_token();
+    apply_theme(&mut g, Some(real_theme_set())).unwrap();
+    let message = g.native_system_end_turn_ui.as_ref().unwrap().reward_message.as_ref().unwrap();
+    assert_ne!(message.hd_theme, before);
+    assert!(g.modern_hd_world_current(message.hd_world.as_ref(), message.hd_theme));
+    // 關 F2：沒有世界，畫原生對話框。
+    apply_theme(&mut g, None).unwrap();
+    assert!(g.native_system_end_turn_ui.as_ref().unwrap().reward_message.as_ref().unwrap().hd_world.is_none());
+    g.modern_hd_world_visible = false;
+    draw_whole_game(&mut g, &mut screen);
+    assert!(g.load_err.is_empty() && !g.modern_hd_world_visible, "關掉 F2 後還在畫 HD 世界");
+}
+
+/// 實際圖包：完整獎勵提示在原版建立，提示途中開 F2：世界重新準備，下一幀畫凍結世界；關 F2 回原生。
+#[test]
+#[ignore = "需要正式 HD 圖包，由 tools/rust_r6_facility.sh 執行"]
+fn real_art_full_reward_prompt_restages_when_the_theme_switches() {
+    use crate::game::modern_hd_restage::tests::apply_theme;
+    let Some((mut g, actor)) = reward_game() else { return };
+    make_full_inventory_killer(&mut g, actor);
+    art_only(&mut g);
+    g.compose_native_map_frame().expect("compose");
+    g.pending_native_death_rewards = vec![PendingNativeDeathReward { killer: Some(actor), item: 211 }];
+    assert!(g.run_pending_native_death_rewards(None) && g.load_err.is_empty(), "{}", g.load_err);
+    let hd = g.native_death_reward_ui.as_ref().unwrap().hd.as_ref().expect("原版也凍結 HD 狀態");
+    assert!(hd.world.is_none() && hd.scene.is_some());
+    apply_theme(&mut g, Some(real_theme_set())).unwrap_or_else(|err| panic!("{}", err.message()));
+    let world = g.native_death_reward_ui.as_ref().unwrap().hd.as_ref().unwrap().world.clone().expect("沒有世界");
+    let mut screen = Picture::new_image(LOGICAL_W, LOGICAL_H);
+    draw_whole_game(&mut g, &mut screen);
+    assert!(g.load_err.is_empty(), "{}", g.load_err);
+    assert!(g.modern_hd_world_visible && g.modern_hd_map_presented.as_ref() == Some(&*world));
+    apply_theme(&mut g, None).unwrap();
+    assert!(g.native_death_reward_ui.as_ref().unwrap().hd.as_ref().unwrap().world.is_none());
+    g.modern_hd_world_visible = false;
+    draw_whole_game(&mut g, &mut screen);
+    assert!(g.load_err.is_empty() && !g.modern_hd_world_visible);
+}
+
+/// 實際圖包：狀態到期框在原版建立，倒數途中開 F2：世界重新準備，下一幀畫凍結世界；關 F2 回原生。
+#[test]
+#[ignore = "需要正式 HD 圖包，由 tools/rust_r6_facility.sh 執行"]
+fn real_art_expiry_restages_when_the_theme_switches() {
+    use crate::game::modern_hd_restage::tests::apply_theme;
+    let Some((mut g, _actor)) = expiry_game("zh-Hant") else { return };
+    art_only(&mut g);
+    g.compose_native_map_frame().expect("compose");
+    let done = Arc::new(std::sync::atomic::AtomicI64::new(0));
+    let counter = done.clone();
+    g.begin_native_transient_phases(
+        &mut [2],
+        Some(Box::new(move |_: &mut Game| {
+            counter.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        })),
+    )
+    .expect("begin");
+    let mut screen = Picture::new_image(LOGICAL_W, LOGICAL_H);
+    let mut switched = false;
+    for _ in 0..1500 {
+        if done.load(std::sync::atomic::Ordering::SeqCst) != 0 {
+            break;
+        }
+        draw_whole_game(&mut g, &mut screen);
+        assert!(g.load_err.is_empty(), "{}", g.load_err);
+        if let Some(p) = g.native_class_ui_job.as_ref().and_then(|job| job.expiry_text.as_ref()) {
+            if !switched {
+                assert!(p.world.is_none() && p.steady.is_some(), "原版建立時沒有世界，但留住來源快照");
+                assert!(!g.modern_hd_world_visible);
+                apply_theme(&mut g, Some(real_theme_set())).unwrap_or_else(|err| panic!("{}", err.message()));
+                switched = true;
+                continue;
+            }
+            let world = p.world.clone().expect("切換之後到期呈現沒有世界");
+            assert_eq!(p.theme, g.modern_theme_token());
+            assert!(g.modern_hd_world_visible, "切換之後到期框沒有畫 HD 世界");
+            assert_eq!(g.modern_hd_map_presented.as_ref(), Some(&*world));
+            break;
+        }
+        g.step_native_story_dialogue_progress();
+        g.step_native_level_up_dialogue(false);
+        g.step_native_class_ui_lifecycle(GameInstant::default());
+    }
+    assert!(switched, "沒有走到到期框");
+    apply_theme(&mut g, None).unwrap();
+    assert!(g.native_class_ui_job.as_ref().and_then(|job| job.expiry_text.as_ref()).is_some_and(|p| p.world.is_none()));
 }

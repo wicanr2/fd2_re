@@ -475,6 +475,34 @@ pub(crate) struct ModernHDHealSource<'a> {
     pub(crate) mask_index: u8,
     /// 第 23 章的暫存底層（Go `mapStage`）；只用來播種前段的地面合成。
     pub(crate) stage: Option<&'a NativeCh23AdapterState>,
+    /// 交易前的靜止世界取這份穩定來源快照（演出開始時的 [`NativeMapHDSteady`]，Go `hdScene`）。
+    pub(crate) steady: Option<&'a NativeMapHDSteady>,
+}
+
+/// 治療 HD 幀製作來源的擁有版本（Go 存在 `nativeCommandHealPresentationJob` 的 `hdInput`、`hdBefore`、`hdPasses`、`hdLUTs`、
+/// `effectSources`、`digitSources`、`effectTargets`、`hdScene` 等）：凍結的輸入（素材庫的 bank 在使用當下借出）加上製作用的
+/// 通過幾何、LUT、圖層來源與穩定來源快照。演出開始時無條件凍結，換主題或換介面時用它重新準備。
+#[derive(Debug, Clone)]
+pub(crate) struct ModernHDHealOwned {
+    pub(crate) geometry: FrozenCompoundMapInput,
+    pub(crate) post_input: FrozenCompoundMapInput,
+    pub(crate) passes: Vec<fdother::IndexedTransitionPass>,
+    pub(crate) luts: Vec<Vec<u8>>,
+    pub(crate) effect_sources: Vec<Vec<indexedmap::NativeCommandTailLayer>>,
+    pub(crate) digit_sources: Vec<Vec<indexedmap::NativeCommandTailLayer>>,
+    pub(crate) effect_targets: Vec<indexedmap::NativeCommandHealTailTarget>,
+    pub(crate) mask_index: u8,
+    pub(crate) stage: Option<NativeCh23AdapterState>,
+    pub(crate) steady: Option<NativeMapHDSteady>,
+}
+
+/// 演出開始時的原生畫格（Go `baselineWork`、`baselineVGA`、`postWork`、`postVGA`、`palette`）。
+pub(crate) struct HealNativeFrames<'a> {
+    pub(crate) baseline_work: &'a [u8],
+    pub(crate) baseline_vga: &'a [u8],
+    pub(crate) post_work: &'a [u8],
+    pub(crate) post_vga: &'a [u8],
+    pub(crate) palette: &'a [ColorRgba],
 }
 
 /// 這一組圖格有沒有 HD 重繪（宣告了或有圖）。
@@ -550,7 +578,10 @@ impl Game {
         let assets =
             self.native_map_assets.as_ref().ok_or_else(|| game_err!("modern HD heal: native assets missing"))?;
         let palette = source.palette;
-        let steady = self.freeze_modern_hd_steady_world(source.baseline_vga)?;
+        let steady = match source.steady {
+            Some(scene) => self.steady_world_from(scene, source.baseline_vga)?,
+            None => return Err(game_err!("modern HD compound map: frozen source absent")),
+        };
         let objects = self.prepare_modern_hd_command_steady_stage(
             source.geometry,
             source.baseline_work,
@@ -687,6 +718,77 @@ impl Game {
         }
         frames.mask = Some(Arc::new(mask));
         Ok(Some(frames))
+    }
+}
+
+impl Game {
+    /// 以擁有的來源重新準備治療的整組 HD 幀（沒有主題回 `None`），演出開始與換主題或換介面共用。
+    ///
+    /// Go：`modern_hd_heal_map.go:386` 的 `prepareModernHDHeal` 對工作持有的來源。
+    pub(crate) fn prepare_modern_hd_heal_owned(
+        &self,
+        owned: &ModernHDHealOwned,
+        native: &HealNativeFrames<'_>,
+        set: Option<&ModernStoryPortraitSet>,
+    ) -> Result<Option<ModernHDHealFrames>> {
+        let Some(set) = set else { return Ok(None) };
+        let assets =
+            self.native_map_assets.as_ref().ok_or_else(|| game_err!("modern HD heal: native assets missing"))?;
+        owned.geometry.with_input(assets, |geometry| {
+            owned.post_input.with_input(assets, |post_input| {
+                let source = ModernHDHealSource {
+                    geometry,
+                    baseline_work: native.baseline_work,
+                    baseline_vga: native.baseline_vga,
+                    post_input,
+                    post_work: native.post_work,
+                    post_vga: native.post_vga,
+                    palette: native.palette,
+                    passes: &owned.passes,
+                    luts: &owned.luts,
+                    effect_sources: &owned.effect_sources,
+                    digit_sources: &owned.digit_sources,
+                    effect_targets: &owned.effect_targets,
+                    mask_index: owned.mask_index,
+                    stage: owned.stage.as_ref(),
+                    steady: owned.steady.as_ref(),
+                };
+                self.prepare_modern_hd_heal(&source, set)
+            })
+        })
+    }
+
+    /// 換主題或換介面時替進行中的治療演出重新準備整組 HD 幀。
+    ///
+    /// Go：`player_shortcuts.go` 的 `applyTheme` 對 `g.nativeHealPresentation` 的 `prepareModernHDHeal(…, set)` 與發布。
+    pub(crate) fn stage_modern_hd_heal(&self) -> Result<StagedAction> {
+        let Some(job) = self.native_heal_presentation.as_ref() else { return Ok(Box::new(|_| {})) };
+        let set = self.modern_story_portraits.as_ref();
+        let frames = match (set, job.hd_source.as_ref()) {
+            (None, _) => None,
+            (Some(_), None) => {
+                return Err(match job.hd_source_err.as_deref() {
+                    Some(err) => game_err!("modern HD heal: frozen source unavailable: {err}"),
+                    None => game_err!("modern HD heal: owner absent"),
+                });
+            }
+            (Some(_), Some(owned)) => {
+                let native = HealNativeFrames {
+                    baseline_work: &job.baseline_work,
+                    baseline_vga: &job.baseline_vga,
+                    post_work: &job.post_work,
+                    post_vga: &job.post_vga,
+                    palette: &job.palette,
+                };
+                self.prepare_modern_hd_heal_owned(owned, &native, set)?
+            }
+        };
+        let token = if frames.is_some() { self.modern_theme_token() } else { 0 };
+        Ok(Box::new(move |g: &mut Game| {
+            if let Some(job) = g.native_heal_presentation.as_mut() {
+                (job.hd_frames, job.hd_theme) = (frames, token);
+            }
+        }))
     }
 }
 

@@ -56,6 +56,8 @@ pub(crate) struct ModernHDGlyphWrite {
 /// 不 derive `Debug`：外框與確認按鈕沒有全部實作。
 #[derive(Clone, Default)]
 pub(crate) struct ModernHDFullReward {
+    /// 建立時的穩定來源快照（Go `scene`）：換主題或換介面時重新準備世界用，原版模式也留住。
+    pub(crate) scene: Option<NativeMapHDSteady>,
     pub(crate) world: Option<Arc<ModernHDMapFrame>>,
     /// Go `theme`：世界準備時的主題身分，見 [`Game::modern_theme_token`]。
     pub(crate) theme: u64,
@@ -279,7 +281,7 @@ impl Game {
 
     /// Go：`modern_hd_full_reward.go:154`，`func (g *Game) prepareModernHDFullRewardWorld(p *nativeDeathRewardUIState, set *modernStoryPortraitSet) (*modernHDMapFrame, error)`
     ///
-    /// 簽名改寫：只為目前的主題準備；換主題時 Go 對進行中的提示逐項比對（見模組文件），Rust 不重做世界。
+    /// 簽名改寫：只為目前的主題準備；換主題或換介面時由 `stage_modern_hd_full_reward` 以提示建立時留住的來源快照重新準備。
     pub(crate) fn prepare_modern_hd_full_reward_world(
         &self,
         p: &NativeDeathRewardUIState,
@@ -320,9 +322,38 @@ impl Game {
         if !killer_fig.and_then(|fig| set.portraits.get(&fig)).is_some_and(|portrait| portrait.hd_image.is_some()) {
             return Err(game_err!("modern HD full reward: HD portrait unavailable"));
         }
-        self.freeze_modern_hd_steady_world(&p.source)
+        let scene =
+            p.hd.as_ref()
+                .and_then(|hd| hd.scene.as_ref())
+                .ok_or_else(|| game_err!("modern HD full reward: modern HD compound map: frozen source absent"))?;
+        self.steady_world_from(scene, &p.source)
             .map(Some)
             .map_err(|err| game_err!("modern HD full reward: {}", err.message()))
+    }
+
+    /// 換主題或換介面時替進行中的完整獎勵提示重新準備世界（Go `applyTheme` 的 `prepareModernHDFullRewardWorld(p, set)`）。
+    /// 進行中的提示可能同時存在於 `native_death_reward_ui` 與系統結束回合介面的 `death_reward`（Go 是同一個指標）。
+    pub(crate) fn stage_modern_hd_full_reward(&self) -> Result<StagedAction> {
+        let mut worlds: Vec<(bool, Option<Arc<ModernHDMapFrame>>)> = Vec::new();
+        if let Some(p) = self.native_death_reward_ui.as_ref() {
+            worlds.push((false, self.prepare_modern_hd_full_reward_world(p)?));
+        }
+        if let Some(p) = self.native_system_end_turn_ui.as_ref().and_then(|s| s.death_reward.as_ref()) {
+            worlds.push((true, self.prepare_modern_hd_full_reward_world(p)?));
+        }
+        let token = self.modern_theme_token();
+        Ok(Box::new(move |g: &mut Game| {
+            for (nested, world) in worlds {
+                let p = if nested {
+                    g.native_system_end_turn_ui.as_mut().and_then(|s| s.death_reward.as_mut())
+                } else {
+                    g.native_death_reward_ui.as_mut()
+                };
+                if let Some(hd) = p.and_then(|p| p.hd.as_mut()) {
+                    (hd.world, hd.theme) = (world, token);
+                }
+            }
+        }))
     }
 
     /// Go：`modern_hd_full_reward.go:287`，`func (g *Game) drawModernHDFullReward(screen *ebiten.Image) bool`

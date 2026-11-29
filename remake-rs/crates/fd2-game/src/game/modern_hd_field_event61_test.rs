@@ -176,7 +176,13 @@ fn original_art_with_the_hd_interface_keeps_the_composed_hud_panel() {
 }
 
 fn job_of(g: &Game, hd: Option<ModernHDFieldEvent61>) -> NativeFieldEvent61Job {
-    NativeFieldEvent61Job { plan: plan(), frames: frames(g), hd, ..Default::default() }
+    NativeFieldEvent61Job {
+        plan: plan(),
+        frames: frames(g),
+        hd,
+        scene: g.native_map_hd_steady.clone(),
+        ..Default::default()
+    }
 }
 
 /// 繪製：HD 美術開著且幀屬於目前主題時畫 HD 世界；主題在建立之後才換就退回原生幀；有主題序號但缺那一幀失敗即關閉。
@@ -302,4 +308,61 @@ fn real_art_event61_draws_the_frozen_world_with_the_patch() {
         assert!(g.draw_native_field_event61(Some(&mut screen)), "第 {frame} 幀：{}", g.load_err);
         assert!(g.modern_hd_world_visible);
     }
+}
+
+/// 事件進行中開 F2、換主題、關 F2：HD 幀（凍結的穩定世界加 48×12 補丁）依新主題重新準備，補丁與一開始就帶主題準備的相同；
+/// 關 F2 後畫原生幀。
+#[test]
+fn restage_follows_the_theme_during_the_event() {
+    use crate::game::modern_hd_restage::tests::apply_theme;
+    let fresh = game(Some(hd_theme(125)), false);
+    let want = fresh.prepare_modern_hd_field_event61(&plan(), &frames(&fresh)).unwrap().expect("HD 幀");
+    let mut g = game(None, false);
+    g.native_field_event61 = Some(job_of(&g, None));
+    assert!(g.native_field_event61.as_ref().unwrap().hd.is_none());
+    let mut screen = Picture::new_image(LOGICAL_W, LOGICAL_H);
+    assert!(g.draw_native_field_event61(Some(&mut screen)) && !g.modern_hd_world_visible);
+    apply_theme(&mut g, Some(hd_theme(125))).unwrap();
+    let hd = g.native_field_event61.as_ref().unwrap().hd.clone().expect("重新準備的 HD 呈現");
+    assert_eq!((hd.frames.len(), hd.theme), (59, g.modern_theme_token()));
+    for (i, (frame, want)) in hd.frames.iter().zip(&want.frames).enumerate() {
+        assert_eq!(frame.overlays.last(), want.overlays.last(), "第 {i} 幀的補丁");
+        assert!(frame.overlays_above_ui && frame.viewport == want.viewport);
+    }
+    g.native_field_event61.as_mut().unwrap().frame = 7;
+    g.native_field_event61.as_mut().unwrap().drawn = false;
+    assert!(g.draw_native_field_event61(Some(&mut screen)), "{}", g.load_err);
+    assert!(g.modern_hd_world_visible);
+    assert_eq!(g.modern_hd_map_presented.as_ref().unwrap().overlays.last().unwrap().entry, 7);
+    // 換主題：序號改變，下一次繪製仍是 HD 幀。
+    let before = g.modern_theme_token();
+    apply_theme(&mut g, Some(hd_theme(125))).unwrap();
+    assert_ne!(g.native_field_event61.as_ref().unwrap().hd.as_ref().unwrap().theme, before);
+    g.native_field_event61.as_mut().unwrap().drawn = false;
+    g.modern_hd_world_visible = false;
+    assert!(g.draw_native_field_event61(Some(&mut screen)) && g.modern_hd_world_visible);
+    // 關 F2：沒有 HD 呈現，原生幀。
+    apply_theme(&mut g, None).unwrap();
+    assert!(g.native_field_event61.as_ref().unwrap().hd.is_none());
+    g.native_field_event61.as_mut().unwrap().drawn = false;
+    g.modern_hd_world_visible = false;
+    assert!(g.draw_native_field_event61(Some(&mut screen)) && !g.modern_hd_world_visible);
+}
+
+/// 原版美術加 HD 介面：事件進行中開 F11，HUD 面板由凍結的來源重新準備；關 F11 沒有 HD 呈現。
+#[test]
+fn restage_keeps_the_hud_panel_with_the_hd_interface() {
+    use crate::game::modern_hd_restage::tests::apply_interface;
+    if !cjk_font_available() {
+        return;
+    }
+    let mut g = game(None, true);
+    g.interface_mode = PLAYER_INTERFACE_ORIGINAL.into();
+    g.native_field_event61 = Some(job_of(&g, None));
+    assert!(g.native_field_event61.as_ref().unwrap().hd.is_none());
+    apply_interface(&mut g, PLAYER_INTERFACE_HD).unwrap();
+    let hd = g.native_field_event61.as_ref().unwrap().hd.clone().expect("HD 介面的 HUD 呈現");
+    assert!(hd.frames.is_empty() && hd.native_hud.is_some(), "夾具的兩個顯示閘門都開著");
+    apply_interface(&mut g, PLAYER_INTERFACE_ORIGINAL).unwrap();
+    assert!(g.native_field_event61.as_ref().unwrap().hd.is_none());
 }

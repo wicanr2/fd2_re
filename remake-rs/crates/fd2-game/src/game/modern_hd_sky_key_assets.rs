@@ -231,6 +231,31 @@ impl SkyKeyAssets {
     }
 }
 
+impl SkyKeyAssets {
+    /// 換主題或換介面重新準備前，把進行中的天空之鑰工作持有的原生畫格與兩個圖庫的檔案再核對一次
+    /// （Go `prepareModernHDSkyKey` 的 `recheck`）。
+    pub(crate) fn recheck(&self, frames: &[fdother::Frame], pixels: &[Vec<u8>], palettes: &[Vec<u8>]) -> Result<()> {
+        let (Some(fd34), Some(ani0)) = (&self.fd34, &self.ani0) else {
+            return Err(game_err!("modern sky key: incomplete animation"));
+        };
+        fd34.recheck_files()?;
+        ani0.recheck_files()?;
+        if frames.len() != 101 || pixels.len() != 96 || palettes.len() != 96 {
+            return Err(game_err!("modern sky key: native banks incomplete"));
+        }
+        if frames.len() != fd34.rows.len() || pixels.len() != ani0.rows.len() {
+            return Err(game_err!("modern sky key: native banks incomplete"));
+        }
+        for (row, frame) in fd34.rows.iter().zip(frames) {
+            row.validate_fdother(frame)?;
+        }
+        for ((row, pixels), palette) in ani0.rows.iter().zip(pixels).zip(palettes) {
+            row.validate_ani(pixels, palette)?;
+        }
+        Ok(())
+    }
+}
+
 impl SkyKeyAsset {
     fn load(self, source: Source, kind: &str, count: usize, root: &Path, original: &Path) -> Result<SkyKeyBank> {
         if self.frame_count != count

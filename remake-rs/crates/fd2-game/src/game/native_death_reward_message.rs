@@ -34,7 +34,8 @@ pub(crate) struct NativeDeathRewardMessageState {
     pub(crate) portraits: Vec<dato::Frame>,
     pub(crate) kind: i64,
     pub(crate) value: i64,
-    pub(crate) hd_scene: Option<ModernHDCompoundMapScene>,
+    /// Go `hdScene`：建立時的穩定來源快照（[`NativeMapHDSteady`]），換主題或換介面時重新準備世界用，原版模式也留住。
+    pub(crate) hd_scene: Option<NativeMapHDSteady>,
     pub(crate) hd_world: Option<Arc<ModernHDMapFrame>>,
     /// Go `hdTheme`：世界準備時的主題身分，見 [`Game::modern_theme_token`]。
     pub(crate) hd_theme: u64,
@@ -143,9 +144,9 @@ impl Game {
             Ok(chrome) => message.chrome = chrome,
             Err(err) => message.chrome_err = Some(err),
         }
-        // Go 在這裡以 `freezeNativeCommand9MapInput`／`newModernHDCompoundMapScene` 凍結 HD 地圖場景（錯誤只存進
-        // `hdScene`，只有 HD 繪製讀）；Rust 不保存凍結輸入，`hd_scene` 是 `None`，HD 世界直接取剛才那次穩定合成的世界
-        // （`modern_hd_steady_world.rs`）。
+        // Go 在這裡以 `freezeNativeCommand9MapInput`／`newModernHDCompoundMapScene` 無條件凍結 HD 地圖場景（錯誤只存進
+        // `hdScene`，只有 HD 繪製讀）；Rust 存穩定來源快照（`modern_hd_steady_world.rs`），原版模式也留住。
+        message.hd_scene = self.native_map_hd_steady.clone();
         if self.modern_story_portraits.is_some() {
             message.hd_world = self.prepare_modern_hd_reward_world(&message, &source)?;
             message.hd_theme = self.modern_theme_token();

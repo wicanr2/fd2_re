@@ -105,6 +105,38 @@ pub(crate) fn bind_modern_hd_split_strike(
 }
 
 impl ModernHDSplitStrike {
+    /// Go：`modern_hd_split_strike.go:234`，`func (h *modernHDSplitStrike) sourceFrames() []nativeCompoundPresentedFrame`
+    ///
+    /// 這個分割打擊用到的畫格清單（前奏、施放者起始、每個目標的轉場與起始畫格），給換主題時預備戰鬥庫用
+    /// （`prepare_modern_hd_command_banks`）。Go 對每一格套 `withPanelSources`，只改面板文字綁定，不影響庫的預備，不移植。
+    pub(crate) fn source_frames(&self) -> Vec<NativeCompoundPresentedFrame> {
+        let mut frames = self.prelude.clone();
+        let mut frame = modern_hd_command_frame(
+            &self.actor_before,
+            vec![modern_hd_command_figure(&self.effect, self.effect_id, 0)],
+            &self.palette,
+            "actor",
+        );
+        if let Some(sources) = frame.hd_sources.as_mut() {
+            sources.base_scenery = self.actor_scenery.clone();
+        }
+        frames.push(frame);
+        for target in &self.targets {
+            frames.extend(target.transitions.iter().cloned());
+            let mut frame = modern_hd_command_frame(
+                &target.before,
+                vec![modern_hd_command_figure(&target.idle, target.idle_id, 0)],
+                &self.palette,
+                "target",
+            );
+            if let Some(sources) = frame.hd_sources.as_mut() {
+                sources.base_scenery = target.scenery.clone();
+            }
+            frames.push(frame);
+        }
+        frames
+    }
+
     /// Go：`modern_hd_split_strike.go:120`，`func (h *modernHDSplitStrike) bindPanelText(panels *[]*modernBattlePanelText)`
     ///
     /// Go 持有指向收集器的指標；Rust 收的是演出建立完成時的複本（之後不再增加）。

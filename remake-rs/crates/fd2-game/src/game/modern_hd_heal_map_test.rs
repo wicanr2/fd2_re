@@ -183,7 +183,7 @@ fn native_present_is_unchanged_without_a_theme() {
     assert_eq!(screen.read_pixels()[at..at + 4], [c.r, c.g, c.b, 255]);
 }
 
-/// 建立之後換了主題：退回原生索引畫格，演出照常往下走（KNOWN_DIFFERENCES `heal-no-restage`）。
+/// 建立之後換了主題序號卻沒有重新準備（沒有走 `stage_modern_hd_jobs`）：退回原生索引畫格，演出照常往下走。
 #[test]
 fn a_theme_change_falls_back_to_the_native_frames() {
     let mut g = started(Some(hd_theme(125)));
@@ -297,6 +297,118 @@ fn real_art_heal_draws_every_phase_with_the_registered_terrain() {
     eprintln!("治療前段 16 張放射幀不重複的圖格與前景圖 {} 張共 {} MB", seen.len(), bytes >> 20);
     assert_eq!(frames.front.len(), 16);
     assert!(frames.front.iter().all(|frame| !frame.terrain.is_empty()), "放射幀帶 HD 地形");
+    let mut screen = Picture::new_image(LOGICAL_W, LOGICAL_H);
+    run_to_end(&mut g, &mut screen, |g, _| {
+        assert!(g.modern_hd_world_visible && g.load_err.is_empty(), "{}", g.load_err);
+    });
+}
+
+/// 兩組治療幀逐組逐張相同（錯了指出是哪一組的哪一張）。
+fn same_frames(a: &ModernHDHealFrames, b: &ModernHDHealFrames) {
+    for (name, x, y) in
+        [("front", &a.front, &b.front), ("effects", &a.effects, &b.effects), ("digits", &a.digits, &b.digits)]
+    {
+        assert_eq!(x.len(), y.len(), "{name} 張數");
+        for (i, (p, q)) in x.iter().zip(y).enumerate() {
+            crate::game::modern_hd_restage::tests::assert_same_frame(p, q, &format!("{name}[{i}]"));
+        }
+    }
+    for (name, x, y) in [
+        ("steady", &a.steady, &b.steady),
+        ("event", &a.event, &b.event),
+        ("mask", &a.mask, &b.mask),
+        ("steady_post", &a.steady_post, &b.steady_post),
+    ] {
+        assert_eq!(x.is_some(), y.is_some(), "{name} 有無");
+        if let (Some(p), Some(q)) = (x, y) {
+            crate::game::modern_hd_restage::tests::assert_same_frame(p, q, name);
+        }
+    }
+}
+
+/// 演出進行中開 F2、換主題、關 F2、開與關 F11：整組 HD 幀（前段、效果、遮罩、數字與兩張靜止世界）依新主題重新準備，
+/// 與一開始就帶主題準備的相同（包含靜止世界）；之後走完演出。
+#[test]
+fn restage_follows_the_theme_and_the_interface_during_the_heal() {
+    use crate::game::modern_hd_restage::tests::{apply_interface, apply_theme};
+    let fresh = started(Some(hd_theme(125)));
+    let mut g = started(None);
+    assert!(g.native_heal_presentation.as_ref().unwrap().hd_frames.is_none());
+    apply_theme(&mut g, Some(hd_theme(125))).unwrap();
+    let j = g.native_heal_presentation.as_ref().unwrap();
+    assert_eq!(j.hd_theme, g.modern_theme_token());
+    same_frames(
+        j.hd_frames.as_ref().unwrap(),
+        fresh.native_heal_presentation.as_ref().unwrap().hd_frames.as_ref().unwrap(),
+    );
+    // 換主題：新序號，重新準備。
+    let before = g.modern_theme_token();
+    apply_theme(&mut g, Some(hd_theme(125))).unwrap();
+    assert_ne!(g.native_heal_presentation.as_ref().unwrap().hd_theme, before);
+    // 開與關 F11：HD 美術下整組幀仍在。
+    apply_interface(&mut g, PLAYER_INTERFACE_HD).unwrap();
+    assert!(g.native_heal_presentation.as_ref().unwrap().hd_frames.is_some());
+    apply_interface(&mut g, PLAYER_INTERFACE_ORIGINAL).unwrap();
+    // 關 F2：沒有 HD 幀，走原生畫格走完。
+    apply_theme(&mut g, None).unwrap();
+    let j = g.native_heal_presentation.as_ref().unwrap();
+    assert!(j.hd_frames.is_none() && j.hd_theme == 0);
+    let mut screen = Picture::new_image(LOGICAL_W, LOGICAL_H);
+    run_to_end(&mut g, &mut screen, |g, _| assert!(!g.modern_hd_world_visible, "關掉 F2 後還在畫 HD 世界"));
+    // 再開 F2 走完整個演出：每個階段畫新主題的幀。
+    let mut g = started(None);
+    apply_theme(&mut g, Some(hd_theme(125))).unwrap();
+    let mut screen = Picture::new_image(LOGICAL_W, LOGICAL_H);
+    let mut seen = 0;
+    run_to_end(&mut g, &mut screen, |g, _| seen += usize::from(g.modern_hd_world_visible));
+    assert!(seen > 0, "演出沒有畫過 HD 世界");
+}
+
+/// 新主題只有部分 HD 人物：整個切換失敗，進行中的治療與主題都沒有改變。
+#[test]
+fn restage_rejects_a_partial_world_and_changes_nothing() {
+    use crate::game::modern_hd_restage::tests::apply_theme;
+    let mut g = started(Some(hd_theme(125)));
+    let (token, first) = (g.modern_theme_token(), g.native_heal_presentation.as_ref().unwrap().hd_frames.clone());
+    // 主題宣告了效果圖格但只有部分 HD 人物：失敗。
+    let mut partial = hd_theme(100);
+    let (effects, _) = declared_banks(&g);
+    partial.map_effects = Some(effects);
+    assert!(apply_theme(&mut g, Some(partial)).is_err());
+    assert_eq!(g.modern_theme_token(), token);
+    let j = g.native_heal_presentation.as_ref().unwrap();
+    assert!(j.hd_theme == token && j.hd_frames == first);
+}
+
+/// 正式 HD 圖包加 map0 的真實地形：治療在原版建立，演出途中開 F2 時整組 HD 幀（前段 16 張放射幀的 HD 地形、效果、遮罩、數字、
+/// 兩張靜止世界）依新主題重新準備；量測切換的時間，之後走完整場演出。
+#[test]
+#[ignore = "需要正式 HD 圖包，由 tools/rust_r6_facility.sh 執行"]
+fn real_art_heal_restages_when_the_theme_switches() {
+    use crate::game::modern_hd_facility_test_support::real_theme_set;
+    use crate::game::modern_hd_restage::tests::apply_theme;
+    use crate::game::native_command_target_ui::native_command_target_ui_test::ordinary_command_test_game;
+    let Some((mut g, actor, _)) = ordinary_command_test_game() else { return };
+    let spells = crate::test_support::remake_asset("spells.json").expect("spells");
+    let st = g.st.as_mut().unwrap();
+    st.native_command_book = battle::load_native_command_records(&spells).expect("book");
+    (st.units[actor].mp, st.units[actor].max_mp, st.units[actor].hp, st.units[actor].max_hp) = (200, 200, 20, 100);
+    g.compose_native_map_frame().expect("原生穩定畫格");
+    let started = std::time::Instant::now();
+    g.start_native_command_heal_presentation(13, actor, Some(actor), None, Box::new(|_, _| {}))
+        .unwrap_or_else(|err| panic!("{}", err.message()));
+    eprintln!("原版建立治療演出：{:?}", started.elapsed());
+    assert!(g.native_heal_presentation.as_ref().unwrap().hd_frames.is_none());
+    let theme = real_theme_set();
+    let started = std::time::Instant::now();
+    apply_theme(&mut g, Some(theme.clone())).unwrap_or_else(|err| panic!("{}", err.message()));
+    eprintln!("治療演出途中開 F2，整組 HD 幀重新準備：{:?}", started.elapsed());
+    let frames = g.native_heal_presentation.as_ref().unwrap().hd_frames.clone().expect("HD 幀");
+    assert_eq!(frames.front.len(), 16);
+    assert!(frames.front.iter().all(|frame| !frame.terrain.is_empty()), "放射幀帶 HD 地形");
+    let started = std::time::Instant::now();
+    apply_theme(&mut g, Some(theme)).unwrap();
+    eprintln!("治療演出途中換主題，整組 HD 幀重新準備：{:?}", started.elapsed());
     let mut screen = Picture::new_image(LOGICAL_W, LOGICAL_H);
     run_to_end(&mut g, &mut screen, |g, _| {
         assert!(g.modern_hd_world_visible && g.load_err.is_empty(), "{}", g.load_err);

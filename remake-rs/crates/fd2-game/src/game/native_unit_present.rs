@@ -1,6 +1,7 @@
 //! Go 來源：`remake/cmd/fd2/native_unit_present.go`（359 行）。
 //!
-//! 原版索引色分支已移植；HD 的 `freezeModernHDUnitPresentSource`／`prepareModernHDUnitPresent` 另期（R6）。
+//! 原版索引色分支與 HD 幀（`freezeModernHDUnitPresentSource`、`prepareModernHDUnitPresent`，見
+//! `modern_hd_unit_present.rs`）。HD 來源在建立時照 Go 無條件凍結，換主題或換介面時用同一份來源重新準備。
 
 use super::*;
 
@@ -29,12 +30,15 @@ pub(crate) struct NativeUnitPresentJob {
     pub(crate) then: Option<Box<dyn FnOnce(&mut Game) + Send>>,
     pub(crate) rollback: Option<Box<dyn FnOnce(&mut Game) + Send>>,
     pub(crate) hd_source: Option<ModernHDUnitPresentSource>,
+    /// 原版模式（沒有主題）凍結失敗時的原因：潛伏，換主題時才回報（見 `modern_hd_unit_present.rs`）。
+    pub(crate) hd_source_err: Option<String>,
     pub(crate) hd_signature: [u8; 32],
-    pub(crate) hd_frames: Vec<ModernHDMapFrame>,
-    pub(crate) hd_theme: Option<ModernStoryPortraitSet>,
-    pub(crate) hd_cached: Vec<ModernHDMapFrame>,
-    pub(crate) hd_cached_theme: Option<ModernStoryPortraitSet>,
-    pub(crate) hd_cached_bridge: Option<ModernHDMapFrame>,
+    pub(crate) hd_frames: Vec<Arc<ModernHDMapFrame>>,
+    /// 準備 `hd_frames` 時的主題序號（Go `hdTheme` 是主題指標，[`Game::modern_theme_token`]）；0 是沒有。
+    pub(crate) hd_theme: u64,
+    pub(crate) hd_cached: Vec<Arc<ModernHDMapFrame>>,
+    pub(crate) hd_cached_theme: u64,
+    pub(crate) hd_cached_bridge: Option<Arc<ModernHDMapFrame>>,
     /// Asset preflight follows the next leg without executing its callback.
     pub(crate) hd_next: Option<Box<NativeUnitPresentJob>>,
 }
@@ -157,10 +161,12 @@ impl Game {
         let (before_input, after_input) = (before.input(assets), after.input(assets));
 
         let mut terrain = vec![0; indexedmap::NATIVE_UNIT_PRESENT_WORK_SIZE as usize];
+        let mut stage_state: Option<NativeCh23AdapterState> = None;
         if assets.map_index == 23 {
             let stage =
                 self.native_ch23_state.as_ref().ok_or_else(|| game_err!("native 0x22253 same-compose stage absent"))?;
             indexedmap::seed_native_ch23_staging(&mut terrain, &stage.staging)?;
+            stage_state = Some(stage.clone());
         }
         indexedmap::compose_native_unit_present_terrain_snapshot(&mut terrain, &before_input)?;
         let mut job = NativeUnitPresentJob {
@@ -274,6 +280,37 @@ impl Game {
         {
             return Err(game_err!("native 0x22253 preflight produced an invalid schedule"));
         }
+        // Go 無條件凍結 HD 來源並簽章；有主題時照 Go 準備 HD 幀，失敗就不建立工作。原版模式（沒有主題）的凍結失敗是潛伏的：
+        // 原版畫格沒有讀這份來源，錯誤留到換主題時才回報。
+        let frozen = self.freeze_modern_hd_unit_present_source(
+            call,
+            &view,
+            &before_input,
+            &after_input,
+            &terrain,
+            &lut_snapshot,
+            initial_vga,
+            &lut_frames,
+            &bridge_lut,
+            stage_state.as_ref(),
+        );
+        match frozen {
+            Ok(source) => {
+                job.hd_signature = source.signature(assets, &job.palette)?;
+                job.hd_source = Some(source);
+            }
+            Err(err) if self.modern_story_portraits.is_none() => job.hd_source_err = Some(err.message().to_string()),
+            Err(err) => return Err(err),
+        }
+        if let Some(set) = self.modern_story_portraits.as_ref() {
+            let token = self.modern_theme_token();
+            if let Some(prepared) = self.prepare_modern_hd_unit_present(&job, Some(set), token)? {
+                job.hd_cached = prepared.frames.clone();
+                (job.hd_cached_theme, job.hd_cached_bridge) = (token, prepared.bridge);
+                job.hd_frames = prepared.frames;
+            }
+            job.hd_theme = token;
+        }
         Ok(job)
     }
 
@@ -300,9 +337,12 @@ impl Game {
         if next >= j.vga_frames.len() as i64 {
             let mut j = self.native_unit_present.take().unwrap();
             j.rollback = None;
+            // 下一段（Go 的 `hdNext`）交給回呼接手；回呼沒有接手就丟掉。
+            self.native_unit_present_follow = j.hd_next.take().map(|next| *next);
             if let Some(then) = j.then.take() {
                 then(self);
             }
+            self.native_unit_present_follow = None;
             return;
         }
         if next == j.mutation_at && !j.mutated {
@@ -345,10 +385,26 @@ impl Game {
     ///
     /// Go：`native_unit_present.go:340`，`func (g *Game) drawNativeUnitPresent(screen *ebiten.Image) bool`
     pub(crate) fn draw_native_unit_present(&mut self, screen: Option<&mut Picture>) -> bool {
+        let token = self.modern_theme_token();
         let Some(j) = self.native_unit_present.as_mut() else { return false };
         if j.palette.len() != 256 || self.native_map_vga.len() as i64 != indexedmap::NATIVE_MAP_VGA_SIZE {
             return false;
         }
+        let hd = (token != 0 && j.hd_theme == token)
+            .then(|| usize::try_from(j.frame).ok().and_then(|index| j.hd_frames.get(index)).cloned())
+            .flatten();
+        if let Some(frame) = hd {
+            if let Some(screen) = screen
+                && !self.draw_prepared_modern_hd_map_frame(screen, &frame)
+            {
+                return false;
+            }
+            if let Some(j) = self.native_unit_present.as_mut() {
+                j.drawn = true;
+            }
+            return true;
+        }
+        let Some(j) = self.native_unit_present.as_mut() else { return false };
         if let Some(screen) = screen {
             let image = Picture::from_indexed(&IndexedFrame {
                 width: 320,

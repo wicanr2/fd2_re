@@ -146,6 +146,8 @@ pub struct Game {
     pub(crate) native2189_a: Option<Native2189AJob>,
     /// blocking shared 0x22253 11+6+bridge+10 indexed presentation
     pub(crate) native_unit_present: Option<NativeUnitPresentJob>,
+    /// 單位登場完成回呼執行時，接在它後面的下一段（`hd_next`，Go 的 `hdNext` 別名）；回呼之後清掉。
+    pub(crate) native_unit_present_follow: Option<NativeUnitPresentJob>,
     /// blocking 0x1DB65 13+6+6 indexed presentation
     pub(crate) native_ch28_post_present: Option<NativeCh28PostPresentJob>,
     /// pre-settlement +5, keyed by stable runtime slot
@@ -1120,6 +1122,8 @@ pub(crate) struct StoryFade {
 #[derive(Default)]
 pub(crate) struct TransitionRevealJob {
     pub(crate) hd_source: Option<ModernHDRowShakeSource>,
+    /// 原版模式（沒有主題）凍結失敗的原因：潛伏，換主題時才回報。
+    pub(crate) hd_source_err: Option<String>,
     pub(crate) hd_frames: Vec<ModernHDMapFrame>,
     /// 建立 HD 幀時的主題序號（[`Game::modern_theme_token`]；Go 存 `*modernStoryPortraitSet` 指標）。
     pub(crate) hd_theme: u64,
@@ -1817,7 +1821,16 @@ impl Game {
             step_before = self.story_native_map_view;
         }
         fn finish(g: &mut Game) {
-            let then = g.focus_job.take().and_then(|mut j| j.then.take());
+            let (then, present) = match g.focus_job.take() {
+                Some(mut j) => (j.then.take(), j.unit_present.take()),
+                None => (None, None),
+            };
+            // 對焦結束才發布排隊的 0x22253 第一格（Go 的 `then` 閉包 `g.nativeUnitPresent = job; publish…`；Rust 的工作放在
+            // `unit_present`，換主題時才找得到它重新準備）。
+            if let Some(present) = present {
+                g.native_unit_present = Some(present);
+                g.publish_native_unit_present_frame();
+            }
             if let Some(then) = then {
                 then(g);
                 // 有明確 continuation 的 native wrapper 自行接管下一階段。
@@ -10866,8 +10879,22 @@ impl Game {
         self.native_map_work = new_work.unwrap_or(work);
         self.native_map_vga = new_vga.unwrap_or(vga);
         // Go 只在穩定合成發布 `nativeMapFrameSource`；HD 對應見 `modern_hd_steady_world.rs`。
-        if let Some((frame, input)) = steady {
-            self.native_map_hd_steady = Some(NativeMapHDSteady { frame, vga: self.native_map_vga.clone(), input });
+        if let Some(((theme, frame), input)) = steady {
+            let stage = self
+                .native_map_assets
+                .as_ref()
+                .filter(|assets| assets.map_index == 23)
+                .and_then(|_| self.native_ch23_state.clone());
+            self.native_map_hd_steady = Some(NativeMapHDSteady {
+                frame,
+                theme,
+                hd_interface: self.modern_hd_interface_enabled(),
+                vga: self.native_map_vga.clone(),
+                work: self.native_map_work.clone(),
+                dac: candidate_dac.clone(),
+                stage,
+                input,
+            });
         }
         // Go 在不走行、沒有回合橫幅時把這一幀的輸入 `in` 發布到 `g.nativeMapFrameSource`。它借用素材與戰場狀態，
         // Rust 不保存；讀它的都是 HD 呈現（`modern_hd_*`、`player_interface`、`player_poster`，R6），
@@ -10902,7 +10929,7 @@ impl Game {
         Option<NativeCh23AdapterState>,
         Option<ModernHDMapFrame>,
         Option<Picture>,
-        Option<(Result<Arc<ModernHDMapFrame>>, Result<Arc<FrozenCompoundMapInput>>)>,
+        Option<((u64, Result<Arc<ModernHDMapFrame>>), Result<Arc<FrozenCompoundMapInput>>)>,
         Option<ModernHDMapHUDPanel>,
     )> {
         let overlay_fn;
@@ -10964,22 +10991,31 @@ impl Game {
         } else {
             None
         };
-        // 穩定畫格的 HD 世界（Go 的 `nativeMapFrameSource`，凍結給到期框、獎勵訊息與完整獎勵用）：HD 地圖美術開著才準備；
-        // 失敗不讓合成失敗，凍結時才回報（見 `modern_hd_steady_world.rs`）。
-        let steady = match (motion, self.modern_story_portraits.as_ref()) {
-            (ModernHDMapMotion::Steady, Some(theme)) if theme.map_sprites_hd.len() == 125 => Some((
-                match &modern {
-                    Some(frame) => Ok(Arc::new(frame.clone())),
-                    None => {
-                        self.prepare_hd_map(&in_, stage.as_ref(), candidate_dac, motion, false, theme).map(Arc::new)
+        // 穩定畫格的來源與 HD 世界（Go 的 `nativeMapFrameSource`，凍結給到期框、獎勵訊息、完整獎勵與各個演出用）：來源（凍結的輸入）
+        // 無條件記下，演出建立之後才開 F2 或換主題時才有東西重新準備；HD 世界只在 HD 地圖美術開著時備好，失敗不讓合成失敗，
+        // 凍結時才回報（見 `modern_hd_steady_world.rs`）。
+        let steady = match motion {
+            ModernHDMapMotion::Steady => {
+                let hd_theme = self.modern_story_portraits.as_ref().filter(|theme| theme.map_sprites_hd.len() == 125);
+                let frame = match (hd_theme, &modern) {
+                    (Some(_), Some(frame)) => (self.modern_theme_token(), Ok(Arc::new(frame.clone()))),
+                    (Some(theme), None) => (
+                        self.modern_theme_token(),
+                        self.prepare_hd_map(&in_, stage.as_ref(), candidate_dac, motion, false, theme).map(Arc::new),
+                    ),
+                    (None, _) => {
+                        (0, Err(game_err!("modern HD world: no HD map art when the steady frame was composed")))
                     }
-                },
-                // Go `nativeMapFrameSource` 的凍結：複合地圖場景（指令 32 到 35、修飾、道具）取這份輸入重新準備世界。
-                self.native_map_assets
-                    .as_ref()
-                    .ok_or_else(|| game_err!("modern HD compound map: native assets absent"))
-                    .and_then(|assets| freeze_compound_map_input(assets.map_index, &in_).map(Arc::new)),
-            )),
+                };
+                Some((
+                    frame,
+                    // Go `nativeMapFrameSource` 的凍結：複合地圖場景（指令 32 到 35、修飾、道具）取這份輸入重新準備世界。
+                    self.native_map_assets
+                        .as_ref()
+                        .ok_or_else(|| game_err!("modern HD compound map: native assets absent"))
+                        .and_then(|assets| freeze_compound_map_input(assets.map_index, &in_).map(Arc::new)),
+                ))
+            }
             _ => None,
         };
         let mut poster_terrain = None;

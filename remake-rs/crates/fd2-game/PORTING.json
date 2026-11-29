@@ -25,11 +25,11 @@
     "types_hd": 87,
     "vars": 19,
     "functions_by_status": {
-      "ported": 1587,
-      "r8": 332,
+      "ported": 1616,
+      "r8": 303,
       "r6": 3
     },
-    "status_updated": "2026-11-15 階段 2 整合：本體不是單一 todo!() 的標 ported，整個本體是 todo!(\"R5/R6/R8: …\") 的依標記標 r5／r6／r8；R5 階段 1：開場與第一章執行到的非 HD 繪圖函式標 r5、HD 檔的 r8 改 r6（tools/rust_r5_skeleton.sh）；R5 階段 2：移植完成的 r5 函式改 ported（tools/rust_r5_mark_ported.py）；R5 階段 4：外殼移植的函式改 ported（tools/rust_r5_mark_ported.py --stage4）；R8 逐章重播：章重播用到的函式移植後改 ported，統計重算（2026-11-26）；#330 第一片：HD 設施場景美術層 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第二片：HD 設施名冊 5 個函式移植後改 ported，統計重算（2026-11-29）；#330 第三片：商店、教會、整備與離城轉場的 HD 美術層 27 個函式移植後改 ported，統計重算（2026-11-29）；#330 第四片：HD 文字層核心、設施文字、金幣面板、HD 數字、金幣滾動、服務圖示圖層共 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第五片：設施轉場綁定（服務選單、清單、回覆、確認、成功演出）與 HD 繪製共 29 個函式移植後改 ported，統計重算（2026-11-29）；#330 第六片：HD 圖示載入器、物品列、教會費用、商店比較標籤、整備的人數／狀態／游標／對話框／文字分支，以及對話外框與確認按鈕圖層共 51 個函式移植後改 ported，統計重算（2026-11-29）；#331 第一片：單位狀態與道具面板、狀態到期框、獎勵訊息與完整獎勵的 HD 呈現共 41 個函式移植後改 ported，統計重算（2026-11-29）；#331 第二片：系統確認框、戰場資訊、移動面板、故事對白文字與外框、標題選單與讀檔槽的 HD 介面共 33 個函式移植（含 5 個早已存在、本片補登）後改 ported，統計重算（2026-11-29）；#332 第一片：HD 地圖的金框指令圖示、指令環（原生世界與 HD 世界）、左下 HUD 面板與單位補丁、獨立介面 HUD 圖層、列震動的 HD 幀共 24 個函式移植後改 ported，統計重算（2026-11-30）；#332 第二片：索引轉場、事件 61 與治療演出的 HD 幀（放射狀重新著色、指令穩定世界、事件幀、凍結與驗證）共 24 個函式移植後改 ported，統計重算（2026-11-30）；#333 第一片：主題載入器補戰鬥素材（動畫、效果、場景圖、撞擊音效、呈現設定、狀態欄面板、指令圖示）、HD 戰鬥狀態欄、場景預檢、捲動與出發的 HD 來源、離線候選共 37 個函式移植後改 ported，統計重算（2026-11-30）；#333 第二片：HD 戰鬥世界合成（GPU 合成、鏡頭、打包著色、場景 LUT、火星）、計畫與發布、前奏與本體繪製，以及一般指令、複合指令與分割打擊的 HD 畫格綁定共 73 個函式移植後改 ported，統計重算（2026-11-30）；#334 A 片：複合地圖尾段（場景、凍結輸入、綁定、準備與繪製）、道具與修飾的地圖演出、指令 10 到 12 的 HD 幀與取樣地形、0x2189A 前奏、第 23 章舞台底圖共 38 個函式移植後改 ported，統計重算（2026-11-30）；#334 B 片：地圖覆蓋層載入器、第 28 章死亡、第 20 章天空之鑰、玩家指令 9 的 HD 幀共 20 個函式移植後改 ported（含 7 個早已移植、補上 HD 分支的函式不另計狀態），統計重算（2026-11-30）；#334 A、B 整合：兩片同名移植（modernMapOverlayHDIndices、shadeModernHDImage、shadeModernHDMapFigure、colourModernHDStageFigures）各只留一份，輸入食譜與凍結輸入合成一套，第 23 章死亡與玩家指令 9 接上舞台底圖，統計重算（2026-11-30）"
+    "status_updated": "2026-11-15 階段 2 整合：本體不是單一 todo!() 的標 ported，整個本體是 todo!(\"R5/R6/R8: …\") 的依標記標 r5／r6／r8；R5 階段 1：開場與第一章執行到的非 HD 繪圖函式標 r5、HD 檔的 r8 改 r6（tools/rust_r5_skeleton.sh）；R5 階段 2：移植完成的 r5 函式改 ported（tools/rust_r5_mark_ported.py）；R5 階段 4：外殼移植的函式改 ported（tools/rust_r5_mark_ported.py --stage4）；R8 逐章重播：章重播用到的函式移植後改 ported，統計重算（2026-11-26）；#330 第一片：HD 設施場景美術層 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第二片：HD 設施名冊 5 個函式移植後改 ported，統計重算（2026-11-29）；#330 第三片：商店、教會、整備與離城轉場的 HD 美術層 27 個函式移植後改 ported，統計重算（2026-11-29）；#330 第四片：HD 文字層核心、設施文字、金幣面板、HD 數字、金幣滾動、服務圖示圖層共 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第五片：設施轉場綁定（服務選單、清單、回覆、確認、成功演出）與 HD 繪製共 29 個函式移植後改 ported，統計重算（2026-11-29）；#330 第六片：HD 圖示載入器、物品列、教會費用、商店比較標籤、整備的人數／狀態／游標／對話框／文字分支，以及對話外框與確認按鈕圖層共 51 個函式移植後改 ported，統計重算（2026-11-29）；#331 第一片：單位狀態與道具面板、狀態到期框、獎勵訊息與完整獎勵的 HD 呈現共 41 個函式移植後改 ported，統計重算（2026-11-29）；#331 第二片：系統確認框、戰場資訊、移動面板、故事對白文字與外框、標題選單與讀檔槽的 HD 介面共 33 個函式移植（含 5 個早已存在、本片補登）後改 ported，統計重算（2026-11-29）；#332 第一片：HD 地圖的金框指令圖示、指令環（原生世界與 HD 世界）、左下 HUD 面板與單位補丁、獨立介面 HUD 圖層、列震動的 HD 幀共 24 個函式移植後改 ported，統計重算（2026-11-30）；#332 第二片：索引轉場、事件 61 與治療演出的 HD 幀（放射狀重新著色、指令穩定世界、事件幀、凍結與驗證）共 24 個函式移植後改 ported，統計重算（2026-11-30）；#333 第一片：主題載入器補戰鬥素材（動畫、效果、場景圖、撞擊音效、呈現設定、狀態欄面板、指令圖示）、HD 戰鬥狀態欄、場景預檢、捲動與出發的 HD 來源、離線候選共 37 個函式移植後改 ported，統計重算（2026-11-30）；#333 第二片：HD 戰鬥世界合成（GPU 合成、鏡頭、打包著色、場景 LUT、火星）、計畫與發布、前奏與本體繪製，以及一般指令、複合指令與分割打擊的 HD 畫格綁定共 73 個函式移植後改 ported，統計重算（2026-11-30）；#334 A 片：複合地圖尾段（場景、凍結輸入、綁定、準備與繪製）、道具與修飾的地圖演出、指令 10 到 12 的 HD 幀與取樣地形、0x2189A 前奏、第 23 章舞台底圖共 38 個函式移植後改 ported，統計重算（2026-11-30）；#334 B 片：地圖覆蓋層載入器、第 28 章死亡、第 20 章天空之鑰、玩家指令 9 的 HD 幀共 20 個函式移植後改 ported（含 7 個早已移植、補上 HD 分支的函式不另計狀態），統計重算（2026-11-30）；#334 A、B 整合：兩片同名移植（modernMapOverlayHDIndices、shadeModernHDImage、shadeModernHDMapFigure、colourModernHDStageFigures）各只留一份，輸入食譜與凍結輸入合成一套，第 23 章死亡與玩家指令 9 接上舞台底圖，統計重算（2026-11-30）；R6 開關前：單位登場的 HD 幀（9 個函式）、換主題與換介面時進行中演出的重新準備（stage* 與 validate*、resources、applyTheme、setInterfaceMode 等 29 個函式）移植後改 ported，統計重算（2026-11-30）"
   },
   "excluded_go_files": [
     "assets_glob_js.go",
@@ -6010,7 +6010,7 @@
           "name": "stageModernHDCh23",
           "recv": "Game",
           "rust": "fd2_game::game::Game::stage_modern_hd_ch23",
-          "status": "r8",
+          "status": "ported",
           "go_line": 104
         }
       ],
@@ -6200,8 +6200,8 @@
         {
           "name": "resources",
           "recv": "modernHDCommand0Frames",
-          "rust": "fd2_game::game::ModernHDCommand0Frames::resources",
-          "status": "r8",
+          "rust": "fd2_game::game::ModernHDCommandBank::resources",
+          "status": "ported",
           "go_line": 219,
           "note": "Go 的 resources() 在產品碼沒有呼叫端（只有 sourceFrames 被 prepareModernHDCommandBanks 用）"
         },
@@ -6251,8 +6251,8 @@
         {
           "name": "resources",
           "recv": "modernHDCommand1Frames",
-          "rust": "fd2_game::game::ModernHDCommand1Frames::resources",
-          "status": "r8",
+          "rust": "fd2_game::game::ModernHDCommandBank::resources",
+          "status": "ported",
           "go_line": 61,
           "note": "同上"
         },
@@ -6301,8 +6301,8 @@
         {
           "name": "resources",
           "recv": "modernHDCommand5Frames",
-          "rust": "fd2_game::game::ModernHDCommand5Frames::resources",
-          "status": "r8",
+          "rust": "fd2_game::game::ModernHDCommandBank::resources",
+          "status": "ported",
           "go_line": 51,
           "note": "同上"
         },
@@ -7765,7 +7765,7 @@
           "name": "stageModernHDFieldEvent61",
           "recv": "Game",
           "rust": "fd2_game::game::Game::stage_modern_hd_field_event61",
-          "status": "r8",
+          "status": "ported",
           "go_line": 113,
           "note": "不移植：換主題時工作持有的主題序號不符，draw_native_field_event61 退回原生幀（KNOWN_DIFFERENCES event61-no-restage）"
         }
@@ -8142,7 +8142,7 @@
           "name": "stageModernHDIndexedTransition",
           "recv": "Game",
           "rust": "fd2_game::game::Game::stage_modern_hd_indexed_transition",
-          "status": "r8",
+          "status": "ported",
           "go_line": 183,
           "note": "不移植：換主題時工作持有的主題序號不符，draw_native_indexed_transition 退回原生索引畫格（KNOWN_DIFFERENCES indexed-transition-no-restage）"
         }
@@ -9170,8 +9170,8 @@
         {
           "name": "resources",
           "recv": "modernHDOrdinaryFrames",
-          "rust": "fd2_game::game::ModernHDOrdinaryFrames::resources",
-          "status": "r8",
+          "rust": "fd2_game::game::ModernHDCommandBank::resources",
+          "status": "ported",
           "go_line": 72,
           "note": "同上"
         },
@@ -9958,8 +9958,8 @@
         {
           "name": "modernHDRowShakeSignature",
           "recv": "transitionRevealJob",
-          "rust": "fd2_game::game::TransitionRevealJob::modern_hd_row_shake_signature",
-          "status": "r8",
+          "rust": "fd2_game::game::ModernHDRowShakeSource::freeze",
+          "status": "ported",
           "go_line": 22,
           "note": "不移植：Rust 不保存凍結來源"
         },
@@ -9967,7 +9967,7 @@
           "name": "validateModernHDRowShake",
           "recv": "Game",
           "rust": "fd2_game::game::Game::validate_modern_hd_row_shake",
-          "status": "r8",
+          "status": "ported",
           "go_line": 40,
           "note": "Rust 只保留製作端檢查（調色盤長度）；凍結來源、暫存緩衝與視窗的重新推導比對不做（輸入就是啟動時剛算出來的）"
         },
@@ -9983,7 +9983,7 @@
           "name": "stageModernHDRowShake",
           "recv": "Game",
           "rust": "fd2_game::game::Game::stage_modern_hd_row_shake",
-          "status": "r8",
+          "status": "ported",
           "go_line": 112,
           "note": "不移植：換主題時工作持有的主題序號不符，draw_native_24b4d 退回原生索引畫格"
         }
@@ -10246,7 +10246,7 @@
           "name": "stageModernHDSkyKey",
           "recv": "Game",
           "rust": "fd2_game::game::Game::stage_modern_hd_sky_key",
-          "status": "r8",
+          "status": "ported",
           "go_line": 208
         }
       ],
@@ -10438,7 +10438,7 @@
           "name": "sourceFrames",
           "recv": "modernHDSplitStrike",
           "rust": "fd2_game::game::ModernHDSplitStrike::source_frames",
-          "status": "r8",
+          "status": "ported",
           "go_line": 234,
           "note": "Go 的 sourceFrames() 只有 sourceOverride（指令 28 序列）與測試用；產品碼的消費端不呼叫它（prepareModernHDCommandBanks 不收分割打擊）"
         },
@@ -10658,7 +10658,7 @@
           "name": "stageModernHDSystemConfirmation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::stage_modern_hd_system_confirmation",
-          "status": "r8",
+          "status": "ported",
           "go_line": 317,
           "note": "不移植：換主題時舊世界以主題序號作廢（同 #331 第一片的完整獎勵），不替進行中的確認框重做世界"
         },
@@ -11239,7 +11239,7 @@
           "name": "stageModernHDTransientExpiry",
           "recv": "Game",
           "rust": "fd2_game::game::Game::stage_modern_hd_transient_expiry",
-          "status": "r8",
+          "status": "ported",
           "go_line": 144
         },
         {
@@ -11324,33 +11324,33 @@
           "name": "freezeModernHDUnitPresentSource",
           "recv": "Game",
           "rust": "fd2_game::game::Game::freeze_modern_hd_unit_present_source",
-          "status": "r8",
+          "status": "ported",
           "go_line": 43
         },
         {
           "name": "signature",
           "recv": "modernHDUnitPresentSource",
           "rust": "fd2_game::game::ModernHDUnitPresentSource::signature",
-          "status": "r8",
+          "status": "ported",
           "go_line": 70
         },
         {
           "name": "validateModernHDUnitPresentSource",
           "recv": "Game",
           "rust": "fd2_game::game::Game::validate_modern_hd_unit_present_source",
-          "status": "r8",
+          "status": "ported",
           "go_line": 103
         },
         {
           "name": "unitPresentHDBank",
           "rust": "fd2_game::game::unit_present_hd_bank",
-          "status": "r8",
+          "status": "ported",
           "go_line": 193
         },
         {
           "name": "unitPresentHDGround",
           "rust": "fd2_game::game::unit_present_hd_ground",
-          "status": "r8",
+          "status": "ported",
           "go_line": 213
         },
         {
@@ -11363,26 +11363,26 @@
           "name": "prepareModernHDUnitPresent",
           "recv": "Game",
           "rust": "fd2_game::game::Game::prepare_modern_hd_unit_present",
-          "status": "r8",
+          "status": "ported",
           "go_line": 249
         },
         {
           "name": "rasterUnitPresentHDRegion",
           "rust": "fd2_game::game::raster_unit_present_hd_region",
-          "status": "r8",
+          "status": "ported",
           "go_line": 369
         },
         {
           "name": "unitPresentHDStripRows",
           "rust": "fd2_game::game::unit_present_hd_strip_rows",
-          "status": "r8",
+          "status": "ported",
           "go_line": 409
         },
         {
           "name": "stageModernHDUnitPresent",
           "recv": "Game",
           "rust": "fd2_game::game::Game::stage_modern_hd_unit_present",
-          "status": "r8",
+          "status": "ported",
           "go_line": 461
         }
       ],
@@ -21300,21 +21300,21 @@
           "name": "setInterfaceMode",
           "recv": "Game",
           "rust": "fd2_game::game::Game::set_interface_mode",
-          "status": "r8",
+          "status": "ported",
           "go_line": 64
         },
         {
           "name": "cycleInterfaceMode",
           "recv": "Game",
           "rust": "fd2_game::game::Game::cycle_interface_mode",
-          "status": "r8",
+          "status": "ported",
           "go_line": 140
         },
         {
           "name": "saveDisplaySettings",
           "recv": "Game",
           "rust": "fd2_game::game::Game::save_display_settings",
-          "status": "r8",
+          "status": "ported",
           "go_line": 156
         }
       ],
@@ -21560,15 +21560,15 @@
         {
           "name": "cycleTheme",
           "recv": "Game",
-          "rust": "fd2_game::game::Game::cycle_theme",
-          "status": "r8",
+          "rust": "fd2_game::game::Game::cycle_theme_art",
+          "status": "ported",
           "go_line": 13
         },
         {
           "name": "applyTheme",
           "recv": "Game",
-          "rust": "fd2_game::game::Game::apply_theme",
-          "status": "r8",
+          "rust": "fd2_game::game::Game::stage_modern_hd_jobs",
+          "status": "ported",
           "go_line": 45
         },
         {
@@ -21647,8 +21647,8 @@
         {
           "name": "requestModernThemeLoad",
           "recv": "Game",
-          "rust": "fd2_game::game::Game::request_modern_theme_load",
-          "status": "r8",
+          "rust": "fd2_game::game::Game::request_modern_theme",
+          "status": "ported",
           "go_line": 34
         },
         {
@@ -27125,6 +27125,332 @@
       {
         "rust": "fd2_game::game::modern_hd_sky_key_assets::tests::synthetic_sky_key",
         "note": "測試：以真實原版畫格合成通過預檢的天空之鑰圖庫"
+      }
+    ]
+  },
+  "r6_switch": {
+    "rule": "R6 開關前（單位登場、切換重新準備與 restage）：開關仍固定原版（main.rs 的 interface_mode 與工具列介面鈕沒有動）；原版（F2、F11 都關）的畫格、狀態、延遲與 ACK 不變。進行中的演出的來源（穩定來源快照、凍結輸入、場景）在建立時無條件記下（Go 同），原版模式的失敗是潛伏的，到切換重新準備時才回報。切換流程見 PORTING.md「R6 開關前：單位登場、切換重新準備與 restage」。",
+    "functions": [
+      {
+        "go": "modern_hd_unit_present.go:43",
+        "func": "freezeModernHDUnitPresentSource",
+        "rust": "fd2_game::game::Game::freeze_modern_hd_unit_present_source",
+        "todo_branches": [],
+        "note": "建立時凍結前後兩張輸入（FrozenCompoundMapInput）、地形、穩定來源快照與每格的種子；原版模式也凍結，失敗時潛伏（hd_source_err）"
+      },
+      {
+        "go": "modern_hd_unit_present.go:70",
+        "func": "signature",
+        "rust": "fd2_game::game::ModernHDUnitPresentSource::signature",
+        "todo_branches": [],
+        "note": "SHA-256 餵入同一批值，不用 json.Marshal"
+      },
+      {
+        "go": "modern_hd_unit_present.go:103",
+        "func": "validateModernHDUnitPresentSource",
+        "rust": "fd2_game::game::Game::validate_modern_hd_unit_present_source",
+        "todo_branches": [],
+        "note": "重組前後兩張輸入與 11 個入口幀、六段收縮、帶狀列，逐位元比對"
+      },
+      {
+        "go": "modern_hd_unit_present.go:193",
+        "func": "unitPresentHDBank",
+        "rust": "fd2_game::game::unit_present_hd_bank",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_unit_present.go:213",
+        "func": "unitPresentHDGround",
+        "rust": "fd2_game::game::unit_present_hd_ground",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_unit_present.go:249",
+        "func": "prepareModernHDUnitPresent",
+        "rust": "fd2_game::game::Game::prepare_modern_hd_unit_present",
+        "todo_branches": [],
+        "note": "11 個入口幀、6 段收縮、帶狀列與 10 個釋放幀、橋接放射幀；以主題序號快取（hd_cached）"
+      },
+      {
+        "go": "modern_hd_unit_present.go:369",
+        "func": "rasterUnitPresentHDRegion",
+        "rust": "fd2_game::game::raster_unit_present_hd_region",
+        "todo_branches": [],
+        "note": "預乘圖層合成；UI 平面拒收"
+      },
+      {
+        "go": "modern_hd_unit_present.go:409",
+        "func": "unitPresentHDStripRows",
+        "rust": "fd2_game::game::unit_present_hd_strip_rows",
+        "todo_branches": [],
+        "note": "線性列環繞保留兩段"
+      },
+      {
+        "go": "modern_hd_unit_present.go:461",
+        "func": "stageModernHDUnitPresent",
+        "rust": "fd2_game::game::Game::stage_modern_hd_unit_present",
+        "todo_branches": [],
+        "note": "根：目前的工作、修飾演出與對焦工作持有的 unit_present，逐一 hd_next 鏈到底；先全部預檢再發布"
+      },
+      {
+        "go": "modern_hd_indexed_transition.go:183",
+        "func": "stageModernHDIndexedTransition",
+        "rust": "fd2_game::game::Game::stage_modern_hd_indexed_transition",
+        "todo_branches": [],
+        "note": "以工作自己的凍結幀重新準備 41 張 HD 幀"
+      },
+      {
+        "go": "modern_hd_field_event61.go:113",
+        "func": "stageModernHDFieldEvent61",
+        "rust": "fd2_game::game::Game::stage_modern_hd_field_event61",
+        "todo_branches": [],
+        "note": "以建立時的穩定來源快照重新準備；原版美術加 HD 介面時重新準備 HUD 面板"
+      },
+      {
+        "go": "modern_hd_row_shake.go:112",
+        "func": "stageModernHDRowShake",
+        "rust": "fd2_game::game::Game::stage_modern_hd_row_shake",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_row_shake.go:40",
+        "func": "validateModernHDRowShake",
+        "rust": "fd2_game::game::Game::validate_modern_hd_row_shake",
+        "todo_branches": [],
+        "note": "凍結輸入摘要、暫存緩衝與原生視窗三項重新推導比對"
+      },
+      {
+        "go": "modern_hd_row_shake.go:22",
+        "func": "modernHDRowShakeSignature",
+        "rust": "fd2_game::game::ModernHDRowShakeSource::freeze",
+        "todo_branches": [],
+        "note": "簽章是 ModernHDRowShakeSource::signature 欄位（凍結輸入的摘要）"
+      },
+      {
+        "go": "modern_hd_sky_key.go:208",
+        "func": "stageModernHDSkyKey",
+        "rust": "fd2_game::game::Game::stage_modern_hd_sky_key",
+        "todo_branches": [],
+        "note": "目前這一步的 HD 幀以凍結的世界重新準備，圖庫檔案重新核對（recheck）"
+      },
+      {
+        "go": "modern_hd_ch23.go:104",
+        "func": "stageModernHDCh23",
+        "rust": "fd2_game::game::Game::stage_modern_hd_ch23",
+        "todo_branches": [],
+        "note": "以最近一次穩定合成的來源快照重新準備這一次 draw 的世界"
+      },
+      {
+        "go": "modern_hd_system_confirmation.go:317",
+        "func": "stageModernHDSystemConfirmation",
+        "rust": "fd2_game::game::Game::stage_modern_hd_system_confirmation",
+        "todo_branches": [],
+        "note": "確認框的 HD 狀態以建立時凍結的來源重新驗證與準備"
+      },
+      {
+        "go": "modern_hd_transient_expiry.go:144",
+        "func": "stageModernHDTransientExpiry",
+        "rust": "fd2_game::game::Game::stage_modern_hd_transient_expiry",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_command0.go:219",
+        "func": "resources",
+        "rust": "fd2_game::game::ModernHDCommandBank::resources",
+        "todo_branches": [],
+        "note": "四個畫格庫共用 trait 預設方法，內容都是 modernCompoundFigureResources(sourceFrames())"
+      },
+      {
+        "go": "modern_hd_command1.go:61",
+        "func": "resources",
+        "rust": "fd2_game::game::ModernHDCommandBank::resources",
+        "todo_branches": [],
+        "note": "同上"
+      },
+      {
+        "go": "modern_hd_command5.go:51",
+        "func": "resources",
+        "rust": "fd2_game::game::ModernHDCommandBank::resources",
+        "todo_branches": [],
+        "note": "同上"
+      },
+      {
+        "go": "modern_hd_ordinary.go:72",
+        "func": "resources",
+        "rust": "fd2_game::game::ModernHDCommandBank::resources",
+        "todo_branches": [],
+        "note": "同上"
+      },
+      {
+        "go": "modern_hd_split_strike.go:234",
+        "func": "sourceFrames",
+        "rust": "fd2_game::game::ModernHDSplitStrike::source_frames",
+        "todo_branches": [],
+        "note": "換主題時預備戰鬥庫用；Go 對每格套 withPanelSources，只改面板文字綁定，不影響庫的預備，不移植"
+      },
+      {
+        "go": "player_shortcuts.go:45",
+        "func": "applyTheme",
+        "rust": "fd2_game::game::Game::stage_modern_hd_jobs",
+        "todo_branches": [],
+        "note": "Go 的階段式準備與發布（stage* 全部成功才發布）；Rust 先暫時裝上目標主題與序號，準備成功才發布，失敗還原（見 install_modern_theme_art、cycle_theme_art_inner）。戰場資訊、單位狀態與道具面板、故事對白與故事地圖世界由安裝路徑自己準備"
+      },
+      {
+        "go": "player_shortcuts.go:13",
+        "func": "cycleTheme",
+        "rust": "fd2_game::game::Game::cycle_theme_art",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "player_interface.go:64",
+        "func": "setInterfaceMode",
+        "rust": "fd2_game::game::Game::set_interface_mode",
+        "todo_branches": [],
+        "note": "Go 的 candidate := *g 複本在 Rust 是暫時裝上介面模式、準備成功才發布；第一次切到 HD 而主題包還在載入時延後"
+      },
+      {
+        "go": "player_interface.go:140",
+        "func": "cycleInterfaceMode",
+        "rust": "fd2_game::game::Game::cycle_interface_mode",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "player_interface.go:156",
+        "func": "saveDisplaySettings",
+        "rust": "fd2_game::game::Game::save_display_settings",
+        "todo_branches": [],
+        "note": "沒有啟動延後載入期間保留玩家原本選的值那一段（startupThemeSettings）"
+      },
+      {
+        "go": "player_theme_loader.go:34",
+        "func": "requestModernThemeLoad",
+        "rust": "fd2_game::game::Game::request_modern_theme",
+        "todo_branches": [],
+        "note": "待補做的美術與介面切換旗標（pendingArt、pendingInterface）"
+      },
+      {
+        "go": "native_unit_present.go:121",
+        "func": "buildNativeUnitPresentJob",
+        "rust": "fd2_game::game::Game::build_native_unit_present_job",
+        "todo_branches": [],
+        "note": "建立時凍結來源與簽章並（有主題時）準備 HD 幀；hd_next 鏈到下一段"
+      },
+      {
+        "go": "native_unit_present.go:340",
+        "func": "drawNativeUnitPresent",
+        "rust": "fd2_game::game::Game::draw_native_unit_present",
+        "todo_branches": [],
+        "note": "主題序號相符的 HD 幀先於原生畫格；序號不符畫原生幀"
+      },
+      {
+        "go": "native_unit_present.go:291",
+        "func": "stepNativeUnitPresent",
+        "rust": "fd2_game::game::Game::step_native_unit_present",
+        "todo_branches": [],
+        "note": "完成時把 hd_next 交給 native_unit_present_follow"
+      },
+      {
+        "go": "native_24b4d.go:15",
+        "func": "startNative24B4D",
+        "rust": "fd2_game::game::Game::start_native_24b4d",
+        "todo_branches": [],
+        "note": "建立時無條件凍結來源（原版模式的失敗潛伏）"
+      },
+      {
+        "go": "native_command_heal_presentation.go:85",
+        "func": "startNativeCommandHealPresentation",
+        "rust": "fd2_game::game::Game::start_native_command_heal_presentation",
+        "todo_branches": [],
+        "note": "來源改成工作擁有的快照（ModernHDHealOwned）"
+      },
+      {
+        "go": "native_command9_player_presentation.go:45",
+        "func": "startNativeCommand9PlayerPresentation",
+        "rust": "fd2_game::game::Game::start_native_command9_player_presentation",
+        "todo_branches": [],
+        "note": "無條件凍結場景（hd_scene），原版模式的失敗潛伏（hd_input_err）"
+      },
+      {
+        "go": "native_ch28_post_present.go:69",
+        "func": "startNativeUnitDeathPresentMode",
+        "rust": "fd2_game::game::Game::start_native_unit_death_present_mode",
+        "todo_branches": [],
+        "note": "無條件記下 15 個 HUD 輸入，演出途中才開 F2 時重組 26 幀用"
+      },
+      {
+        "go": "native_ch20_sky_key.go:88",
+        "func": "startNativeCh20SkyKeySequence",
+        "rust": "fd2_game::game::Game::start_native_ch20_sky_key_sequence",
+        "todo_branches": [],
+        "note": "世界無條件凍結（Go 同）"
+      }
+    ],
+    "rust_only": [
+      {
+        "rust": "fd2_game::game::StagedAction",
+        "note": "Go stage* 回傳的 func()：準備成功後的發布函式"
+      },
+      {
+        "rust": "fd2_game::game::Game::validate_modern_hd_command_banks",
+        "note": "Go applyTheme 中的 prepareModernHDCommandBanks、prepareBattleHDBanks、validatePhysicalScenery、prepareBattleHDResources：各指令演出庫、複合指令效果資源與物理場景在新主題下備齊"
+      },
+      {
+        "rust": "fd2_game::game::Game::modern_compound_effect_resource",
+        "note": "Go modernCompoundEffectResource（modern_hd_compound.go:142）"
+      },
+      {
+        "rust": "fd2_game::game::modern_compound_figure_resources",
+        "note": "Go modernCompoundFigureResources"
+      },
+      {
+        "rust": "fd2_game::game::NativeMapHDSteady",
+        "note": "每次穩定合成無條件記下的來源快照（輸入、暫存緩衝、VGA、DAC、第 23 章暫存底層）；Go 的 nativeMapFrameSource、nativeMapWork 等在凍結當下取用"
+      },
+      {
+        "rust": "fd2_game::game::Game::steady_world_from",
+        "note": "對一份演出持有的快照重新準備穩定世界（Go prepareModernHDCommandSteadyStage 的 scene 取用）"
+      },
+      {
+        "rust": "fd2_game::game::FrozenCompoundMapInput::with_input",
+        "note": "凍結輸入在使用時借用目前素材庫（Go 的 NativeFrameInput 持有借用素材）"
+      },
+      {
+        "rust": "fd2_game::game::Game::native_unit_present_follow",
+        "note": "單位登場工作完成後排入下一段（Go 的指標串接，Rust 以 hd_next 加這個槽位取代）"
+      },
+      {
+        "rust": "fd2_game::game::ModernHDUnitPresentSource",
+        "note": "Go modernHDUnitPresentSource；輸入由 FrozenCompoundMapInput 擁有"
+      },
+      {
+        "rust": "fd2_game::game::Game::prepare_modern_hd_heal_owned",
+        "note": "以工作擁有的來源準備治療整組 HD 幀（開始與換主題共用）"
+      },
+      {
+        "rust": "fd2_game::game::Game::prepare_modern_hd_prelude_owned",
+        "note": "以工作擁有的來源準備 0x2189A 前奏 11 幀（開始與換主題共用）"
+      },
+      {
+        "rust": "fd2_game::game::Game::freeze_modern_hd_player9_scene",
+        "note": "建立時無條件凍結玩家指令 9 的 HD 地圖場景"
+      },
+      {
+        "rust": "fd2_game::game::THEME_LOADING_ERROR",
+        "note": "Go errModernThemeLoading"
+      },
+      {
+        "rust": "fd2_game::game::Game::request_modern_theme_interface",
+        "note": "Go requestModernThemeLoad(modernThemePendingInterface)"
+      },
+      {
+        "rust": "fd2_game::game::modern_hd_restage::tests::apply_theme",
+        "note": "測試：重現 install_modern_theme_art 與 cycle_theme_art_inner 的暫時安裝、準備與發布或還原"
       }
     ]
   }

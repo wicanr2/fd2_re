@@ -264,8 +264,9 @@ impl Game {
     /// Go：`native_indexed_transition.go:331`，`func (g *Game) drawNativeIndexedTransition(screen *ebiten.Image) bool`
     ///
     /// 簽名改寫：`screen` 是 `Option`，`None` 是只回報呈現（`present.rs`，不畫圖）。Go 在 HD 幀與主題不符時寫
-    /// `loadErr` 並回 `false`（它在換主題時會重做幀，所以不符只可能是壞幀）；Rust 沒有重做（KNOWN_DIFFERENCES
-    /// `indexed-transition-no-restage`），主題序號不符（建立後換了主題）退回原生索引畫格，序號相符但幀不存在才失敗即關閉。
+    /// `loadErr` 並回 `false`（它在換主題時會重做幀，所以不符只可能是壞幀）；Rust 的重新準備由
+    /// `stage_modern_hd_indexed_transition` 做，沒走重新準備而序號不符時（測試直接改序號）退回原生索引畫格，序號相符但幀不存在
+    /// 才失敗即關閉。
     pub(crate) fn draw_native_indexed_transition(&mut self, screen: Option<&mut Picture>) -> bool {
         let hd_world = self.modern_story_portraits.as_ref().is_some_and(|set| set.map_sprites_hd.len() == 125);
         let token = self.modern_theme_token();

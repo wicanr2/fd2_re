@@ -72,6 +72,11 @@ pub(crate) struct NativeCommandHealPresentationJob {
     pub(crate) hd_frames: Option<ModernHDHealFrames>,
     /// 準備幀時的主題序號（Go `hdTheme` 指標；0 是沒有主題）。
     pub(crate) hd_theme: u64,
+    /// HD 製作來源（Go 的 `hdInput`、`hdPasses`、`hdLUTs`、`effectSources`、`digitSources`、`effectTargets`、`hdScene`）：
+    /// 演出開始時無條件凍結，換主題或換介面時重新準備（見 `modern_hd_heal_map.rs`）。
+    pub(crate) hd_source: Option<ModernHDHealOwned>,
+    /// 原版模式（沒有主題）凍結失敗的原因：潛伏，換主題時才回報。
+    pub(crate) hd_source_err: Option<String>,
 }
 
 impl Game {
@@ -164,6 +169,7 @@ impl Game {
         }
         let source = self.build_native_indexed_transition_input_for_state(Some(state))?;
         let source = source.input(assets);
+        let mut hd_source_err: Option<String> = None;
         let (baseline_work, baseline_vga) = (self.native_map_work.clone(), self.native_map_vga.clone());
         let mut work = vec![0; baseline_work.len()];
         let stage = self.native_ch23_state.as_ref().filter(|_| assets.map_index == 23);
@@ -240,11 +246,16 @@ impl Game {
             Some(&post),
             NativeMapFrameRuntime { hud, ..Default::default() },
         )?;
-        // Go `freezeModernHDCommandGeometry(steady)`：合成會改寫輸入的 `cells`，HD 世界要用合成前的那一份。
-        let hd_post_input = if self.modern_story_portraits.is_some() {
-            Some(freeze_modern_hd_command_geometry(&post_input)?)
-        } else {
-            None
+        // Go `freezeModernHDCommandGeometry(steady)`：合成會改寫輸入的 `cells`，HD 世界要用合成前的那一份。Go 無條件凍結；
+        // 原版模式（沒有主題）的失敗是潛伏的（換主題時才回報）。
+        let themed = self.modern_story_portraits.is_some();
+        let hd_post_input = match freeze_modern_hd_command_geometry(&post_input) {
+            Ok(input) => Some(input),
+            Err(err) if !themed => {
+                hd_source_err = Some(err.message().to_string());
+                None
+            }
+            Err(err) => return Err(err),
         };
         let (mut post_work, mut post_vga) = (baseline_work.clone(), baseline_vga.clone());
         if let Some(stage) = stage {
@@ -284,27 +295,45 @@ impl Game {
             digit_sources.push(layers);
         }
         let palette = color_palette_from_nrgba(&fdother::vga_palette_from_dac(&self.native_map_dac)?);
-        // HD 美術開著時準備整組 HD 幀（Go `prepareModernHDHeal`）；失敗就不啟動演出。
-        let (hd_frames, hd_theme) = match (self.modern_story_portraits.as_ref(), hd_post_input.as_ref()) {
-            (Some(set), Some(hd_post_input)) => {
-                let geometry = self.unit_present_hd_input(&source)?;
-                let hd_source = ModernHDHealSource {
-                    geometry: &geometry,
+        // 凍結 HD 製作來源（Go 無條件凍結）；HD 美術開著時準備整組 HD 幀（Go `prepareModernHDHeal`），失敗就不啟動演出。
+        let owned = match hd_post_input.as_ref() {
+            Some(hd_post_input) => self
+                .unit_present_hd_input(&source)
+                .and_then(|geometry| {
+                    Ok(ModernHDHealOwned {
+                        geometry: freeze_compound_map_input(assets.map_index, &geometry)?,
+                        post_input: freeze_compound_map_input(assets.map_index, hd_post_input)?,
+                        passes: hd_passes.clone(),
+                        luts: hd_luts.clone(),
+                        effect_sources: effect_sources.clone(),
+                        digit_sources: digit_sources.clone(),
+                        effect_targets: effect_targets.clone(),
+                        mask_index: tail.mask_index as u8,
+                        stage: stage.cloned(),
+                        steady: self.native_map_hd_steady.clone(),
+                    })
+                })
+                .map(Some),
+            None => Ok(None),
+        };
+        let owned = match owned {
+            Ok(owned) => owned,
+            Err(err) if !themed => {
+                hd_source_err = Some(err.message().to_string());
+                None
+            }
+            Err(err) => return Err(err),
+        };
+        let (hd_frames, hd_theme) = match (self.modern_story_portraits.as_ref(), owned.as_ref()) {
+            (Some(set), Some(owned)) => {
+                let native = HealNativeFrames {
                     baseline_work: &baseline_work,
                     baseline_vga: &baseline_vga,
-                    post_input: hd_post_input,
                     post_work: &post_work,
                     post_vga: &post_vga,
                     palette: &palette,
-                    passes: &hd_passes,
-                    luts: &hd_luts,
-                    effect_sources: &effect_sources,
-                    digit_sources: &digit_sources,
-                    effect_targets: &effect_targets,
-                    mask_index: tail.mask_index as u8,
-                    stage,
                 };
-                match self.prepare_modern_hd_heal(&hd_source, set)? {
+                match self.prepare_modern_hd_heal_owned(owned, &native, Some(set))? {
                     Some(frames) => (Some(frames), self.modern_theme_token()),
                     None => (None, 0),
                 }
@@ -341,6 +370,8 @@ impl Game {
             then: Some(then),
             hd_frames,
             hd_theme,
+            hd_source: owned,
+            hd_source_err,
             ..Default::default()
         });
         self.play_sfx(sample);
