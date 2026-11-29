@@ -1,6 +1,7 @@
 //! Go 來源：`remake/cmd/fd2/native_command32_presentation.go`（522 行）。
 //!
-//! 原版索引色路徑都已移植；HD 綁定（`bindModernHDCompound*`、`stageModernHDCompoundMap`、`drawModernHDCompoundFrame`）屬 R6。
+//! 原版索引色路徑與 HD 戰鬥段綁定（`bindModernHDCompound*`、`drawModernHDCompoundFrame`）都已移植；地圖尾段
+//! （`bindModernHDCompoundMap*`、`stageModernHDCompoundMap`）屬 #334。
 //! `nativeCommandHealTailTargets`（Go `native_command_heal_presentation.go:60`）也放在這裡，指令 32～35 共用。
 
 use super::*;
@@ -159,8 +160,8 @@ impl Game {
     }
 
     /// 玩家指令 32（0x27FC9 複合演出）：前奏、施放者特效、FDOTHER #65 共用段、地圖調色盤漸變、
-    /// 地圖上的受擊與傷害數字。扣血與地圖畫面在數字段第一格才寫入。HD 綁定（`bindModernHDCompound*`、
-    /// `stageModernHDCompoundMap`）屬 R6，這裡只建原版索引色畫格。
+    /// 地圖上的受擊與傷害數字。扣血與地圖畫面在數字段第一格才寫入。HD 戰鬥段（`bindModernHDCompound*`）一併綁定；地圖尾段的
+    /// `stageModernHDCompoundMap` 在主題登錄 HD 地圖精靈時停在 `todo!`（#334）。
     ///
     /// Go：`native_command32_presentation.go:106`，`func (g *Game) startNativeCommand32Presentation(actor, confirmed *battle.Unit, then func(battle.NativeCompoundCommand32Result)) error`
     pub(crate) fn start_native_command32_presentation(
@@ -203,13 +204,18 @@ impl Game {
             .and_then(|t| st.units.get(t))
             .filter(|t| t.has_battle_fig)
             .ok_or_else(|| game_err!("native command32 first target BattleFig unavailable"))?;
-        let target_idle = figani::load_separated_resource(&animations, first_target.battle_fig * 3)
+        let first_target_fig = first_target.battle_fig;
+        let target_idle = figani::load_separated_resource(&animations, first_target_fig * 3)
             .ok()
             .filter(|idle| !idle.frames.is_empty())
             .ok_or_else(|| game_err!("native command32 target idle FIGANI unavailable"))?;
         let common_effect = figani::load_separated_archive_resource(&animations, "FDOTHER.DAT", 65)?;
         let common_schedule = figani::build_native_compound_presentation_schedule(32, Some(&common_effect))?;
-        // Go 在這裡 stage HD 庫（`stageBattleHDBanks`，R6）。
+        let publish_hd = stage_modern_battle_hd_banks(
+            self.modern_story_portraits.as_ref(),
+            &[actor.battle_fig * 3, actor.battle_fig * 3 + 1, first_target_fig * 3],
+            &[65],
+        )?;
         let assets = self.native_map_assets.as_ref().unwrap();
         let tail_schedule =
             fdother::build_native_command32_tail_schedule(&assets.fdother6, &assets.command_heal_digits)?;
@@ -229,6 +235,7 @@ impl Game {
             None
         };
         let chapter = self.handler_chapter;
+        let mut panel_text: Vec<ModernBattlePanelText> = Vec::new();
         let actor_base = self.localized_native_command24_captured_base(
             &background,
             &panel_assets,
@@ -236,7 +243,7 @@ impl Game {
             actor_unit_index,
             chapter,
             platform.as_ref(),
-            None,
+            Some(&mut panel_text),
             &[],
         )?;
         let prelude_base = self.localized_native_command24_captured_base(
@@ -246,10 +253,10 @@ impl Game {
             actor_unit_index,
             chapter,
             None,
-            None,
+            Some(&mut panel_text),
             &[],
         )?;
-        let prelude = battlepresent::build_native_command_prelude_frames(&battlepresent::NativeCommandPreludeInput {
+        let prelude_input = battlepresent::NativeCommandPreludeInput {
             base: &prelude_base,
             actor_idle: actor_idle.frames[0].clone(),
             platform: platform.as_ref(),
@@ -257,7 +264,8 @@ impl Game {
             mode: 1,
             baseline_dac: &palette_dac,
             ..Default::default()
-        })?;
+        };
+        let prelude = battlepresent::build_native_command_prelude_frames(&prelude_input)?;
         let prelude_images: Vec<Option<Arc<Picture>>> = native_command24_prelude_images(&prelude)?
             .into_iter()
             .map(|frame| Some(Arc::new(Picture::from_indexed(&frame))))
@@ -268,7 +276,7 @@ impl Game {
             Some(&target_idle),
             actor.native_record_byte6,
         )?;
-        let actor_pixels: Vec<Vec<u8>> = actor_presents.into_iter().map(|present| present.pixels).collect();
+        let actor_pixels: Vec<Vec<u8>> = actor_presents.iter().map(|present| present.pixels.clone()).collect();
         let actor_images = native_command24_indexed_images(&actor_pixels, &battle_palette)?;
         let common = battlepresent::build_native_compound_common_frames(
             &actor_base,
@@ -341,16 +349,64 @@ impl Game {
 
         let mut frames = Vec::new();
         append_native_compound_frames(&mut frames, prelude_images, 1)?;
+        bind_modern_hd_compound_prelude(&mut frames, &prelude, &prelude_input, actor.battle_fig * 3)?;
+        let actor_start = frames.len();
         append_native_compound_frames(&mut frames, actor_images, 1)?;
+        bind_modern_hd_compound_actor(
+            &mut frames[actor_start..],
+            &actor_presents,
+            &actor_base,
+            Some(&actor_effect),
+            Some(&target_idle),
+            actor.native_record_byte6,
+            actor.battle_fig * 3 + 1,
+            first_target_fig * 3,
+            &palette_dac,
+        )?;
         frames.last_mut().unwrap().delay += common_schedule.prelude_hold_ticks;
+        let actor_slide_start = frames.len();
         append_native_compound_frames(&mut frames, actor_slide, 1)?;
+        bind_modern_hd_compound_actor_slide(
+            &mut frames[actor_slide_start..],
+            &actor_base,
+            &actor_effect.frames[0],
+            actor.battle_fig * 3 + 1,
+            &common_schedule,
+            &palette_dac,
+        )?;
+        let effect_slide_len = effect_slide.len();
         append_native_compound_frames(&mut frames, effect_slide, 1)?;
+        let at = frames.len() - effect_slide_len;
+        bind_modern_hd_compound_frames(
+            &mut frames[at..],
+            &actor_base,
+            Some(&common_effect),
+            &common_schedule,
+            "slide",
+            &palette_dac,
+        )?;
         let main_start = frames.len();
         append_native_compound_frames(&mut frames, main_images, common_schedule.main_delay_ticks)?;
+        bind_modern_hd_compound_frames(
+            &mut frames[main_start..],
+            &actor_base,
+            Some(&common_effect),
+            &common_schedule,
+            "main",
+            &palette_dac,
+        )?;
         frames[main_start].sound = self.separated_command_sound(91, 2);
         let tail_start = frames.len();
         let common_tail_len = common_tail_images.len();
         append_native_compound_frames(&mut frames, common_tail_images, common_schedule.main_delay_ticks)?;
+        bind_modern_hd_compound_frames(
+            &mut frames[tail_start..],
+            &actor_base,
+            Some(&common_effect),
+            &common_schedule,
+            "tail",
+            &palette_dac,
+        )?;
         let common_sample1 = self.separated_command_sound(91, 1);
         for index in (0..common_tail_len).step_by(2) {
             frames[tail_start + index].sound = common_sample1.clone();
@@ -367,7 +423,18 @@ impl Game {
         {
             return Err(game_err!("native command32 required raw sample unavailable"));
         }
-        // Go 在這裡綁 HD 背景、stage HD 地圖並綁狀態框文字（R6）。
+        bind_modern_hd_compound_scenery(
+            &mut frames,
+            &background,
+            actor_selector,
+            platform.as_ref(),
+            self.modern_story_portraits.as_ref(),
+        )?;
+        stage_modern_hd_compound_map(&frames, self.modern_story_portraits.as_ref());
+        if let Some(staged) = publish_hd {
+            staged.publish();
+        }
+        bind_modern_battle_panel_frames(&panel_text, frames.iter_mut().collect());
         self.native_cmd32_presentation = Some(NativeCommand32PresentationJob {
             actor: Some(actor_index),
             plan: Some(plan),
@@ -384,10 +451,16 @@ impl Game {
         Ok(())
     }
 
-    /// 原版索引色分支；HD 複合畫格（`drawModernHDCompoundFrame`）屬 R6。
+    /// HD 複合畫格（`drawModernHDCompoundFrame`）先於原生畫格。
     ///
     /// Go：`native_command32_presentation.go:505`，`func (g *Game) drawNativeCommand32Presentation(screen *ebiten.Image) bool`
-    pub(crate) fn present_native_command32(&mut self, screen: Option<&mut Picture>) -> bool {
+    pub(crate) fn present_native_command32(&mut self, mut screen: Option<&mut Picture>) -> bool {
+        draw_modern_hd_compound_or_continue!(
+            self,
+            screen,
+            native_cmd32_presentation,
+            fail_native_command32_presentation
+        );
         let Some(j) = self.native_cmd32_presentation.as_mut() else {
             return false;
         };

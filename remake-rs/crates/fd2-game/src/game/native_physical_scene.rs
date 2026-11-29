@@ -384,6 +384,10 @@ impl Game {
         self.prepare_native_physical_departure(scene, attack, &target_idle.frames[0], raw_side)
     }
 
+    /// Go：`native_physical_scene.go:292`，`func (g *Game) prepareNativePhysicalDeparture(scene *nativePhysicalScene, actor *battle.Unit, attack, targetIdle *figani.Animation, base []byte, tai fdother.Frame) error`
+    ///
+    /// 出發畫格、捲動畫格與各自的 HD 來源（`leadSources`）。捲動來源經 `modernHDBattleScrollScenerySources`：原版模式
+    /// 也執行，背景幾何或捲動資料不符就讓演出失敗。
     fn prepare_native_physical_departure(
         &mut self,
         scene: &mut NativePhysicalScene,
@@ -417,7 +421,7 @@ impl Game {
         let record = scene.target_record.clone();
         let background = scene.target_background.clone();
         let target_index = scene.target_index;
-        let (_, transition) = self.native_physical_scroll(
+        let (target_base, transition) = self.native_physical_scroll(
             scene,
             &source,
             &background,
@@ -427,6 +431,49 @@ impl Game {
             right,
             &layers,
         )?;
+        // 每個出發畫格的 HD 來源：乾淨底圖加攻方出發畫格，台座底層與面板文字照 Go 綁定。
+        let mut lead_sources = Vec::with_capacity(frames.len());
+        let mut source_layers = ModernHDBattleSources { base: vec![0; 64000], ..Default::default() }; // 2952A 明確清除 work。
+        for (index, frame) in frames.iter().enumerate() {
+            source_layers = ModernHDBattleSources {
+                base: scene.prelude_base.clone(),
+                layers: vec![ModernHDBattleSource {
+                    frame: frame.clone(),
+                    resource: scene.actor_battle_fig * 3 + 1,
+                    index: index as i64,
+                    fill: -1,
+                    ..Default::default()
+                }],
+                ..Default::default()
+            };
+            let mut scenery = modern_physical_scenery(Some(scene), false)?;
+            bind_modern_physical_base_scenery(Some(&mut source_layers), &mut scenery)?;
+            bind_modern_physical_panel_text(Some(scene), Some(&mut source_layers));
+            lead_sources.push(source_layers.clone());
+        }
+        let mut target_sources = ModernHDBattleSources { base: target_base, ..Default::default() };
+        let mut scenery = modern_physical_backdrop_scenery(
+            scene,
+            &scene.target_background,
+            modern_physical_target_bg_index(scene),
+            right,
+        )?;
+        bind_modern_physical_base_scenery(Some(&mut target_sources), &mut scenery)?;
+        bind_modern_physical_panel_text(Some(scene), Some(&mut source_layers));
+        if let Some(last) = lead_sources.last_mut() {
+            *last = source_layers.clone();
+        }
+        bind_modern_physical_panel_text(Some(scene), Some(&mut target_sources));
+        let bound = modern_hd_battle_scroll_scenery_sources(
+            &transition,
+            &source_layers,
+            &target_sources,
+            target_idle,
+            scene.target_battle_fig * 3,
+            &layers,
+        )?;
+        lead_sources.extend(bound);
+        scene.lead_sources = lead_sources;
         scene.transition = transition.into_iter().map(|frame| frame.pixels).collect();
         scene.lead_delays.resize(scene.departure.len() + scene.transition.len(), 0);
         scene.lead_images = scene
@@ -473,11 +520,7 @@ impl Game {
             target: &target_base,
             target_idle: target_idle.clone(),
         };
-        let frames = if right {
-            battlepresent::build_native_physical_right_background_presents(&input)?
-        } else {
-            battlepresent::build_native_command24_background_presents(&input)?
-        };
+        let frames = native_physical_background_presents(&input, right)?;
         Ok((target_base, frames))
     }
 
@@ -519,6 +562,20 @@ impl Game {
                     if let Err(err) = self.draw_native_physical_body(screen, scene) {
                         self.load_err = format!("native physical body: {err}");
                     }
+                    break 'draw true;
+                }
+                if self.modern_hd_battle_wanted(Some(scene)) {
+                    if scene.lead_sources.len() != scene.lead_images.len() {
+                        self.load_err = "native physical HD lead sources unavailable".into();
+                        break 'draw true;
+                    }
+                    let palette = self.native_ui_palette.clone();
+                    let sources = &mut scene.lead_sources[scene.lead_frame as usize];
+                    if let Err(err) = self.publish_modern_hd_battle(screen, sources, &palette, 0.0) {
+                        self.load_err = format!("native physical HD lead: {err}");
+                        break 'draw true;
+                    }
+                    scene.lead_drawn = true;
                     break 'draw true;
                 }
                 let Some(frame) = scene.lead_images[scene.lead_frame as usize].as_ref() else {

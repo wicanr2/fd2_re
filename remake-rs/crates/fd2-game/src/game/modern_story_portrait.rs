@@ -1,7 +1,8 @@
 //! Go 來源：`remake/cmd/fd2/modern_story_portrait.go`（515 行）。
 //!
 //! 骨架：Go 檔的 1 個函式中產生 0 個（階段 0 清單），其餘標 `r8`，見 `PORTING.json`。
-//! HD 檔：型別只保留第一章忠實模式執行到的欄位，其餘欄位與函式在 R6。#330 第六片補上圖示（`ui_*_icons`）。
+//! HD 檔：型別只保留第一章忠實模式執行到的欄位，其餘欄位與函式在 R6。#330 第六片補上圖示（`ui_*_icons`）；
+//! #333 第一片補上戰鬥素材（`battle_*`、`physical_sfx`、`notices`），載入器在 `modern_hd_battle_theme.rs`。
 
 use std::path::{Component, Path};
 
@@ -71,7 +72,13 @@ pub(crate) struct ModernStoryPortraitSet {
     pub(crate) terrain_hd: Option<super::modern_hd_terrain::ModernTerrainArt>,
     pub(crate) map_tilesets: BTreeMap<i64, Option<Arc<Picture>>>,
     pub(crate) battle_action_icons: Vec<Option<Arc<Picture>>>,
+    /// Go `battleHUDPanel`（`modern_story_portrait.go:47`）：149×42 的戰鬥狀態欄面板，完全不透明。
+    pub(crate) battle_hud_panel: Option<Arc<Picture>>,
+    /// Go `battleAnimations`：FIGANI 動畫的 HD 畫格（按需解碼，見 `modern_hd_battle_assets.rs`）。
     pub(crate) battle_animations: BTreeMap<i64, ModernBattleHDResource>,
+    /// Go `battleEffects`：FDOTHER 效果的 HD 畫格。
+    pub(crate) battle_effects: BTreeMap<i64, ModernBattleHDResource>,
+    /// Go `battleSurfaces`：以來源封存（`BG.DAT`、`TAI.DAT`）與資源編號為鍵的戰鬥背景與台座（按需解碼）。
     pub(crate) battle_surfaces: BTreeMap<String, BTreeMap<i64, ModernBattleSurfaceHD>>,
     pub(crate) map_overlays: Option<ModernMapOverlayHDResource>,
     /// Go `mapEffects`（`modern_story_portrait.go:54`）：FDOTHER #6 效果圖格的 HD 重繪。主題載入器（`loadModernMapOverlayHDAsset`）
@@ -90,6 +97,8 @@ pub(crate) struct ModernStoryPortraitSet {
     pub(crate) ui_service_icons: BTreeMap<[i64; 2], Arc<ModernHDServiceIcon>>,
     /// Go `uiEmbeddedIcons`：整備人數面板的內嵌圖示（鍵是 FDOTHER #5 的畫格索引 137）。
     pub(crate) ui_embedded_icons: BTreeMap<i64, Arc<ModernUIEmbeddedIcon>>,
+    /// Go `notices`（`modern_story_portrait.go:58`）：延後檢查拒收的訊息，遊戲更新時取走顯示。複本共用同一份。
+    pub(crate) notices: ModernThemeNotices,
 }
 
 #[derive(Deserialize)]

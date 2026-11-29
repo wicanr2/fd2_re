@@ -163,10 +163,10 @@ impl Game {
             .collect::<Result<Vec<_>>>()?
             .into_iter()
             .unzip();
-        let (background, platform) = self.native_damage_command_scenery(&actor, &targets)?;
+        let (background, platform, bg_selector, tai_selector) = self.native_damage_command_scenery(&actor, &targets)?;
         let actor_idle = figani::load_separated_resource(&animations, actor.battle_fig * 3)?;
-        let actor_effect =
-            figani::load_separated_resource_with_zero_header_fallback(&animations, actor.battle_fig * 3 + 2)?;
+        let (actor_effect, actor_effect_id) =
+            figani::load_separated_resource_with_zero_header_fallback_source(&animations, actor.battle_fig * 3 + 2)?;
         let target_idle = targets
             .iter()
             .map(|unit| figani::load_separated_resource(&animations, unit.battle_fig * 3))
@@ -184,8 +184,9 @@ impl Game {
         else {
             return Err(game_err!("指令 6 缺少開場人物畫格"));
         };
+        let mut panel_text: Vec<ModernBattlePanelText> = Vec::new();
         let panel_assets = battle::load_native_item_panel_data_assets(&separated_asset_path(""))?;
-        let (mut dac, _) = load_native_battle_palette()?;
+        let (dac, _) = load_native_battle_palette()?;
         let actor_record = battle::native_battle_panel_record_for_unit(Some(&actor))?;
         let mut actor_after = actor.clone();
         actor_after.mp = plan.mp_after;
@@ -203,6 +204,7 @@ impl Game {
                     [(actor_index, &actor_after_record), (index, &record)],
                     &background,
                     Some(&platform),
+                    &mut panel_text,
                 )?;
                 // sub_2B659：LUT15 重畫背景與平台。
                 background.blit_lut_at(&mut base, 320, 0, &luts[15])?;
@@ -214,9 +216,16 @@ impl Game {
         let last = stages as usize;
         let first = battle::native_battle_panel_record_for_unit(Some(&targets[0]))?;
         let before_panels = [(actor_index, actor_record.as_slice()), (indices[0], first.as_slice())];
-        let prelude_base = self.native_damage_command_base(&panel_assets, before_panels, &background, None)?;
-        let actor_base = self.native_damage_command_base(&panel_assets, before_panels, &background, Some(&platform))?;
-        let prelude = battlepresent::build_native_command_prelude_frames(&battlepresent::NativeCommandPreludeInput {
+        let prelude_base =
+            self.native_damage_command_base(&panel_assets, before_panels, &background, None, &mut panel_text)?;
+        let actor_base = self.native_damage_command_base(
+            &panel_assets,
+            before_panels,
+            &background,
+            Some(&platform),
+            &mut panel_text,
+        )?;
+        let prelude_input = battlepresent::NativeCommandPreludeInput {
             base: &prelude_base,
             actor_idle: actor_idle_first.clone(),
             first_target_idle: target_idle_first.clone(),
@@ -224,22 +233,23 @@ impl Game {
             raw_side: side,
             mode: 0,
             baseline_dac: &dac,
-        })?;
-        let prelude = native_command24_prelude_images(&prelude)?
+        };
+        let prelude_frames = battlepresent::build_native_command_prelude_frames(&prelude_input)?;
+        let prelude = native_command24_prelude_images(&prelude_frames)?
             .into_iter()
             .map(|frame| Some(Arc::new(Picture::from_indexed(&frame))))
             .collect();
-        let actor_specs =
-            battlepresent::build_native_command0_actor_frames(&battlepresent::NativeCommand0ActorInput {
-                base_before: &actor_base,
-                base_after: &bases[0][0],
-                actor_effect: Some(&actor_effect),
-                first_target_idle: Some(&target_idle[0]),
-                raw_side: side,
-                background: background.clone(),
-                platform: platform.clone(),
-                lut: &luts[15],
-            })?;
+        let actor_input = battlepresent::NativeCommand0ActorInput {
+            base_before: &actor_base,
+            base_after: &bases[0][0],
+            actor_effect: Some(&actor_effect),
+            first_target_idle: Some(&target_idle[0]),
+            raw_side: side,
+            background: background.clone(),
+            platform: platform.clone(),
+            lut: &luts[15],
+        };
+        let actor_specs = battlepresent::build_native_command0_actor_frames(&actor_input)?;
         // Go 以 nativeCommandPaletteFlash.Entries[6] 做脈衝。
         let flash = self
             .native_command_palette_flash
@@ -250,8 +260,9 @@ impl Game {
         if dac.len() != 256 * 3 {
             return Err(game_err!("native command6 DAC inputs unavailable"));
         }
-        dac[..3].copy_from_slice(&flash);
-        let pulse = color_palette_from_nrgba(&fdother::vga_palette_from_dac(&dac)?);
+        let mut pulse_dac = dac.clone();
+        pulse_dac[..3].copy_from_slice(&flash);
+        let pulse = color_palette_from_nrgba(&fdother::vga_palette_from_dac(&pulse_dac)?);
         let palette = self.native_ui_palette.clone();
         let image = |pixels: Vec<u8>| super::native_command0_presentation::command0_image(pixels, &palette);
         let actor_black = actor_specs.iter().map(|spec| image(spec.pixels.clone())).collect();
@@ -259,6 +270,25 @@ impl Game {
             .iter()
             .map(|spec| super::native_command0_presentation::command0_image(spec.pixels.clone(), &pulse))
             .collect();
+        let opening = bind_modern_hd_command_opening(&ModernHDCommand0Input {
+            prelude: &prelude_input,
+            prelude_frames: &prelude_frames,
+            actor: &actor_input,
+            actor_frames: &actor_specs,
+            actor_idle_id: actor.battle_fig * 3,
+            actor_effect_id,
+            target_idle_id: targets[0].battle_fig * 3,
+            effect_id: 0,
+            effect: None,
+            schedule: Default::default(),
+            bases: &[],
+            luts: &[],
+            palette: &palette,
+            pulse: &pulse,
+        })?;
+        let mut hd = ModernHDOrdinaryFrames { opening: Some(opening), ..Default::default() };
+        let target_ids: Vec<i64> = targets.iter().map(|target| target.battle_fig * 3).collect();
+        let target_idle_refs: Vec<&figani::Animation> = target_idle.iter().collect();
         let sequence =
             battlepresent::build_native_command6_effect_sequence(&battlepresent::NativeCommand6EffectInput {
                 target_hits,
@@ -284,18 +314,42 @@ impl Game {
             play_tail: tail,
             ..Default::default()
         };
-        let push =
-            |handler: &mut Vec<NativeCommand6HandlerFrame>, frames: Vec<Vec<u8>>, t: NativeCommand6HandlerFrame| {
-                handler.extend(
-                    frames.into_iter().map(|pixels| NativeCommand6HandlerFrame { image: image(pixels), ..t.clone() }),
-                );
-            };
-        push(&mut handler, sequence.front, template(-1, true, false, false));
+        let mut bind = |sources: &[battlepresent::NativeCommandSources]| -> Result<()> {
+            hd.handler.extend(bind_modern_hd_ordinary_sources(
+                sources,
+                Some(&actor_effect),
+                actor_effect_id,
+                &target_idle_refs,
+                &target_ids,
+                Some(&effect),
+                effect_resource,
+                &palette,
+            )?);
+            Ok(())
+        };
+        let push = |handler: &mut Vec<NativeCommand6HandlerFrame>,
+                    frames: Vec<Vec<u8>>,
+                    t: NativeCommand6HandlerFrame|
+         -> Result<()> {
+            handler.extend(
+                frames.into_iter().map(|pixels| NativeCommand6HandlerFrame { image: image(pixels), ..t.clone() }),
+            );
+            Ok(())
+        };
+        if sequence.front.len() != sequence.front_sources.len() {
+            return Err(game_err!("native command6 source count differs"));
+        }
+        bind(&sequence.front_sources)?;
+        push(&mut handler, sequence.front, template(-1, true, false, false))?;
         let mut transitions = sequence.transitions.into_iter();
+        let mut transition_sources = sequence.transition_sources.into_iter();
         for (target_index, target_sequence) in sequence.targets.into_iter().enumerate() {
-            if target_sequence.frames.len() != target_sequence.hp_stages.len() {
+            if target_sequence.frames.len() != target_sequence.hp_stages.len()
+                || target_sequence.frames.len() != target_sequence.sources.len()
+            {
                 return Err(game_err!("native command6 target source count differs"));
             }
+            bind(&target_sequence.sources)?;
             for (pixels, hp_stage) in target_sequence.frames.into_iter().zip(target_sequence.hp_stages) {
                 handler.push(NativeCommand6HandlerFrame {
                     image: image(pixels),
@@ -306,14 +360,29 @@ impl Game {
                 });
             }
             if let Some(frames) = transitions.next() {
-                push(&mut handler, frames, template(-1, false, true, false));
+                let sources = transition_sources.next().unwrap_or_default();
+                if frames.len() != sources.len() {
+                    return Err(game_err!("native command6 source count differs"));
+                }
+                bind(&sources)?;
+                push(&mut handler, frames, template(-1, false, true, false))?;
             }
         }
-        push(&mut handler, sequence.tail, template(-1, false, false, true));
-        if handler.is_empty() {
+        if sequence.tail.len() != sequence.tail_sources.len() {
+            return Err(game_err!("native command6 source count differs"));
+        }
+        bind(&sequence.tail_sources)?;
+        push(&mut handler, sequence.tail, template(-1, false, false, true))?;
+        if handler.is_empty() || hd.handler.len() != handler.len() {
             return Err(game_err!("native command6 handler frames unavailable"));
         }
+        bind_modern_hd_ordinary_scenery(&mut hd, &background, bg_selector, &platform, tai_selector, &palette, &luts)?;
+        bind_modern_battle_panel_bank(&panel_text, &mut hd);
+        if let Some(set) = self.modern_story_portraits.as_ref() {
+            prepare_modern_hd_command_banks(set, &hd)?;
+        }
         let job = NativeCommand6PresentationJob {
+            hd: Some(hd),
             actor: Some(actor_index),
             plan: Some(plan),
             prelude,
@@ -334,7 +403,8 @@ impl Game {
     ///
     /// Go：`native_command6_presentation.go:520`，`func (g *Game) drawNativeCommand6Presentation(screen *ebiten.Image) bool`
     /// 的原版索引色分支。
-    pub(crate) fn present_native_command6(&mut self, screen: Option<&mut Picture>) {
+    pub(crate) fn present_native_command6(&mut self, mut screen: Option<&mut Picture>) {
+        draw_modern_hd_frame_or_continue!(self, screen, native_cmd6_presentation, fail_native_command6_presentation);
         let job = self.native_cmd6_presentation.as_mut().unwrap();
         let index = job.frame as usize;
         let image = match job.phase {

@@ -15,6 +15,12 @@
 # #332 第一片的 `real_art_row_shake_prepares_hd_rows_with_the_registered_terrain`（0x24B4D 列震動的兩個來源列帶 HD 地形）與
 # `real_art_hd_interface_ring_and_hud_draw_over_the_hd_world`（HD 介面加 HD 美術：左下 HUD 面板的 HD 地形格、指令環畫在 HD 世界圖上）
 # 同樣用 `real_art_` 前綴與同一個過濾條件，另需原版 FLAME2 與系統 Noto CJK。
+# #333 第一片的 `real_art_*` 測試（`modern_hd_battle_theme_test.rs`：戰鬥素材清冊載入與按需解碼、狀態欄面板；
+# `modern_hd_battle_scroll_test.rs`：第一章弓手對山賊的場景預檢與原生畫格不變）也用同一個過濾條件。清冊載入要原版分離包
+# （`FD2_ASSET_PACK`）核對 FIGANI、FDOTHER、BG、TAI 與撞擊音效的原生來源。
+# #333 第二片的 `real_art_physical_battle_draws_every_stage_in_hd_and_measures_the_frame_cost`（`modern_hd_battle_scroll_test.rs`：第一章弓手
+# 對山賊的前奏、出發捲動與本體每一格走 HD 戰鬥世界，量每格合成時間）也用同一個過濾條件；要看優化建置的時間，把 `cargo test` 換成
+# `cargo test --release`。
 # 用法：bash tools/rust_r6_facility.sh
 #   FD2_MODERN_THEME_PACK  HD 圖包（預設在工作區旁的 fd2-assets-private）
 #   FD2_ASSET_PACK         原版分離素材包（預設 remake/generated-assets/fd2-original-b97caf22）

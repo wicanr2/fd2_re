@@ -469,22 +469,38 @@ fn draw_quad(dst: &mut Picture, clip: Rectangle, src: &Picture, src_r: Rectangle
         display_list::record_draw(src, clip, &xs, &ys, &lut);
         return;
     }
+    // 來源 x 的位元組偏移（`usize::MAX` 表示這一欄沒有來源），列迴圈不再重複換算。
+    let xmap: Vec<usize> = xs.iter().map(|sx| sx.map_or(usize::MAX, |sx| sx as usize * 4)).collect();
+    // ColorScale 為 1 時查表是恆等（`f2u(u2f(v)) == v`，測試 `blend_shortcuts_are_exact`）。
+    let identity = (0..4).all(|ch| (0..256).all(|v| lut[ch][v] == v as u8));
+    let src_stride = src.width as usize * 4;
+    let dst_stride = dst.width as usize * 4;
     for (j, sy) in ys.iter().enumerate() {
         let Some(sy) = *sy else { continue };
-        let y = clip.min.y + j as i64;
-        for (i, sx) in xs.iter().enumerate() {
-            let Some(sx) = *sx else { continue };
-            let x = clip.min.x + i as i64;
-            let s_at = ((sy * src.width + sx) * 4) as usize;
-            let s = [
-                lut[0][src.pix[s_at] as usize],
-                lut[1][src.pix[s_at + 1] as usize],
-                lut[2][src.pix[s_at + 2] as usize],
-                lut[3][src.pix[s_at + 3] as usize],
-            ];
+        let src_row = &src.pix[sy as usize * src_stride..(sy as usize + 1) * src_stride];
+        let dst_at = (clip.min.y as usize + j) * dst_stride + clip.min.x as usize * 4;
+        let dst_row = &mut dst.pix[dst_at..dst_at + xmap.len() * 4];
+        for (d, &sx) in dst_row.as_chunks_mut::<4>().0.iter_mut().zip(&xmap) {
+            if sx == usize::MAX {
+                continue;
+            }
+            let sp = &src_row[sx..sx + 4];
+            let s = if identity {
+                [sp[0], sp[1], sp[2], sp[3]]
+            } else {
+                [lut[0][sp[0] as usize], lut[1][sp[1] as usize], lut[2][sp[2] as usize], lut[3][sp[3] as usize]]
+            };
+            // 與下面的通式逐位元相同的兩條捷徑：全零來源留下目的端（`mul255(d * 255)` 恆等於 `d`），不透明來源直接覆蓋
+            // （`inv` 為 0）。兩者佔 HD 戰鬥世界合成的絕大部分像素。
+            if s == [0, 0, 0, 0] {
+                continue;
+            }
+            if s[3] == 255 {
+                *d = s;
+                continue;
+            }
             let inv = 255 - s[3] as u32;
-            let d_at = ((y * dst.width + x) * 4) as usize;
-            for (dv, sv) in dst.pix[d_at..d_at + 4].iter_mut().zip(s) {
+            for (dv, sv) in d.iter_mut().zip(s) {
                 *dv = (sv as u32 + mul255(*dv as u32 * inv)).min(255) as u8;
             }
         }

@@ -25,11 +25,11 @@
     "types_hd": 87,
     "vars": 19,
     "functions_by_status": {
-      "ported": 1424,
-      "r8": 482,
-      "r6": 16
+      "ported": 1534,
+      "r8": 373,
+      "r6": 15
     },
-    "status_updated": "2026-11-15 階段 2 整合：本體不是單一 todo!() 的標 ported，整個本體是 todo!(\"R5/R6/R8: …\") 的依標記標 r5／r6／r8；R5 階段 1：開場與第一章執行到的非 HD 繪圖函式標 r5、HD 檔的 r8 改 r6（tools/rust_r5_skeleton.sh）；R5 階段 2：移植完成的 r5 函式改 ported（tools/rust_r5_mark_ported.py）；R5 階段 4：外殼移植的函式改 ported（tools/rust_r5_mark_ported.py --stage4）；R8 逐章重播：章重播用到的函式移植後改 ported，統計重算（2026-11-26）；#330 第一片：HD 設施場景美術層 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第二片：HD 設施名冊 5 個函式移植後改 ported，統計重算（2026-11-29）；#330 第三片：商店、教會、整備與離城轉場的 HD 美術層 27 個函式移植後改 ported，統計重算（2026-11-29）；#330 第四片：HD 文字層核心、設施文字、金幣面板、HD 數字、金幣滾動、服務圖示圖層共 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第五片：設施轉場綁定（服務選單、清單、回覆、確認、成功演出）與 HD 繪製共 29 個函式移植後改 ported，統計重算（2026-11-29）；#330 第六片：HD 圖示載入器、物品列、教會費用、商店比較標籤、整備的人數／狀態／游標／對話框／文字分支，以及對話外框與確認按鈕圖層共 51 個函式移植後改 ported，統計重算（2026-11-29）；#331 第一片：單位狀態與道具面板、狀態到期框、獎勵訊息與完整獎勵的 HD 呈現共 41 個函式移植後改 ported，統計重算（2026-11-29）；#331 第二片：系統確認框、戰場資訊、移動面板、故事對白文字與外框、標題選單與讀檔槽的 HD 介面共 33 個函式移植（含 5 個早已存在、本片補登）後改 ported，統計重算（2026-11-29）；#332 第一片：HD 地圖的金框指令圖示、指令環（原生世界與 HD 世界）、左下 HUD 面板與單位補丁、獨立介面 HUD 圖層、列震動的 HD 幀共 24 個函式移植後改 ported，統計重算（2026-11-30）；#332 第二片：索引轉場、事件 61 與治療演出的 HD 幀（放射狀重新著色、指令穩定世界、事件幀、凍結與驗證）共 24 個函式移植後改 ported，統計重算（2026-11-30）"
+    "status_updated": "2026-11-15 階段 2 整合：本體不是單一 todo!() 的標 ported，整個本體是 todo!(\"R5/R6/R8: …\") 的依標記標 r5／r6／r8；R5 階段 1：開場與第一章執行到的非 HD 繪圖函式標 r5、HD 檔的 r8 改 r6（tools/rust_r5_skeleton.sh）；R5 階段 2：移植完成的 r5 函式改 ported（tools/rust_r5_mark_ported.py）；R5 階段 4：外殼移植的函式改 ported（tools/rust_r5_mark_ported.py --stage4）；R8 逐章重播：章重播用到的函式移植後改 ported，統計重算（2026-11-26）；#330 第一片：HD 設施場景美術層 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第二片：HD 設施名冊 5 個函式移植後改 ported，統計重算（2026-11-29）；#330 第三片：商店、教會、整備與離城轉場的 HD 美術層 27 個函式移植後改 ported，統計重算（2026-11-29）；#330 第四片：HD 文字層核心、設施文字、金幣面板、HD 數字、金幣滾動、服務圖示圖層共 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第五片：設施轉場綁定（服務選單、清單、回覆、確認、成功演出）與 HD 繪製共 29 個函式移植後改 ported，統計重算（2026-11-29）；#330 第六片：HD 圖示載入器、物品列、教會費用、商店比較標籤、整備的人數／狀態／游標／對話框／文字分支，以及對話外框與確認按鈕圖層共 51 個函式移植後改 ported，統計重算（2026-11-29）；#331 第一片：單位狀態與道具面板、狀態到期框、獎勵訊息與完整獎勵的 HD 呈現共 41 個函式移植後改 ported，統計重算（2026-11-29）；#331 第二片：系統確認框、戰場資訊、移動面板、故事對白文字與外框、標題選單與讀檔槽的 HD 介面共 33 個函式移植（含 5 個早已存在、本片補登）後改 ported，統計重算（2026-11-29）；#332 第一片：HD 地圖的金框指令圖示、指令環（原生世界與 HD 世界）、左下 HUD 面板與單位補丁、獨立介面 HUD 圖層、列震動的 HD 幀共 24 個函式移植後改 ported，統計重算（2026-11-30）；#332 第二片：索引轉場、事件 61 與治療演出的 HD 幀（放射狀重新著色、指令穩定世界、事件幀、凍結與驗證）共 24 個函式移植後改 ported，統計重算（2026-11-30）；#333 第一片：主題載入器補戰鬥素材（動畫、效果、場景圖、撞擊音效、呈現設定、狀態欄面板、指令圖示）、HD 戰鬥狀態欄、場景預檢、捲動與出發的 HD 來源、離線候選共 37 個函式移植後改 ported，統計重算（2026-11-30）；#333 第二片：HD 戰鬥世界合成（GPU 合成、鏡頭、打包著色、場景 LUT、火星）、計畫與發布、前奏與本體繪製，以及一般指令、複合指令與分割打擊的 HD 畫格綁定共 73 個函式移植後改 ported，統計重算（2026-11-30）"
   },
   "excluded_go_files": [
     "assets_glob_js.go",
@@ -4325,7 +4325,8 @@
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_battle_panel",
           "status": "ported",
-          "go_line": 11392
+          "go_line": 11392,
+          "note": "#333 第一片：HD 主題的 battleHUDPanel 分支移植（modernPanel：換成主題的 149×42 面板，原生數值核心不畫），移除 todo!"
         },
         {
           "name": "drawStatBar",
@@ -5129,99 +5130,102 @@
         {
           "name": "UnmarshalJSON",
           "recv": "modernBattleHDRectangle",
-          "rust": "fd2_game::game::ModernBattleHDRectangle::unmarshal_json",
-          "status": "r8",
-          "go_line": 46
+          "rust": "fd2_game::game::ModernBattleHDRectangle::deserialize",
+          "status": "ported",
+          "go_line": 46,
+          "note": "正好四個整數欄位，缺欄位或 null 拒收（serde Deserialize）"
         },
         {
           "name": "valid",
           "recv": "modernBattleHDRectangle",
           "rust": "fd2_game::game::ModernBattleHDRectangle::valid",
-          "status": "r8",
+          "status": "ported",
           "go_line": 68
         },
         {
           "name": "loadModernBattleHDAsset",
           "rust": "fd2_game::game::load_modern_battle_hd_asset",
-          "status": "r8",
-          "go_line": 73
+          "status": "ported",
+          "go_line": 73,
+          "note": "寫進 ModernBattleHDBanks（暫存畫格組），不是 Go 的 set"
         },
         {
           "name": "modernBattleHDContract",
           "rust": "fd2_game::game::modern_battle_hd_contract",
-          "status": "r8",
+          "status": "ported",
           "go_line": 94
         },
         {
           "name": "modernHDOrdinaryEffectResource",
           "rust": "fd2_game::game::modern_hd_ordinary_effect_resource",
-          "status": "r8",
+          "status": "ported",
           "go_line": 113
         },
         {
           "name": "loadModernBattleHDAssetWithNative",
           "rust": "fd2_game::game::load_modern_battle_hd_asset_with_native",
-          "status": "r8",
+          "status": "ported",
           "go_line": 122
         },
         {
           "name": "battleHDFrame",
           "recv": "modernStoryPortraitSet",
           "rust": "fd2_game::game::ModernStoryPortraitSet::battle_hd_frame",
-          "status": "r8",
+          "status": "ported",
           "go_line": 238
         },
         {
           "name": "modernBattleHDFrame",
           "rust": "fd2_game::game::modern_battle_hd_frame",
-          "status": "r8",
+          "status": "ported",
           "go_line": 245
         },
         {
           "name": "prepareBattleHDResources",
           "recv": "modernStoryPortraitSet",
           "rust": "fd2_game::game::ModernStoryPortraitSet::prepare_battle_hd_resources",
-          "status": "r8",
+          "status": "ported",
           "go_line": 257
         },
         {
           "name": "prepareBattleHDEffects",
           "recv": "modernStoryPortraitSet",
           "rust": "fd2_game::game::ModernStoryPortraitSet::prepare_battle_hd_effects",
-          "status": "r8",
+          "status": "ported",
           "go_line": 264
         },
         {
           "name": "prepareModernBattleHDResources",
           "rust": "fd2_game::game::prepare_modern_battle_hd_resources",
-          "status": "r8",
+          "status": "ported",
           "go_line": 271
         },
         {
           "name": "prepareBattleHDBanks",
           "recv": "modernStoryPortraitSet",
           "rust": "fd2_game::game::ModernStoryPortraitSet::prepare_battle_hd_banks",
-          "status": "r8",
+          "status": "ported",
           "go_line": 288
         },
         {
           "name": "stageBattleHDBanks",
           "recv": "modernStoryPortraitSet",
           "rust": "fd2_game::game::ModernStoryPortraitSet::stage_battle_hd_banks",
-          "status": "r8",
-          "go_line": 299
+          "status": "ported",
+          "go_line": 299,
+          "note": "回傳 ModernBattleHDStaged（Go 回傳 func()）"
         },
         {
           "name": "stageModernBattleHDResources",
           "rust": "fd2_game::game::stage_modern_battle_hd_resources",
-          "status": "r8",
+          "status": "ported",
           "go_line": 314
         },
         {
           "name": "publish",
           "recv": "modernBattleHDPending",
           "rust": "fd2_game::game::ModernBattleHDPending::publish",
-          "status": "r8",
+          "status": "ported",
           "go_line": 363
         }
       ],
@@ -5245,33 +5249,38 @@
         {
           "name": "loadModernBattlePresentation",
           "rust": "fd2_game::game::load_modern_battle_presentation",
-          "status": "r8",
-          "go_line": 24
+          "status": "ported",
+          "go_line": 24,
+          "note": "回傳驗證過的設定，由呼叫端發布"
         },
         {
           "name": "modernBattleCameraBase",
           "rust": "fd2_game::game::modern_battle_camera_base",
-          "status": "r8",
-          "go_line": 51
+          "status": "ported",
+          "go_line": 51,
+          "todo_branches": []
         },
         {
           "name": "presentationZoom",
           "recv": "modernHDBattleGPU",
           "rust": "fd2_game::game::ModernHDBattleGPU::presentation_zoom",
-          "status": "r8",
-          "go_line": 80
+          "status": "ported",
+          "go_line": 80,
+          "todo_branches": []
         },
         {
           "name": "modernBattleCameraGeometry",
           "rust": "fd2_game::game::modern_battle_camera_geometry",
-          "status": "r8",
-          "go_line": 89
+          "status": "ported",
+          "go_line": 89,
+          "todo_branches": []
         },
         {
           "name": "modernBattleCameraClip",
           "rust": "fd2_game::game::modern_battle_camera_clip",
-          "status": "r8",
-          "go_line": 97
+          "status": "ported",
+          "go_line": 97,
+          "todo_branches": []
         },
         {
           "name": "modernPhysicalImpactHoldMillis",
@@ -5288,7 +5297,7 @@
     },
     {
       "go": "remake/cmd/fd2/modern_hd_battle_candidate.go",
-      "rust": null,
+      "rust": "remake-rs/crates/fd2-game/src/game/modern_hd_battle_candidate.rs",
       "go_lines": 98,
       "hd": true,
       "items": [],
@@ -5296,19 +5305,20 @@
         {
           "name": "composeModernHDBattleBodyCandidate",
           "rust": "fd2_game::game::compose_modern_hd_battle_body_candidate",
-          "status": "r8",
-          "go_line": 15
+          "status": "ported",
+          "go_line": 15,
+          "note": "HD 圖收預乘的 Picture；部分透明像素的 Over 見 KNOWN_DIFFERENCES candidate-premultiplied-over"
         },
         {
           "name": "modernHDBattleCandidatePicture",
           "rust": "fd2_game::game::modern_hd_battle_candidate_picture",
-          "status": "r8",
+          "status": "ported",
           "go_line": 70
         },
         {
           "name": "modernHDBattleCandidateIndexed",
           "rust": "fd2_game::game::modern_hd_battle_candidate_indexed",
-          "status": "r8",
+          "status": "ported",
           "go_line": 80
         }
       ],
@@ -5325,7 +5335,7 @@
           "go": "modernHDBattleGPU",
           "rust": "ModernHDBattleGPU",
           "go_line": 43,
-          "note": "HD：保留 6／15 個欄位"
+          "note": "HD：CPU 合成，保留 12／15 個欄位（沒有 Kage 著色器、GPU 貼圖表與品質，KNOWN_DIFFERENCES battle-shader-cpu、battle-quality-fixed）"
         }
       ],
       "functions": [
@@ -5334,41 +5344,49 @@
           "recv": "modernHDBattleGPU",
           "rust": "fd2_game::game::ModernHDBattleGPU::set_quality",
           "status": "r8",
-          "go_line": 60
+          "go_line": 60,
+          "note": "品質固定 full（1920x1200，密度 1），沒有 setQuality（KNOWN_DIFFERENCES battle-quality-fixed）"
         },
         {
           "name": "allLayers",
           "recv": "modernHDBattlePlan",
           "rust": "fd2_game::game::ModernHDBattlePlan::all_layers",
-          "status": "r8",
-          "go_line": 83
+          "status": "ported",
+          "go_line": 83,
+          "todo_branches": []
         },
         {
           "name": "opacity",
           "recv": "modernHDBattleLayer",
           "rust": "fd2_game::game::ModernHDBattleLayer::opacity",
-          "status": "r8",
-          "go_line": 103
+          "status": "ported",
+          "go_line": 103,
+          "todo_branches": []
         },
         {
           "name": "resetSources",
           "recv": "modernHDBattleGPU",
           "rust": "fd2_game::game::ModernHDBattleGPU::reset_sources",
-          "status": "r8",
-          "go_line": 110
+          "status": "ported",
+          "go_line": 110,
+          "note": "CPU 合成：沒有 GPU 貼圖表，清除的是畫格快取與打包著色貼圖",
+          "todo_branches": []
         },
         {
           "name": "modernHDBattleFrameKey",
-          "rust": "fd2_game::game::modern_hd_battle_frame_key",
-          "status": "r8",
-          "go_line": 120
+          "rust": "fd2_game::game::ModernHDBattleGPU::frame_key_of",
+          "status": "ported",
+          "go_line": 120,
+          "note": "摘要內容同 Go（鏡頭縮放、調色盤、底圖、減色與混色、各層）",
+          "todo_branches": []
         },
         {
           "name": "close",
           "recv": "modernHDBattleGPU",
           "rust": "fd2_game::game::ModernHDBattleGPU::close",
-          "status": "r8",
-          "go_line": 184
+          "status": "ported",
+          "go_line": 184,
+          "todo_branches": []
         },
         {
           "name": "modernHDBattlePalette",
@@ -5382,15 +5400,18 @@
         {
           "name": "modernHDBattleNativeImage",
           "rust": "fd2_game::game::modern_hd_battle_native_image",
-          "status": "r8",
-          "go_line": 220
+          "status": "ported",
+          "go_line": 220,
+          "todo_branches": []
         },
         {
           "name": "draw",
           "recv": "modernHDBattleGPU",
           "rust": "fd2_game::game::ModernHDBattleGPU::draw",
           "status": "ported",
-          "go_line": 230
+          "go_line": 230,
+          "note": "CPU 合成（KNOWN_DIFFERENCES battle-shader-cpu）：著色器對貼圖逐像素預先套用，再用 draw_image 畫",
+          "todo_branches": []
         }
       ],
       "depends_on": []
@@ -5568,14 +5589,14 @@
           "go": "modernHDBattleSource",
           "rust": "ModernHDBattleSource",
           "go_line": 14,
-          "note": "HD：保留 8／12 個欄位"
+          "note": "HD：12／12 個欄位（#333 第二片補 SurfaceLUT、PackedShader、PackedColours）"
         },
         {
           "kind": "struct",
           "go": "modernHDBattleSources",
           "rust": "ModernHDBattleSources",
           "go_line": 25,
-          "note": "HD：保留 3／4 個欄位"
+          "note": "HD：4／4 個欄位（#333 第二片補 FlameEmbers）"
         }
       ],
       "functions": [
@@ -5592,7 +5613,7 @@
           "name": "modernResources",
           "recv": "nativePhysicalScene",
           "rust": "fd2_game::game::NativePhysicalScene::modern_resources",
-          "status": "r8",
+          "status": "ported",
           "go_line": 43
         },
         {
@@ -5607,7 +5628,9 @@
           "calls": [
             "modern_hd_battle_surface.go:modernBattleBackdropGeometry",
             "player_interface.go:Game.modernHDInterfaceEnabled"
-          ]
+          ],
+          "note": "#333 第一片：判定；第二片：為真時的繪製已移植",
+          "todo_branches": []
         },
         {
           "name": "syncModernHDBattleOwner",
@@ -5617,35 +5640,43 @@
           "go_line": 85,
           "class": "HD/工具列(流程)",
           "cover": 7.7,
-          "group": "A"
+          "group": "A",
+          "note": "#333 第二片：擁有者與主題改變時重設來源快取與鏡頭",
+          "todo_branches": []
         },
         {
           "name": "modernHDBattlePlan",
           "recv": "Game",
           "rust": "fd2_game::game::Game::modern_hd_battle_plan",
-          "status": "r8",
-          "go_line": 133
+          "status": "ported",
+          "go_line": 133,
+          "note": "面板文字的 raster 快取留在來源裡（&mut）",
+          "todo_branches": []
         },
         {
           "name": "publishModernHDBattle",
           "recv": "Game",
           "rust": "fd2_game::game::Game::publish_modern_hd_battle",
-          "status": "r8",
-          "go_line": 236
+          "status": "ported",
+          "go_line": 236,
+          "todo_branches": []
         },
         {
           "name": "publishModernHDBattlePlan",
           "recv": "Game",
           "rust": "fd2_game::game::Game::publish_modern_hd_battle_plan",
-          "status": "r8",
-          "go_line": 244
+          "status": "ported",
+          "go_line": 244,
+          "note": "世界放在 modern_hd_battle_gpu.world，螢幕清成透明；沒有獨立世界時縮到邏輯畫面",
+          "todo_branches": []
         },
         {
           "name": "modernHDBattlePreludeSources",
           "recv": "Game",
           "rust": "fd2_game::game::Game::modern_hd_battle_prelude_sources",
-          "status": "r8",
-          "go_line": 263
+          "status": "ported",
+          "go_line": 263,
+          "todo_branches": []
         },
         {
           "name": "drawModernHDBattlePrelude",
@@ -5658,7 +5689,9 @@
           "group": "A",
           "calls": [
             "modern_hd_battle_runtime.go:Game.modernHDBattleWanted"
-          ]
+          ],
+          "note": "#333 第二片：移除 todo!",
+          "todo_branches": []
         },
         {
           "name": "drawModernHDBattleBody",
@@ -5671,7 +5704,9 @@
           "group": "A",
           "calls": [
             "modern_hd_battle_runtime.go:Game.modernHDBattleWanted"
-          ]
+          ],
+          "note": "#333 第二片：移除 todo!；呼叫端先算 modernHDBattleWanted（工作在場景裡，不能同時借兩次）",
+          "todo_branches": []
         }
       ],
       "depends_on": [
@@ -5698,20 +5733,21 @@
         {
           "name": "nativePhysicalBackgroundPresents",
           "rust": "fd2_game::game::native_physical_background_presents",
-          "status": "r8",
+          "status": "ported",
           "go_line": 44
         },
         {
           "name": "modernHDBattleScrollSources",
           "rust": "fd2_game::game::modern_hd_battle_scroll_sources",
-          "status": "r8",
+          "status": "ported",
           "go_line": 53
         },
         {
           "name": "modernHDBattleScrollScenerySources",
           "rust": "fd2_game::game::modern_hd_battle_scroll_scenery_sources",
-          "status": "r8",
-          "go_line": 58
+          "status": "ported",
+          "go_line": 58,
+          "note": "原版模式也執行（失敗即關閉的檢查）"
         }
       ],
       "depends_on": []
@@ -5734,33 +5770,33 @@
         {
           "name": "loadModernBattleSurfaceHD",
           "rust": "fd2_game::game::load_modern_battle_surface_hd",
-          "status": "r8",
+          "status": "ported",
           "go_line": 24
         },
         {
           "name": "loadModernBattleSurfaceHDWithNative",
           "rust": "fd2_game::game::load_modern_battle_surface_hd_with_native",
-          "status": "r8",
+          "status": "ported",
           "go_line": 51
         },
         {
           "name": "battleSurfaceHD",
           "recv": "modernStoryPortraitSet",
           "rust": "fd2_game::game::ModernStoryPortraitSet::battle_surface_hd",
-          "status": "r8",
+          "status": "ported",
           "go_line": 118
         },
         {
           "name": "validatePhysicalScenery",
           "recv": "modernStoryPortraitSet",
           "rust": "fd2_game::game::ModernStoryPortraitSet::validate_physical_scenery",
-          "status": "r8",
+          "status": "ported",
           "go_line": 137
         },
         {
           "name": "modernBattleTransitionSources",
           "rust": "fd2_game::game::modern_battle_transition_sources",
-          "status": "r8",
+          "status": "ported",
           "go_line": 168
         },
         {
@@ -5879,49 +5915,57 @@
         {
           "name": "newModernBattleSurfaceLUTBasis",
           "rust": "fd2_game::game::new_modern_battle_surface_lut_basis",
-          "status": "r8",
-          "go_line": 40
+          "status": "ported",
+          "go_line": 40,
+          "todo_branches": []
         },
         {
           "name": "profile",
           "recv": "modernBattleSurfaceLUTBasis",
           "rust": "fd2_game::game::ModernBattleSurfaceLUTBasis::profile",
-          "status": "r8",
-          "go_line": 67
+          "status": "ported",
+          "go_line": 67,
+          "note": "基底與 profile 是 Arc 加內部鎖，來源複製後共用同一份快取",
+          "todo_branches": []
         },
         {
           "name": "validate",
           "recv": "modernBattleSurfaceLUT",
           "rust": "fd2_game::game::ModernBattleSurfaceLUT::validate",
-          "status": "r6",
-          "go_line": 82
+          "status": "ported",
+          "go_line": 82,
+          "todo_branches": []
         },
         {
           "name": "nativeFrame",
           "recv": "modernBattleSurfaceLUT",
           "rust": "fd2_game::game::ModernBattleSurfaceLUT::native_frame",
-          "status": "r8",
-          "go_line": 95
+          "status": "ported",
+          "go_line": 95,
+          "todo_branches": []
         },
         {
           "name": "prepare",
           "recv": "modernBattleSurfaceLUT",
           "rust": "fd2_game::game::ModernBattleSurfaceLUT::prepare",
-          "status": "r8",
-          "go_line": 108
+          "status": "ported",
+          "go_line": 108,
+          "todo_branches": []
         },
         {
           "name": "prepared",
           "recv": "modernBattleSurfaceLUT",
           "rust": "fd2_game::game::ModernBattleSurfaceLUT::prepared",
-          "status": "r8",
-          "go_line": 192
+          "status": "ported",
+          "go_line": 192,
+          "todo_branches": []
         },
         {
           "name": "prepareModernBattleSurfaceSource",
           "rust": "fd2_game::game::prepare_modern_battle_surface_source",
-          "status": "r8",
-          "go_line": 207
+          "status": "ported",
+          "go_line": 207,
+          "todo_branches": []
         }
       ],
       "depends_on": []
@@ -6108,7 +6152,7 @@
           "go": "modernHDCommand0Frames",
           "rust": "ModernHDCommand0Frames",
           "go_line": 14,
-          "note": "HD：保留 0／5 個欄位"
+          "note": "HD：5／5 個欄位"
         }
       ],
       "functions": [
@@ -6127,47 +6171,56 @@
         {
           "name": "modernHDCommandShade",
           "rust": "fd2_game::game::modern_hd_command_shade",
-          "status": "r8",
-          "go_line": 40
+          "status": "ported",
+          "go_line": 40,
+          "todo_branches": []
         },
         {
           "name": "bindModernHDCommandOpening",
           "rust": "fd2_game::game::bind_modern_hd_command_opening",
-          "status": "r8",
-          "go_line": 60
+          "status": "ported",
+          "go_line": 60,
+          "todo_branches": []
         },
         {
           "name": "bindModernHDCommand0",
           "rust": "fd2_game::game::bind_modern_hd_command0",
-          "status": "r8",
-          "go_line": 127
+          "status": "ported",
+          "go_line": 127,
+          "todo_branches": []
         },
         {
           "name": "bindModernHDCommandTail",
           "rust": "fd2_game::game::bind_modern_hd_command_tail",
-          "status": "r8",
-          "go_line": 189
+          "status": "ported",
+          "go_line": 189,
+          "todo_branches": []
         },
         {
           "name": "resources",
           "recv": "modernHDCommand0Frames",
           "rust": "fd2_game::game::ModernHDCommand0Frames::resources",
           "status": "r8",
-          "go_line": 219
+          "go_line": 219,
+          "note": "Go 的 resources() 在產品碼沒有呼叫端（只有 sourceFrames 被 prepareModernHDCommandBanks 用）"
         },
         {
           "name": "sourceFrames",
           "recv": "modernHDCommand0Frames",
-          "rust": "fd2_game::game::ModernHDCommand0Frames::source_frames",
-          "status": "r8",
-          "go_line": 223
+          "rust": "fd2_game::game::ModernHDCommandBank::source_frames for ModernHDCommand0Frames",
+          "status": "ported",
+          "go_line": 223,
+          "note": "Rust 以 trait 提供 source_frames 與 source_frames_mut（Go 的 sourceFrames 回傳指向實際來源的值複本）",
+          "todo_branches": []
         },
         {
           "name": "modernFrame",
           "recv": "nativeCommand0PresentationJob",
-          "rust": "fd2_game::game::NativeCommand0PresentationJob::modern_frame",
-          "status": "r8",
-          "go_line": 235
+          "rust": "fd2_game::game::ModernHDFrameJob::modern_frame_slot for NativeCommand0PresentationJob",
+          "status": "ported",
+          "go_line": 235,
+          "note": "回傳 (群組, 序號)；畫格由 Game::draw_modern_hd_job_frame 暫時取出、畫完放回",
+          "todo_branches": []
         }
       ],
       "depends_on": []
@@ -6183,36 +6236,41 @@
           "go": "modernHDCommand1Frames",
           "rust": "ModernHDCommand1Frames",
           "go_line": 12,
-          "note": "HD：保留 0／3 個欄位"
+          "note": "HD：3／3 個欄位"
         }
       ],
       "functions": [
         {
           "name": "bindModernHDCommand1Sources",
           "rust": "fd2_game::game::bind_modern_hd_command1_sources",
-          "status": "r8",
-          "go_line": 17
+          "status": "ported",
+          "go_line": 17,
+          "todo_branches": []
         },
         {
           "name": "resources",
           "recv": "modernHDCommand1Frames",
           "rust": "fd2_game::game::ModernHDCommand1Frames::resources",
           "status": "r8",
-          "go_line": 61
+          "go_line": 61,
+          "note": "同上"
         },
         {
           "name": "sourceFrames",
           "recv": "modernHDCommand1Frames",
-          "rust": "fd2_game::game::ModernHDCommand1Frames::source_frames",
-          "status": "r8",
-          "go_line": 65
+          "rust": "fd2_game::game::ModernHDCommandBank::source_frames for ModernHDCommand1Frames",
+          "status": "ported",
+          "go_line": 65,
+          "todo_branches": []
         },
         {
           "name": "modernFrame",
           "recv": "nativeCommand1PresentationJob",
-          "rust": "fd2_game::game::NativeCommand1PresentationJob::modern_frame",
-          "status": "r8",
-          "go_line": 77
+          "rust": "fd2_game::game::ModernHDFrameJob::modern_frame_slot for NativeCommand1PresentationJob",
+          "status": "ported",
+          "go_line": 77,
+          "note": "Rust 的指令 1 與指令 4、5 合成一個工作（NativeCommand5PresentationJob，畫格庫是 ModernHDCommand5Frames，形狀同 ModernHDCommand1Frames）",
+          "todo_branches": []
         }
       ],
       "depends_on": []
@@ -6228,36 +6286,40 @@
           "go": "modernHDCommand5Frames",
           "rust": "ModernHDCommand5Frames",
           "go_line": 13,
-          "note": "HD：保留 0／3 個欄位"
+          "note": "HD：3／3 個欄位"
         }
       ],
       "functions": [
         {
           "name": "bindModernHDCommand5Handler",
           "rust": "fd2_game::game::bind_modern_hd_command5_handler",
-          "status": "r8",
-          "go_line": 18
+          "status": "ported",
+          "go_line": 18,
+          "todo_branches": []
         },
         {
           "name": "resources",
           "recv": "modernHDCommand5Frames",
           "rust": "fd2_game::game::ModernHDCommand5Frames::resources",
           "status": "r8",
-          "go_line": 51
+          "go_line": 51,
+          "note": "同上"
         },
         {
           "name": "sourceFrames",
           "recv": "modernHDCommand5Frames",
-          "rust": "fd2_game::game::ModernHDCommand5Frames::source_frames",
-          "status": "r8",
-          "go_line": 55
+          "rust": "fd2_game::game::ModernHDCommandBank::source_frames for ModernHDCommand5Frames",
+          "status": "ported",
+          "go_line": 55,
+          "todo_branches": []
         },
         {
           "name": "modernFrame",
           "recv": "nativeCommand5PresentationJob",
-          "rust": "fd2_game::game::NativeCommand5PresentationJob::modern_frame",
-          "status": "r8",
-          "go_line": 67
+          "rust": "fd2_game::game::ModernHDFrameJob::modern_frame_slot for NativeCommand5PresentationJob",
+          "status": "ported",
+          "go_line": 67,
+          "todo_branches": []
         }
       ],
       "depends_on": []
@@ -6395,77 +6457,90 @@
         {
           "name": "bindModernHDCompoundScenery",
           "rust": "fd2_game::game::bind_modern_hd_compound_scenery",
-          "status": "r8",
-          "go_line": 16
+          "status": "ported",
+          "go_line": 16,
+          "todo_branches": []
         },
         {
           "name": "bindModernHDCompoundFrames",
           "rust": "fd2_game::game::bind_modern_hd_compound_frames",
-          "status": "r8",
-          "go_line": 76
+          "status": "ported",
+          "go_line": 76,
+          "todo_branches": []
         },
         {
           "name": "modernCompoundEffectResource",
           "recv": "Game",
           "rust": "fd2_game::game::Game::modern_compound_effect_resource",
           "status": "r8",
-          "go_line": 142
+          "go_line": 142,
+          "note": "呼叫端是 player_shortcuts.go 的 F2 切換（不在這一片：切換中的演出預備）"
         },
         {
           "name": "drawModernHDCompoundFrame",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_modern_hd_compound_frame",
-          "status": "r8",
-          "go_line": 156
+          "status": "ported",
+          "go_line": 156,
+          "note": "hdMap 的分支（drawModernHDCompoundMapFrame）是 #334 的 todo!；沒有畫面的呈現回報用丟棄的畫布",
+          "todo_branches": []
         },
         {
           "name": "bindModernHDCompoundPrelude",
           "rust": "fd2_game::game::bind_modern_hd_compound_prelude",
-          "status": "r8",
-          "go_line": 192
+          "status": "ported",
+          "go_line": 192,
+          "todo_branches": []
         },
         {
           "name": "bindModernHDCompoundActor",
           "rust": "fd2_game::game::bind_modern_hd_compound_actor",
-          "status": "r8",
-          "go_line": 221
+          "status": "ported",
+          "go_line": 221,
+          "todo_branches": []
         },
         {
           "name": "bindModernHDCompoundActorSlide",
           "rust": "fd2_game::game::bind_modern_hd_compound_actor_slide",
-          "status": "r8",
-          "go_line": 246
+          "status": "ported",
+          "go_line": 246,
+          "todo_branches": []
         },
         {
           "name": "modernCompoundFigureResources",
           "rust": "fd2_game::game::modern_compound_figure_resources",
-          "status": "r8",
-          "go_line": 262
+          "status": "ported",
+          "go_line": 262,
+          "todo_branches": []
         },
         {
           "name": "modernCompoundEffectResources",
           "rust": "fd2_game::game::modern_compound_effect_resources",
-          "status": "r8",
-          "go_line": 266
+          "status": "ported",
+          "go_line": 266,
+          "todo_branches": []
         },
         {
           "name": "modernCompoundArchiveResources",
           "rust": "fd2_game::game::modern_compound_archive_resources",
-          "status": "r8",
-          "go_line": 270
+          "status": "ported",
+          "go_line": 270,
+          "todo_branches": []
         },
         {
           "name": "prepareModernHDCommandBanks",
           "rust": "fd2_game::game::prepare_modern_hd_command_banks",
-          "status": "r8",
-          "go_line": 298
+          "status": "ported",
+          "go_line": 298,
+          "todo_branches": []
         },
         {
           "name": "modernCompoundFigureResources",
           "recv": "Game",
           "rust": "fd2_game::game::Game::modern_compound_figure_resources",
           "status": "r8",
-          "go_line": 315
+          "go_line": 315,
+          "note": "同上"
         }
       ],
       "depends_on": []
@@ -7698,14 +7773,18 @@
         {
           "name": "modernHDFlameEmberTick",
           "rust": "fd2_game::game::modern_hd_flame_ember_tick",
-          "status": "r8",
-          "go_line": 20
+          "status": "ported",
+          "go_line": 20,
+          "note": "",
+          "todo_branches": []
         },
         {
           "name": "modernHDFlameEmberLayers",
           "rust": "fd2_game::game::modern_hd_flame_ember_layers",
-          "status": "r8",
-          "go_line": 34
+          "status": "ported",
+          "go_line": 34,
+          "note": "指令 29 的消費端是 NativeCommand29PresentationJob::modern_frame（split strike）",
+          "todo_branches": []
         }
       ],
       "depends_on": []
@@ -9068,71 +9147,80 @@
           "go": "modernHDOrdinaryFrames",
           "rust": "ModernHDOrdinaryFrames",
           "go_line": 12,
-          "note": "HD：保留 0／3 個欄位"
+          "note": "HD：3／3 個欄位"
         }
       ],
       "functions": [
         {
           "name": "bindModernHDOrdinarySources",
           "rust": "fd2_game::game::bind_modern_hd_ordinary_sources",
-          "status": "r8",
-          "go_line": 17
+          "status": "ported",
+          "go_line": 17,
+          "todo_branches": []
         },
         {
           "name": "resources",
           "recv": "modernHDOrdinaryFrames",
           "rust": "fd2_game::game::ModernHDOrdinaryFrames::resources",
           "status": "r8",
-          "go_line": 72
+          "go_line": 72,
+          "note": "同上"
         },
         {
           "name": "modernFrame",
           "recv": "nativeCommand9AIPresentationJob",
-          "rust": "fd2_game::game::NativeCommand9AIPresentationJob::modern_frame",
-          "status": "r8",
-          "go_line": 76
+          "rust": "fd2_game::game::ModernHDFrameJob::modern_frame_slot for NativeCommand9AIPresentationJob",
+          "status": "ported",
+          "go_line": 76,
+          "todo_branches": []
         },
         {
           "name": "sourceFrames",
           "recv": "modernHDOrdinaryFrames",
-          "rust": "fd2_game::game::ModernHDOrdinaryFrames::source_frames",
-          "status": "r8",
-          "go_line": 100
+          "rust": "fd2_game::game::ModernHDCommandBank::source_frames for ModernHDOrdinaryFrames",
+          "status": "ported",
+          "go_line": 100,
+          "todo_branches": []
         },
         {
           "name": "modernFrame",
           "recv": "nativeCommand6PresentationJob",
-          "rust": "fd2_game::game::NativeCommand6PresentationJob::modern_frame",
-          "status": "r8",
-          "go_line": 112
+          "rust": "fd2_game::game::ModernHDFrameJob::modern_frame_slot for NativeCommand6PresentationJob",
+          "status": "ported",
+          "go_line": 112,
+          "todo_branches": []
         },
         {
           "name": "modernFrame",
           "recv": "nativeCommand3PresentationJob",
-          "rust": "fd2_game::game::NativeCommand3PresentationJob::modern_frame",
-          "status": "r8",
-          "go_line": 134
+          "rust": "fd2_game::game::ModernHDFrameJob::modern_frame_slot for NativeCommand3PresentationJob",
+          "status": "ported",
+          "go_line": 134,
+          "todo_branches": []
         },
         {
           "name": "modernFrame",
           "recv": "nativeCommand7PresentationJob",
-          "rust": "fd2_game::game::NativeCommand7PresentationJob::modern_frame",
-          "status": "r8",
-          "go_line": 158
+          "rust": "fd2_game::game::ModernHDFrameJob::modern_frame_slot for NativeCommand7PresentationJob",
+          "status": "ported",
+          "go_line": 158,
+          "todo_branches": []
         },
         {
           "name": "modernFrame",
           "recv": "nativeCommand8PresentationJob",
-          "rust": "fd2_game::game::NativeCommand8PresentationJob::modern_frame",
-          "status": "r8",
-          "go_line": 182
+          "rust": "fd2_game::game::ModernHDFrameJob::modern_frame_slot for NativeCommand8PresentationJob",
+          "status": "ported",
+          "go_line": 182,
+          "todo_branches": []
         },
         {
           "name": "modernFrame",
           "recv": "nativeCommand2PresentationJob",
-          "rust": "fd2_game::game::NativeCommand2PresentationJob::modern_frame",
-          "status": "r8",
-          "go_line": 206
+          "rust": "fd2_game::game::ModernHDFrameJob::modern_frame_slot for NativeCommand2PresentationJob",
+          "status": "ported",
+          "go_line": 206,
+          "todo_branches": []
         }
       ],
       "depends_on": []
@@ -9147,21 +9235,24 @@
         {
           "name": "match",
           "recv": "modernOrdinarySceneryMatcher",
-          "rust": "fd2_game::game::ModernOrdinarySceneryMatcher::r#match",
-          "status": "r8",
-          "go_line": 18
+          "rust": "fd2_game::game::ModernOrdinarySceneryMatcher::matching",
+          "status": "ported",
+          "go_line": 18,
+          "todo_branches": []
         },
         {
           "name": "bindModernHDOrdinaryScenery",
           "rust": "fd2_game::game::bind_modern_hd_ordinary_scenery",
-          "status": "r8",
-          "go_line": 59
+          "status": "ported",
+          "go_line": 59,
+          "todo_branches": []
         },
         {
           "name": "modernBattleSurfaceNativeFrame",
           "rust": "fd2_game::game::modern_battle_surface_native_frame",
-          "status": "r8",
-          "go_line": 155
+          "status": "ported",
+          "go_line": 155,
+          "todo_branches": []
         }
       ],
       "depends_on": []
@@ -9176,32 +9267,37 @@
         {
           "name": "validModernHDPackedShader",
           "rust": "fd2_game::game::valid_modern_hd_packed_shader",
-          "status": "r8",
-          "go_line": 13
+          "status": "ported",
+          "go_line": 13,
+          "todo_branches": []
         },
         {
           "name": "validateModernHDPackedGuide",
           "rust": "fd2_game::game::validate_modern_hd_packed_guide",
-          "status": "r8",
-          "go_line": 17
+          "status": "ported",
+          "go_line": 17,
+          "todo_branches": []
         },
         {
           "name": "modernHDPackedTargetSource",
           "rust": "fd2_game::game::modern_hd_packed_target_source",
-          "status": "r8",
-          "go_line": 53
+          "status": "ported",
+          "go_line": 53,
+          "todo_branches": []
         },
         {
           "name": "modernHDPackedTextureKey",
           "rust": "fd2_game::game::modern_hd_packed_texture_key",
-          "status": "r8",
-          "go_line": 79
+          "status": "ported",
+          "go_line": 79,
+          "todo_branches": []
         },
         {
           "name": "modernHDPackedPicture",
           "rust": "fd2_game::game::modern_hd_packed_picture",
-          "status": "r8",
-          "go_line": 89
+          "status": "ported",
+          "go_line": 89,
+          "todo_branches": []
         }
       ],
       "depends_on": []
@@ -9305,25 +9401,26 @@
         {
           "name": "modernPhysicalImpactCue",
           "rust": "fd2_game::game::modern_physical_impact_cue",
-          "status": "r8",
+          "status": "ported",
           "go_line": 18
         },
         {
           "name": "modernPhysicalSFXDigest",
           "rust": "fd2_game::game::modern_physical_sfx_digest",
-          "status": "r8",
+          "status": "ported",
           "go_line": 22
         },
         {
           "name": "decodeModernPhysicalSFX",
           "rust": "fd2_game::game::decode_modern_physical_sfx",
-          "status": "r8",
-          "go_line": 30
+          "status": "ported",
+          "go_line": 30,
+          "note": "不解碼，保存核對過的 Ogg 位元組（KNOWN_DIFFERENCES physical-sfx-encoded）"
         },
         {
           "name": "loadModernPhysicalSFX",
           "rust": "fd2_game::game::load_modern_physical_sfx",
-          "status": "r8",
+          "status": "ported",
           "go_line": 52
         },
         {
@@ -9339,7 +9436,7 @@
         {
           "name": "validateModernPhysicalSFXGroup",
           "rust": "fd2_game::game::validate_modern_physical_sfx_group",
-          "status": "r8",
+          "status": "ported",
           "go_line": 100
         }
       ],
@@ -10246,7 +10343,7 @@
           "go": "modernHDSplitStrike",
           "rust": "ModernHDSplitStrike",
           "go_line": 107,
-          "note": "HD：保留 0／13 個欄位"
+          "note": "HD：12／13 個欄位（沒有只給測試用的 sourceOverride）"
         }
       ],
       "functions": [
@@ -10254,15 +10351,17 @@
           "name": "stageModernHDSplitStrikeBanks",
           "recv": "Game",
           "rust": "fd2_game::game::Game::stage_modern_hd_split_strike_banks",
-          "status": "r8",
-          "go_line": 14
+          "status": "ported",
+          "go_line": 14,
+          "todo_branches": []
         },
         {
           "name": "stageModernHDSplitStrikeTargetBanks",
           "recv": "Game",
           "rust": "fd2_game::game::Game::stage_modern_hd_split_strike_target_banks",
-          "status": "r8",
-          "go_line": 36
+          "status": "ported",
+          "go_line": 36,
+          "todo_branches": []
         },
         {
           "name": "modernSplitStrikeScenery",
@@ -10274,77 +10373,91 @@
           "name": "bindPanelText",
           "recv": "modernHDSplitStrike",
           "rust": "fd2_game::game::ModernHDSplitStrike::bind_panel_text",
-          "status": "r8",
-          "go_line": 120
+          "status": "ported",
+          "go_line": 120,
+          "todo_branches": []
         },
         {
           "name": "withPanelSources",
           "recv": "modernHDSplitStrike",
           "rust": "fd2_game::game::ModernHDSplitStrike::with_panel_sources",
-          "status": "r8",
-          "go_line": 127
+          "status": "ported",
+          "go_line": 127,
+          "todo_branches": [],
+          "note": "Rust 的 withPanelSources 取值回傳（Go 改指標內容）"
         },
         {
           "name": "withPanelFrame",
           "recv": "modernHDSplitStrike",
           "rust": "fd2_game::game::ModernHDSplitStrike::with_panel_frame",
-          "status": "r8",
-          "go_line": 134
+          "status": "ported",
+          "go_line": 134,
+          "todo_branches": []
         },
         {
           "name": "bindModernHDSplitStrike",
           "rust": "fd2_game::game::bind_modern_hd_split_strike",
-          "status": "r8",
-          "go_line": 149
+          "status": "ported",
+          "go_line": 149,
+          "todo_branches": []
         },
         {
           "name": "actorEndSources",
           "recv": "modernHDSplitStrike",
           "rust": "fd2_game::game::ModernHDSplitStrike::actor_end_sources",
-          "status": "r8",
-          "go_line": 191
+          "status": "ported",
+          "go_line": 191,
+          "todo_branches": []
         },
         {
           "name": "addTarget",
           "recv": "modernHDSplitStrike",
           "rust": "fd2_game::game::ModernHDSplitStrike::add_target",
-          "status": "r8",
-          "go_line": 196
+          "status": "ported",
+          "go_line": 196,
+          "todo_branches": []
         },
         {
           "name": "targetEndSources",
           "recv": "modernHDSplitStrike",
           "rust": "fd2_game::game::ModernHDSplitStrike::target_end_sources",
-          "status": "r8",
-          "go_line": 226
+          "status": "ported",
+          "go_line": 226,
+          "todo_branches": []
         },
         {
           "name": "sourceFrames",
           "recv": "modernHDSplitStrike",
           "rust": "fd2_game::game::ModernHDSplitStrike::source_frames",
           "status": "r8",
-          "go_line": 234
+          "go_line": 234,
+          "note": "Go 的 sourceFrames() 只有 sourceOverride（指令 28 序列）與測試用；產品碼的消費端不呼叫它（prepareModernHDCommandBanks 不收分割打擊）"
         },
         {
           "name": "frame",
           "recv": "modernHDSplitStrike",
           "rust": "fd2_game::game::ModernHDSplitStrike::frame",
-          "status": "r8",
-          "go_line": 257
+          "status": "ported",
+          "go_line": 257,
+          "todo_branches": [],
+          "note": "回傳畫格複本（Go 回傳指向庫內畫格的指標），面板文字已綁"
         },
         {
           "name": "modernFrame",
           "recv": "nativeCommand24PresentationJob",
           "rust": "fd2_game::game::NativeCommand24PresentationJob::modern_frame",
-          "status": "r8",
-          "go_line": 297
+          "status": "ported",
+          "go_line": 297,
+          "todo_branches": []
         },
         {
           "name": "modernFrame",
           "recv": "nativeCommand29PresentationJob",
           "rust": "fd2_game::game::NativeCommand29PresentationJob::modern_frame",
-          "status": "r8",
-          "go_line": 310
+          "status": "ported",
+          "go_line": 310,
+          "todo_branches": [],
+          "note": "指令 28 的序列由 present_native_command28 先處理（Go 的 drawNativeCommand29Presentation 同樣先轉給它）"
         }
       ],
       "depends_on": []
@@ -11276,15 +11389,16 @@
         {
           "name": "UnmarshalJSON",
           "recv": "modernHDVisualScale",
-          "rust": "fd2_game::game::ModernHDVisualScale::unmarshal_json",
-          "status": "r8",
-          "go_line": 14
+          "rust": "fd2_game::game::ModernHDVisualScale::deserialize",
+          "status": "ported",
+          "go_line": 14,
+          "note": "serde Deserialize：只接受 100 或 115，null 與其他值拒收"
         },
         {
           "name": "valid",
           "recv": "modernHDVisualScale",
           "rust": "fd2_game::game::ModernHDVisualScale::valid",
-          "status": "r8",
+          "status": "ported",
           "go_line": 29
         },
         {
@@ -17368,8 +17482,9 @@
           "name": "nativePhysicalScroll",
           "recv": "Game",
           "rust": "fd2_game::game::Game::native_physical_scroll",
-          "status": "r8",
-          "go_line": 185
+          "status": "ported",
+          "go_line": 185,
+          "note": "Rust 的版本收 layers 參數（Go 讀 scene.bodyResources.layers），出發階段共用"
         },
         {
           "name": "attachNativePhysicalBody",
@@ -17562,8 +17677,9 @@
           "name": "prepareNativePhysicalDeparture",
           "recv": "Game",
           "rust": "fd2_game::game::Game::prepare_native_physical_departure",
-          "status": "r8",
-          "go_line": 292
+          "status": "ported",
+          "go_line": 292,
+          "note": "出發與捲動的 HD 來源（leadSources）照 Go 建立；捲動來源檢查在原版模式也執行"
         },
         {
           "name": "drawNativePhysicalPrelude",
@@ -25330,6 +25446,1143 @@
       {
         "rust": "fd2_game::game::ModernHDHealSource",
         "note": "治療 HD 幀的製作來源（Go 從工作取）"
+      }
+    ]
+  },
+  "r6_333_battle": {
+    "rule": "#333 第一片（HD 戰鬥素材載入與場景來源）：開關仍固定原版（main.rs 的 interface_mode）；原版（F2、F11 都關）的畫格、狀態、延遲與 ACK 不變。捲動與出發的 HD 來源與場景預檢在原版模式也執行（Go 同），它們是失敗即關閉的檢查，原版分離包的測試逐格重組出原生畫格。只開 F2 且清冊登錄了這場戰鬥會用到的動畫或場景圖時，modernHDBattleWanted 為真，之後的繪製在第二片移植（見 r6_333_second）。",
+    "functions": [
+      {
+        "go": "modern_hd_battle_assets.go:69",
+        "func": "UnmarshalJSON",
+        "rust": "fd2_game::game::ModernBattleHDRectangle::deserialize",
+        "todo_branches": [],
+        "note": "正好四個整數欄位，缺欄位或 null 拒收（serde Deserialize）"
+      },
+      {
+        "go": "modern_hd_battle_assets.go:91",
+        "func": "valid",
+        "rust": "fd2_game::game::ModernBattleHDRectangle::valid",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_assets.go:96",
+        "func": "loadModernBattleHDAsset",
+        "rust": "fd2_game::game::load_modern_battle_hd_asset",
+        "todo_branches": [],
+        "note": "寫進 ModernBattleHDBanks（暫存畫格組），不是 Go 的 set"
+      },
+      {
+        "go": "modern_hd_battle_assets.go:117",
+        "func": "modernBattleHDContract",
+        "rust": "fd2_game::game::modern_battle_hd_contract",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_assets.go:136",
+        "func": "modernHDOrdinaryEffectResource",
+        "rust": "fd2_game::game::modern_hd_ordinary_effect_resource",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_assets.go:145",
+        "func": "loadModernBattleHDAssetWithNative",
+        "rust": "fd2_game::game::load_modern_battle_hd_asset_with_native",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_assets.go:242",
+        "func": "battleHDFrame",
+        "rust": "fd2_game::game::ModernStoryPortraitSet::battle_hd_frame",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_assets.go:249",
+        "func": "modernBattleHDFrame",
+        "rust": "fd2_game::game::modern_battle_hd_frame",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_assets.go:261",
+        "func": "prepareBattleHDResources",
+        "rust": "fd2_game::game::ModernStoryPortraitSet::prepare_battle_hd_resources",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_assets.go:268",
+        "func": "prepareBattleHDEffects",
+        "rust": "fd2_game::game::ModernStoryPortraitSet::prepare_battle_hd_effects",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_assets.go:275",
+        "func": "prepareModernBattleHDResources",
+        "rust": "fd2_game::game::prepare_modern_battle_hd_resources",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_assets.go:292",
+        "func": "prepareBattleHDBanks",
+        "rust": "fd2_game::game::ModernStoryPortraitSet::prepare_battle_hd_banks",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_assets.go:303",
+        "func": "stageBattleHDBanks",
+        "rust": "fd2_game::game::ModernStoryPortraitSet::stage_battle_hd_banks",
+        "todo_branches": [],
+        "note": "回傳 ModernBattleHDStaged（Go 回傳 func()）"
+      },
+      {
+        "go": "modern_hd_battle_assets.go:318",
+        "func": "stageModernBattleHDResources",
+        "rust": "fd2_game::game::stage_modern_battle_hd_resources",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_assets.go:418",
+        "func": "publish",
+        "rust": "fd2_game::game::ModernBattleHDPending::publish",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_camera.go:24",
+        "func": "loadModernBattlePresentation",
+        "rust": "fd2_game::game::load_modern_battle_presentation",
+        "todo_branches": [],
+        "note": "回傳驗證過的設定，由呼叫端發布"
+      },
+      {
+        "go": "modern_hd_battle_candidate.go:15",
+        "func": "composeModernHDBattleBodyCandidate",
+        "rust": "fd2_game::game::compose_modern_hd_battle_body_candidate",
+        "todo_branches": [],
+        "note": "HD 圖收預乘的 Picture；部分透明像素的 Over 見 KNOWN_DIFFERENCES candidate-premultiplied-over"
+      },
+      {
+        "go": "modern_hd_battle_candidate.go:70",
+        "func": "modernHDBattleCandidatePicture",
+        "rust": "fd2_game::game::modern_hd_battle_candidate_picture",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_candidate.go:80",
+        "func": "modernHDBattleCandidateIndexed",
+        "rust": "fd2_game::game::modern_hd_battle_candidate_indexed",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_runtime.go:43",
+        "func": "modernResources",
+        "rust": "fd2_game::game::NativePhysicalScene::modern_resources",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_scroll.go:44",
+        "func": "nativePhysicalBackgroundPresents",
+        "rust": "fd2_game::game::native_physical_background_presents",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_scroll.go:53",
+        "func": "modernHDBattleScrollSources",
+        "rust": "fd2_game::game::modern_hd_battle_scroll_sources",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_scroll.go:58",
+        "func": "modernHDBattleScrollScenerySources",
+        "rust": "fd2_game::game::modern_hd_battle_scroll_scenery_sources",
+        "todo_branches": [],
+        "note": "原版模式也執行（失敗即關閉的檢查）"
+      },
+      {
+        "go": "modern_hd_battle_surface.go:139",
+        "func": "loadModernBattleSurfaceHD",
+        "rust": "fd2_game::game::load_modern_battle_surface_hd",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_surface.go:166",
+        "func": "loadModernBattleSurfaceHDWithNative",
+        "rust": "fd2_game::game::load_modern_battle_surface_hd_with_native",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_surface.go:217",
+        "func": "battleSurfaceHD",
+        "rust": "fd2_game::game::ModernStoryPortraitSet::battle_surface_hd",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_surface.go:248",
+        "func": "validatePhysicalScenery",
+        "rust": "fd2_game::game::ModernStoryPortraitSet::validate_physical_scenery",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_surface.go:279",
+        "func": "modernBattleTransitionSources",
+        "rust": "fd2_game::game::modern_battle_transition_sources",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_physical_sfx.go:18",
+        "func": "modernPhysicalImpactCue",
+        "rust": "fd2_game::game::modern_physical_impact_cue",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_physical_sfx.go:22",
+        "func": "modernPhysicalSFXDigest",
+        "rust": "fd2_game::game::modern_physical_sfx_digest",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_physical_sfx.go:30",
+        "func": "decodeModernPhysicalSFX",
+        "rust": "fd2_game::game::decode_modern_physical_sfx",
+        "todo_branches": [],
+        "note": "不解碼，保存核對過的 Ogg 位元組（KNOWN_DIFFERENCES physical-sfx-encoded）"
+      },
+      {
+        "go": "modern_hd_physical_sfx.go:52",
+        "func": "loadModernPhysicalSFX",
+        "rust": "fd2_game::game::load_modern_physical_sfx",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_physical_sfx.go:100",
+        "func": "validateModernPhysicalSFXGroup",
+        "rust": "fd2_game::game::validate_modern_physical_sfx_group",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_visual_scale.go:14",
+        "func": "UnmarshalJSON",
+        "rust": "fd2_game::game::ModernHDVisualScale::deserialize",
+        "todo_branches": [],
+        "note": "serde Deserialize：只接受 100 或 115，null 與其他值拒收"
+      },
+      {
+        "go": "modern_hd_visual_scale.go:29",
+        "func": "valid",
+        "rust": "fd2_game::game::ModernHDVisualScale::valid",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "native_physical_scene.go:292",
+        "func": "prepareNativePhysicalDeparture",
+        "rust": "fd2_game::game::Game::prepare_native_physical_departure",
+        "todo_branches": [],
+        "note": "出發與捲動的 HD 來源（leadSources）照 Go 建立；捲動來源檢查在原版模式也執行"
+      },
+      {
+        "go": "native_physical_body.go:190",
+        "func": "nativePhysicalScroll",
+        "rust": "fd2_game::game::Game::native_physical_scroll",
+        "todo_branches": [],
+        "note": "Rust 的版本收 layers 參數（Go 讀 scene.bodyResources.layers），出發階段共用"
+      },
+      {
+        "go": "modern_hd_battle_assets.go:51",
+        "func": "check",
+        "rust": "fd2_game::game::ModernBattleHDCoverageRule::check",
+        "todo_branches": [],
+        "note": "透明度契約（原生全空白的畫格不得有墨跡；其餘要有不透明核心，除非原生遮罩全滿也要有透明背景）"
+      },
+      {
+        "go": "modern_hd_battle_assets.go:394",
+        "func": "verifyBattleHDResource",
+        "rust": "fd2_game::game::ModernStoryPortraitSet::verify_battle_hd_resource",
+        "todo_branches": [],
+        "note": "立即做一筆資源延後的解碼與透明度檢查"
+      },
+      {
+        "go": "modern_hd_battle_assets.go:358",
+        "func": "stageModernBattleHDResource",
+        "rust": "fd2_game::game::stage_modern_battle_hd_resource",
+        "todo_branches": [],
+        "note": "外層錯誤是硬性失敗，內層是延後檢查沒通過"
+      },
+      {
+        "go": "modern_hd_battle_assets.go:430",
+        "func": "verifyCoverage",
+        "rust": "fd2_game::game::ModernBattleHDResource::verify_coverage",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_surface.go:50",
+        "func": "decodedPicture",
+        "rust": "fd2_game::game::ModernBattleSurfaceHD::decoded_picture",
+        "todo_branches": [],
+        "note": "按需解碼，最近用過的 12 張留在記憶體"
+      },
+      {
+        "go": "modern_hd_battle_surface.go:100",
+        "func": "modernBattleSurfaceCoverage",
+        "rust": "fd2_game::game::modern_battle_surface_coverage",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_surface.go:40",
+        "func": "battleSurfaceDecodeCache",
+        "rust": "fd2_game::game::ModernBattleSurfaceCache::new",
+        "todo_branches": [],
+        "note": "載入器建一份，每個項目共用"
+      },
+      {
+        "go": "modern_theme_deferred.go:27",
+        "func": "modernHDAlphaCoverageOf",
+        "rust": "fd2_game::game::modern_hd_alpha_coverage_of",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_theme_deferred.go:83",
+        "func": "reject",
+        "rust": "fd2_game::game::ModernThemeNotices::reject",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_theme_deferred.go:93",
+        "func": "take",
+        "rust": "fd2_game::game::ModernThemeNotices::take",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_theme_deferred.go:108",
+        "func": "surfaceModernThemeNotices",
+        "rust": "fd2_game::game::Game::surface_modern_theme_notices",
+        "todo_branches": [],
+        "note": "遊戲更新開頭取走訊息顯示（battle 素材的延後檢查）"
+      },
+      {
+        "go": "modern_story_portrait.go:253",
+        "func": "battle_hud_panel（loadModernStoryPortraitSet 的一段）",
+        "rust": "fd2_game::game::ModernStoryPortraitSet::load_battle_art",
+        "todo_branches": [],
+        "note": "戰鬥各角色的清冊載入：Go 在一個迴圈逐項載入，Rust 是獨立的清冊掃描，全有或全無"
+      },
+      {
+        "go": "modern_story_portrait.go:200",
+        "func": "battle_action_icon_set（loadModernStoryPortraitSet 的一段）",
+        "rust": "fd2_game::game::ModernStoryPortraitSet::load_battle_art",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "main.go:11407",
+        "func": "drawBattlePanel",
+        "rust": "fd2_game::game::Game::draw_battle_panel",
+        "todo_branches": [],
+        "note": "HD 主題的 battleHUDPanel 分支"
+      },
+      {
+        "go": "modern_hd_battle_runtime.go:54",
+        "func": "modernHDBattleWanted",
+        "rust": "fd2_game::game::Game::modern_hd_battle_wanted",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "native_physical_scene.go:372",
+        "func": "drawNativePhysicalPrelude",
+        "rust": "fd2_game::game::Game::draw_native_physical_prelude",
+        "todo_branches": [
+          "r6:native_physical_scene.go:396 publishModernHDBattle（HD 出發與捲動，wanted 為真時）",
+          "r6:modern_hd_battle_runtime.go:drawModernHDBattlePrelude"
+        ],
+        "note": "出發與捲動畫格 wanted 為真時先核對 leadSources 數量，再停在 todo!"
+      },
+      {
+        "go": "native_physical_body.go:419",
+        "func": "drawNativePhysicalBody",
+        "rust": "fd2_game::game::Game::draw_native_physical_body",
+        "todo_branches": [
+          "r6:modern_hd_battle_runtime.go:331 drawModernHDBattleBody"
+        ],
+        "note": ""
+      },
+      {
+        "go": "native_physical_body.go:60",
+        "func": "prepareNativePhysicalBodyResources",
+        "rust": "fd2_game::game::Game::prepare_native_physical_body_resources",
+        "todo_branches": [],
+        "note": "HD 素材預檢（validatePhysicalScenery、prepareBattleHDResources）移植，移除 todo!；主題非 nil 就做（Go 同）"
+      },
+      {
+        "go": "native_physical_body.go:211",
+        "func": "attachNativePhysicalBody",
+        "rust": "fd2_game::game::Game::attach_native_physical_body",
+        "todo_branches": [],
+        "note": "出發與捲動工作帶 HD 來源；捲動來源檢查在原版模式也執行"
+      }
+    ],
+    "rust_only": [
+      {
+        "rust": "fd2_game::game::ModernBattleThemeAsset",
+        "note": "Go modernThemeAsset 中戰鬥各角色用到的欄位"
+      },
+      {
+        "rust": "fd2_game::game::ModernBattleHDBanks",
+        "note": "尚未併進主題的畫格組（動畫與效果），載入器在這上面做"
+      },
+      {
+        "rust": "fd2_game::game::ModernBattleHDStaged",
+        "note": "兩張畫格表一起發布的交易（Go stageBattleHDBanks 回傳的 func()）"
+      },
+      {
+        "rust": "fd2_game::game::ModernThemeNotices",
+        "note": "延後檢查的訊息收集器，主題集合的複本共用"
+      },
+      {
+        "rust": "fd2_game::game::ModernStoryPortraitSet::battle_animation",
+        "note": "登錄且沒被延後檢查拒收的資源（Go 在拒收時 delete）"
+      },
+      {
+        "rust": "fd2_game::game::ModernStoryPortraitSet::battle_surface",
+        "note": "同上，場景圖"
+      },
+      {
+        "rust": "fd2_game::game::load_modern_physical_sfx_from",
+        "note": "測試用：原版音效庫中繼資料目錄由呼叫端指定"
+      },
+      {
+        "rust": "fd2_game::game::NativePhysicalScrollStage",
+        "note": "Go appendScroll 閉包的參數"
+      }
+    ]
+  },
+  "r6_333_second": {
+    "rule": "#333 第二片（HD 戰鬥繪製與指令演出的 HD 畫格）：開關仍固定原版（main.rs 的 interface_mode）；原版（F2、F11 都關）的畫格、狀態、延遲與 ACK 不變。物理演出（近戰）的前奏、出發捲動、本體與返回 DAC 走 HD 戰鬥世界（1920x1200，CPU 合成）；指令 0、1、2、3、5、6、7、8、9 AI、24、28、29、30、32 到 35 的畫格庫在演出建立時綁定（原版模式也執行，Go 同），繪製時 HD 畫格先於原生畫格。只開 F2 仍停在 todo! 的分支只剩複合地圖尾段（#334，指令 32 到 35，主題登錄了 HD 地圖精靈時）；明細見 PORTING.md「#333 第二片」。",
+    "functions": [
+      {
+        "go": "modern_hd_battle_camera.go:51",
+        "func": "modernBattleCameraBase",
+        "rust": "fd2_game::game::modern_battle_camera_base",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_camera.go:80",
+        "func": "presentationZoom",
+        "rust": "fd2_game::game::ModernHDBattleGPU::presentation_zoom",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_camera.go:89",
+        "func": "modernBattleCameraGeometry",
+        "rust": "fd2_game::game::modern_battle_camera_geometry",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_camera.go:97",
+        "func": "modernBattleCameraClip",
+        "rust": "fd2_game::game::modern_battle_camera_clip",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_gpu.go:83",
+        "func": "allLayers",
+        "rust": "fd2_game::game::ModernHDBattlePlan::all_layers",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_gpu.go:103",
+        "func": "opacity",
+        "rust": "fd2_game::game::ModernHDBattleLayer::opacity",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_gpu.go:110",
+        "func": "resetSources",
+        "rust": "fd2_game::game::ModernHDBattleGPU::reset_sources",
+        "todo_branches": [],
+        "note": "CPU 合成：沒有 GPU 貼圖表，清除的是畫格快取與打包著色貼圖"
+      },
+      {
+        "go": "modern_hd_battle_gpu.go:120",
+        "func": "modernHDBattleFrameKey",
+        "rust": "fd2_game::game::ModernHDBattleGPU::frame_key_of",
+        "todo_branches": [],
+        "note": "摘要內容同 Go（鏡頭縮放、調色盤、底圖、減色與混色、各層）"
+      },
+      {
+        "go": "modern_hd_battle_gpu.go:184",
+        "func": "close",
+        "rust": "fd2_game::game::ModernHDBattleGPU::close",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_gpu.go:220",
+        "func": "modernHDBattleNativeImage",
+        "rust": "fd2_game::game::modern_hd_battle_native_image",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_runtime.go:133",
+        "func": "modernHDBattlePlan",
+        "rust": "fd2_game::game::Game::modern_hd_battle_plan",
+        "todo_branches": [],
+        "note": "面板文字的 raster 快取留在來源裡（&mut）"
+      },
+      {
+        "go": "modern_hd_battle_runtime.go:236",
+        "func": "publishModernHDBattle",
+        "rust": "fd2_game::game::Game::publish_modern_hd_battle",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_runtime.go:244",
+        "func": "publishModernHDBattlePlan",
+        "rust": "fd2_game::game::Game::publish_modern_hd_battle_plan",
+        "todo_branches": [],
+        "note": "世界放在 modern_hd_battle_gpu.world，螢幕清成透明；沒有獨立世界時縮到邏輯畫面"
+      },
+      {
+        "go": "modern_hd_battle_runtime.go:263",
+        "func": "modernHDBattlePreludeSources",
+        "rust": "fd2_game::game::Game::modern_hd_battle_prelude_sources",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_surface_lut.go:40",
+        "func": "newModernBattleSurfaceLUTBasis",
+        "rust": "fd2_game::game::new_modern_battle_surface_lut_basis",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_surface_lut.go:67",
+        "func": "profile",
+        "rust": "fd2_game::game::ModernBattleSurfaceLUTBasis::profile",
+        "todo_branches": [],
+        "note": "基底與 profile 是 Arc 加內部鎖，來源複製後共用同一份快取"
+      },
+      {
+        "go": "modern_hd_battle_surface_lut.go:82",
+        "func": "validate",
+        "rust": "fd2_game::game::ModernBattleSurfaceLUT::validate",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_surface_lut.go:95",
+        "func": "nativeFrame",
+        "rust": "fd2_game::game::ModernBattleSurfaceLUT::native_frame",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_surface_lut.go:108",
+        "func": "prepare",
+        "rust": "fd2_game::game::ModernBattleSurfaceLUT::prepare",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_surface_lut.go:192",
+        "func": "prepared",
+        "rust": "fd2_game::game::ModernBattleSurfaceLUT::prepared",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_battle_surface_lut.go:207",
+        "func": "prepareModernBattleSurfaceSource",
+        "rust": "fd2_game::game::prepare_modern_battle_surface_source",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_command0.go:40",
+        "func": "modernHDCommandShade",
+        "rust": "fd2_game::game::modern_hd_command_shade",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_command0.go:60",
+        "func": "bindModernHDCommandOpening",
+        "rust": "fd2_game::game::bind_modern_hd_command_opening",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_command0.go:127",
+        "func": "bindModernHDCommand0",
+        "rust": "fd2_game::game::bind_modern_hd_command0",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_command0.go:189",
+        "func": "bindModernHDCommandTail",
+        "rust": "fd2_game::game::bind_modern_hd_command_tail",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_command0.go:223",
+        "func": "sourceFrames",
+        "rust": "fd2_game::game::ModernHDCommandBank::source_frames for ModernHDCommand0Frames",
+        "todo_branches": [],
+        "note": "Rust 以 trait 提供 source_frames 與 source_frames_mut（Go 的 sourceFrames 回傳指向實際來源的值複本）"
+      },
+      {
+        "go": "modern_hd_command0.go:235",
+        "func": "modernFrame",
+        "rust": "fd2_game::game::ModernHDFrameJob::modern_frame_slot for NativeCommand0PresentationJob",
+        "todo_branches": [],
+        "note": "回傳 (群組, 序號)；畫格由 Game::draw_modern_hd_job_frame 暫時取出、畫完放回"
+      },
+      {
+        "go": "modern_hd_command1.go:17",
+        "func": "bindModernHDCommand1Sources",
+        "rust": "fd2_game::game::bind_modern_hd_command1_sources",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_command1.go:65",
+        "func": "sourceFrames",
+        "rust": "fd2_game::game::ModernHDCommandBank::source_frames for ModernHDCommand1Frames",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_command1.go:77",
+        "func": "modernFrame",
+        "rust": "fd2_game::game::ModernHDFrameJob::modern_frame_slot for NativeCommand1PresentationJob",
+        "todo_branches": [],
+        "note": "Rust 的指令 1 與指令 4、5 合成一個工作（NativeCommand5PresentationJob，畫格庫是 ModernHDCommand5Frames，形狀同 ModernHDCommand1Frames）"
+      },
+      {
+        "go": "modern_hd_command5.go:18",
+        "func": "bindModernHDCommand5Handler",
+        "rust": "fd2_game::game::bind_modern_hd_command5_handler",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_command5.go:55",
+        "func": "sourceFrames",
+        "rust": "fd2_game::game::ModernHDCommandBank::source_frames for ModernHDCommand5Frames",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_command5.go:67",
+        "func": "modernFrame",
+        "rust": "fd2_game::game::ModernHDFrameJob::modern_frame_slot for NativeCommand5PresentationJob",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_compound.go:16",
+        "func": "bindModernHDCompoundScenery",
+        "rust": "fd2_game::game::bind_modern_hd_compound_scenery",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_compound.go:76",
+        "func": "bindModernHDCompoundFrames",
+        "rust": "fd2_game::game::bind_modern_hd_compound_frames",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_compound.go:156",
+        "func": "drawModernHDCompoundFrame",
+        "rust": "fd2_game::game::Game::draw_modern_hd_compound_frame",
+        "todo_branches": [
+          "modern_hd_compound_map.go drawModernHDCompoundMapFrame（#334 複合地圖尾段 HD 世界）"
+        ],
+        "note": "hdMap 的分支（drawModernHDCompoundMapFrame）是 #334 的 todo!；沒有畫面的呈現回報用丟棄的畫布"
+      },
+      {
+        "go": "modern_hd_compound.go:192",
+        "func": "bindModernHDCompoundPrelude",
+        "rust": "fd2_game::game::bind_modern_hd_compound_prelude",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_compound.go:221",
+        "func": "bindModernHDCompoundActor",
+        "rust": "fd2_game::game::bind_modern_hd_compound_actor",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_compound.go:246",
+        "func": "bindModernHDCompoundActorSlide",
+        "rust": "fd2_game::game::bind_modern_hd_compound_actor_slide",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_compound.go:262",
+        "func": "modernCompoundFigureResources",
+        "rust": "fd2_game::game::modern_compound_figure_resources",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_compound.go:266",
+        "func": "modernCompoundEffectResources",
+        "rust": "fd2_game::game::modern_compound_effect_resources",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_compound.go:270",
+        "func": "modernCompoundArchiveResources",
+        "rust": "fd2_game::game::modern_compound_archive_resources",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_compound.go:298",
+        "func": "prepareModernHDCommandBanks",
+        "rust": "fd2_game::game::prepare_modern_hd_command_banks",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_flame_embers.go:34",
+        "func": "modernHDFlameEmberLayers",
+        "rust": "fd2_game::game::modern_hd_flame_ember_layers",
+        "todo_branches": [],
+        "note": "指令 29 的消費端（modernFrame）尚未移植，見 split strike 的 todo! 守門"
+      },
+      {
+        "go": "modern_hd_ordinary.go:17",
+        "func": "bindModernHDOrdinarySources",
+        "rust": "fd2_game::game::bind_modern_hd_ordinary_sources",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_ordinary.go:76",
+        "func": "modernFrame",
+        "rust": "fd2_game::game::ModernHDFrameJob::modern_frame_slot for NativeCommand9AIPresentationJob",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_ordinary.go:100",
+        "func": "sourceFrames",
+        "rust": "fd2_game::game::ModernHDCommandBank::source_frames for ModernHDOrdinaryFrames",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_ordinary.go:112",
+        "func": "modernFrame",
+        "rust": "fd2_game::game::ModernHDFrameJob::modern_frame_slot for NativeCommand6PresentationJob",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_ordinary.go:134",
+        "func": "modernFrame",
+        "rust": "fd2_game::game::ModernHDFrameJob::modern_frame_slot for NativeCommand3PresentationJob",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_ordinary.go:158",
+        "func": "modernFrame",
+        "rust": "fd2_game::game::ModernHDFrameJob::modern_frame_slot for NativeCommand7PresentationJob",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_ordinary.go:182",
+        "func": "modernFrame",
+        "rust": "fd2_game::game::ModernHDFrameJob::modern_frame_slot for NativeCommand8PresentationJob",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_ordinary.go:206",
+        "func": "modernFrame",
+        "rust": "fd2_game::game::ModernHDFrameJob::modern_frame_slot for NativeCommand2PresentationJob",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_ordinary_scenery.go:18",
+        "func": "match",
+        "rust": "fd2_game::game::ModernOrdinarySceneryMatcher::matching",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_ordinary_scenery.go:59",
+        "func": "bindModernHDOrdinaryScenery",
+        "rust": "fd2_game::game::bind_modern_hd_ordinary_scenery",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_ordinary_scenery.go:155",
+        "func": "modernBattleSurfaceNativeFrame",
+        "rust": "fd2_game::game::modern_battle_surface_native_frame",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_packed_colour.go:13",
+        "func": "validModernHDPackedShader",
+        "rust": "fd2_game::game::valid_modern_hd_packed_shader",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_packed_colour.go:17",
+        "func": "validateModernHDPackedGuide",
+        "rust": "fd2_game::game::validate_modern_hd_packed_guide",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_packed_colour.go:53",
+        "func": "modernHDPackedTargetSource",
+        "rust": "fd2_game::game::modern_hd_packed_target_source",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_packed_colour.go:79",
+        "func": "modernHDPackedTextureKey",
+        "rust": "fd2_game::game::modern_hd_packed_texture_key",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_packed_colour.go:89",
+        "func": "modernHDPackedPicture",
+        "rust": "fd2_game::game::modern_hd_packed_picture",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "native_command0_presentation.go:172",
+        "func": "startNativeCommand0Presentation",
+        "rust": "fd2_game::game::Game::start_native_command0_presentation",
+        "todo_branches": [],
+        "note": "建立時綁定 HD 畫格庫（bindModernHDCommand0、場景、面板文字、預備）；原版模式也執行（Go 同）"
+      },
+      {
+        "go": "native_command0_presentation.go:498",
+        "func": "drawNativeCommand0Presentation",
+        "rust": "fd2_game::game::Game::present_native_command0",
+        "todo_branches": [],
+        "note": "HD 畫格先於原生畫格"
+      },
+      {
+        "go": "native_command2_presentation.go:93",
+        "func": "startNativeCommand2Presentation",
+        "rust": "fd2_game::game::Game::start_native_command2_presentation",
+        "todo_branches": [],
+        "note": "同上，綁 bindModernHDOrdinarySources"
+      },
+      {
+        "go": "native_command3_presentation.go:51",
+        "func": "startNativeCommand3Presentation",
+        "rust": "fd2_game::game::Game::start_native_command3_presentation",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "native_command5_presentation.go:53",
+        "func": "startNativeCommand5Presentation",
+        "rust": "fd2_game::game::Game::start_native_indexed_damage_command",
+        "todo_branches": [],
+        "note": "指令 1、4、5 共用；指令 1 綁 bindModernHDCommand1Sources"
+      },
+      {
+        "go": "native_command6_presentation.go:57",
+        "func": "startNativeCommand6Presentation",
+        "rust": "fd2_game::game::Game::start_native_command6_presentation_at_cursor",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "native_command7_presentation.go:51",
+        "func": "startNativeCommand7Presentation",
+        "rust": "fd2_game::game::Game::start_native_command7_presentation",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "native_command8_presentation.go:49",
+        "func": "startNativeCommand8Presentation",
+        "rust": "fd2_game::game::Game::start_native_command8_presentation",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "native_command9_ai_presentation.go:53",
+        "func": "startNativeCommand9AIPresentation",
+        "rust": "fd2_game::game::Game::execute_native_ai_command9",
+        "todo_branches": [],
+        "note": "演出者用待機動畫（actorIdle），不是 actorEffect（Go 同）"
+      },
+      {
+        "go": "native_command28_presentation.go:392",
+        "func": "drawNativeCommand28Presentation",
+        "rust": "fd2_game::game::Game::present_native_command28",
+        "todo_branches": [],
+        "note": "HD 畫格先於原生畫格"
+      },
+      {
+        "go": "native_command32_presentation.go:106",
+        "func": "startNativeCommand32Presentation",
+        "rust": "fd2_game::game::Game::start_native_command32_presentation",
+        "todo_branches": [
+          "modern_hd_compound_map.go stageModernHDCompoundMap（#334：主題登錄 HD 地圖精靈時）"
+        ],
+        "note": "綁前奏、施放者、滑入、效果各段與背景台座；地圖尾段（bindModernHDCompoundMap*、stageModernHDCompoundMap）屬 #334"
+      },
+      {
+        "go": "native_command33_presentation.go:55",
+        "func": "startNativeCommand33Presentation",
+        "rust": "fd2_game::game::Game::start_native_command33_presentation",
+        "todo_branches": [
+          "modern_hd_compound_map.go stageModernHDCompoundMap（#334：主題登錄 HD 地圖精靈時）"
+        ],
+        "note": "同上"
+      },
+      {
+        "go": "native_command34_presentation.go:57",
+        "func": "startNativeCommand34Presentation",
+        "rust": "fd2_game::game::Game::start_native_command34_presentation",
+        "todo_branches": [
+          "modern_hd_compound_map.go stageModernHDCompoundMap（#334：主題登錄 HD 地圖精靈時）"
+        ],
+        "note": "同上"
+      },
+      {
+        "go": "native_command35_presentation.go:57",
+        "func": "startNativeCommand35Presentation",
+        "rust": "fd2_game::game::Game::start_native_command35_presentation",
+        "todo_branches": [
+          "modern_hd_compound_map.go stageModernHDCompoundMap（#334：主題登錄 HD 地圖精靈時）"
+        ],
+        "note": "同上"
+      },
+      {
+        "go": "native_command24_presentation.go:133",
+        "func": "startNativeCommand24Presentation",
+        "rust": "fd2_game::game::Game::start_native_command24_presentation",
+        "todo_branches": [],
+        "note": "分割打擊：暫存、綁定、面板文字與 modernFrame 都已移植；原版模式也執行（Go 同）"
+      },
+      {
+        "go": "native_command29_presentation.go:69",
+        "func": "startNativeCommand29Presentation",
+        "rust": "fd2_game::game::Game::start_native_derived_strike_presentation",
+        "todo_branches": [],
+        "note": "分割打擊：暫存、綁定、面板文字與 modernFrame 都已移植；原版模式也執行（Go 同）"
+      },
+      {
+        "go": "native_palette_ramp.go:164",
+        "func": "drawNativePaletteRamp",
+        "rust": "fd2_game::game::Game::draw_native_palette_ramp",
+        "todo_branches": [],
+        "note": "HD 物理演出返回 DAC：移除 todo!"
+      },
+      {
+        "go": "native_physical_scene.go:372",
+        "func": "drawNativePhysicalPrelude",
+        "rust": "fd2_game::game::Game::draw_native_physical_prelude",
+        "todo_branches": [],
+        "note": "出發與捲動（publishModernHDBattle）：移除 todo!"
+      },
+      {
+        "go": "native_physical_body.go:419",
+        "func": "drawNativePhysicalBody",
+        "rust": "fd2_game::game::Game::draw_native_physical_body",
+        "todo_branches": [],
+        "note": "本體：移除 todo!"
+      },
+      {
+        "go": "modern_hd_flame_embers.go:20",
+        "func": "modernHDFlameEmberTick",
+        "rust": "fd2_game::game::modern_hd_flame_ember_tick",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_split_strike.go:14",
+        "func": "stageModernHDSplitStrikeBanks",
+        "rust": "fd2_game::game::Game::stage_modern_hd_split_strike_banks",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_split_strike.go:36",
+        "func": "stageModernHDSplitStrikeTargetBanks",
+        "rust": "fd2_game::game::Game::stage_modern_hd_split_strike_target_banks",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_split_strike.go:120",
+        "func": "bindPanelText",
+        "rust": "fd2_game::game::ModernHDSplitStrike::bind_panel_text",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_split_strike.go:127",
+        "func": "withPanelSources",
+        "rust": "fd2_game::game::ModernHDSplitStrike::with_panel_sources",
+        "todo_branches": [],
+        "note": "Rust 的 withPanelSources 取值回傳（Go 改指標內容）"
+      },
+      {
+        "go": "modern_hd_split_strike.go:134",
+        "func": "withPanelFrame",
+        "rust": "fd2_game::game::ModernHDSplitStrike::with_panel_frame",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_split_strike.go:149",
+        "func": "bindModernHDSplitStrike",
+        "rust": "fd2_game::game::bind_modern_hd_split_strike",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_split_strike.go:191",
+        "func": "actorEndSources",
+        "rust": "fd2_game::game::ModernHDSplitStrike::actor_end_sources",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_split_strike.go:196",
+        "func": "addTarget",
+        "rust": "fd2_game::game::ModernHDSplitStrike::add_target",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_split_strike.go:226",
+        "func": "targetEndSources",
+        "rust": "fd2_game::game::ModernHDSplitStrike::target_end_sources",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_split_strike.go:257",
+        "func": "frame",
+        "rust": "fd2_game::game::ModernHDSplitStrike::frame",
+        "todo_branches": [],
+        "note": "回傳畫格複本（Go 回傳指向庫內畫格的指標），面板文字已綁"
+      },
+      {
+        "go": "modern_hd_split_strike.go:297",
+        "func": "modernFrame",
+        "rust": "fd2_game::game::NativeCommand24PresentationJob::modern_frame",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_split_strike.go:310",
+        "func": "modernFrame",
+        "rust": "fd2_game::game::NativeCommand29PresentationJob::modern_frame",
+        "todo_branches": [],
+        "note": "指令 28 的序列由 present_native_command28 先處理（Go 的 drawNativeCommand29Presentation 同樣先轉給它）"
+      }
+    ],
+    "rust_only": [
+      {
+        "rust": "fd2_game::game::ModernHDCommandBank",
+        "note": "Go modernHDCommandBankSource 介面：source_frames、source_frames_mut、group_mut"
+      },
+      {
+        "rust": "fd2_game::game::ModernHDFrameJob",
+        "note": "各演出工作的 modernFrame()：回傳 (群組, 序號)"
+      },
+      {
+        "rust": "fd2_game::game::ModernHDGroup",
+        "note": "畫格庫的群組：前奏、施放者、脈衝、處理器、尾段"
+      },
+      {
+        "rust": "fd2_game::game::Game::draw_modern_hd_job_frame",
+        "note": "把目前畫格從工作取出、畫、放回（Go 是指標）"
+      },
+      {
+        "rust": "fd2_game::game::draw_modern_hd_frame_or_continue",
+        "note": "各 presentNativeCommandN 開頭的 HD 嘗試"
+      },
+      {
+        "rust": "fd2_game::game::draw_modern_hd_compound_or_continue",
+        "note": "指令 32 到 35 的同一段"
+      },
+      {
+        "rust": "fd2_game::game::stage_modern_battle_hd_banks",
+        "note": "沒有主題時不暫存（Go 的接收者是 nil）"
+      },
+      {
+        "rust": "fd2_game::game::stage_modern_hd_compound_map",
+        "note": "Go stageModernHDCompoundMap 的守門：主題有 HD 地圖精靈時 todo!（#334）"
+      },
+      {
+        "rust": "fd2_game::game::ModernHDFlameEmberState",
+        "note": "Go modernHDFlameEmberState"
+      },
+      {
+        "rust": "fd2_game::game::fill_base_six_times",
+        "note": "沒有鏡頭縮放時的底圖六倍放大快速路徑，與 draw_image 逐位元相同"
       }
     ]
   }

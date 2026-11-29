@@ -179,6 +179,10 @@ impl PlayerRunner {
         if let Some(opening) = &self.game.modern_opening_view {
             return Some(opening.clone());
         }
+        // Go `DrawFinalScreen`：HD 戰鬥世界先於 HD 地圖世界（兩者不會同時可見）。
+        if self.game.modern_hd_battle_visible {
+            return self.game.modern_hd_battle_gpu.as_ref().and_then(|gpu| gpu.world.clone());
+        }
         self.game.modern_hd_world_visible.then(|| self.game.modern_hd_map_gpu.as_ref()?.world.clone()).flatten()
     }
 
@@ -187,6 +191,9 @@ impl PlayerRunner {
             || self.game.modern_story_portraits.as_ref().is_some_and(|set| {
                 set.map_sprites_hd.len() == 125
                     || (self.game.modern_opening.is_some() && !self.game.title_phase.is_empty())
+                    // HD 戰鬥世界（1920x1200）也是獨立世界，顯示走 CPU 路徑（GPU 顯示清單只有 640x400 的邏輯畫面）。
+                    || set.has_battle_animations()
+                    || set.has_battle_surfaces()
             })
             || self.game.has_facility_scene_layers()
             || self.game.modern_hd_interface_enabled()

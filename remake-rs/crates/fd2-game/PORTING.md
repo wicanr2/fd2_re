@@ -3772,3 +3772,228 @@ Go 的 `modern_hd_indexed_transition_test.go`（`FrozenFramesAndNativeControl`�
 | `tools/rust_r6_hd_text.sh` | 1 passed（襯線字型） |
 
 第 2 到 30 章的受控重播與 `fd2-app` clippy 沒有在這一輪跑（`fd2-app` 未改；重播由主迴圈執行）。原版與 F2 的畫面不變靠現有測試保證（整套 913 項含原版、F2 的設施、整備、商店、教會、狀態、到期、獎勵、列震動畫格測試全數通過），以及新增的 `native_draw_is_unchanged_without_a_theme`（轉場、事件 61）與 `native_present_is_unchanged_without_a_theme`（治療）。
+
+### R6 HD 戰鬥素材與場景來源（#333 第一片）
+
+開關仍固定原版：`main.rs` 把 `interface_mode` 設成原版、工具列「介面」鈕只切標題選單，這一片都沒有動。原版（F2、F11 都關）的畫格、狀態、延遲與 ACK 不變：新的 HD 分支都在 `modern_story_portraits` 之後。唯一在原版模式也執行的新程式是場景的捲動與出發來源（`modernHDBattleScrollScenerySources`，Go 在 `prepareNativePhysicalDeparture` 與 `attachNativePhysicalBody` 無條件呼叫），它是演出的失敗即關閉檢查，見下「原版模式的檢查」。
+
+移植的 Go：
+
+- `modern_story_portrait.go` 的戰鬥各角色：`battle_animation_hd_set`、`battle_effect_hd_set`、`battle_surface_hd`、`battle_presentation_profile`、`battle_physical_sfx_hd`、`battle_hud_panel`、`battle_action_icon_set`。Go 在 `loadModernStoryPortraitSetWithProgress` 的一個迴圈逐項載入；Rust 的主題載入是數個獨立的清冊掃描，`ModernStoryPortraitSet::load_battle_art(catalog, root)` 是第五個（接在 `load_ui_icon_art` 之後，`player_theme_loader` 呼叫）。全有或全無：任何一項失敗，`self` 不變。`battle_action_icon_set` 原本不在這一片的範圍，但 #332 第一片的指令環要主題帶四個圖示（`battle_action_icons.len() == 4`），而正式主題一直載不到，所以一併載入。
+- `modern_hd_battle_assets.go` 全部：描述檔、HD 矩形（正好四個整數欄位）、`modernBattleHDContract`、`loadModernBattleHDAsset`（原生來源核對：`animation.json` 雜湊與 `figani::load_separated_archive_resource`）、透明度契約、按需解碼的 `stageModernBattleHDResources`／`publish`／`prepareBattleHDResources`／`prepareBattleHDEffects`／`prepareBattleHDBanks`／`verifyBattleHDResource`。
+- `modern_hd_battle_surface.go`：場景圖載入器、`battleSurfaceHD`、`decodedPicture`（最近用過的 12 張留在記憶體）、`validatePhysicalScenery`、`modernBattleTransitionSources`。
+- `modern_hd_battle_camera.go` 的 `loadModernBattlePresentation`；`modern_hd_physical_sfx.go` 的載入器與群組檢查；`modern_theme_deferred.go`（延後檢查的訊息與透明度摘要）；`modern_hd_visual_scale.go` 的 `UnmarshalJSON` 與 `valid`。
+- HD 戰鬥狀態欄（`main.go` 的 `drawBattlePanel`）：主題帶 `battleHUDPanel` 時換成主題的 149×42 面板（仍是 2 倍），原生數值核心不畫（`modernPanel`），血條填充與名字照原版。移除 `main.rs` 的 `todo!`。`modern_hd_battle_panel.go` 與 `modern_hd_battle_panel_chrome.go` 的面板文字收集、外框與字級預檢早已移植（`renderPhysicalBattlePanel`、`raster`、`freezeModernBattlePanelChrome`）。
+- `modern_hd_battle_scroll.go`：`modernHDBattleScrollScenerySources`、`modernHDBattleScrollSources`、`nativePhysicalBackgroundPresents`。`prepareNativePhysicalDeparture` 照 Go 重寫：每個出發畫格與捲動畫格都有 HD 來源（`leadSources`），台座底層與面板文字照 Go 綁定。`attachNativePhysicalBody` 的出發與捲動工作也帶 HD 來源（`hdSources`、`hdPhase`）。
+- `modern_hd_battle_candidate.go` 全部（離線候選，不由 `Draw` 呼叫）。
+- `modern_hd_battle_runtime.go`：`modernResources`，以及 `modernHDBattleWanted` 的 HD 美術判定（背景、台座、動畫登錄）。
+- `prepareNativePhysicalBodyResources` 的 HD 素材預檢（`validatePhysicalScenery` 與 `prepareBattleHDResources`）：主題非空就做（Go 同），移除 `todo!`。
+
+#### 原版模式的檢查
+
+Go 在原版模式（沒有主題、介面原版）也執行下列檢查，Rust 之前沒有：
+
+| 位置 | 條件 | 失敗 |
+|---|---|---|
+| `modernHDBattleScrollScenerySources`（出發的 `prepareNativePhysicalDeparture`、每次捲動的 `attachNativePhysicalBody`） | 來源與目標底圖各 64000 位元組、至少一格；三張捲動背景是 320×100 且可還原成不依目的端的遮罩；每格的 `ContentX` 是 0 或 320、`BGX = 320 - ContentX`、`ViewportX` 在 0 到 320、`BGLayers` 有 1 到 10 個且索引在 0 到 2；每個 BG 層能寫進 640 寬的工作緩衝 | 整個演出失敗（場景預備回錯誤，不改任何單位或亂數） |
+| `modernPhysicalBackdropScenery`（出發目標側、每次捲動的下一個背景） | 背景幾何屬三種審查過的形狀才處理；`modernHDBattleSurfaceFrame` 要求原生解碼不依目的端；台座不得與面板或 BG 交會 | 同上 |
+| 出發畫格的 `modernPhysicalScenery(scene, false)` 與 `bindModernPhysicalBaseScenery` | 同上 | 同上 |
+
+Rust 的實測（測試 `scroll_scene_sources_rebuild_the_native_frames_in_faithful_mode`、`scroll_scene_sources_rebuild_the_native_frames_for_every_reviewed_scenery_pair`、`scroll_scene_sweeps_every_native_background_in_faithful_mode`，原版分離包）：原版分離包的場景固定（第一章弓手 FIGANI 8 對山賊 FIGANI 96，兩次射擊加一次反擊）在七對審查過的背景（55:5、4:5、5:6、6:4、7:10、34:36、36:37）與兩個方向，出發、捲動與本體的每一個有畫面的工作，其 HD 來源重組出的索引畫面都等於原生畫格；掃過全部 56 個原生背景當攻方背景（守方 BG5）與當守方背景（攻方 BG55）、兩個方向共 224 個場景，場景預備與本體建立全部成功，沒有任何一個被新檢查拒收。
+
+#### 偏離 Go 的地方
+
+- Go 的資源是指標，預備函式改寫 `Frames`、拒收時從 map 刪掉；Rust 的 `ModernBattleHDResource`、`ModernBattleSurfaceHD` 是共用狀態的控制代碼（`Arc<Mutex<_>>`），主題集合的複本共用同一份解碼結果，兩個控制代碼相等就是同一份狀態。延後檢查拒收時把資源標成 rejected，查詢函式（`battle_animation`、`battle_effect`、`battle_surface`、`has_battle_animations`、`has_battle_surfaces`）略過它，行為等同 Go 的 delete。`ModernThemeNotices` 是共用的訊息收集器，`Game::surface_modern_theme_notices` 在遊戲更新開頭取走並顯示（Go `surfaceModernThemeNotices`）。
+- `ModernBattleThemeAsset` 是 Go `modernThemeAsset` 中戰鬥各角色用到的欄位，缺欄位取零值，與 Go 的 `json.Unmarshal` 相同；清冊 JSON 的其他角色由別的載入器處理，這裡略過。
+- 載入器收集清冊後，動畫、效果、場景圖三組各在一條執行緒上依清冊順序載入、遇錯即停（`std::thread::scope`），回報清冊索引最小的錯誤；同時執行的條數是處理器數的一半、最多三（Go `modernThemeLoadWorkers`）。
+- 撞擊音效：Go 載入時把 Ogg Vorbis 解成 44.1 kHz 雙聲道 PCM；Rust 與其他音效庫一致，只保存核對過的 Ogg 位元組，解碼在 `fd2-app` 播放時做（KNOWN_DIFFERENCES `physical-sfx-encoded`）。
+- 離線候選的 HD 圖收預乘的 `Picture`，輸出也是 `Picture`；部分透明像素的 `draw.Over` 以預乘 8 位元來源計算（KNOWN_DIFFERENCES `candidate-premultiplied-over`）。
+- `ModernBattlePresentationProfile` 帶浮點的 `max_zoom`，手動標 `Eq`（驗證後恆為 1.07）。
+- `ModernHDBattleSource` 新增 `clip`；第二片補 `SurfaceLUT`、`PackedShader`、`PackedColours` 與 `ModernHDBattleSources.FlameEmbers`（見「#333 第二片」）。
+
+#### 第一片之後的項目
+
+第一片沒有移植的項目（一般指令的畫格庫與背景比對、HD 戰鬥計畫與發布、前奏與本體繪製、鏡頭、場景 LUT、打包著色、火星、面板文字綁定）都在第二片移植，見「R6 HD 戰鬥繪製與指令演出（#333 第二片）」。輸入都由第一片備好：`scene.lead_sources`（出發與捲動畫格）、`job.hd_sources`（本體、出發、捲動、還原）、主題的 `battle_hd_frame`、`battle_surface_hd`、`battle_hud_panel`、`battle_presentation`、`modern_physical_sound`。
+
+#### KNOWN_DIFFERENCES
+
+| 名稱 | 差異 | 影響 |
+|---|---|---|
+| `physical-sfx-encoded` | 撞擊音效載入時不解碼，保存核對過的 Ogg 位元組；解碼後長度上限以最後一個 Ogg 頁的取樣位置換算（`G × 44100 / 48000 × 4 ≤ 352800`） | 標頭與長度合法但串流本身損壞的檔案，Go 在載入就拒收，Rust 到播放才發現（雜湊已核對，正式圖包不會發生） |
+| `candidate-premultiplied-over` | 離線候選的 `draw.Over` 以預乘 8 位元的 HD 來源計算 | 只有部分透明的像素與 Go 可能差 1；不透明與全透明逐位元相同 |
+| `battle-notices-no-log-file` | 延後檢查的拒收訊息以 `eprintln!` 對應 Go 的 `log.Printf` | 沒有日誌檔，只有標準錯誤 |
+
+#### 載入量測
+
+正式 HD 圖包，優化建置（`tools/rust_hd_load_measure.sh`，`measure_theme_load_phases`，每項測試各一個程序，`FD2_RUST_TARGET=target-battle`）：
+
+| 階段 | 時間 | RSS（累計） |
+|---|---|---|
+| `story_portraits` | 0.164 s | 50 MiB |
+| `map_art` | 1.008 s | 166 MiB |
+| `facility_art` | 0.413 s | 258 MiB |
+| `ui_icon_art` | 0.033 s | 262 MiB |
+| `battle_art`（本片新增） | 2.528 s | 269 MiB（+7 MiB） |
+| `opening` | 0.612 s | 272 MiB |
+| 合計 | 4.758 s | 272 MiB（峰值 272 MiB） |
+
+`measure_theme_load_whole`（`load_theme_art`，載入後丟棄）：2.881 s，載入後 RSS 205 MiB，峰值 272 MiB。同一台機器上其他程序的負載使每次差異可達 1.5 倍：前一片量到 `map_art` 0.623 s，本次兩輪是 1.008 s 與 1.382 s；`battle_art` 在載入器依序載入時量到 2.052 s（+3 MiB），分組並行後在 4 處理器限制下是 2.528 s，在 `tools/rust_r6_facility.sh` 的偵錯建置是 1.1 到 1.7 s（三輪 1.58、1.70、1.71 s，依序載入的對照是 2.09 s）。並行的收益有限，原因是時間花在讀檔與 SHA-256。
+
+載入只核對檔案、路徑、SHA-256 與 PNG 標頭，不解碼：清冊登錄的 2526 個 PNG 畫格（動畫 2118 個 1.38 GB、效果 408 個 0.19 GB）與 86 張場景圖（0.11 GB）都只讀檔、算 SHA-256、讀標頭，一格都沒解碼，所以載入階段只多 3 到 7 MiB；這 1.68 GB 的讀取與雜湊就是上表的 2 秒（Go 載入同樣讀並雜湊每個檔案）。解碼在戰鬥結算前（`prepare_native_physical_body_resources`）：偵錯建置量到每格約 5 到 8 ms，第一章弓手對山賊一場戰鬥的 4 個資源（32 格）0.13 到 0.20 s、RSS +63 MiB（同一次預備內相同雜湊的圖共用像素），換下一場時釋放前一場；86 張場景圖逐一解碼 1.0 到 1.3 s，快取只留最近 12 張。F2 主題下第一章場景預備（含原版素材）第一次 0.33 到 0.41 s，之後 0.07 到 0.12 s。若要讓載入更快，可以把畫格雜湊核對延到預備時；那會改變 Go 的載入時失敗即關閉契約，需要另行定案，這一片沒有做。
+
+#### 仍停在 `todo!` 的分支
+
+第二片之後的清單見「R6 HD 戰鬥繪製與指令演出（#333 第二片）」的「仍停在 `todo!` 的分支」。
+
+#### 測試
+
+Go 側對應的單元測試多半要 GPU 或原版分離包；下列是 Rust 新增的 35 項一般測試（`fd2-game` 913 到 948 項）與 5 項 `#[ignore]`（4 項 `real_art_*` 由 `tools/rust_r6_facility.sh` 執行，1 項手動掃描）：
+
+- 畫格組載入與按需解碼（`modern_hd_battle_assets_test.rs`，8 項）：Go `TestModernHDBattleAssetsCompleteAndAtomic`（完整資源、未預備取畫格報錯、重複資源、六種壞資源不發布）、`LazySetAtomic`（載入不解碼、預備失敗不發布也不釋放舊圖、成功預備釋放前一個）、`EmptyFrameRequiresCompleteNativeMask`（九種遮罩與墨跡組合）、`ExplicitBoundsAtomic`（八種明確 HD 矩形）、`ExplicitBoundsJSON`；Rust 新增：延後檢查拒收退回原版並通知一次、`visual_scale_percent` 只收 100 與 115 且只有 FIGANI 動畫可帶、`modernBattleHDContract` 的角色、封存與資源對應。
+- 場景圖（`modern_hd_battle_surface_test.rs`，8 項）：第一次使用才解碼且主題複本共用、必須是同一個製作來源（像素、遮罩、尺寸）、十六種載入契約違規不發布、四種延後拒收（缺端點、全滿遮罩有透明、壞 PNG 資料）各通知一次、檔案在載入後被改是硬性錯誤、快取只留最近 12 張（最近用過的不被擠掉、被釋放的再用時重新解碼）、無快取項目、透明度端點判斷。
+- 撞擊音效（`modern_hd_physical_sfx_test.rs`，4 項）：cue 與雜湊、Ogg 標頭與時間上限（十三種）、群組要五個 cue 且十三種契約違規不發布、`modern_physical_sound` 取代與保留原音。
+- 清冊載入與狀態欄（`modern_hd_battle_theme_test.rs`，5 項）：面板、圖示與呈現設定載入；二十五種壞項目都不改主題；呈現設定只收核准值（八種壞檔與 4096 位元組上限）；清冊身分；HD 狀態欄換成主題面板、血條位置與顏色不變、沒有面板的主題照原版。
+- 捲動來源（`modern_hd_battle_scroll_test.rs`，7 項）：Go `ScrollSurfaceKeepsOpaqueZeroAndTransparentMask`、`ScrollMetadataRejectsBeforePartialSources`（加八種中繼資料與兩種底圖、背景幾何違規）、合成的寬幅目標在兩個方向逐格重組出原生捲動畫格（含換列與遮罩歷史）、不改輸入；原版分離包的第一章弓手對山賊場景：出發、捲動與本體的來源逐格重組出原生畫格，七對審查過的背景（Go `FD2_HD_SCROLL_SCENERY`）與兩個方向。
+- 離線候選（`modern_hd_battle_candidate_test.rs`，3 項）：Go `NativeGeometry`（三個位置、三個方向、兩種旗標與填色、兩種位移與原生合成器逐像素相同）、`HDDetailsAlphaAndFill`、`RejectsInvalidSources`。
+- `real_art_battle_art_loads_on_demand_from_the_private_pack`：264 動畫、23 效果、86 場景圖、5 個撞擊音效、面板、四個圖示、呈現設定都載入，載入時一格都沒解碼；量測時間與記憶體。
+- `real_art_battle_assets_pass_the_deferred_checks_when_prepared`：每 20 筆動畫與每 4 筆效果（221 格）通過延後檢查、預備一場戰鬥的四個資源（32 格）、86 張場景圖逐一對上原生來源並通過檢查，量測解碼時間。
+- `real_art_battle_status_bar_draws_the_registered_hud_panel`：正式面板畫在狀態欄上。
+- `real_art_physical_scene_preflights_the_registered_hd_battle_art`：F2 主題下的場景預檢通過，原生畫格與沒有主題時逐位元組相同，`modernHDBattleWanted` 與清冊登錄一致。
+- `scroll_scene_sweeps_every_native_background_in_faithful_mode`（`#[ignore]`，手動執行）：56 個原生背景各當一次攻方背景與守方背景、兩個方向，共 224 個場景，預備與本體建立全部成功。
+
+`direct_pix_sites_are_reviewed`（`canvas/display_list_test.rs`）的審查表不變：新程式碼只用 `pixels_mut()`／`read_pixels()`。
+
+#### 驗證
+
+2026-11-30，工作樹 `work/wt-battle`（`f1c0165d` 之上），建置目錄 `target-battle`。
+
+| 命令 | 結果 |
+|---|---|
+| `tools/rust_game_test.sh`（主工作區的原版與 remake 素材以環境變數指定） | `cargo fmt --check`、`cargo clippy --all-targets -D warnings` 通過；`cargo test` 948 passed、0 failed、43 ignored（相對 #332 第二片的 913／38 新增 35 項、5 個 `#[ignore]`） |
+| `tools/rust_r6_facility.sh`（私人 HD 圖包） | 21 passed（原有 17 項加 4 項 `real_art_*`） |
+| `scroll_scene_sweeps_every_native_background_in_faithful_mode`（`--ignored`） | 224 個場景預備與本體建立全部成功，0 個被拒 |
+| `tools/rust_hd_load_measure.sh`（`FD2_RUST_TARGET=target-battle`） | 見「載入量測」 |
+
+`fd2-app` 的 clippy 與第 2 到 30 章的受控重播沒有在這一輪跑（`fd2-app` 未改、所有新項目都是 `pub(crate)`；重播由主迴圈執行）。原版與 F2 的畫面不變靠現有測試保證（整套 948 項含原版、F2 的戰鬥、設施、整備、商店、教會、狀態、到期、獎勵畫格測試全數通過），以及新增的原版分離包場景測試：出發、捲動與本體的來源重組出的索引畫面都等於原生畫格。原版模式新增的行為只有捲動與出發來源的檢查（見「原版模式的檢查」），七對審查過的背景與 224 個掃描場景都通過；若重播有任何一章改變，請先看那三處。
+
+### R6 HD 戰鬥繪製與指令演出（#333 第二片）
+
+開關仍固定原版：`main.rs` 的 `interface_mode` 與工具列「介面」鈕沒有動。原版（F2、F11 都關）的畫格、狀態、延遲與 ACK 不變：HD 繪製分支都在 `modern_story_portraits` 之後。原版模式也執行的新程式與 Go 相同，是演出建立時的失敗即關閉檢查，見下「原版模式的檢查」。
+
+#### 移植的 Go
+
+- `modern_hd_battle_gpu.go`：HD 戰鬥世界的合成（`ModernHDBattleGPU::draw`）、層序、畫格鍵（SHA-256）、快取重用、鏡頭擁有者。Go 在 GPU 上用 Kage 著色器合成 1920×1200 的世界；Rust 在 CPU 以 `Picture` 合成（見 KNOWN_DIFFERENCES `battle-shader-cpu`）。著色器只依取樣到的像素與 uniform、與位置無關，所以先對貼圖逐像素套用同一組運算（填色 33、減色、朝目標色混合，`f32`，用 `u2f`／`f2u` 模擬 llvmpipe 的 8 位元取樣與寫回），再以 `draw_image`（最近鄰、頂點對齊）畫到世界圖。底圖（320×200 調色盤圖）放大 6 倍；沒有鏡頭縮放時用快速路徑逐列複製（測試 `base_fast_path_equals_the_generic_draw` 證明與 `draw_image` 逐位元相同）。
+- `modern_hd_battle_camera.go`：鏡頭幾何（`Scale(zoom)` 加 `Translate((1-zoom)*W/2, (1-zoom)*H/2)`）、層裁切（`floor`／`ceil`）、`presentationZoom`（54 格的 smoothstep，最大 1.07，擁有者或主題改變時重新開始）、`modernBattleCameraBase`（兩個面板區在底圖清零、只有兩個完整面板與場景都綁定時啟用）。打擊停格（`modernPhysicalImpactHoldMillis`）第一片已移植。
+- `modern_hd_battle_runtime.go`：`modernHDBattlePlan`（HD 畫格、場景圖、面板文字、鏡頭底圖）、`publishModernHDBattle`、`publishModernHDBattlePlan`、`modernHDBattlePreludeSources`、`drawModernHDBattlePrelude`、`drawModernHDBattleBody`、`syncModernHDBattleOwner`；`ModernHDBattleSource` 補 `SurfaceLUT`、`PackedShader`、`PackedColours`，`ModernHDBattleSources` 補 `FlameEmbers`。
+- `modern_hd_battle_surface_lut.go`：基底與 profile（`Arc` 加內部鎖，來源複製後共用同一份快取）、`validate`、`nativeFrame`、`prepare`、`prepared`、`prepareModernBattleSurfaceSource`。`modern_hd_packed_colour.go`：指令 6 受擊色循環的打包著色（來源、貼圖鍵、四近鄰色差插值）。`modern_hd_flame_embers.go`：指令 29 的 22 個火星層與取樣游標。
+- `modern_hd_ordinary.go`、`modern_hd_ordinary_scenery.go`、`modern_hd_command0.go`、`modern_hd_command1.go`、`modern_hd_command5.go`、`modern_hd_compound.go`（除地圖尾段）：一般指令與複合指令的畫格庫綁定、背景與台座的原生 LUT 變體比對、畫格庫預備、`drawModernHDCompoundFrame`。Go 的 `modernHDCommandBankSource` 與各工作的 `modernFrame()` 在 Rust 是 `ModernHDCommandBank`（`source_frames`、`source_frames_mut`、`group_mut`）與 `ModernHDFrameJob`（`modern_frame_slot`，回傳群組與序號）；Go 的畫格是指標，Rust 的畫格由工作持有，繪製時 `Game::draw_modern_hd_job_frame` 把畫格暫時取出、畫完放回，工作留在 `Game` 裡，所以擁有者與鏡頭不會被當成換了演出。
+- `modern_hd_split_strike.go`：指令 24、29、30（分割打擊）的畫格庫（`bindModernHDSplitStrike`、`addTarget`、`actorEndSources`、`targetEndSources`、`frame`、`modernFrame`）與暫存（`stageModernHDSplitStrikeBanks`、`stageModernHDSplitStrikeTargetBanks`）。
+- 呼叫端：`native_physical_scene.rs` 的出發與捲動、`native_physical_body.rs` 的本體、`native_palette_ramp.rs` 與 `present.rs` 的物理演出返回 DAC、`present.rs` 無畫面重播的三處。`PlayerRunner::draw_window_layers` 在戰鬥世界可見時回傳它（`has_hd_window_layers` 也在主題登錄了戰鬥動畫或場景圖時為真，外殼走 CPU 路徑）。
+- 指令 28 的建立補上 Go 的 HD 暫存與發布：`prepareModernBattleSurfaceSource`（背景與台座場景圖）、`stageBattleHDBanks`、面板文字收集、`bindModernBattlePanelFrames`、`publishHD`。
+- 指令演出（`start_native_command0_presentation` 等的建立函式）依 Go 建立畫格庫並綁定背景台座、面板文字、預備素材；`native_damage_command_base` 補面板文字收集器（`localizedNativeCommand0Base` 的 `panelText`，整張底圖成功才提交）。
+
+#### 指令演出的 HD 畫格
+
+| 指令 | 畫格庫 | 來源 | 備註 |
+|---|---|---|---|
+| 0 | `ModernHDCommand0Frames`（前奏、施放者、脈衝、目標、尾段） | `bindModernHDCommand0` | 目標段依 FDOTHER 排程逐格綁特效層 |
+| 1、4、5 | `ModernHDCommand5Frames` | 指令 1：`bindModernHDCommand1Sources`；指令 4、5：`bindModernHDCommand5Handler` | Rust 的指令 1 與指令 4、5 合成一個工作（`NativeCommand5PresentationJob`），形狀與 Go 的 `modernHDCommand1Frames` 相同；指令 1 的轉場用 `build_native_command1_transition_sequence` 取來源 |
+| 2、3、6、7、8 | `ModernHDOrdinaryFrames` | `bindModernHDOrdinarySources` | 指令 6 帶打包著色；指令 2 的 `targets` 階段對應處理器群組 |
+| 9 AI | 同上 | 同上 | 處理器的演出者用待機動畫 `actorIdle`（Go 同），其餘指令用 `actorEffect` |
+| 28 | `NativeCommand28Sequence`（原本就綁了來源） | `bindModernPhysicalBaseScenery` | 第二片補 HD 暫存與發布、面板文字綁定與 `present_native_command28` 的 HD 繪製 |
+| 32、33、34、35 | `frames`（複合畫格） | `bindModernHDCompoundPrelude`、`Actor`、`ActorSlide`、`Frames`（滑入、主段、尾段）、`bindModernHDCompoundScenery` | 地圖尾段（`bindModernHDCompoundMap*`、`stageModernHDCompoundMap`）屬 #334 |
+| 24、29、30 | `ModernHDSplitStrike` | `bindModernHDSplitStrike` | 指令 29 另帶火星游標 |
+
+一般指令的畫格庫建好後依序做：`bindModernHDOrdinaryScenery`（逐格比對底圖與六種原生 LUT 變體，只接受完全吻合的，並用原生畫格重建底圖核對）、`bindModernBattlePanelBank`、`prepareModernHDCommandBanks`（BG／TAI 場景圖與 FIGANI／FDOTHER 畫格解碼）。HD 畫格先於原生畫格：`present_native_commandN` 開頭試 `draw_modern_hd_compound_frame`，畫成就標記已呈現，失敗就取消演出，主題沒有登錄這一格會用到的資源就落到原生畫格。
+
+#### 原版模式的檢查
+
+Go 在原版模式也執行，Rust 之前沒有；第二片依 Go 無條件執行：
+
+| 位置 | 失敗 |
+|---|---|
+| `bindModernHDCommandOpening`、`bindModernHDCommand0`、`bindModernHDCommandTail`、`bindModernHDOrdinarySources`、`bindModernHDCommand1Sources`、`bindModernHDCommand5Handler`：來源索引、鏡頭外的底圖長度、特效索引、打包著色值 | 演出建立失敗，不改任何單位或亂數 |
+| `bindModernHDOrdinaryScenery`：每格底圖必須吻合背景與台座的某個原生 LUT 變體，且用原生畫格重建後與底圖相同 | 同上 |
+| `bindModernHDCompound*`、`bindModernHDCompoundScenery`（指令 32 到 35） | 同上 |
+| `bindModernHDSplitStrike`、`addTarget`（指令 24、29、30） | 同上 |
+| 面板文字收集（`renderBattlePanelText` 的 `collected`）：有字型與在地化名稱時先點陣化預檢 | 同上 |
+
+#### 偏離 Go 的地方（KNOWN_DIFFERENCES）
+
+| 名稱 | 差異 | 影響 |
+|---|---|---|
+| `battle-shader-cpu` | 世界在 CPU 合成：著色器的填色、減色、混色先對貼圖逐像素套用，再以 `draw_image` 畫（`f32`，用 llvmpipe 的 8 位元換算） | 沒有 GPU 的黃金可對；不透明像素與 Go 的 CPU 後端模擬一致，部分透明像素與混色在最後一位元可能差 1 |
+| `battle-quality-fixed` | 品質固定 full（1920×1200，密度 1），沒有 `setQuality` | 與地圖世界相同 |
+| `hd-job-frame-take` | 畫格由工作持有，繪製時暫時取出；面板文字的 raster 快取跟著畫格存放 | 沒有可觀察的差異 |
+| `hd-before-native-check` | 指令 2、3、5、6、7、8、9 AI 的 `present_native_commandN` 在取原生畫格之前先試 HD（Go：原生畫格存在才試）；指令 0、24、28、29、32 到 35 與 Go 同序 | 只影響原生畫格與 HD 畫格不成對的損壞工作 |
+| `ack-scratch-canvas` | 沒有畫面的呈現回報（章重播）在要畫 HD 時畫到丟棄的 640×400 畫布 | 原版模式不建畫布 |
+| `split-strike-panel-copy` | `ModernHDSplitStrike.bind_panel_text` 保存收集器的複本（Go 保存指標） | 綁定時收集器已完成，內容相同 |
+| `physical-sfx-encoded`（第一片） | 撞擊音效保存 Ogg 位元組，解碼在 `fd2-app` | 見下「撞擊音效」 |
+
+#### 撞擊音效的播放端
+
+`modern_physical_sound` 回傳主題的 Ogg 位元組（48 kHz 單聲道）。`native_physical_body.rs` 把它交給 `play_native_physical_sound`，`new_pcm_voice` 把位元組放進 `AudioVoice::encoded`。`fd2-app/src/audio.rs` 的 `VoiceSync` 依 `AudioVoice::serial` 開始播放，`Fd2Sound::decoder` 依開頭位元組（`OggS`）選 `go_ebiten_audio::vorbis::decode_with_sample_rate(44100)`（`go_oggvorbis` 到 `go_vorbis`，重取樣為 Ebiten 的加窗 sinc），輸出 44.1 kHz 雙聲道。沒有改 `fd2-app` 的程式。測試 `real_art_physical_impact_ogg_decodes_and_plays_through_voice_sync`（`fd2-app/src/audio/audio_test.rs`，`#[ignore]`，手動用 `FD2_TEST_OPENING_CATALOG` 與 `FD2_TEST_OPENING_PACK`）以圖包裡的撞擊音效走同一條路：解碼成功、取樣數與最後一個 Ogg 頁的取樣位置相符、不是靜音、兩個聲道相同、`VoiceSync` 開始播放。
+
+#### 每幀成本
+
+優化建置（`cargo test --release`，`FD2_RUST_TARGET=target-battle`，4 處理器限制，同一台機器上其他程序的負載使每次差異可達 1.5 倍）。測試 `real_art_physical_battle_draws_every_stage_in_hd_and_measures_the_frame_cost`（第一章弓手對山賊，兩個方向，正式 HD 圖包）對每一格量 `modernHDBattlePlan` 加世界合成（不含外殼的貼圖上傳）：
+
+| 階段 | 格數 | 最小 | 平均 | 中位 | 最大 |
+|---|---|---|---|---|---|
+| 前奏 | 9 | 6.6 到 7.5 ms | 12.9 到 14.7 ms | 12.7 到 14.3 ms | 17 到 19 ms |
+| 出發與捲動 | 33 到 34 | 5.4 ms | 10.2 到 10.3 ms | 7.2 到 7.6 ms | 25 到 28 ms |
+| 本體 | 130 到 131 | 0.33 到 0.35 ms | 9.5 到 9.9 ms | 7.8 到 8.3 ms | 28 到 29 ms |
+
+60 Hz 的幀預算是 16.7 ms：平均在預算內，前奏與有多個大尺寸 HD 人物的格子超出。成本主要是每層的 `draw_image`（HD 人物約 830×857 像素，單層 1.7 到 2.6 ms）。測試設定（`opt-level = 1`）下同一組格子平均 35 到 45 ms；`draw_quad` 的兩條捷徑（全零來源保留目的端、不透明來源直接覆蓋，`blend_shortcuts_are_exact` 證明與通式相同）與底圖快速路徑把測試設定的平均從 70 到 80 ms 降到 35 到 45 ms。畫格鍵的 SHA-256 每格 0.1 到 0.6 ms。
+
+#### 仍停在 `todo!` 的分支
+
+只開 F2（`modern_story_portraits` 帶這張圖包、介面原版）時，戰鬥路徑走得到的 `todo!`：
+
+| 位置 | 條件 | 屬於 |
+|---|---|---|
+| `modern_hd_compound.rs` `stage_modern_hd_compound_map` | 指令 32、33、34、35 的演出建立時，主題登錄了 125 組 HD 地圖精靈（正式圖包都有） | #334：複合地圖尾段的 HD 世界（`newModernHDCompoundMapScene`、`bindModernHDCompoundMap*`、`stageModernHDCompoundMap`、`drawModernHDCompoundMapFrame`） |
+| `native_command9_player_presentation.rs`（兩處） | 玩家指令 9（地圖治療）的 HD 幀 | #334 |
+| `native_ch28_post_present.rs`（兩處） | 第 28 章死亡素材 | #334 |
+| `native_ch20_sky_key.rs`（兩處） | 第 20 章天空之鑰 | #334 |
+
+指令 0、1、2、3、5、6、7、8、9 AI、28、24、29、30 的畫格庫在 F2 下全部走 HD，不再停在 `todo!`，也不退回原生畫面。指令 32 到 35 的戰鬥段（前奏、施放者、滑入、效果、背景台座）也畫 HD；地圖尾段在 `stage_modern_hd_compound_map` 停住，因為它需要 #334 的地圖世界凍結（`hd_map` 沒有被設定，`draw_modern_hd_compound_frame` 的 `hd_map` 分支不會被走到）。
+
+開關全開（F2 加 F11）另外走得到：`modern_hd_interface_enabled()` 且面板文字非空時戰鬥畫格要點陣化面板文字（已移植）；其餘與上表相同。#332 的指令環、HUD 與治療等地圖層項目在各自的小節。
+
+仍未做的項目：
+
+| 項目 | 原因 |
+|---|---|
+| F2／F11 在演出進行中切換時對指令庫的重新預備（`player_shortcuts.go` 的 `prepareModernHDCommandBanks` 區塊、`modernCompoundFigureResources`） | 切換快捷鍵的程式不在這一片；開關固定時不會走到 |
+| `modernHDFlameEmberTick`、火星層、分割打擊用真實圖包的整場演出 | 有單元測試與原版素材的建立測試，沒有 F2 加真實 HD 圖包的整場繪製測試（圖包的 FIGANI 104 第 14 格雜湊決定是否畫火星） |
+| 指令 0、1、2、3、5、6、7、8、9 AI、32 到 35 用真實 HD 圖包的整場演出 | 同上：單元測試涵蓋綁定與繪製選擇，沒有整場建立加繪製的真實素材測試（建立一場指令演出需要整套戰場夾具） |
+
+#### 測試
+
+新增的一般測試與 `#[ignore]` 見下表（`fd2-game`）：
+
+| 檔案 | 內容 |
+|---|---|
+| `modern_hd_battle_gpu_test.rs` | 底圖六倍放大與調色盤、原生層遮罩與矩形、HD 層一比一與不透明度、填色 33 與減色與混色、裁切與鏡頭固定層、鏡頭幾何與裁切、`presentationZoom` 的 smoothstep 與重新開始、相同計畫重用世界與失敗不留半張、十七種無效計畫、粒子層序、打包著色快取、底圖快速路徑與 `draw_image` 逐位元相同 |
+| `modern_hd_battle_runtime_test.rs` | 計畫使用登錄的 HD 畫格與原生退路、失敗即關閉（未預備、不支援的 archive、無效裁切、LUT 需要場景來源）、面板文字層、視覺縮放、鏡頭啟用與關閉、發布清空螢幕與縮到邏輯畫面、擁有者與主題改變重設、複合畫格只在登錄時畫 HD |
+| `modern_hd_ordinary_test.rs` | 一般指令來源的層序與偏移、打包著色與十項失敗、指令 1 與 5 的來源版面、`modernHDCommandShade`、尾段（LUT 12 到 14、待機推進）、開場（前奏、施放者、脈衝、五種失敗）、複合各段與調色盤混色、複合前奏、施放者與滑入的契約、背景台座的 LUT 比對與重建核對、畫格庫的群組順序、各工作的畫格槽、畫格取出與放回 |
+| `canvas/canvas_test.rs`、`canvas/display_list_test.rs` | `blend_shortcuts_are_exact`（`draw_quad` 兩條捷徑依賴的恆等式）；`.pix` 審查表加三個檔案 |
+| `modern_hd_battle_scroll_test.rs` | `real_art_physical_battle_draws_every_stage_in_hd_and_measures_the_frame_cost`（`#[ignore]`，由 `tools/rust_r6_facility.sh` 執行：前奏、出發捲動與本體每一格走 HD 世界、世界不透明且色彩多於 256 色、量每格時間） |
+| `fd2-app/src/audio/audio_test.rs` | `real_art_physical_impact_ogg_decodes_and_plays_through_voice_sync`（`#[ignore]`，手動） |
+
+#### 驗證
+
+2026-11-30，工作樹 `work/wt-battle`（`f1c0165d` 之上，第一片與第二片合在一起），建置目錄 `target-battle`。
+
+| 命令 | 結果 |
+|---|---|
+| `cargo fmt --check` | 通過 |
+| `cargo clippy --offline --locked -p fd2-game --all-targets -- -D warnings` | 通過 |
+| `cargo clippy --offline --locked -p fd2-app --all-targets -- -D warnings` | 通過（`fd2-app` 只加了一個測試，沒有改程式） |
+| `cargo test --offline --locked -p fd2-game --lib`（原版與 remake 素材由環境變數指定） | 983 passed、0 failed、44 ignored（第一片 948／43：新增 35 項、1 個 `#[ignore]`） |
+| `tools/rust_r6_facility.sh`（私人 HD 圖包） | 22 passed（第一片 21 項加 `real_art_physical_battle_draws_every_stage_in_hd_and_measures_the_frame_cost`） |
+| `cargo test -p fd2-app --lib -- --ignored real_art_physical_impact`（手動，圖包） | 1 passed：兩個撞擊音效檔（刀刃與蓋亞，共五個 cue）解碼取樣數 14336 與 25600，與 Ogg 最後一頁的取樣位置相符 |
+| `cargo test --release -p fd2-game --lib -- --ignored real_art_physical_battle_draws`（圖包） | 1 passed，數字見「每幀成本」 |
+
+第 2 到 30 章的受控重播沒有在這一輪跑（由主迴圈在合併後執行）。原版模式的畫格、狀態、延遲與 ACK 靠現有的 983 項測試保證（含原版素材的指令 24、29、30 建立測試、戰鬥、設施、整備、商店、教會、狀態、到期與獎勵畫格測試）。原版模式新增的行為都是 Go 無條件執行的檢查（見「原版模式的檢查」）與 `draw_quad` 的兩條位元相同的捷徑；重播若有任何一章改變，請先看一般指令的畫格庫綁定與背景台座的 LUT 比對。

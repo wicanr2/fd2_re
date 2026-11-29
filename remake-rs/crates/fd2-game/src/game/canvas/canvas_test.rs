@@ -372,3 +372,15 @@ fn adjust_destination_pixel_matches_ebiten_table() {
         assert_eq!(adjust_destination_pixel(x), want, "x={x}");
     }
 }
+
+/// `draw_quad` 的兩條捷徑（全零來源留下目的端、不透明來源直接覆蓋）依賴這兩個恆等式。
+#[test]
+fn blend_shortcuts_are_exact() {
+    for d in 0..=255u32 {
+        assert_eq!(mul255(d * 255), d, "留下目的端：d={d}");
+        assert_eq!((255u32 + mul255(0)).min(255), 255, "不透明覆蓋：d={d}");
+    }
+    for v in 0..=255u8 {
+        assert_eq!(f2u(u2f(v)), v, "ColorScale 為 1 時的取樣往返：v={v}");
+    }
+}

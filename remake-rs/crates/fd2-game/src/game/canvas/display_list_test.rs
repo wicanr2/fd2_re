@@ -372,6 +372,10 @@ fn direct_pix_sites_are_reviewed() {
         ("game/modern_hd_facility_success_assets.rs", 3),
         // 服務選單轉場把主題載入的圖示複製一份，依原生索引 0 的寫入清掉透明像素；寫的是新複製的圖示，不是畫面目標。
         ("game/modern_hd_service_menu_transition.rs", 2),
+        // 戰鬥世界合成：著色器逐像素處理主題載入的貼圖，寫新建的貼圖，不是 `Game::draw` 的畫面目標。
+        ("game/modern_hd_battle_gpu.rs", 1),
+        ("game/modern_hd_battle_surface_lut.rs", 1),
+        ("game/modern_hd_packed_colour.rs", 1),
         ("game/modern_hd_battle_panel_chrome.rs", 1),
         ("game/modern_hd_battle_panel.rs", 4),
         ("game/native_physical_scene.rs", 1),

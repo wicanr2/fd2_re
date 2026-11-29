@@ -187,7 +187,22 @@ impl Game {
             && self.atk.is_some()
             && self.modern_hd_battle_wanted(self.atk.as_ref().and_then(|a| a.native_scene.as_ref()))
         {
-            todo!("r6:native_palette_ramp.go:169 publishModernHDBattle（HD 物理演出返回 DAC）")
+            let j = self.native_palette_ramp.as_mut().unwrap();
+            let delta = j.deltas.get(j.step as usize).copied().unwrap_or_default().min(63);
+            let (palette, mut sources) = (j.palette.clone(), j.hd_battle_sources.take().expect("上面檢查過"));
+            let result = self.publish_modern_hd_battle(screen, &mut sources, &palette, delta as f32 / 63.0);
+            let j = self.native_palette_ramp.as_mut().unwrap();
+            j.hd_battle_sources = Some(sources);
+            return match result {
+                Ok(()) => {
+                    j.drawn = true;
+                    true
+                }
+                Err(err) => {
+                    self.load_err = format!("native physical HD return DAC: {err}");
+                    false
+                }
+            };
         }
         let j = self.native_palette_ramp.as_mut().unwrap();
         let img = IndexedFrame { width: 320, height: 200, pix: j.vga.clone(), palette: j.palette.clone() };

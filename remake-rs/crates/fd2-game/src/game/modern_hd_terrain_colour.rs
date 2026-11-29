@@ -24,6 +24,11 @@ impl TerrainColourContext {
         &self.base
     }
 
+    /// Go `ctx.Mapped`：目前調色盤經 LUT 重映射後的 RGB。
+    pub(crate) fn mapped(&self) -> &Palette {
+        &self.mapped
+    }
+
     pub(crate) fn new(map_id: u8, base: &[ColorRgba], current: &[ColorRgba], lut: &[u8]) -> Result<Self> {
         if base.len() != 256 || current.len() != 256 || lut.len() != 256 {
             return Err(game_err!("modern HD terrain: incomplete palette or LUT"));

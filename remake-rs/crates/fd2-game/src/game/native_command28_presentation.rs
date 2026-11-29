@@ -1,6 +1,6 @@
 //! Go 來源：`remake/cmd/fd2/native_command28_presentation.go`（413 行）。
 //!
-//! 四個函式都已移植；HD 繪製（`drawModernHDCompoundFrame`）與 HD 庫 stage 屬 R6。
+//! 四個函式都已移植，HD 畫格先於原生畫格（`drawModernHDCompoundFrame`）。
 //! `modernHDCommandFigure`／`modernHDCommandFrame`（Go `modern_hd_command0.go`）一併放在這裡。
 
 use super::*;
@@ -206,27 +206,43 @@ impl Game {
         let platform_source = modern_battle_platform_source(&platform, actor_selector)?;
         let mut all_scenery = scenery.clone();
         all_scenery.push(platform_source.clone());
-        // Go 在 `g.modernStoryPortraits` 存在時預備 HD 背景來源並 stage HD 庫（R6）；原版路徑沒有它。
+        let publish_hd = match self.modern_story_portraits.as_ref() {
+            Some(set) => {
+                for source in &all_scenery {
+                    prepare_modern_battle_surface_source(set, source)?;
+                }
+                let mut resources = vec![57, 59];
+                resources.extend(target_units.iter().map(|target| target.battle_fig * 3));
+                Some(set.stage_battle_hd_banks(&resources, &[])?)
+            }
+            None => None,
+        };
         let panel_assets = battle::load_native_item_panel_data_assets(&separated_asset_path(""))?;
         let actor_unit_index = native_command24_runtime_unit_index(self.st.as_ref(), Some(actor_index))?;
         let chapter = self.handler_chapter;
-        let panel = |g: &mut Game, base: &mut [u8], unit: &battle::Unit, index: i64| -> Result<()> {
+        let mut panel_text: Vec<ModernBattlePanelText> = Vec::new();
+        let panel = |g: &mut Game,
+                     text: &mut Vec<ModernBattlePanelText>,
+                     base: &mut [u8],
+                     unit: &battle::Unit,
+                     index: i64|
+         -> Result<()> {
             let raw = battle::native_battle_panel_record_for_unit(Some(unit))?;
-            g.render_battle_panel_text(&panel_assets, &raw, base, index, chapter, None)
+            g.render_battle_panel_text(&panel_assets, &raw, base, index, chapter, Some(text))
         };
         let mut initial = vec![0u8; 64000];
-        panel(self, &mut initial, &actor, actor_unit_index)?;
+        panel(self, &mut panel_text, &mut initial, &actor, actor_unit_index)?;
         (background.x, background.y) = (0, 50);
         background.blit(&mut initial, 320, -1)?;
         let first_index = native_command24_runtime_unit_index(self.st.as_ref(), Some(targets[0]))?;
-        panel(self, &mut initial, &target_units[0], first_index)?;
+        panel(self, &mut panel_text, &mut initial, &target_units[0], first_index)?;
         let mut with_platform = initial.clone();
         (platform.x, platform.y) = (164, 157);
         platform.blit(&mut with_platform, 320, -1)?;
         let mut actor_after = actor.clone();
         actor_after.mp -= record.mp_cost;
         let mut after_mp = with_platform.clone();
-        panel(self, &mut after_mp, &actor_after, actor_unit_index)?;
+        panel(self, &mut panel_text, &mut after_mp, &actor_after, actor_unit_index)?;
         let (dac, _) = load_native_battle_palette()?;
         let prelude = battlepresent::build_native_command_prelude_frames(&battlepresent::NativeCommandPreludeInput {
             base: &initial,
@@ -319,7 +335,7 @@ impl Game {
         let mut base = after_mp;
         for (target_index, target) in target_units.iter().enumerate() {
             let index = native_command24_runtime_unit_index(self.st.as_ref(), Some(targets[target_index]))?;
-            panel(self, &mut base, target, index)?;
+            panel(self, &mut panel_text, &mut base, target, index)?;
             let resource = target.battle_fig * 3;
             let target_idle = &idles[target_index];
             let (mut idle, mut idle_repeat, mut impact, mut shake) = (0i64, 0i64, 0i64, -1i64);
@@ -333,7 +349,7 @@ impl Game {
                         battle::native_command28_stage_result(units, Some(&plan), target_index as i64, impact)?;
                     let mut frozen = target.clone();
                     frozen.hp = projection.hp_after;
-                    panel(self, &mut base, &frozen, index)?;
+                    panel(self, &mut panel_text, &mut base, &frozen, index)?;
                 }
                 for tick in 0..schedule.frame_delays[effect_index as usize] {
                     let mut b = modern_hd_command_figure(target_idle, resource, idle);
@@ -377,7 +393,10 @@ impl Game {
                 }
             }
         }
-        // Go `bindModernBattlePanelFrames(panelText, …)` 與 `publishHD()` 屬 R6。
+        bind_modern_battle_panel_frames(&panel_text, sequence.frames.iter_mut().collect());
+        if let Some(staged) = publish_hd {
+            staged.publish();
+        }
         let job_targets = targets
             .iter()
             .zip(&target_units)
@@ -471,7 +490,33 @@ impl Game {
     /// 原版索引色分支；HD 複合畫格（`drawModernHDCompoundFrame`）屬 R6。
     ///
     /// Go：`native_command28_presentation.go:392`，`func (g *Game) drawNativeCommand28Presentation(screen *ebiten.Image) bool`
-    pub(crate) fn present_native_command28(&mut self, screen: Option<&mut Picture>) -> bool {
+    pub(crate) fn present_native_command28(&mut self, mut screen: Option<&mut Picture>) -> bool {
+        let Some(index) = self
+            .native_cmd29_presentation
+            .as_ref()
+            .and_then(|j| j.command28.as_ref())
+            .and_then(|sequence| usize::try_from(sequence.index).ok().filter(|&i| i < sequence.frames.len()))
+        else {
+            return false;
+        };
+        // Go：`drawModernHDCompoundFrame` 先於沒有原生畫面的檢查；畫格暫時取出，畫完放回。
+        fn sequence_frame(g: &mut Game, index: usize) -> Option<&mut NativeCompoundPresentedFrame> {
+            g.native_cmd29_presentation.as_mut()?.command28.as_mut()?.frames.get_mut(index)
+        }
+        let mut frame = std::mem::take(sequence_frame(self, index).expect("上面檢查過"));
+        let result = self.draw_modern_hd_compound_frame(screen.as_deref_mut(), &mut frame);
+        *sequence_frame(self, index).expect("演出不會在繪製中被取消") = frame;
+        match result {
+            Err(err) => {
+                self.fail_native_command29_presentation(&err);
+                return true;
+            }
+            Ok(true) => {
+                self.native_cmd29_presentation.as_mut().expect("演出不會在繪製中被取消").drawn = true;
+                return true;
+            }
+            Ok(false) => {}
+        }
         let Some(j) = self.native_cmd29_presentation.as_mut() else {
             return false;
         };

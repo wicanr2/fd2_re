@@ -1,7 +1,6 @@
 //! Go 來源：`remake/cmd/fd2/native_command24_presentation.go`（537 行）。
 //!
-//! 原版索引色路徑的函式都已移植；HD 分割打擊（`stageModernHDSplitStrikeBanks`、`bindModernHDSplitStrike`、
-//! `modernFrame`）屬 R6。
+//! 原版索引色路徑與 HD 分割打擊（`stageModernHDSplitStrikeBanks`、`bindModernHDSplitStrike`、`modernFrame`）都已移植。
 
 use super::*;
 
@@ -146,7 +145,7 @@ impl Game {
 
     /// 玩家指令 24（0x276EC 單體衍生打擊）：九格淡入前奏、施放者特效、二十格背景滑移、目標受擊。
     /// 計畫先消耗亂數但不改狀態；MP 與傷害等演出畫到對應原版標記才寫入。
-    /// HD 分割打擊（`stageModernHDSplitStrikeBanks`／`bindModernHDSplitStrike`）屬 R6，這裡只建原版索引色畫格。
+    /// HD 分割打擊（`stageModernHDSplitStrikeBanks`／`bindModernHDSplitStrike`）在這裡一併建立（原版模式也執行，Go 同）。
     ///
     /// Go：`native_command24_presentation.go:133`，`func (g *Game) startNativeCommand24Presentation(actor, target *battle.Unit, then func([]battle.NativeCommand24Damage)) error`
     pub(crate) fn start_native_command24_presentation(
@@ -187,6 +186,7 @@ impl Game {
         let Some(target_idle_first) = target_idle.frames.first() else {
             return Err(game_err!("native command24 target idle FIGANI is empty"));
         };
+        let publish_hd = self.stage_modern_hd_split_strike_banks(actor_index, target_index, 24)?;
         let rng = self.rng.as_mut().map(|rng| rng as &mut dyn battle::GoRand);
         let plan = self.st.as_ref().unwrap().plan_native_command_derived_strike(
             Some(actor_index),
@@ -228,14 +228,30 @@ impl Game {
         } else {
             None
         };
-        modern_split_strike_scenery(&actor_bg, actor_bg_selector, actor_platform.as_ref())?;
-        modern_split_strike_scenery(&target_bg, target_bg_selector, None)?;
+        let actor_scenery = modern_split_strike_scenery(&actor_bg, actor_bg_selector, actor_platform.as_ref())?;
+        let target_scenery = modern_split_strike_scenery(&target_bg, target_bg_selector, None)?;
         let chapter = self.handler_chapter;
-        let base = |g: &mut Game, bg: &fdother::Frame, record: &[u8], index: i64, platform: Option<&fdother::Frame>| {
-            g.localized_native_command24_captured_base(bg, &panel_assets, record, index, chapter, platform, None, &[])
+        let mut panel_text: Vec<ModernBattlePanelText> = Vec::new();
+        let base = |g: &mut Game,
+                    text: &mut Vec<ModernBattlePanelText>,
+                    bg: &fdother::Frame,
+                    record: &[u8],
+                    index: i64,
+                    platform: Option<&fdother::Frame>| {
+            g.localized_native_command24_captured_base(
+                bg,
+                &panel_assets,
+                record,
+                index,
+                chapter,
+                platform,
+                Some(text),
+                &[],
+            )
         };
-        let actor_base_before = base(self, &actor_bg, &actor_record_before, actor_unit_index, actor_platform.as_ref())?;
-        let actor_prelude_base = base(self, &actor_bg, &actor_record_before, actor_unit_index, None)?;
+        let actor_base_before =
+            base(self, &mut panel_text, &actor_bg, &actor_record_before, actor_unit_index, actor_platform.as_ref())?;
+        let actor_prelude_base = base(self, &mut panel_text, &actor_bg, &actor_record_before, actor_unit_index, None)?;
         let prelude =
             battlepresent::build_native_command24_prelude_frames(&battlepresent::NativeCommand24PreludeInput {
                 base: &actor_prelude_base,
@@ -244,11 +260,21 @@ impl Game {
                 raw_side: actor.native_record_byte6,
                 baseline_dac: &palette_dac,
             })?;
+        let hd_prelude_input = battlepresent::NativeCommandPreludeInput {
+            base: &actor_prelude_base,
+            actor_idle: actor_idle_first.clone(),
+            platform: actor_platform.as_ref(),
+            raw_side: actor.native_record_byte6,
+            mode: 1,
+            baseline_dac: &palette_dac,
+            ..Default::default()
+        };
         let prelude_frames = native_command24_prelude_images(&prelude)?
             .into_iter()
             .map(|frame| Some(Arc::new(Picture::from_indexed(&frame))))
             .collect();
-        let actor_base_after = base(self, &actor_bg, &actor_record_after, actor_unit_index, actor_platform.as_ref())?;
+        let actor_base_after =
+            base(self, &mut panel_text, &actor_bg, &actor_record_after, actor_unit_index, actor_platform.as_ref())?;
         let mut source_base = actor_base_after.clone();
         let source_frame = (schedule.target_start - 1) as usize;
         effect
@@ -256,20 +282,27 @@ impl Game {
             .get(source_frame)
             .ok_or_else(|| game_err!("native command24 source frame unavailable"))?
             .blit_at(&mut source_base, 320)?;
-        let target_base_before = base(self, &target_bg, &target_record_before, target_unit_index, None)?;
-        let target_base_after = base(self, &target_bg, &target_record_after, target_unit_index, None)?;
+        let target_base_before =
+            base(self, &mut panel_text, &target_bg, &target_record_before, target_unit_index, None)?;
+        let target_base_after = base(self, &mut panel_text, &target_bg, &target_record_after, target_unit_index, None)?;
         let transition_presents = battlepresent::build_native_command24_background_presents(
             &battlepresent::NativeCommand24BackgroundInputs {
-                layers: bg_layers,
+                layers: bg_layers.clone(),
                 source: &source_base,
                 target: &target_base_before,
                 target_idle: target_idle_first.clone(),
             },
         )?;
-        let transition_pixels: Vec<Vec<u8>> = transition_presents.into_iter().map(|present| present.pixels).collect();
+        let transition_pixels: Vec<Vec<u8>> =
+            transition_presents.iter().map(|present| present.pixels.clone()).collect();
         let palette = self.native_ui_palette.clone();
         let mut base_images = native_command24_indexed_images(
-            &[actor_base_before, actor_base_after, target_base_before, target_base_after],
+            &[
+                actor_base_before.clone(),
+                actor_base_after.clone(),
+                target_base_before.clone(),
+                target_base_after.clone(),
+            ],
             &palette,
         )?
         .into_iter();
@@ -287,7 +320,37 @@ impl Game {
         {
             return Err(game_err!("native command24 FDOTHER #53 samples3/2 unavailable"));
         }
+        let mut hd = bind_modern_hd_split_strike(
+            &hd_prelude_input,
+            &prelude,
+            actor.battle_fig * 3,
+            Some(&effect),
+            actor.battle_fig * 3 + 2,
+            schedule.actor_impact_frame,
+            schedule.target_start,
+            schedule.target_impact_frame,
+            &actor_base_before,
+            &actor_base_after,
+            &palette,
+            &actor_scenery,
+        )?;
+        hd.bind_panel_text(&panel_text);
+        let actor_end = hd.actor_end_sources();
+        hd.add_target(
+            &target_base_before,
+            &target_base_after,
+            &target_idle,
+            target.battle_fig * 3,
+            &actor_end,
+            &transition_presents,
+            &bg_layers,
+            &target_scenery,
+        )?;
+        if let Some(staged) = publish_hd {
+            staged.publish();
+        }
         self.native_cmd24_presentation = Some(NativeCommand24PresentationJob {
+            hd: Some(hd),
             actor: Some(actor_index),
             target: Some(target_index),
             plan: Some(plan),
@@ -314,10 +377,10 @@ impl Game {
         Ok(())
     }
 
-    /// 原版索引色分支；HD 複合畫格（`j.modernFrame()`）屬 R6。
+    /// HD 畫格（`j.modernFrame()`）先於原生畫格。
     ///
     /// Go：`native_command24_presentation.go:465`，`func (g *Game) drawNativeCommand24Presentation(screen *ebiten.Image) bool`
-    pub(crate) fn present_native_command24(&mut self, screen: Option<&mut Picture>) -> bool {
+    pub(crate) fn present_native_command24(&mut self, mut screen: Option<&mut Picture>) -> bool {
         let Some(j) = self.native_cmd24_presentation.as_mut() else {
             return false;
         };
@@ -328,6 +391,22 @@ impl Game {
         {
             return false;
         }
+        if let Some(mut frame) = j.modern_frame() {
+            match self.draw_modern_hd_compound_frame(screen.as_deref_mut(), &mut frame) {
+                Err(err) => {
+                    self.fail_native_command24_presentation(&err);
+                    return true;
+                }
+                Ok(true) => {
+                    self.native_cmd24_presentation.as_mut().expect("演出不會在繪製中被取消").drawn = true;
+                    return true;
+                }
+                Ok(false) => {}
+            }
+        }
+        let Some(j) = self.native_cmd24_presentation.as_mut() else {
+            return false;
+        };
         let scaled = || {
             let mut op = DrawImageOptions::default();
             op.geo_m.scale(2.0, 2.0);

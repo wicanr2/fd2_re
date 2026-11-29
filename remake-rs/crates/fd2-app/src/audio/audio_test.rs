@@ -145,3 +145,56 @@ fn game_is_an_audio_host() {
     let mut g = fd2_game::Game::default();
     assert!(g.audio_voices().is_empty());
 }
+
+/// HD 圖包的五個撞擊音效（`battle_physical_sfx_hd`，48 kHz 單聲道 Ogg）經 `fd2-game` 的 `modern_physical_sound` 原封不動
+/// 進入 `AudioVoice::encoded`；外殼依開頭位元組選 Ogg 解碼鏈，重取樣到 44.1 kHz、雙聲道。這個測試用圖包裡的真檔走
+/// 同一條路：解碼成功、長度與 Ogg 最後一頁的取樣位置相符、不是靜音，並且 `VoiceSync` 會開始播放它。
+///
+/// 需要 HD 圖包（`FD2_TEST_OPENING_CATALOG`、`FD2_TEST_OPENING_PACK`），由 `tools/rust_r6_facility.sh` 之外手動安排。
+#[test]
+#[ignore = "正式私人素材：手動安排（見 PORTING.md #333 第二片）"]
+fn real_art_physical_impact_ogg_decodes_and_plays_through_voice_sync() {
+    let env = |name: &str| std::path::PathBuf::from(std::env::var_os(name).unwrap_or_else(|| panic!("缺少 {name}")));
+    let (catalog, pack) = (env("FD2_TEST_OPENING_CATALOG"), env("FD2_TEST_OPENING_PACK"));
+    let catalog: serde_json::Value = serde_json::from_slice(&std::fs::read(catalog).unwrap()).unwrap();
+    let mut checked = 0;
+    for asset in catalog["assets"].as_array().unwrap() {
+        if asset["role"] != "battle_physical_sfx_hd" {
+            continue;
+        }
+        let raw = std::fs::read(pack.join(asset["file"].as_str().unwrap())).unwrap();
+        assert_eq!(sniff(&raw), Some(Format::Ogg));
+        let pcm = decode_pcm(&raw).expect("Ogg 解碼");
+        // 最後一個帶取樣位置的 Ogg 頁（48 kHz）換成 44.1 kHz 的取樣數，雙聲道。
+        let mut at = 0usize;
+        let mut granule = 0u64;
+        while at + 27 <= raw.len() {
+            let g = u64::from_le_bytes(raw[at + 6..at + 14].try_into().unwrap());
+            if g != u64::MAX {
+                granule = g;
+            }
+            let segments = usize::from(raw[at + 26]);
+            at += 27 + segments + raw[at + 27..at + 27 + segments].iter().map(|&n| usize::from(n)).sum::<usize>();
+        }
+        let want_frames = granule * 44100 / 48000;
+        let frames = (pcm.len() / 2) as u64;
+        assert!(frames.abs_diff(want_frames) <= 64, "{}: {frames} 對 {want_frames}", asset["file"]);
+        assert_eq!(pcm.len() % 2, 0, "雙聲道交錯");
+        let peak = pcm.iter().map(|&s| i32::from(s).abs()).max().unwrap();
+        assert!(peak > 1000, "{}: 不是靜音（峰值 {peak}）", asset["file"]);
+        // 聲道相同（單聲道複製成雙聲道）。
+        assert!(pcm.as_chunks::<2>().0.iter().all(|lr| lr[0] == lr[1]));
+        let mut sync = VoiceSync::default();
+        let mut backend = FakeBackend::default();
+        let mut v = voice(9, &raw, false);
+        let r = sync.sync(vec![(VoiceSlot::Sfx, &mut v)], &mut backend);
+        assert!(r.rejected.is_empty() && v.playing && backend.started == [(1, false)], "{}", asset["file"]);
+        println!(
+            "physical_sfx: {} {} 位元組，解碼 {frames} 取樣（預期 {want_frames}），峰值 {peak}",
+            asset["file"],
+            raw.len()
+        );
+        checked += 1;
+    }
+    assert!(checked >= 2, "圖包的撞擊音效：{checked}");
+}

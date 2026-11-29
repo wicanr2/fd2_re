@@ -160,14 +160,14 @@ impl Game {
         if let Some(counter) = r.counter.clone() {
             r.counter_sounds = Arc::new(self.native_physical_sound_bank(&counter)?);
         }
-        if self
-            .modern_story_portraits
-            .as_ref()
-            .is_some_and(|set| !set.battle_animations.is_empty() || !set.battle_surfaces.is_empty())
-        {
-            todo!(
-                "R6: modern_hd_battle_surface.go:validatePhysicalScenery、modern_hd_battle_assets.go:prepareBattleHDResources（HD 素材預檢）"
-            )
+        if let Some(set) = self.modern_story_portraits.as_ref() {
+            set.validate_physical_scenery(Some(&*scene))?;
+            let mut resources = vec![actor_fig * 3, actor_fig * 3 + 1, target_fig * 3];
+            if r.counter.is_some() {
+                resources.push(target_fig * 3 + 1);
+            }
+            set.prepare_battle_hd_resources(&resources)
+                .map_err(|err| err.wrap("native physical HD source preflight: "))?;
         }
         scene.body_resources = Some(r);
         Ok(())
@@ -355,13 +355,27 @@ impl Game {
         let mut plan_cursor = 0usize;
         for si in 0..strikes.len() {
             if attack.header_byte1 != 0 {
-                let mut source = vec![0; 320 * 200];
-                for frame in &attack.frames[..usize::from(attack.header_byte2)] {
+                let mut source = vec![0; 64000]; // 2952A明確work清除，header2=0時仍為零。
+                let mut source_layers = ModernHDBattleSources { base: source.clone(), ..Default::default() };
+                for (fi, frame) in attack.frames[..usize::from(attack.header_byte2)].iter().enumerate() {
                     source = body.base.clone();
                     frame.blit_at(&mut source, 320)?;
                     let cue = if frame.raw_byte5 == 0 { -1 } else { i64::from(frame.raw_byte5) };
+                    source_layers = ModernHDBattleSources {
+                        base: body.base.clone(),
+                        layers: vec![ModernHDBattleSource {
+                            frame: frame.clone(),
+                            resource: attack_resource,
+                            index: fi as i64,
+                            fill: -1,
+                            ..Default::default()
+                        }],
+                        ..Default::default()
+                    };
+                    body.bind_base(scene, &mut source_layers)?;
                     body.p.jobs.push(NativePhysicalBodyJob {
                         pixels: source.clone(),
+                        hd_sources: Some(source_layers.clone()),
                         cue,
                         wait_millis: frame.delay as f64 * indexedmap::PHASE_BANNER_STEP_MILLIS,
                         sounds: Arc::clone(sounds),
@@ -370,26 +384,22 @@ impl Game {
                         ..Default::default()
                     });
                 }
-                let (base, frames) = self.native_physical_scroll(
+                self.append_native_physical_scroll(
                     scene,
-                    &source,
-                    &r.target_bg,
-                    current_target,
-                    target_index,
-                    &idle.frames[0],
-                    side == 0,
+                    body,
                     &r.layers,
+                    NativePhysicalScrollStage {
+                        source: &source,
+                        source_layers: &mut source_layers,
+                        background: &r.target_bg,
+                        background_index: modern_physical_target_bg_index(scene),
+                        record: current_target,
+                        index: target_index,
+                        idle: &idle.frames[0],
+                        idle_resource,
+                        right: side == 0,
+                    },
                 )?;
-                body.append_scroll(
-                    base,
-                    frames,
-                    modern_physical_backdrop_scenery(
-                        scene,
-                        &r.target_bg,
-                        modern_physical_target_bg_index(scene),
-                        side == 0,
-                    )?,
-                );
             }
             while plan_cursor < plan.len() && plan[plan_cursor].strike == si as i64 {
                 let f = &plan[plan_cursor];
@@ -434,9 +444,7 @@ impl Game {
                         idle_resource,
                         present.idle_frame,
                     );
-                    // Go 的閉包 bindBase。
-                    bind_modern_physical_base_scenery(Some(&mut sources), &mut body.base_scenery.clone())?;
-                    bind_modern_physical_panel_text(Some(scene), Some(&mut sources));
+                    body.bind_base(scene, &mut sources)?; // Go 的閉包 bindBase。
                     job.hd_sources = Some(sources);
                     if inner == 0 {
                         job.cue = f.cue;
@@ -474,21 +482,34 @@ impl Game {
             if si + 1 < strikes.len() && attack.header_byte1 == 1 {
                 let mut source = body.base.clone();
                 idle.frames[0].blit_at(&mut source, 320)?;
-                let (base, frames) = self.native_physical_scroll(
+                let mut source_layers = ModernHDBattleSources {
+                    base: body.base.clone(),
+                    layers: vec![ModernHDBattleSource {
+                        frame: idle.frames[0].clone(),
+                        resource: idle_resource,
+                        index: 0,
+                        fill: -1,
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                };
+                body.bind_base(scene, &mut source_layers)?;
+                self.append_native_physical_scroll(
                     scene,
-                    &source,
-                    &r.actor_bg,
-                    current_actor,
-                    actor_index,
-                    &attack.frames[0],
-                    side != 0,
+                    body,
                     &r.layers,
+                    NativePhysicalScrollStage {
+                        source: &source,
+                        source_layers: &mut source_layers,
+                        background: &r.actor_bg,
+                        background_index: scene.selection.base_bg,
+                        record: current_actor,
+                        index: actor_index,
+                        idle: &attack.frames[0],
+                        idle_resource: attack_resource,
+                        right: side != 0,
+                    },
                 )?;
-                body.append_scroll(
-                    base,
-                    frames,
-                    modern_physical_backdrop_scenery(scene, &r.actor_bg, scene.selection.base_bg, side != 0)?,
-                );
             }
         }
         Ok(())
@@ -502,16 +523,80 @@ struct NativePhysicalBodyAssembly {
     base_scenery: Vec<ModernHDBattleSource>,
 }
 
+/// Go `attackNativePhysicalBody` 的閉包 `appendScroll` 的參數（`native_physical_body.go:244`）。
+struct NativePhysicalScrollStage<'a> {
+    source: &'a [u8],
+    source_layers: &'a mut ModernHDBattleSources,
+    background: &'a fdother::Frame,
+    background_index: u8,
+    record: &'a [u8],
+    index: i64,
+    idle: &'a figani::Frame,
+    idle_resource: i64,
+    right: bool,
+}
+
+impl NativePhysicalBodyAssembly {
+    /// Go `attachNativePhysicalBody` 的閉包 `bindBase`（`native_physical_body.go:231`）：台座底層與面板文字。
+    fn bind_base(&self, scene: &NativePhysicalScene, sources: &mut ModernHDBattleSources) -> Result<()> {
+        bind_modern_physical_base_scenery(Some(&mut *sources), &mut self.base_scenery.clone())?;
+        bind_modern_physical_panel_text(Some(scene), Some(sources));
+        Ok(())
+    }
+}
+
+impl Game {
+    /// Go `attachNativePhysicalBody` 的閉包 `appendScroll`（`native_physical_body.go:240`..`:267`）。
+    ///
+    /// 捲動一定經過 `modernHDBattleScrollScenerySources`：原版模式也執行，捲動中繼資料與背景幾何不符時整個演出失敗。
+    fn append_native_physical_scroll(
+        &mut self,
+        scene: &mut NativePhysicalScene,
+        body: &mut NativePhysicalBodyAssembly,
+        layers: &[fdother::Frame; 3],
+        stage: NativePhysicalScrollStage<'_>,
+    ) -> Result<()> {
+        let (next_base, presents) = self.native_physical_scroll(
+            scene,
+            stage.source,
+            stage.background,
+            stage.record,
+            stage.index,
+            stage.idle,
+            stage.right,
+            layers,
+        )?;
+        let mut next_scenery =
+            modern_physical_backdrop_scenery(scene, stage.background, stage.background_index, stage.right)?;
+        let mut target_sources = ModernHDBattleSources { base: next_base.clone(), ..Default::default() };
+        bind_modern_physical_base_scenery(Some(&mut target_sources), &mut next_scenery)?;
+        bind_modern_physical_panel_text(Some(scene), Some(&mut *stage.source_layers));
+        bind_modern_physical_panel_text(Some(scene), Some(&mut target_sources));
+        let bound = modern_hd_battle_scroll_scenery_sources(
+            &presents,
+            stage.source_layers,
+            &target_sources,
+            stage.idle,
+            stage.idle_resource,
+            layers,
+        )?;
+        body.append_scroll(next_base, presents, next_scenery, bound);
+        Ok(())
+    }
+}
+
 impl NativePhysicalBodyAssembly {
     fn append_scroll(
         &mut self,
         base: Vec<u8>,
         frames: Vec<battlepresent::NativeCommand24BackgroundPresent>,
         scenery: Vec<ModernHDBattleSource>,
+        bound: Vec<ModernHDBattleSources>,
     ) {
-        self.p.jobs.extend(frames.into_iter().map(|frame| NativePhysicalBodyJob {
+        self.p.jobs.extend(frames.into_iter().zip(bound).map(|(frame, sources)| NativePhysicalBodyJob {
             pixels: frame.pixels,
             cue: -1,
+            hd_sources: Some(sources),
             hd_phase: if frame.incoming { "scroll-in" } else { "scroll-out" }.into(),
             ..Default::default()
         }));
@@ -565,7 +650,7 @@ impl Game {
         // R5 階段 2 r5b：逐行。`p.drawn` 與快取畫面 `p.image` 照 Go 在這裡設（`draw` 路徑）；無畫面重播由
         // `present.rs` 的呈現回報做同樣的狀態改寫。
         let hd_wanted = self.modern_hd_battle_wanted(Some(scene));
-        let ui_palette = &self.native_ui_palette;
+        let ui_palette = self.native_ui_palette.clone();
         let Some(p) = scene.body.as_mut() else {
             return Err(game_err!("native physical body has no current present"));
         };
@@ -576,14 +661,16 @@ impl Game {
         if index < 0 || index >= p.jobs.len() as i64 {
             return Err(game_err!("native physical body has no current present"));
         }
-        let job = &p.jobs[index as usize];
-        // Go `drawModernHDBattleBody(screen, scene, job)`：`scene` 與 `job`（在 `scene.body.jobs` 裡）無法同時以
-        // `&mut` 借出，這裡照它的守門（`modernHDBattleWanted(scene)` 且 `job.hdSources` 非 nil）判斷；忠實模式回 false。
-        if hd_wanted && job.hd_sources.is_some() {
-            todo!("r6:modern_hd_battle_runtime.go:331 drawModernHDBattleBody（HD 戰鬥本體）")
+        // Go `drawModernHDBattleBody(screen, scene, job)`：工作在場景裡，守門（`modernHDBattleWanted(scene)` 且
+        // `job.hdSources` 非 nil）由這裡先算；忠實模式回 false。
+        let job = &mut p.jobs[index as usize];
+        if self.draw_modern_hd_battle_body(screen, hd_wanted, job)? {
+            p.drawn = true;
+            return Ok(());
         }
+        let job = &p.jobs[index as usize];
         if p.image.is_none() {
-            let Some(img) = job.present_image(ui_palette)? else {
+            let Some(img) = job.present_image(&ui_palette)? else {
                 return Ok(()); // cue-only項目由Update消費。
             };
             p.image = Some(Arc::new(img));

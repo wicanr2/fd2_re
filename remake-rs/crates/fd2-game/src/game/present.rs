@@ -207,8 +207,8 @@ impl Game {
             self.present_native_ai_command_modifier(None);
             return PresentOwner::NativeAICommandModifier;
         }
-        if let Some(job) = self.native_cmd0_presentation.as_mut() {
-            if !job.present(None) {
+        if self.native_cmd0_presentation.is_some() {
+            if !self.present_native_command0(None) {
                 self.fail_native_command0_presentation(&game_err!("指令 0 演出畫面無效"));
             }
             return PresentOwner::NativeCommandPresentation;
@@ -319,7 +319,10 @@ impl Game {
             let hd = job.hd_battle_sources.is_some() && hd_battle;
             if vga_and_palette_ready(&job.vga, &job.palette) {
                 if hd {
-                    todo!("R6: native_palette_ramp.go:169 HD 物理演出返回 DAC")
+                    // HD：照 Go 走同一份繪圖（`drawNativePaletteRamp` 的 HD 分支，畫到丟棄的畫布）；`drawn` 由它設。
+                    let mut scratch = Picture::new_image(LOGICAL_W, LOGICAL_H);
+                    self.draw_native_palette_ramp(&mut scratch);
+                    return PresentOwner::NativePaletteRamp;
                 }
                 job.drawn = true;
             }
@@ -398,23 +401,25 @@ impl Game {
     /// （`native_physical_scene.go:372`），沒有原生場景時是重製端近似畫面（R8，與 `draw_battle_scene` 相同）。
     fn acknowledge_battle_scene(&mut self) {
         let wanted = self.modern_hd_battle_wanted(self.atk.as_ref().and_then(|a| a.native_scene.as_ref()));
+        if self.atk.as_ref().is_some_and(|a| a.native_scene.is_some()) && wanted {
+            // HD 戰鬥：沒有畫面的呈現回報照 Go 走同一份繪圖（畫到丟棄的畫布，像素不用）；前奏、出發捲動與本體的 `drawn`
+            // 旗標與 `loadErr` 由它設。出發捲動與本體都演完後回 false，繼續走下面的底圖。
+            let mut scratch = Picture::new_image(LOGICAL_W, LOGICAL_H);
+            if self.draw_native_physical_prelude(&mut scratch) {
+                return;
+            }
+        }
         let Some(scene) = self.atk.as_mut().and_then(|a| a.native_scene.as_mut()) else {
             // 沒有原生場景：`drawBattleScene` 的近似畫面沒有流程狀態（`drawNativePhysicalBase` 回 false、不寫 loadErr），
             // 只有紅色剪影快取，與流程無關。
             return;
         };
         if scene.prelude_frame < scene.prelude_images.len() as i64 {
-            if wanted {
-                todo!("R6: native_physical_scene.go:379 drawModernHDBattlePrelude")
-            }
             scene.prelude_drawn = true;
             return;
         }
         if scene.lead_frame < scene.lead_images.len() as i64 {
             if scene.body.is_none() {
-                if wanted {
-                    todo!("R6: native_physical_scene.go:396 HD 出發與捲動")
-                }
                 scene.lead_drawn = true;
                 return;
             }
@@ -427,14 +432,14 @@ impl Game {
             }
             return;
         }
-        if let Err(err) = self.acknowledge_native_physical_body(wanted) {
+        if let Err(err) = self.acknowledge_native_physical_body() {
             self.load_err = format!("native physical body: {err}");
         }
     }
 
     /// Go `native_physical_body.go:414` drawNativePhysicalBody 的流程部分：設 `p.drawn`，並照 Go 建立快取畫面
     /// `p.image`（`step` 依它判斷是否要換幀）。cue-only 項目（像素為空）不設 drawn。
-    fn acknowledge_native_physical_body(&mut self, hd_wanted: bool) -> Result<()> {
+    fn acknowledge_native_physical_body(&mut self) -> Result<()> {
         let ui_palette = self.native_ui_palette.clone();
         let scene = self.atk.as_mut().and_then(|a| a.native_scene.as_mut()).unwrap();
         let p = scene.body.as_mut().unwrap();
@@ -446,9 +451,6 @@ impl Game {
             return Err(game_err!("native physical body has no current present"));
         }
         let job = &p.jobs[index as usize];
-        if hd_wanted && job.hd_sources.is_some() {
-            todo!("R6: native_physical_body.go:426 drawModernHDBattleBody")
-        }
         if p.image.is_none() {
             // R5 r5b：與 `draw_native_physical_body` 共用 `present_image`（palette0 照 Go 預乘、像素照 `copy` 補足 320×200）。
             let Some(img) = job.present_image(&ui_palette)? else {

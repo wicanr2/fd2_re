@@ -8014,6 +8014,7 @@ impl Game {
         let now = self.game_now();
         self.step_native_preparation_ui_lifecycle(now);
         self.poll_modern_theme_load();
+        self.surface_modern_theme_notices();
         let global = self.native_ending.is_none() && !native_modifier_held(&input);
         if global && self.player_theme_requested {
             self.player_theme_requested = false;
@@ -8946,7 +8947,7 @@ impl Game {
         }
         if self.native_cmd0_presentation.is_some() {
             screen.fill(BLACK);
-            if !self.native_cmd0_presentation.as_mut().unwrap().present(Some(screen)) {
+            if !self.present_native_command0(Some(screen)) {
                 self.fail_native_command0_presentation(&game_err!("指令 0 演出畫面無效"));
                 debug_print(screen, "native command0 presentation unavailable");
             }
@@ -9904,10 +9905,9 @@ impl Game {
         mp: i64,
         max_mp: i64,
     ) {
-        // Go 在 HD 主題帶 `battleHUDPanel` 時改用 HD 框；Rust 的主題還沒有這個欄位，有主題就停在 R6。
-        if self.modern_story_portraits.is_some() {
-            todo!("R6: main.go:11409 modernStoryPortraits.battleHUDPanel（HD 戰鬥狀態欄）")
-        }
+        // Go：HD 主題帶 `battleHUDPanel` 時改用主題的 149×42 框（`modernPanel`），原生數值核心不畫；其餘照原版。
+        let themed_panel = self.modern_story_portraits.as_ref().and_then(|set| set.battle_hud_panel.clone());
+        let modern_panel = themed_panel.is_some();
         // orig 是 149×42 原生尺寸 blit → 固定 ×2
         const SC: f64 = 2.0;
         let fill_rect = |screen: &mut Picture, bx: f64, by: f64, bw: f64, bh: f64, c: ColorRgba| {
@@ -9921,8 +9921,8 @@ impl Game {
             screen.draw_image(&im, &op);
         };
         let values = battle::NativeBattlePanelValues { level: lv, hp, max_hp: mx, mp, max_mp };
-        let native_values_drawn = self.draw_native_battle_panel_values(screen, x, y, values);
-        if !native_values_drawn && let Some(panel) = self.panel.as_ref() {
+        let native_values_drawn = !modern_panel && self.draw_native_battle_panel_values(screen, x, y, values);
+        if !native_values_drawn && let Some(panel) = themed_panel.as_ref().or(self.panel.as_ref()) {
             let mut op = DrawImageOptions::default();
             op.geo_m.scale(SC, SC);
             op.geo_m.translate(x, y);

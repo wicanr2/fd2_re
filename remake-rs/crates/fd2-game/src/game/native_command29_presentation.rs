@@ -1,7 +1,7 @@
 //! Go 來源：`remake/cmd/fd2/native_command29_presentation.go`（585 行）。
 //!
-//! 原版索引色路徑都已移植，指令 30 的入口與預檢（Go `native_command30_presentation.go`）也在這裡；
-//! HD 分割打擊（`stageModernHDSplitStrikeTargetBanks`、`bindModernHDSplitStrike`、`modernFrame`）屬 R6。
+//! 原版索引色路徑與 HD 分割打擊（`stageModernHDSplitStrikeTargetBanks`、`bindModernHDSplitStrike`、`modernFrame`）都已移植，
+//! 指令 30 的入口與預檢（Go `native_command30_presentation.go`）也在這裡。
 
 use super::*;
 
@@ -225,6 +225,7 @@ impl Game {
         } else {
             self.preflight_native_derived_strike_sources(actor_index, &selected, &effect, command)?;
         }
+        let publish_hd = self.stage_modern_hd_split_strike_target_banks(actor_index, &selected)?;
         let rng = self.rng.as_mut().map(|rng| rng as &mut dyn battle::GoRand);
         let st = self.st.as_ref().unwrap();
         let plan = match selection {
@@ -261,15 +262,32 @@ impl Game {
         } else {
             None
         };
-        modern_split_strike_scenery(&actor_bg, actor_selector, platform.as_ref())?;
+        let actor_scenery = modern_split_strike_scenery(&actor_bg, actor_selector, platform.as_ref())?;
         let chapter = self.handler_chapter;
-        let base = |g: &mut Game, bg: &fdother::Frame, record: &[u8], index: i64, platform: Option<&fdother::Frame>| {
-            g.localized_native_command24_captured_base(bg, &panel_assets, record, index, chapter, platform, None, &[])
+        let mut panel_text: Vec<ModernBattlePanelText> = Vec::new();
+        let base = |g: &mut Game,
+                    text: &mut Vec<ModernBattlePanelText>,
+                    bg: &fdother::Frame,
+                    record: &[u8],
+                    index: i64,
+                    platform: Option<&fdother::Frame>| {
+            g.localized_native_command24_captured_base(
+                bg,
+                &panel_assets,
+                record,
+                index,
+                chapter,
+                platform,
+                Some(text),
+                &[],
+            )
         };
-        let actor_base_before = base(self, &actor_bg, &actor_record_before, actor_unit_index, platform.as_ref())?;
-        let actor_base_after = base(self, &actor_bg, &actor_record_after, actor_unit_index, platform.as_ref())?;
-        let prelude_base = base(self, &actor_bg, &actor_record_before, actor_unit_index, None)?;
-        let prelude = battlepresent::build_native_command_prelude_frames(&battlepresent::NativeCommandPreludeInput {
+        let actor_base_before =
+            base(self, &mut panel_text, &actor_bg, &actor_record_before, actor_unit_index, platform.as_ref())?;
+        let actor_base_after =
+            base(self, &mut panel_text, &actor_bg, &actor_record_after, actor_unit_index, platform.as_ref())?;
+        let prelude_base = base(self, &mut panel_text, &actor_bg, &actor_record_before, actor_unit_index, None)?;
+        let prelude_input = battlepresent::NativeCommandPreludeInput {
             base: &prelude_base,
             actor_idle: actor_idle.frames[0].clone(),
             platform: platform.as_ref(),
@@ -277,7 +295,8 @@ impl Game {
             mode: schedule.prelude_mode,
             baseline_dac: &palette_dac,
             ..Default::default()
-        })?;
+        };
+        let prelude = battlepresent::build_native_command_prelude_frames(&prelude_input)?;
         let prelude_frames = native_command24_prelude_images(&prelude)?
             .into_iter()
             .map(|frame| Some(Arc::new(Picture::from_indexed(&frame))))
@@ -285,7 +304,24 @@ impl Game {
         let palette = self.native_ui_palette.clone();
         let (effect_frames, effect_positions) = native_figani_images(&effect, &palette)?;
         let mut actor_bases =
-            native_command24_indexed_images(&[actor_base_before, actor_base_after.clone()], &palette)?.into_iter();
+            native_command24_indexed_images(&[actor_base_before.clone(), actor_base_after.clone()], &palette)?
+                .into_iter();
+        let mut hd = bind_modern_hd_split_strike(
+            &prelude_input,
+            &prelude,
+            actor.battle_fig * 3,
+            Some(&effect),
+            actor.battle_fig * 3 + 2,
+            schedule.actor_impact_frame,
+            schedule.target_start,
+            schedule.target_impact_frame,
+            &actor_base_before,
+            &actor_base_after,
+            &palette,
+            &actor_scenery,
+        )?;
+        hd.bind_panel_text(&panel_text);
+        let mut source_hd = hd.actor_end_sources();
         let mut source = actor_base_after;
         effect
             .frames
@@ -315,15 +351,15 @@ impl Game {
             }
             let selector = native_command24_bg_selector(self.m.as_ref(), &target)?;
             let background = fdother::load_separated_single_frame(&surfaces, "BG.DAT", selector)?;
-            modern_split_strike_scenery(&background, selector, None)?;
+            let target_scenery = modern_split_strike_scenery(&background, selector, None)?;
             let unit_index = native_command24_runtime_unit_index(self.st.as_ref(), result.target)?;
             let record_before = battle::native_battle_panel_record_for_unit(Some(&target))?;
             let mut after = target.clone();
             after.hp = result.hp_after;
             let record_after = battle::native_battle_panel_record_for_unit(Some(&after))?;
-            let base_before = base(self, &background, &record_before, unit_index, None)?;
-            let base_after = base(self, &background, &record_after, unit_index, None)?;
-            let transitions = battlepresent::build_native_command24_background_presents(
+            let base_before = base(self, &mut panel_text, &background, &record_before, unit_index, None)?;
+            let base_after = base(self, &mut panel_text, &background, &record_after, unit_index, None)?;
+            let transition_presents = battlepresent::build_native_command24_background_presents(
                 &battlepresent::NativeCommand24BackgroundInputs {
                     layers: bg_layers.clone(),
                     source: &source,
@@ -331,10 +367,22 @@ impl Game {
                     target_idle: idle.frames[0].clone(),
                 },
             )?;
-            let transitions: Vec<Vec<u8>> = transitions.into_iter().map(|present| present.pixels).collect();
-            let mut bases = native_command24_indexed_images(&[base_before, base_after.clone()], &palette)?.into_iter();
+            let transitions: Vec<Vec<u8>> = transition_presents.iter().map(|present| present.pixels.clone()).collect();
+            let mut bases =
+                native_command24_indexed_images(&[base_before.clone(), base_after.clone()], &palette)?.into_iter();
             let transition_frames = native_command24_indexed_images(&transitions, &palette)?;
             let (idle_frames, idle_positions) = native_figani_images(&idle, &palette)?;
+            hd.bind_panel_text(&panel_text);
+            hd.add_target(
+                &base_before,
+                &base_after,
+                &idle,
+                target.battle_fig * 3,
+                &source_hd,
+                &transition_presents,
+                &bg_layers,
+                &target_scenery,
+            )?;
             let last_idle = native_command29_final_idle_frame(&delays, &schedule)?;
             targets.push(NativeCommand29TargetPresentation {
                 unit: result.target,
@@ -351,6 +399,7 @@ impl Game {
             source = base_after;
             idle.frames[last_idle].blit_at(&mut source, 320)?;
             effect.frames.last().expect("前面已驗過特效畫格").blit_at(&mut source, 320)?;
+            source_hd = hd.target_end_sources(result_index, last_idle as i64);
         }
         let sfx_actor = self.separated_command_sound(schedule.audio_resource, schedule.actor_sample);
         let sfx_target = self.separated_command_sound(schedule.audio_resource, schedule.target_sample);
@@ -362,7 +411,12 @@ impl Game {
         if !os_mute_or_shot(Some(self)) && (sfx_actor.is_empty() || sfx_target.is_empty()) {
             return Err(game_err!("native command{command} FDOTHER #{} samples unavailable", schedule.audio_resource));
         }
+        hd.bind_panel_text(&panel_text);
+        if let Some(staged) = publish_hd {
+            staged.publish();
+        }
         self.native_cmd29_presentation = Some(NativeCommand29PresentationJob {
+            hd: Some(hd),
             actor: Some(actor_index),
             plan: Some(plan),
             schedule,
@@ -461,10 +515,10 @@ impl Game {
         Ok(())
     }
 
-    /// 原版索引色分支；HD 複合畫格（`j.modernFrame()`）屬 R6。
+    /// HD 畫格（`j.modernFrame()`）先於原生畫格。
     ///
     /// Go：`native_command29_presentation.go:506`，`func (g *Game) drawNativeCommand29Presentation(screen *ebiten.Image) bool`
-    pub(crate) fn present_native_command29(&mut self, screen: Option<&mut Picture>) -> bool {
+    pub(crate) fn present_native_command29(&mut self, mut screen: Option<&mut Picture>) -> bool {
         let Some(j) = self.native_cmd29_presentation.as_mut() else {
             return false;
         };
@@ -478,6 +532,22 @@ impl Game {
         {
             return false;
         }
+        if let Some(mut frame) = j.modern_frame() {
+            match self.draw_modern_hd_compound_frame(screen.as_deref_mut(), &mut frame) {
+                Err(err) => {
+                    self.fail_native_command29_presentation(&err);
+                    return true;
+                }
+                Ok(true) => {
+                    self.native_cmd29_presentation.as_mut().expect("演出不會在繪製中被取消").drawn = true;
+                    return true;
+                }
+                Ok(false) => {}
+            }
+        }
+        let Some(j) = self.native_cmd29_presentation.as_mut() else {
+            return false;
+        };
         let scaled = || {
             let mut op = DrawImageOptions::default();
             op.geo_m.scale(2.0, 2.0);
