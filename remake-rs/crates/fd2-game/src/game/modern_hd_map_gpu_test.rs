@@ -121,3 +121,96 @@ fn failed_composition_does_not_reuse_stale_world() {
     renderer.compose(&good, &theme, None).unwrap();
     assert_eq!(renderer.world.as_ref().unwrap().pix, before.pix);
 }
+
+/// #332 第一片：HUD 面板與單位補丁在世界圖上的順序（Go `drawHUD`）：面板底圖 → 地形格 → 單位（HD 單位圖，沒有就是原生單位）
+/// → 血量；沒有面板時只畫補丁：底圖 → HD 單位圖 → 血量。介面在上層時 HUD 畫在介面之後。
+#[test]
+fn hud_panel_and_unit_patch_are_drawn_in_go_order() {
+    let theme = ModernStoryPortraitSet {
+        has_hd: true,
+        map_sprites_hd: [(3, vec![Some(solid(144, 144, [10, 200, 10, 255]))])].into(),
+        ..Default::default()
+    };
+    let mut above = vec![0u8; 414 * 204 * 4];
+    above[..4].copy_from_slice(&[250, 0, 0, 255]);
+    let panel = ModernHDMapHUDPanel {
+        rect: rect(900, 700, 900 + 414, 700 + 204),
+        base: Some(solid(414, 204, [10, 20, 30, 255])),
+        above: Some(Arc::new(Picture::from_nrgba(414, 204, &above))),
+        terrain: Some(solid(144, 144, [1, 2, 3, 255])),
+        native_unit: Some(solid(144, 144, [4, 5, 6, 255])),
+        terrain_hd: false,
+    };
+    let patch = ModernHDMapHUDUnit {
+        unit: ModernHDMapUnitDraw {
+            group: 3,
+            frame: 0,
+            rect: rect(936, 730, 936 + 144, 730 + 144),
+            ..Default::default()
+        },
+        base: Some(solid(24, 24, [7, 7, 7, 255])),
+        above: Some(Arc::new(Picture::new_image(24, 24))),
+    };
+    let at = |world: &Picture, x: i64, y: i64| -> [u8; 4] {
+        world.read_pixels()[((y * 1920 + x) * 4) as usize..][..4].try_into().unwrap()
+    };
+    let compose = |panel: Option<&ModernHDMapHUDPanel>, unit: Option<&ModernHDMapHUDUnit>, above_ui: bool| {
+        let mut f = frame(Vec::new(), 0, 120);
+        (f.hud_panel, f.hud_unit, f.overlays_above_ui) = (panel.cloned(), unit.cloned(), above_ui);
+        let mut gpu = ModernHDMapGPU::default();
+        gpu.compose(&f, &theme, None).unwrap();
+        gpu.world.clone().unwrap()
+    };
+    // 面板加 HD 單位：底圖、地形格被 HD 單位圖蓋住（原生單位不畫）、左上角的血量在最上面。
+    let world = compose(Some(&panel), Some(&patch), false);
+    assert_eq!(at(&world, 910, 710), [10, 20, 30, 255], "面板底圖");
+    assert_eq!(at(&world, 900 + 36 + 2, 700 + 30 + 2), [10, 200, 10, 255], "HD 單位圖蓋在地形格上");
+    assert_eq!(at(&world, 900, 700), [250, 0, 0, 255], "血量在最上層");
+    // 面板沒有 HD 單位補丁時，原生單位圖放在地形格上。
+    let world = compose(Some(&panel), None, false);
+    assert_eq!(at(&world, 900 + 36 + 2, 700 + 30 + 2), [4, 5, 6, 255]);
+    // 只有補丁：24×24 底圖放大 6 倍，HD 單位圖畫在其上（144×144 完全蓋住）。
+    let world = compose(None, Some(&patch), false);
+    assert_eq!(at(&world, 940, 740), [10, 200, 10, 255]);
+    assert_ne!(at(&world, 900, 700), [10, 20, 30, 255], "沒有面板就沒有面板底圖");
+    // 介面在上層時 HUD 仍然畫出來，而且在介面之後。
+    let world = compose(Some(&panel), Some(&patch), true);
+    assert_eq!(at(&world, 910, 710), [10, 20, 30, 255]);
+    // 沒有 HD 單位圖或缺補丁圖都是錯誤，不畫近似圖。
+    let mut broken = patch.clone();
+    broken.unit.group = 99;
+    let mut f = frame(Vec::new(), 0, 120);
+    f.hud_unit = Some(broken);
+    assert!(ModernHDMapGPU::default().compose(&f, &theme, None).is_err());
+    let mut f = frame(Vec::new(), 0, 120);
+    f.hud_panel = Some(ModernHDMapHUDPanel { rect: panel.rect, ..Default::default() });
+    assert!(ModernHDMapGPU::default().compose(&f, &theme, None).is_err());
+}
+
+/// HUD 補丁或面板改變時，沿用的世界圖不能被當成相同的（圖層快取鍵含 HUD）。
+#[test]
+fn hud_changes_invalidate_the_reused_world() {
+    let theme = ModernStoryPortraitSet {
+        has_hd: true,
+        map_sprites_hd: [(3, vec![Some(gradient(144, 144, 1))])].into(),
+        ..Default::default()
+    };
+    let panel = |colour: [u8; 4]| ModernHDMapHUDPanel {
+        rect: rect(900, 700, 900 + 414, 700 + 204),
+        base: Some(solid(414, 204, colour)),
+        above: Some(solid(414, 204, [0; 4])),
+        terrain: Some(solid(144, 144, [1, 2, 3, 255])),
+        ..Default::default()
+    };
+    let mut gpu = ModernHDMapGPU::default();
+    let mut f = frame(Vec::new(), 0, 120);
+    f.hud_panel = Some(panel([10, 20, 30, 255]));
+    gpu.compose(&f, &theme, None).unwrap();
+    let first = gpu.world.clone().unwrap();
+    gpu.compose(&f, &theme, None).unwrap();
+    assert!(Arc::ptr_eq(&first, gpu.world.as_ref().unwrap()), "輸入沒變就沿用同一張世界圖");
+    f.hud_panel = Some(panel([40, 50, 60, 255]));
+    gpu.compose(&f, &theme, None).unwrap();
+    let pixel = gpu.world.as_ref().unwrap().read_pixels()[((710 * 1920 + 910) * 4) as usize..][..4].to_vec();
+    assert_eq!(pixel, [40, 50, 60, 255]);
+}

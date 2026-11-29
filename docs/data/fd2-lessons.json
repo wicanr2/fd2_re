@@ -6102,6 +6102,14 @@
       "rule": "判斷 Rust 移植缺口時，對讀 Go 函式的行為（狀態寫入、畫格、錯誤字串、資料檔名）找 Rust 的實作，不以 PORTING.json 的 `r8` 狀態、檔頭「其餘標 r8」或函式同名與否下結論。先跑 `tools/rust_porting_r8_inventory.py` 改掉有 Go 來源註解卻還標 r8 的項目，再逐檔對讀其餘。",
       "why": "2026-11-28 盤點時 PORTING.json 還有 949 個 r8，其中 87 個已有 Go 來源註解；其餘 361 個非 HD 非截圖的項目對讀後，多數是改名或併入（例如 evalBeatCondition 在 Rust 是 eval_story_condition），真缺口約七組。",
       "evidence": "docs/goal/119-goal-rust-bevy-rewrite-20261113.md「R8 真缺口盤點」；tools/rust_porting_r8_inventory.py"
+    },
+    {
+      "id": "rust-worktree-own-cargo-target",
+      "date": "2026-11-30",
+      "area": "工具鏈",
+      "rule": "每個 git worktree 跑 Rust 建置與測試時用自己的 `FD2_RUST_TARGET`（例如 `target-<工作樹名>`），不和主樹或其他工作樹共用。腳本把工作樹都掛成容器內的 `/src`，cargo 以檔案修改時間判斷新舊，共用的 target 會讓舊樹編好的測試檔被當成最新。",
+      "why": "2026-11-30 #332 第一片的子代理在 work/wt-maplayer 用共用的 target-shop 跑全套，只跑出 741 項，審查表內容也是別的樹的；改用獨立的 target-maplayer 後是 888 項。",
+      "evidence": "remake-rs/crates/fd2-game/PORTING.md「#332 第一片」驗證段"
     }
   ]
 }

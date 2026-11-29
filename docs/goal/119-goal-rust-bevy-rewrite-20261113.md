@@ -121,6 +121,36 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 
 ## 進度
 
+### R6 HD 地圖層：指令環、HUD 與列震動（#332 第一片，RUNTIME-E1，2026-11-30）
+
+- 指令環：HD 世界與原生世界的環、備用環，以及金框圖示（`modern_gold_action.go`、`modern_hd_action_icon.go`）。
+- 左下 HUD：面板底圖、地形格、單位格。只開 F2 時，左下單位格從原生 24×24 換成 HD 大頭圖，Go 也是這樣，Rust 之前沒做。
+- HD 介面加原版美術時，獨立 HUD 改畫成 `AboveGame` 圖層。
+- 列震動：`start_native_24b4d` 照 Go 同步準備兩張 HD 幀。換主題後主題序號不符，退回原生畫格（`row-shake-no-frozen-source`）。
+- 24 個 Go 函式改為 `ported`。
+
+**索引轉場還沒做**
+
+子代理把 F2 下的索引轉場改成退回原生畫格。這違反「直接補真正的 HD」的定案，合併前已還原，`main.rs` 與 `present.rs` 兩處 `todo!` 保留，只開 F2 時索引轉場仍會中止。HD 幀的製作鏈還依賴下列函式，第二片一起移植：
+- 放射狀地圖：`modern_hd_heal_map.go`。
+- 事件穩定世界：`modern_hd_commands10_12_map.go`。
+- 指令 9 事件畫格：`modern_hd_player9_map.go`。
+- 單位呈現：`modern_hd_unit_present.go`。
+
+**每幀成本**
+- HUD 面板依來源鍵快取，每幀只算約 10 KB 的鍵，外加兩個 24×24 槽位。
+- 指令環開著時，HD 世界圖每幀重合成，Go 也是。外殼還持有舊圖時，會多一次約 9 MB 的複製。
+
+**未驗證**
+
+環圖示縮放與 HUD 6 倍貼圖用的濾鏡，還沒和 Go GPU 逐像素比對過，Go 側也沒有這些函式的單元測試。
+
+**驗證**
+- fd2-game 887 項（新增 22 項）通過，fd2-app Clippy 通過。
+- `tools/rust_r6_facility.sh` 用實際私人圖包跑 14 項通過。
+- 原版模式 30 章重播（`work/rust-parity-all-maplayer`）與 0abad3d5 相同。
+- 工作樹改用自己的建置目錄，教訓 `rust-worktree-own-cargo-target`。
+
 ### R6 HD 系統確認框、戰場資訊、移動面板、故事對白與標題選單（#331 第二片，RUNTIME-E1，2026-11-29）
 
 #331 範圍內的 `todo!` 全部移除，只開 F2 或 HD 介面走得到的介面類中止點剩 0。遊戲內介面開關打開後還會走到的中止點都在 #332～#334：地圖 HUD、列震動、索引轉場、戰鬥狀態欄、指令環、HD 戰鬥與指令演出。所以開關要等這三組補完才開。

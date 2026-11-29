@@ -73,7 +73,7 @@ impl Game {
     /// 1. `drawPosters`、`drawModernHDOpening`（外殼另外處理）
     /// 2. `drawModernFacilityScene`：`BelowGame`，`append_facility_scene_layers`
     /// 3. HD 戰場世界、HD 地圖世界、原版畫格（外殼）
-    /// 4. `drawIndependentInterfaceHUD`（外殼）
+    /// 4. `drawIndependentInterfaceHUD`：`append_independent_interface_hud_layers`（#332 第一片）
     /// 5. 面板群（`!helpVisible && !fullDACWhite && !fullDACBlack && !DAC 全黑` 才畫；亮度是淡入淡出）：
     ///    movement panel（`append_modern_hd_movement_panel_layers`，#331 第二片）、preparation roster（`append_preparation_roster_layers`）、facility roster（`append_facility_roster_layers`）、
     ///    facility list roster（`append_facility_list_roster_layers`）、dialogue chrome（`append_modern_hd_dialogue_chrome_layers`，
@@ -89,6 +89,7 @@ impl Game {
     pub(crate) fn window_layers(&self) -> Vec<WindowLayer> {
         let mut layers = Vec::new();
         self.append_facility_scene_layers(&mut layers);
+        self.append_independent_interface_hud_layers(&mut layers);
         if let Some(brightness) = self.window_fade_brightness(false, false) {
             self.append_modern_hd_movement_panel_layers(&mut layers, brightness);
             self.append_preparation_roster_layers(&mut layers, brightness);
@@ -105,6 +106,57 @@ impl Game {
             self.append_modern_hd_service_icon_layers(&mut layers, brightness);
         }
         layers
+    }
+
+    /// An original-art world keeps its native framebuffer. Only the frozen HUD
+    /// rectangle is rendered at HD resolution; its unit and terrain stay original.
+    ///
+    /// Go：`player_interface_hud.go:11`，`func (p *modernHDPresentation) drawIndependentInterfaceHUD(screen ebiten.FinalScreen, geometry ebiten.GeoM)`
+    ///
+    /// 在 `DrawFinalScreen` 裡畫完原版畫格之後、面板群之前（`modern_hd_presentation.go:195`）。Go 把面板畫進一張 1920×1200 的
+    /// 世界圖，再以 1/3 縮放貼到內容區；這裡把同一張圖當一個 `AboveGame` 圖層（外殼的線性濾鏡，KNOWN_DIFFERENCES
+    /// `layer-linear-filter`），依面板的圖與位置快取，面板沒變就沿用同一個 `Arc`。Go 另外在事件 61 的原生生產者之後補畫
+    /// 一塊 8×2 的色塊（`nativeFieldEvent61` 的 HD 呈現，屬 #334），Rust 的事件 61 沒有 HD 呈現，這塊沒有移植。
+    fn append_independent_interface_hud_layers(&self, layers: &mut Vec<WindowLayer>) {
+        if !self.native_interface_hud_visible
+            || self.modern_story_portraits.is_some()
+            || !self.modern_hd_interface_enabled()
+            || self.help_visible
+            || self.native_full_dac_white
+            || self.native_full_dac_black
+            || self.native_player_status.is_some()
+            || self.native_item_panel.is_some()
+            || !self.dialog.is_empty()
+            || self.native_system_end_turn_ui.is_some()
+        {
+            return;
+        }
+        let Some(panel) = self.native_interface_hud.as_ref() else { return };
+        let (Some(base), Some(above), Some(terrain)) = (&panel.base, &panel.above, &panel.terrain) else { return };
+        let sources: Vec<&Arc<Picture>> =
+            [Some(base), Some(above), Some(terrain), panel.native_unit.as_ref()].into_iter().flatten().collect();
+        let draws: Vec<FacilityDraw> = sources
+            .iter()
+            .map(|image| FacilityDraw { image: (*image).clone(), region: image.bounds(), origin: (0.0, 0.0), add: 0.0 })
+            .collect();
+        let params = vec![
+            panel.rect.min.x,
+            panel.rect.min.y,
+            panel.rect.max.x,
+            panel.rect.max.y,
+            i64::from(panel.terrain_hd),
+            i64::from(panel.native_unit.is_some()),
+        ];
+        let image = self.modern_hd_layer_cache.surface(&draws, params, |surface| {
+            let _ = draw_hud_parts(surface, None, Some(panel), None, modern_hd_map_viewport());
+        });
+        layers.push(WindowLayer {
+            image,
+            source: None,
+            rect: rect(0, 0, LOGICAL_W, LOGICAL_H),
+            band: WindowLayerBand::AboveGame,
+            brightness: 1.0,
+        });
     }
 
     /// Go `DrawFinalScreen` 在 `drawModernHDOverlay(overlay)` 之後畫面板頭像（`modern_hd_presentation.go:205..:209`）：

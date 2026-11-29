@@ -241,6 +241,8 @@ impl Game {
     }
 
     fn finish_modern_theme_art_switch(&mut self, persist: bool) {
+        // Go `refreshThemeVisuals` 的指令環部分：金框圖示快取與環的備用圖示隨主題換。
+        self.refresh_ring_icons();
         let modern = self.modern_story_portraits.is_some();
         self.msg = if modern { "主題：現代手繪" } else { "主題：忠實原版" }.into();
         if persist {

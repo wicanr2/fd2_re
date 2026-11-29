@@ -87,6 +87,10 @@ pub(crate) struct ModernHDMapFrame {
     pub(crate) overlays_above_ui: bool,
     pub(crate) hud: Vec<ModernHDMapOverlayDraw>,
     pub(crate) palette_add6: u8,
+    /// #332 第一片：HD 美術的 HUD 單位圖（Go `HUDUnit`）。
+    pub(crate) hud_unit: Option<ModernHDMapHUDUnit>,
+    /// #332 第一片：HD 介面的左下 HUD 面板（Go `HUDPanel`）。
+    pub(crate) hud_panel: Option<ModernHDMapHUDPanel>,
 }
 
 /// Go：`modern_hd_map_runtime.go:40`
@@ -104,7 +108,13 @@ pub(crate) struct ModernHDMapOverlayDraw {
 pub(crate) enum ModernHDMapMotion {
     Steady,
     Step,
-    North { unit_y: i64, phase: i64 },
+    North {
+        unit_y: i64,
+        phase: i64,
+    },
+    /// #332 第一片：0x24B4D 列震動的兩個來源列（Go `prepareModernHDMapFrameLayout` 的 `row` 0/1）。先以 0x24B4D 的暫存
+    /// 緩衝播種，視窗取 `work + 0x8088 + row * 456`，地形多畫一列（9 列）。
+    Row(i64),
 }
 
 /// Probes the exact same native blitter with two backgrounds to retain writes of palette index zero.
@@ -166,12 +176,18 @@ pub(crate) fn prepare_modern_hd_map_frame(
     background.units.clear();
     background.foreground_units.clear();
     background.selection_overlay = None;
-    let layout = if let North { unit_y, phase } = motion {
-        indexedmap::native_up_step_layout(&background, unit_y, phase)?
-    } else {
-        (NATIVE_MAP_STEADY_BASE, before.camera_y, 8, NATIVE_MAP_STEADY_BASE)
+    let layout = match motion {
+        North { unit_y, phase } => indexedmap::native_up_step_layout(&background, unit_y, phase)?,
+        Row(row) => {
+            (NATIVE_MAP_STEADY_BASE, before.camera_y, 9, NATIVE_MAP_STEADY_BASE + row * fdicon::NATIVE_MAP_STRIDE)
+        }
+        _ => (NATIVE_MAP_STEADY_BASE, before.camera_y, 8, NATIVE_MAP_STEADY_BASE),
     };
+    let step = matches!(motion, Step | North { .. });
     let mut work = seed.to_vec();
+    if matches!(motion, Row(_)) {
+        indexedmap::compose_native24_b4_d_staging(&mut work, &native_transition_input(input))?;
+    }
     let mut vga = vec![0; 320 * 200];
     let mut terrain_seed = Vec::new();
     let mut observe = |stage, work: &mut [u8], _: &mut [u8]| {
@@ -181,7 +197,7 @@ pub(crate) fn prepare_modern_hd_map_frame(
         Ok(())
     };
     match motion {
-        Steady => indexedmap::compose_frame_observed(
+        Steady | Row(_) => indexedmap::compose_frame_observed(
             &mut work,
             &mut vga,
             &mut background,
@@ -207,7 +223,7 @@ pub(crate) fn prepare_modern_hd_map_frame(
     let viewport_base = layout.3 as usize;
     let stride = fdicon::NATIVE_MAP_STRIDE as usize;
     let project = |source: &[[u8; 4]]| viewport_picture(|x, y| source[viewport_base + (y - 4) * stride + (x - 4)]);
-    let range = if matches!(motion, Steady) && !geometry.terrain.is_empty() && !matches!(before.range_mode, 0 | 6) {
+    let range = if !step && !geometry.terrain.is_empty() && !matches!(before.range_mode, 0 | 6) {
         let bank = before.range_bank.ok_or_else(|| game_err!("modern HD map: missing range bank"))?;
         let pixels = overwrite_layer(work_size, palette, |dst| {
             fdother::blit_native_range_overlay(
@@ -227,7 +243,7 @@ pub(crate) fn prepare_modern_hd_map_frame(
     } else {
         None
     };
-    let mut ui = if matches!(motion, Steady) {
+    let mut ui = if !step {
         let pixels = overwrite_layer(work_size, palette, |dst| {
             if let Some(overlay) = before.selection_overlay {
                 overlay(dst, fdicon::NATIVE_MAP_STRIDE, NATIVE_MAP_STEADY_BASE)?;
@@ -258,7 +274,13 @@ pub(crate) fn prepare_modern_hd_map_frame(
         ui.draw_image(&glyphs, &DrawImageOptions::default());
     }
     let mut background = viewport_picture(|x, y| {
-        let c = palette[vga[y * 320 + x] as usize];
+        // 列震動的視窗來自暫存緩衝的位移列，不是 VGA（Go `bg.Set(x, y, palette[work[viewportBase+...]])`）。
+        let index = if matches!(motion, Row(_)) {
+            work[viewport_base as usize + (y - 4) * stride + (x - 4)]
+        } else {
+            vga[y * 320 + x]
+        };
+        let c = palette[index as usize];
         [c.r, c.g, c.b, 255]
     });
     // The Go background has an opaque black border. Preserve the viewport colours.
@@ -334,6 +356,25 @@ impl Game {
             || self.native_move_plan.is_some()
     }
 
+    /// HD 地形的來源與調色脈絡（Go `prepareModernHDMapFrameStageLayout` 的 `terrainHDMap`、`validateTerrainHD` 與
+    /// `terrainColourContext`）。主題沒有這張地圖的 HD 地形時回 `None`。
+    pub(crate) fn hd_terrain_source(
+        &self,
+        input: &indexedmap::NativeFrameInput<'_>,
+        palette: &[ColorRgba],
+        theme: &ModernStoryPortraitSet,
+    ) -> Result<Option<(Arc<TerrainMap>, TerrainColourContext)>> {
+        let assets =
+            self.native_map_assets.as_ref().ok_or_else(|| game_err!("modern HD map: missing native assets"))?;
+        let tiles = match (&theme.terrain_hd, &assets.terrain, u8::try_from(assets.map_index)) {
+            (Some(pack), Some(bank), Ok(id)) => pack.map(id, bank)?,
+            _ => None,
+        };
+        let Some(tiles) = tiles else { return Ok(None) };
+        let colours = TerrainColourContext::new(assets.map_index as u8, &assets.palette, palette, input.frame.lut)?;
+        Ok(Some((tiles, colours)))
+    }
+
     pub(crate) fn prepare_hd_map(
         &self,
         input: &indexedmap::NativeFrameInput,
@@ -346,16 +387,8 @@ impl Game {
         let assets =
             self.native_map_assets.as_ref().ok_or_else(|| game_err!("modern HD map: missing native assets"))?;
         let palette = color_palette_from_nrgba(&fdother::vga_palette_from_dac(dac)?);
-        let tiles = match (&theme.terrain_hd, &assets.terrain, u8::try_from(assets.map_index)) {
-            (Some(pack), Some(bank), Ok(id)) => pack.map(id, bank)?,
-            _ => None,
-        };
-        let colours = if tiles.is_some() {
-            Some(TerrainColourContext::new(assets.map_index as u8, &assets.palette, &palette, input.frame.lut)?)
-        } else {
-            None
-        };
-        let tiles = tiles.as_deref().zip(colours.as_ref());
+        let terrain = self.hd_terrain_source(input, &palette, theme)?;
+        let tiles = terrain.as_ref().map(|(map, colours)| (&**map, colours));
         let size = indexedmap::NATIVE_UNIT_PRESENT_WORK_SIZE as usize;
         let mut seed =
             if self.modern_hd_map_terrain.len() == size { self.modern_hd_map_terrain.clone() } else { vec![0; size] };
@@ -368,6 +401,9 @@ impl Game {
         let glyphs = (visible && self.phase_banner_glyphs_available()).then_some(&glyphs as &dyn Fn(&mut [u8]) -> bool);
         let mut frame =
             prepare_modern_hd_map_frame(input, &seed, &palette, &theme.map_sprites_hd, tiles, motion, glyphs)?;
+        if matches!(motion, ModernHDMapMotion::Steady) {
+            self.apply_modern_hd_map_hud(&mut frame, input, &palette, theme, None)?;
+        }
         if story_motion {
             self.project_hd_story_motion(&mut frame, &input.frame, seed, &palette, tiles, &theme.map_sprites_hd)?;
         }

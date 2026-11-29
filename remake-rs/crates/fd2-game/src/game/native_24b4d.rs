@@ -1,6 +1,6 @@
 //! Go 來源：`remake/cmd/fd2/native_24b4d.go`（162 行）。0x24B4D 兩列交替的上下震動呈現。
 //!
-//! 原版索引色分支；HD 列震動（`prepareModernHDRowShake`）與其他 Rust 演出相同另期。
+//! 原版索引色分支與 HD 列震動（`prepareModernHDRowShake`，#332 第一片，見 `modern_hd_row_shake.rs`）。
 
 use super::*;
 
@@ -94,6 +94,9 @@ impl Game {
             self.st.as_ref(),
             NativeMapFrameRuntime { hud, ..Default::default() },
         )?;
+        // Go `freezeModernHDCommandGeometry(in)`：合成前先留一份（合成會改寫 `cells`）；選取覆蓋層必須是空的。
+        let hd_input =
+            if self.modern_story_portraits.is_some() { Some(freeze_modern_hd_command_geometry(&input)?) } else { None };
         let mut work = map_work.clone();
         indexedmap::compose_native24_b4_d_staging(&mut work, &native_transition_input(&input))?;
         let mut steady_vga = map_vga.clone();
@@ -112,6 +115,16 @@ impl Game {
             )
             .map_err(|err| game_err!("native 0x24B4D row {row} viewport: {err}"))?;
         }
+        let hd_frames = match hd_input.as_ref() {
+            Some(hd_input) => self.prepare_modern_hd_row_shake(
+                hd_input,
+                &map_work,
+                &palette,
+                &frames,
+                self.modern_story_portraits.as_ref(),
+            )?,
+            None => None,
+        };
         let delay = (delay_ms * 60 / 1000).max(1);
         let rollback: Box<dyn FnOnce(&mut Game) + Send> = Box::new(move |g: &mut Game| {
             (g.native_map_work, g.native_map_vga) = (map_work, map_vga);
@@ -126,6 +139,8 @@ impl Game {
             delay,
             then: Some(then),
             rollback: Some(rollback),
+            hd_theme: if hd_frames.is_some() { self.modern_theme_token() } else { 0 },
+            hd_frames: hd_frames.unwrap_or_default(),
             ..Default::default()
         });
         Ok(())
@@ -144,9 +159,27 @@ impl Game {
     /// Go：`native_24b4d.go:142`，`func (g *Game) drawNative24B4D(screen *ebiten.Image) bool`
     pub(crate) fn draw_native_24b4d(&mut self, screen: Option<&mut Picture>) -> bool {
         let vga_ok = self.native_map_vga.len() as i64 == indexedmap::NATIVE_MAP_VGA_SIZE;
+        let theme_token = self.modern_theme_token();
         let Some(job) = self.transition_reveal.as_mut().filter(|j| j.palette.len() == 256 && vga_ok) else {
             return false;
         };
+        // HD 幀與目前主題相符才走 HD 分支；工作建立後換了主題就退回原生索引畫格（Go `job.hdTheme == g.modernStoryPortraits`）。
+        if !job.hd_frames.is_empty() && job.hd_theme != 0 && job.hd_theme == theme_token {
+            let frame = usize::try_from(job.index).ok().and_then(|i| job.hd_frames.get(i)).cloned();
+            let drawn = match (frame, screen) {
+                (None, _) => false,
+                (Some(_), None) => true,
+                (Some(frame), Some(screen)) => self.draw_prepared_modern_hd_map_frame(screen, &frame),
+            };
+            if !drawn {
+                self.fail_native_24b4d("HD row frame is unavailable");
+                return false;
+            }
+            if let Some(job) = self.transition_reveal.as_mut() {
+                job.drawn = true;
+            }
+            return true;
+        }
         if let Some(screen) = screen {
             let img = indexed_frame(320, 200, &self.native_map_vga, job.palette.clone());
             let mut options = DrawImageOptions::default();

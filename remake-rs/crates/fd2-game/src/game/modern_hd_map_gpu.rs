@@ -39,6 +39,11 @@ pub(crate) const HD_MAP_WIDTH: i64 = 1920;
 pub(crate) const HD_MAP_HEIGHT: i64 = 1200;
 
 impl ModernHDMapGPU {
+    /// 上一張世界圖的輸入還有效（Go `frameValid`）。指令環畫在世界圖上之後作廢。
+    pub(crate) fn frame_cache_valid(&self) -> bool {
+        self.last.is_some()
+    }
+
     pub(crate) fn clear_banner(&mut self) {
         self.banner_name.clear();
         self.banner = None;
@@ -122,9 +127,11 @@ impl ModernHDMapGPU {
         }
         if frame.overlays_above_ui {
             draw_layer(&mut world, ui, world_rect(), world_rect(), false);
+            draw_hud(&mut world, theme, frame, clip)?;
             draw_patches(&mut world, &frame.hud, clip)?;
             draw_patches(&mut world, &frame.overlays, clip)?;
         } else {
+            draw_hud(&mut world, theme, frame, clip)?;
             draw_patches(&mut world, &frame.hud, clip)?;
         }
         if frame.palette_add6 != 0 {
@@ -180,6 +187,100 @@ fn draw_layer(world: &mut Picture, image: &Picture, area: Rectangle, clip: Recta
         op.color_scale.scale(0.55, 0.55, 0.6, 1.0);
     }
     world.sub_image_mut(clip).draw_image(image, &op);
+}
+
+/// Go `modernHDMapGPU.drawUnitClipped`（`modern_hd_map_gpu.go:278`）：單位圖縮到 `mapSpriteVisualRect`，在 `clip` 內。
+fn draw_unit(
+    world: &mut Picture,
+    theme: &ModernStoryPortraitSet,
+    unit: &ModernHDMapUnitDraw,
+    clip: Rectangle,
+) -> Result<()> {
+    let image = theme
+        .map_sprites_hd
+        .get(&unit.group)
+        .and_then(|frames| frames.get(unit.frame as usize))
+        .and_then(Option::as_ref)
+        .ok_or_else(|| game_err!("modern HD map: missing unit picture"))?;
+    draw_layer(world, image, theme.map_sprite_visual_rect(unit.group, unit.frame, unit.rect), clip, unit.palette_band);
+    Ok(())
+}
+
+/// HUD 的單位圖不經 `mapSpriteVisualRect`：直接縮成 144×144 放在補丁的位置。
+fn draw_hud_unit_picture(
+    world: &mut Picture,
+    theme: Option<&ModernStoryPortraitSet>,
+    unit: &ModernHDMapUnitDraw,
+    region: Rectangle,
+) -> Result<()> {
+    let image = theme
+        .and_then(|theme| theme.map_sprites_hd.get(&unit.group))
+        .and_then(|frames| frames.get(unit.frame as usize))
+        .and_then(Option::as_ref)
+        .ok_or_else(|| game_err!("modern HD map: missing HUD unit picture"))?;
+    draw_layer(world, image, at_size(unit.rect.min, 144, 144), region, false);
+    Ok(())
+}
+
+/// Go `modernHDMapGPU.drawHUDUnit`（`modern_hd_map_gpu.go:111`）：24×24 的底圖放大 6 倍，其上是 HD 單位圖，最上面是血量。
+fn draw_hud_unit(
+    world: &mut Picture,
+    theme: Option<&ModernStoryPortraitSet>,
+    patch: Option<&ModernHDMapHUDUnit>,
+    clip: Rectangle,
+) -> Result<()> {
+    let Some(patch) = patch else { return Ok(()) };
+    let region = rect_intersect(rect_intersect(patch.unit.rect, clip), world.bounds());
+    if rect_empty(&region) {
+        return Ok(());
+    }
+    let (Some(base), Some(above)) = (&patch.base, &patch.above) else {
+        return Err(game_err!("modern HD map: incomplete HUD unit patch"));
+    };
+    let area = at_size(patch.unit.rect.min, 144, 144);
+    draw_layer(world, base, area, region, false);
+    draw_hud_unit_picture(world, theme, &patch.unit, region)?;
+    draw_layer(world, above, area, region, false);
+    Ok(())
+}
+
+/// Go `modernHDMapGPU.drawHUD`（`modern_hd_map_gpu.go:142`）。沒有面板時只畫單位補丁；有面板時依序畫面板底圖、地形、
+/// 單位（HD 單位圖或原生單位）與最上層的血量。
+pub(crate) fn draw_hud(
+    world: &mut Picture,
+    theme: &ModernStoryPortraitSet,
+    frame: &ModernHDMapFrame,
+    clip: Rectangle,
+) -> Result<()> {
+    draw_hud_parts(world, Some(theme), frame.hud_panel.as_ref(), frame.hud_unit.as_ref(), clip)
+}
+
+pub(crate) fn draw_hud_parts(
+    world: &mut Picture,
+    theme: Option<&ModernStoryPortraitSet>,
+    panel: Option<&ModernHDMapHUDPanel>,
+    unit: Option<&ModernHDMapHUDUnit>,
+    clip: Rectangle,
+) -> Result<()> {
+    let Some(panel) = panel else { return draw_hud_unit(world, theme, unit, clip) };
+    let region = rect_intersect(rect_intersect(panel.rect, clip), world.bounds());
+    if rect_empty(&region) {
+        return Ok(());
+    }
+    let (Some(base), Some(above), Some(terrain)) = (&panel.base, &panel.above, &panel.terrain) else {
+        return Err(game_err!("modern HD map: incomplete HUD panel"));
+    };
+    let at = panel.rect.min;
+    draw_layer(world, base, at_size(at, base.width, base.height), region, false);
+    let slot = Point { x: at.x + 36, y: at.y + 30 };
+    draw_layer(world, terrain, at_size(slot, 144, 144), region, false);
+    if let Some(h) = unit {
+        draw_hud_unit_picture(world, theme, &h.unit, region)?;
+    } else if let Some(native) = &panel.native_unit {
+        draw_layer(world, native, at_size(slot, 144, 144), region, false);
+    }
+    draw_layer(world, above, at_size(at, above.width, above.height), region, false);
+    Ok(())
 }
 
 fn draw_patches(world: &mut Picture, patches: &[ModernHDMapOverlayDraw], clip: Rectangle) -> Result<()> {
@@ -254,17 +355,44 @@ impl Game {
         None
     }
 
+    /// Event owners supply their immutable frame without composing another native
+    /// frame, advancing a dialogue, or inheriting the ordinary phase banner.
+    ///
+    /// Go：`modern_hd_map_gpu.go:347`，`func (g *Game) drawPreparedModernHDMapFrame(screen *ebiten.Image, frame *modernHDMapFrame, banner bool) bool`
+    ///
+    /// 簽名改寫：只有 `banner = false` 的呼叫端（事件擁有者、列震動與索引轉場）呼叫它，所以省略 `banner`；主路徑
+    /// `draw_modern_hd_map_frame` 另帶回合橫幅。Go 的 GPU 圖層快取（`frameKey`）由 [`ModernHDMapGPU::compose`] 的
+    /// 輸入比對取代。合成失敗時寫 `load_err` 並回 `false`（Go 只有色盤相加失敗才寫）。
+    pub(crate) fn draw_prepared_modern_hd_map_frame(&mut self, screen: &mut Picture, frame: &ModernHDMapFrame) -> bool {
+        if frame.background.is_none() || frame.ui.is_none() {
+            return false;
+        }
+        let Some(theme) = self.modern_story_portraits.as_ref() else { return false };
+        let renderer = self.modern_hd_map_gpu.get_or_insert_with(ModernHDMapGPU::default);
+        let ui = match renderer.compose(frame, theme, None) {
+            Ok(ui) => ui,
+            Err(err) => {
+                self.load_err = err.message().to_string();
+                return false;
+            }
+        };
+        present_hd_world(screen, renderer, self.modern_hd_separate_world, ui);
+        self.clear_modern_hd_text();
+        self.modern_hd_world_visible = true;
+        self.modern_hd_map_presented_frame = self.frame;
+        self.modern_hd_map_presented = Some(frame.clone());
+        true
+    }
+
     pub(crate) fn draw_modern_hd_map_frame(&mut self, screen: &mut Picture) -> Result<()> {
         if let Some(world) = self.presented_modern_hd_world() {
-            let theme =
-                self.modern_story_portraits.as_ref().ok_or_else(|| game_err!("modern HD map: missing theme"))?;
-            let renderer = self.modern_hd_map_gpu.get_or_insert_with(ModernHDMapGPU::default);
-            let ui = renderer.compose(&world, theme, None)?;
-            present_hd_world(screen, renderer, self.modern_hd_separate_world, ui);
-            self.modern_hd_world_visible = true;
-            self.modern_hd_map_presented_frame = self.frame;
-            self.modern_hd_map_presented = Some((*world).clone());
-            return Ok(());
+            return if self.draw_prepared_modern_hd_map_frame(screen, &world) {
+                Ok(())
+            } else if self.modern_story_portraits.is_none() {
+                Err(game_err!("modern HD map: missing theme"))
+            } else {
+                Err(game_err!("{}", self.load_err))
+            };
         }
         if self.has_hd_story_map_source() {
             let frame = self.prepare_hd_story_map().inspect_err(|_| screen.clear())?;
@@ -297,6 +425,112 @@ impl Game {
         self.modern_hd_world_visible = true;
         self.modern_hd_map_presented_frame = self.frame;
         self.modern_hd_map_presented = Some(frame.clone());
+        Ok(())
+    }
+}
+
+impl Game {
+    /// The modern cells use the same raw origin/offsets, availability and Draw
+    /// acknowledgement as the native action overlay, above foreground but below HUD.
+    ///
+    /// Go：`modern_hd_map_gpu.go:502`，`func (g *Game) drawModernHDMapRing() error`
+    ///
+    /// 圖示畫在目前的 HD 世界圖上（Go 畫在 `r.World`）。Go 先 `frameValid = false`，下一幀不能沿用這張帶環的世界，
+    /// Rust 同樣把 [`ModernHDMapGPU`] 的 `last` 清掉，下一幀的 `compose` 重畫（背景與地形層仍沿用快取）。
+    pub(crate) fn draw_modern_hd_map_ring(&mut self) -> Result<()> {
+        let Some(mut renderer) = self.modern_hd_map_gpu.take() else {
+            return Err(game_err!("modern HD ring: incomplete sources"));
+        };
+        let result = self.draw_modern_hd_map_ring_on(&mut renderer);
+        self.modern_hd_map_gpu = Some(renderer);
+        result
+    }
+
+    fn draw_modern_hd_map_ring_on(&mut self, r: &mut ModernHDMapGPU) -> Result<()> {
+        let incomplete = || game_err!("modern HD ring: incomplete sources");
+        if r.world.is_none() || self.modern_story_portraits.is_none() {
+            return Err(incomplete());
+        }
+        let Some(view) = self.st.as_ref().filter(|st| st.has_native_map_view_state).map(|st| st.native_map_view_state)
+        else {
+            return Err(incomplete());
+        };
+        r.last = None;
+        let overlay = self.native_action_overlay_state();
+        let (frame, closing) = self.action_overlay_render_state();
+        let mut offsets = fdother::action_overlay_frame_offsets(frame, closing)?;
+        let mut steady = !self.action_overlay_blocks_input();
+        if steady && self.native_action_overlay_open_frame_variant {
+            offsets = fdother::action_overlay_frame_offsets(3, false)?;
+            steady = false;
+        }
+        if steady {
+            offsets = [-0x23a0, 0x378, 0x3a8, 0x2ac0];
+        }
+        let origin = fdother::action_overlay_origin(view.visible_cursor_x, view.visible_cursor_y)?;
+        let base = indexedmap::native_unit_present_strip_layout_for(0, 0, 0, 0).work_offset;
+        let stride = fdicon::NATIVE_MAP_STRIDE;
+        let viewport = modern_hd_map_viewport();
+        let mut draws = Vec::new();
+        for (direction, &offset) in offsets.iter().enumerate() {
+            let direction = direction as i64;
+            let mut index = overlay.cell_index(direction)?;
+            let icon =
+                self.ring_icons[direction as usize].clone().ok_or_else(|| game_err!("modern HD ring: missing icon"))?;
+            let position = origin + offset;
+            let x = (position % stride - base % stride + 4) * 6;
+            let y = (position / stride - base / stride + 4) * 6;
+            let enabled = fdother::action_overlay_accepts_direction(overlay.availability, direction);
+            if steady && direction == self.ring_sel && enabled {
+                index = overlay.selected_cell_index(direction, self.action_overlay_blink.phase)?;
+            }
+            draws.push(self.modern_action_icon_draw(Some(&icon), rect(x, y, x + 168, y + 156), index, enabled)?);
+        }
+        let world = Arc::make_mut(r.world.as_mut().ok_or_else(incomplete)?);
+        for (picture, op) in &draws {
+            world.sub_image_mut(viewport).draw_image(picture, op);
+        }
+        let theme = self.modern_story_portraits.as_ref().ok_or_else(incomplete)?;
+        let (hud_panel, hud_unit) = self
+            .modern_hd_map_frame
+            .as_ref()
+            .map(|f| (f.hud_panel.as_ref(), f.hud_unit.as_ref()))
+            .unwrap_or((None, None));
+        if !closing && self.modern_hd_map_frame.is_some() {
+            let st = self.st.as_ref().ok_or_else(incomplete)?;
+            for raw in &st.units {
+                if raw.x != view.cursor_x || raw.y != view.cursor_y {
+                    continue;
+                }
+                let (entry, ok) = raw.native_unit_layer_entry();
+                if !ok {
+                    return Err(game_err!("modern HD ring: cursor provenance absent"));
+                }
+                if entry.inactive {
+                    continue;
+                }
+                let assets = self.native_map_assets.as_ref().ok_or_else(incomplete)?;
+                let input = indexedmap::FrameInput {
+                    unit_bank: assets.units.as_ref(),
+                    selector_cache: st.native_map_selector_cache.as_ref(),
+                    units: vec![entry],
+                    camera_x: view.camera_x,
+                    camera_y: view.camera_y,
+                    idle_cycle: st.native_map_cycle_state.idle,
+                    moving_cycle: st.native_map_cycle_state.moving,
+                    pixel_shift: st.native_unit_pixel_shift_state.value,
+                    ..Default::default()
+                };
+                for plan in build_modern_hd_map_unit_plan(&input, base, &theme.map_sprites_hd)? {
+                    draw_unit(world, theme, &plan, viewport)?;
+                }
+                draw_hud_parts(world, Some(theme), hud_panel, hud_unit, viewport)?;
+                self.mark_action_overlay_drawn();
+                return Ok(());
+            }
+        }
+        draw_hud_parts(world, Some(theme), hud_panel, hud_unit, viewport)?;
+        self.mark_action_overlay_drawn();
         Ok(())
     }
 }

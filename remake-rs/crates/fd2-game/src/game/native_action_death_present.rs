@@ -174,7 +174,7 @@ impl Game {
             cur: (self.cur_x, self.cur_y),
             cam: (self.cam_x, self.cam_y),
             native_ch23_state: self.native_ch23_state.clone(),
-            native_interface_hud: self.native_interface_hud,
+            native_interface_hud: self.native_interface_hud.clone(),
             native_map_clock: self.native_map_clock,
             native_map_dac: self.native_map_dac.clone(),
             native_fdother_palette: (self.native_fdother_palette_phase, self.native_fdother_palette_tick),

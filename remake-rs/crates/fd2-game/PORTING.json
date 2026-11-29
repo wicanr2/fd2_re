@@ -25,11 +25,11 @@
     "types_hd": 87,
     "vars": 19,
     "functions_by_status": {
-      "ported": 1376,
-      "r6": 18,
-      "r8": 528
+      "ported": 1400,
+      "r6": 17,
+      "r8": 505
     },
-    "status_updated": "2026-11-15 階段 2 整合：本體不是單一 todo!() 的標 ported，整個本體是 todo!(\"R5/R6/R8: …\") 的依標記標 r5／r6／r8；R5 階段 1：開場與第一章執行到的非 HD 繪圖函式標 r5、HD 檔的 r8 改 r6（tools/rust_r5_skeleton.sh）；R5 階段 2：移植完成的 r5 函式改 ported（tools/rust_r5_mark_ported.py）；R5 階段 4：外殼移植的函式改 ported（tools/rust_r5_mark_ported.py --stage4）；R8 逐章重播：章重播用到的函式移植後改 ported，統計重算（2026-11-26）；#330 第一片：HD 設施場景美術層 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第二片：HD 設施名冊 5 個函式移植後改 ported，統計重算（2026-11-29）；#330 第三片：商店、教會、整備與離城轉場的 HD 美術層 27 個函式移植後改 ported，統計重算（2026-11-29）；#330 第四片：HD 文字層核心、設施文字、金幣面板、HD 數字、金幣滾動、服務圖示圖層共 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第五片：設施轉場綁定（服務選單、清單、回覆、確認、成功演出）與 HD 繪製共 29 個函式移植後改 ported，統計重算（2026-11-29）；#330 第六片：HD 圖示載入器、物品列、教會費用、商店比較標籤、整備的人數／狀態／游標／對話框／文字分支，以及對話外框與確認按鈕圖層共 51 個函式移植後改 ported，統計重算（2026-11-29）；#331 第一片：單位狀態與道具面板、狀態到期框、獎勵訊息與完整獎勵的 HD 呈現共 41 個函式移植後改 ported，統計重算（2026-11-29）；#331 第二片：系統確認框、戰場資訊、移動面板、故事對白文字與外框、標題選單與讀檔槽的 HD 介面共 33 個函式移植（含 5 個早已存在、本片補登）後改 ported，統計重算（2026-11-29）"
+    "status_updated": "2026-11-15 階段 2 整合：本體不是單一 todo!() 的標 ported，整個本體是 todo!(\"R5/R6/R8: …\") 的依標記標 r5／r6／r8；R5 階段 1：開場與第一章執行到的非 HD 繪圖函式標 r5、HD 檔的 r8 改 r6（tools/rust_r5_skeleton.sh）；R5 階段 2：移植完成的 r5 函式改 ported（tools/rust_r5_mark_ported.py）；R5 階段 4：外殼移植的函式改 ported（tools/rust_r5_mark_ported.py --stage4）；R8 逐章重播：章重播用到的函式移植後改 ported，統計重算（2026-11-26）；#330 第一片：HD 設施場景美術層 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第二片：HD 設施名冊 5 個函式移植後改 ported，統計重算（2026-11-29）；#330 第三片：商店、教會、整備與離城轉場的 HD 美術層 27 個函式移植後改 ported，統計重算（2026-11-29）；#330 第四片：HD 文字層核心、設施文字、金幣面板、HD 數字、金幣滾動、服務圖示圖層共 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第五片：設施轉場綁定（服務選單、清單、回覆、確認、成功演出）與 HD 繪製共 29 個函式移植後改 ported，統計重算（2026-11-29）；#330 第六片：HD 圖示載入器、物品列、教會費用、商店比較標籤、整備的人數／狀態／游標／對話框／文字分支，以及對話外框與確認按鈕圖層共 51 個函式移植後改 ported，統計重算（2026-11-29）；#331 第一片：單位狀態與道具面板、狀態到期框、獎勵訊息與完整獎勵的 HD 呈現共 41 個函式移植後改 ported，統計重算（2026-11-29）；#331 第二片：系統確認框、戰場資訊、移動面板、故事對白文字與外框、標題選單與讀檔槽的 HD 介面共 33 個函式移植（含 5 個早已存在、本片補登）後改 ported，統計重算（2026-11-29）；#332 第一片：HD 地圖的金框指令圖示、指令環（原生世界與 HD 世界）、左下 HUD 面板與單位補丁、獨立介面 HUD 圖層、列震動的 HD 幀共 24 個函式移植後改 ported，統計重算（2026-11-30）"
   },
   "excluded_go_files": [
     "assets_glob_js.go",
@@ -5035,41 +5035,46 @@
           "go": "goldActionKey",
           "rust": "GoldActionKey",
           "go_line": 14,
-          "note": "HD：保留 0／2 個欄位"
+          "note": "HD：保留 2／2 個欄位（#332 第一片）"
         }
       ],
       "functions": [
         {
           "name": "goldGradient",
           "rust": "fd2_game::game::gold_gradient",
-          "status": "r8",
-          "go_line": 23
+          "status": "ported",
+          "go_line": 23,
+          "note": "顏色只存 RGB（alpha 恆 255）"
         },
         {
           "name": "goldPolygon",
           "rust": "fd2_game::game::gold_polygon",
-          "status": "r8",
-          "go_line": 38
+          "status": "ported",
+          "go_line": 38,
+          "note": "改成 GoldCanvas::polygon（私有畫布，欄位叫 data）"
         },
         {
           "name": "buildGoldActionFrame",
           "rust": "fd2_game::game::build_gold_action_frame",
-          "status": "r8",
-          "go_line": 52
+          "status": "ported",
+          "go_line": 52,
+          "note": "回傳 Picture（Go 回 *image.RGBA）；draw.Over 的 drawFillOver 逐位元重現"
         },
         {
           "name": "goldActionFrame",
           "recv": "Game",
           "rust": "fd2_game::game::Game::gold_action_frame",
-          "status": "r8",
-          "go_line": 111
+          "status": "ported",
+          "go_line": 111,
+          "note": "快取放 Game.gold_action_frames，值是 Arc<Picture>"
         },
         {
           "name": "resetGoldActionFrames",
           "recv": "Game",
           "rust": "fd2_game::game::Game::reset_gold_action_frames",
-          "status": "r8",
-          "go_line": 128
+          "status": "ported",
+          "go_line": 128,
+          "note": "由 refresh_ring_icons 在主題切換完成時呼叫"
         }
       ],
       "depends_on": []
@@ -5085,21 +5090,22 @@
           "name": "drawModernActionIcon",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_modern_action_icon",
-          "status": "r8",
-          "go_line": 15
+          "status": "ported",
+          "go_line": 15,
+          "note": "拆成 modern_action_icon_draw（取金框圖與縮放）加 draw_modern_action_icon（畫在 Picture）；HD 世界的呼叫端畫在子影像"
         },
         {
           "name": "drawModernNativeMapRing",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_modern_native_map_ring",
-          "status": "r8",
+          "status": "ported",
           "go_line": 30
         },
         {
           "name": "drawNativeRingCursorUnit",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_native_ring_cursor_unit",
-          "status": "r8",
+          "status": "ported",
           "go_line": 80
         }
       ],
@@ -6316,11 +6322,12 @@
         {
           "name": "freezeModernHDCommandGeometry",
           "rust": "fd2_game::game::freeze_modern_hd_command_geometry",
-          "status": "r6",
+          "status": "ported",
           "go_line": 23,
           "class": "HD/工具列(流程)",
           "cover": 72.7,
-          "group": "D"
+          "group": "D",
+          "note": "回傳與輸入同生命週期的 NativeFrameInput（clone 就是深複製）；呼叫端目前只有列震動"
         },
         {
           "name": "prepareModernHDCommandSteady",
@@ -8385,15 +8392,17 @@
           "name": "drawHUDUnit",
           "recv": "modernHDMapGPU",
           "rust": "fd2_game::game::ModernHDMapGPU::draw_hud_unit",
-          "status": "r8",
-          "go_line": 111
+          "status": "ported",
+          "go_line": 111,
+          "note": "free function draw_hud_unit；無材質品質（quality）"
         },
         {
           "name": "drawHUD",
           "recv": "modernHDMapGPU",
           "rust": "fd2_game::game::ModernHDMapGPU::draw_hud",
-          "status": "r8",
-          "go_line": 142
+          "status": "ported",
+          "go_line": 142,
+          "note": "free function draw_hud／draw_hud_parts；無材質品質（quality）"
         },
         {
           "name": "terrainImage",
@@ -8441,15 +8450,17 @@
           "name": "drawUnit",
           "recv": "modernHDMapGPU",
           "rust": "fd2_game::game::ModernHDMapGPU::draw_unit",
-          "status": "r8",
-          "go_line": 274
+          "status": "ported",
+          "go_line": 274,
+          "note": "free function draw_unit（與 drawUnitClipped 合併，clip 由呼叫端給）"
         },
         {
           "name": "drawUnitClipped",
           "recv": "modernHDMapGPU",
           "rust": "fd2_game::game::ModernHDMapGPU::draw_unit_clipped",
-          "status": "r8",
-          "go_line": 278
+          "status": "ported",
+          "go_line": 278,
+          "note": "free function draw_unit；沒有 ColourImage（第 23 章舞台人物，#334）與材質品質"
         },
         {
           "name": "drawModernHDMapFrame",
@@ -8463,15 +8474,17 @@
           "name": "drawPreparedModernHDMapFrame",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_prepared_modern_hd_map_frame",
-          "status": "r8",
-          "go_line": 347
+          "status": "ported",
+          "go_line": 347,
+          "note": "只有 banner = false 的呼叫端（事件擁有者、列震動）；回合橫幅由 draw_modern_hd_map_frame 帶；圖層快取由 ModernHDMapGPU::compose 的輸入比對取代"
         },
         {
           "name": "drawModernHDMapRing",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_modern_hd_map_ring",
-          "status": "r8",
-          "go_line": 502
+          "status": "ported",
+          "go_line": 502,
+          "note": "畫在目前的世界圖上，並讓 compose 的快取作廢（Go frameValid = false）"
         },
         {
           "name": "modernHDMapLogicalImage",
@@ -8494,13 +8507,14 @@
           "name": "prepareModernHDMapHUDUnit",
           "recv": "Game",
           "rust": "fd2_game::game::Game::prepare_modern_hd_map_hud_unit",
-          "status": "r8",
-          "go_line": 20
+          "status": "ported",
+          "go_line": 20,
+          "note": "多一個 theme 參數（候選主題）"
         },
         {
           "name": "clearModernHDHUDUnitPixels",
           "rust": "fd2_game::game::clear_modern_hdhud_unit_pixels",
-          "status": "r8",
+          "status": "ported",
           "go_line": 87
         }
       ],
@@ -8517,46 +8531,48 @@
           "go": "modernHDMapHUDPanel",
           "rust": "ModernHDMapHUDPanel",
           "go_line": 17,
-          "note": "HD：保留 0／6 個欄位"
+          "note": "HD：保留 6／6 個欄位（#332 第一片；圖是 Option<Arc<Picture>>）"
         },
         {
           "kind": "struct",
           "go": "modernHDMapHUDArt",
           "rust": "ModernHDMapHUDArt",
           "go_line": 24,
-          "note": "HD：保留 0／4 個欄位"
+          "note": "HD：保留 4／4 個欄位（#332 第一片；字型欄位是字型身分）"
         }
       ],
       "functions": [
         {
           "name": "modernHUDGlyphInk",
           "rust": "fd2_game::game::modern_hud_glyph_ink",
-          "status": "r8",
+          "status": "ported",
           "go_line": 30
         },
         {
           "name": "prepareModernHUDArt",
           "rust": "fd2_game::game::prepare_modern_hud_art",
-          "status": "r8",
-          "go_line": 53
+          "status": "ported",
+          "go_line": 53,
+          "note": "快取鍵是 Rust 自己的 SHA-256 位元組序列；字型身分取代 *Font 指標"
         },
         {
           "name": "modernHUDNativeSlot",
           "rust": "fd2_game::game::modern_hud_native_slot",
-          "status": "r8",
+          "status": "ported",
           "go_line": 185
         },
         {
           "name": "prepareModernHDMapHUDPanel",
           "recv": "Game",
           "rust": "fd2_game::game::Game::prepare_modern_hd_map_hud_panel",
-          "status": "r8",
-          "go_line": 199
+          "status": "ported",
+          "go_line": 199,
+          "note": "多一個 theme 參數；art 快取放 ModernHDMapHUDArtCache（Mutex），地形格與單位格內容相同時沿用同一個 Arc"
         },
         {
           "name": "clearModernHDHUDPanelPixels",
           "rust": "fd2_game::game::clear_modern_hdhud_panel_pixels",
-          "status": "r8",
+          "status": "ported",
           "go_line": 266
         }
       ],
@@ -9807,28 +9823,32 @@
           "recv": "transitionRevealJob",
           "rust": "fd2_game::game::TransitionRevealJob::modern_hd_row_shake_signature",
           "status": "r8",
-          "go_line": 22
+          "go_line": 22,
+          "note": "不移植：Rust 不保存凍結來源"
         },
         {
           "name": "validateModernHDRowShake",
           "recv": "Game",
           "rust": "fd2_game::game::Game::validate_modern_hd_row_shake",
           "status": "r8",
-          "go_line": 40
+          "go_line": 40,
+          "note": "Rust 只保留製作端檢查（調色盤長度）；凍結來源、暫存緩衝與視窗的重新推導比對不做（輸入就是啟動時剛算出來的）"
         },
         {
           "name": "prepareModernHDRowShake",
           "recv": "Game",
           "rust": "fd2_game::game::Game::prepare_modern_hd_row_shake",
-          "status": "r8",
-          "go_line": 81
+          "status": "ported",
+          "go_line": 81,
+          "note": "直接收借用輸入、播種緩衝、調色盤與兩列 VGA，在 start_native_24b4d 內準備；不保存凍結來源"
         },
         {
           "name": "stageModernHDRowShake",
           "recv": "Game",
           "rust": "fd2_game::game::Game::stage_modern_hd_row_shake",
           "status": "r8",
-          "go_line": 112
+          "go_line": 112,
+          "note": "不移植：換主題時工作持有的主題序號不符，draw_native_24b4d 退回原生索引畫格"
         }
       ],
       "depends_on": []
@@ -21149,8 +21169,9 @@
           "name": "drawIndependentInterfaceHUD",
           "recv": "modernHDPresentation",
           "rust": "fd2_game::game::ModernHDPresentation::draw_independent_interface_hud",
-          "status": "r8",
-          "go_line": 11
+          "status": "ported",
+          "go_line": 11,
+          "note": "改成 append_independent_interface_hud_layers（AboveGame 圖層）；事件 61 的 8×2 色塊（#334）沒有移植"
         }
       ],
       "depends_on": []
@@ -21394,7 +21415,8 @@
           "recv": "Game",
           "rust": "fd2_game::game::Game::refresh_theme_visuals",
           "status": "r8",
-          "go_line": 284
+          "go_line": 284,
+          "note": "只移植指令環部分（refresh_ring_icons：金框快取清空與環備用圖示）；地圖圖塊與人物圖庫維持 r8"
         },
         {
           "name": "drawPlayerHelp",
@@ -24897,6 +24919,199 @@
       {
         "rust": "fd2_game::game::Game::stage_modern_hd_system_info",
         "note": "回傳備好的 hd，由 StagedItemPanels 之外的 publish_staged_system_info 寫回"
+      }
+    ]
+  },
+  "r6_332_map_layer": {
+    "rule": "#332 第一片（HD 地圖層：指令環與金框圖示、左下 HUD、0x24B4D 列震動）：開關仍固定原版（main.rs 的 interface_mode）；HD 介面分支由測試設 interface_mode = HD 驗證。只開 F2 時列震動準備 HD 幀（prepareModernHDRowShake），索引轉場退回原生索引畫格（製作鏈依賴放射狀地圖製作器、事件穩定世界與指令 9 事件畫格，在這一片範圍外）。這一片範圍內只開 F2 可達的 todo!(\"r6…\") 為 0；開關打開後仍走得到的 todo 列在 PORTING.md「#332 第一片」的清單。",
+    "functions": [
+      {
+        "go": "modern_gold_action.go:23",
+        "func": "goldGradient",
+        "rust": "fd2_game::game::gold_gradient",
+        "todo_branches": [],
+        "note": "顏色只存 RGB（alpha 恆 255）"
+      },
+      {
+        "go": "modern_gold_action.go:38",
+        "func": "goldPolygon",
+        "rust": "fd2_game::game::gold_polygon",
+        "todo_branches": [],
+        "note": "改成 GoldCanvas::polygon（私有畫布，欄位叫 data）"
+      },
+      {
+        "go": "modern_gold_action.go:52",
+        "func": "buildGoldActionFrame",
+        "rust": "fd2_game::game::build_gold_action_frame",
+        "todo_branches": [],
+        "note": "回傳 Picture（Go 回 *image.RGBA）；draw.Over 的 drawFillOver 逐位元重現"
+      },
+      {
+        "go": "modern_gold_action.go:111",
+        "func": "goldActionFrame",
+        "rust": "fd2_game::game::Game::gold_action_frame",
+        "todo_branches": [],
+        "note": "快取放 Game.gold_action_frames，值是 Arc<Picture>"
+      },
+      {
+        "go": "modern_gold_action.go:128",
+        "func": "resetGoldActionFrames",
+        "rust": "fd2_game::game::Game::reset_gold_action_frames",
+        "todo_branches": [],
+        "note": "由 refresh_ring_icons 在主題切換完成時呼叫"
+      },
+      {
+        "go": "modern_hd_action_icon.go:15",
+        "func": "drawModernActionIcon",
+        "rust": "fd2_game::game::Game::draw_modern_action_icon",
+        "todo_branches": [],
+        "note": "拆成 modern_action_icon_draw（取金框圖與縮放）加 draw_modern_action_icon（畫在 Picture）；HD 世界的呼叫端畫在子影像"
+      },
+      {
+        "go": "modern_hd_action_icon.go:30",
+        "func": "drawModernNativeMapRing",
+        "rust": "fd2_game::game::Game::draw_modern_native_map_ring",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_action_icon.go:80",
+        "func": "drawNativeRingCursorUnit",
+        "rust": "fd2_game::game::Game::draw_native_ring_cursor_unit",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_map_gpu.go:111",
+        "func": "drawHUDUnit",
+        "rust": "fd2_game::game::ModernHDMapGPU::draw_hud_unit",
+        "todo_branches": [],
+        "note": "free function draw_hud_unit；無材質品質（quality）"
+      },
+      {
+        "go": "modern_hd_map_gpu.go:142",
+        "func": "drawHUD",
+        "rust": "fd2_game::game::ModernHDMapGPU::draw_hud",
+        "todo_branches": [],
+        "note": "free function draw_hud／draw_hud_parts；無材質品質（quality）"
+      },
+      {
+        "go": "modern_hd_map_gpu.go:274",
+        "func": "drawUnit",
+        "rust": "fd2_game::game::ModernHDMapGPU::draw_unit",
+        "todo_branches": [],
+        "note": "free function draw_unit（與 drawUnitClipped 合併，clip 由呼叫端給）"
+      },
+      {
+        "go": "modern_hd_map_gpu.go:278",
+        "func": "drawUnitClipped",
+        "rust": "fd2_game::game::ModernHDMapGPU::draw_unit_clipped",
+        "todo_branches": [],
+        "note": "free function draw_unit；沒有 ColourImage（第 23 章舞台人物，#334）與材質品質"
+      },
+      {
+        "go": "modern_hd_map_gpu.go:347",
+        "func": "drawPreparedModernHDMapFrame",
+        "rust": "fd2_game::game::Game::draw_prepared_modern_hd_map_frame",
+        "todo_branches": [],
+        "note": "只有 banner = false 的呼叫端（事件擁有者、列震動）；回合橫幅由 draw_modern_hd_map_frame 帶；圖層快取由 ModernHDMapGPU::compose 的輸入比對取代"
+      },
+      {
+        "go": "modern_hd_map_gpu.go:502",
+        "func": "drawModernHDMapRing",
+        "rust": "fd2_game::game::Game::draw_modern_hd_map_ring",
+        "todo_branches": [],
+        "note": "畫在目前的世界圖上，並讓 compose 的快取作廢（Go frameValid = false）"
+      },
+      {
+        "go": "modern_hd_map_hud.go:20",
+        "func": "prepareModernHDMapHUDUnit",
+        "rust": "fd2_game::game::Game::prepare_modern_hd_map_hud_unit",
+        "todo_branches": [],
+        "note": "多一個 theme 參數（候選主題）"
+      },
+      {
+        "go": "modern_hd_map_hud.go:87",
+        "func": "clearModernHDHUDUnitPixels",
+        "rust": "fd2_game::game::clear_modern_hdhud_unit_pixels",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_map_hud_panel.go:30",
+        "func": "modernHUDGlyphInk",
+        "rust": "fd2_game::game::modern_hud_glyph_ink",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_map_hud_panel.go:53",
+        "func": "prepareModernHUDArt",
+        "rust": "fd2_game::game::prepare_modern_hud_art",
+        "todo_branches": [],
+        "note": "快取鍵是 Rust 自己的 SHA-256 位元組序列；字型身分取代 *Font 指標"
+      },
+      {
+        "go": "modern_hd_map_hud_panel.go:185",
+        "func": "modernHUDNativeSlot",
+        "rust": "fd2_game::game::modern_hud_native_slot",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_map_hud_panel.go:199",
+        "func": "prepareModernHDMapHUDPanel",
+        "rust": "fd2_game::game::Game::prepare_modern_hd_map_hud_panel",
+        "todo_branches": [],
+        "note": "多一個 theme 參數；art 快取放 ModernHDMapHUDArtCache（Mutex），地形格與單位格內容相同時沿用同一個 Arc"
+      },
+      {
+        "go": "modern_hd_map_hud_panel.go:266",
+        "func": "clearModernHDHUDPanelPixels",
+        "rust": "fd2_game::game::clear_modern_hdhud_panel_pixels",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_row_shake.go:81",
+        "func": "prepareModernHDRowShake",
+        "rust": "fd2_game::game::Game::prepare_modern_hd_row_shake",
+        "todo_branches": [],
+        "note": "直接收借用輸入、播種緩衝、調色盤與兩列 VGA，在 start_native_24b4d 內準備；不保存凍結來源"
+      },
+      {
+        "go": "modern_hd_commands10_12_map.go:23",
+        "func": "freezeModernHDCommandGeometry",
+        "rust": "fd2_game::game::freeze_modern_hd_command_geometry",
+        "todo_branches": [],
+        "note": "回傳與輸入同生命週期的 NativeFrameInput（clone 就是深複製）；呼叫端目前只有列震動"
+      },
+      {
+        "go": "player_interface_hud.go:11",
+        "func": "drawIndependentInterfaceHUD",
+        "rust": "fd2_game::game::ModernHDPresentation::draw_independent_interface_hud",
+        "todo_branches": [],
+        "note": "改成 append_independent_interface_hud_layers（AboveGame 圖層）；事件 61 的 8×2 色塊（#334）沒有移植"
+      }
+    ],
+    "rust_only": [
+      {
+        "rust": "fd2_game::game::Game::refresh_ring_icons",
+        "note": "refreshThemeVisuals 的指令環部分"
+      },
+      {
+        "rust": "fd2_game::game::Game::apply_modern_hd_map_hud",
+        "note": "prepareModernHDMapFrameStageLayout 的非走行幀 HUD 段（單位補丁、HD 介面面板、列震動上移、清介面像素）；Rust 的 prepare_modern_hd_map_frame 沒有 Game，HUD 在它之後補"
+      },
+      {
+        "rust": "fd2_game::game::Game::hd_terrain_source",
+        "note": "prepareModernHDMapFrameStageLayout 的 terrainHDMap／validateTerrainHD／terrainColourContext 段（從 prepare_hd_map 拆出，列震動共用）"
+      },
+      {
+        "rust": "fd2_game::game::ModernHDMapMotion::Row",
+        "note": "prepareModernHDMapFrameLayout 的 row 0／1（0x24B4D 暫存緩衝播種、視窗取位移列、地形九列）"
+      },
+      {
+        "rust": "fd2_game::game::ModernHDMapHUDArtCache",
+        "note": "Game.modernHDMapHUDArt 的快取容器（Mutex，因為準備函式是 &self）"
+      },
+      {
+        "rust": "fd2_game::game::ModernHDMapGPU::frame_cache_valid",
+        "note": "Go frameValid"
       }
     ]
   }

@@ -108,7 +108,7 @@ pub struct Game {
     pub(crate) modern_hd_map_frame: Option<ModernHDMapFrame>,
     pub(crate) modern_hd_separate_world: bool,
     pub(crate) modern_hd_map_gpu: Option<ModernHDMapGPU>,
-    pub(crate) modern_hd_map_hud_art: Option<ModernHDMapHUDArt>,
+    pub(crate) modern_hd_map_hud_art: ModernHDMapHUDArtCache,
     pub(crate) modern_hd_battle_gpu: Option<ModernHDBattleGPU>,
     pub(crate) modern_hd_battle_visible: bool,
     pub(crate) modern_hd_world_visible: bool,
@@ -1121,7 +1121,8 @@ pub(crate) struct StoryFade {
 pub(crate) struct TransitionRevealJob {
     pub(crate) hd_source: Option<ModernHDRowShakeSource>,
     pub(crate) hd_frames: Vec<ModernHDMapFrame>,
-    pub(crate) hd_theme: Option<ModernStoryPortraitSet>,
+    /// 建立 HD 幀時的主題序號（[`Game::modern_theme_token`]；Go 存 `*modernStoryPortraitSet` 指標）。
+    pub(crate) hd_theme: u64,
     pub(crate) work: Vec<u8>,
     pub(crate) frames: [Vec<u8>; 2],
     pub(crate) palette: ColorPalette,
@@ -8889,9 +8890,6 @@ impl Game {
         }
         if self.transition_reveal.is_some() {
             screen.fill(BLACK);
-            if self.transition_reveal.as_ref().is_some_and(|j| !j.hd_frames.is_empty()) {
-                todo!("R6: native_24b4d.go:146 HD 列震動幀");
-            }
             if !self.draw_native_24b4d(Some(screen)) {
                 self.fail_native_24b4d("presentation unavailable");
                 debug_print(screen, "native 0x24B4D presentation unavailable");
@@ -10848,7 +10846,7 @@ impl Game {
             &mut work,
             &mut vga,
         );
-        let (new_work, new_vga, stage, modern, poster_terrain, steady) = match composed {
+        let (new_work, new_vga, stage, modern, poster_terrain, steady, interface_hud) = match composed {
             Ok(outcome) => outcome,
             Err(err) => {
                 // Go 的 `work`／`vga` 與 `g.nativeMapWork`／`g.nativeMapVGA` 是同一塊記憶體（除非長度不對或要複製），
@@ -10867,7 +10865,7 @@ impl Game {
             self.modern_hd_map_terrain.clone_from(&frame.terrain_seed);
             self.modern_hd_map_frame = Some(frame);
         }
-        self.native_interface_hud = None;
+        self.native_interface_hud = interface_hud;
         self.native_map_work = new_work.unwrap_or(work);
         self.native_map_vga = new_vga.unwrap_or(vga);
         // Go 只在穩定合成發布 `nativeMapFrameSource`；HD 對應見 `modern_hd_steady_world.rs`。
@@ -10908,6 +10906,7 @@ impl Game {
         Option<ModernHDMapFrame>,
         Option<Picture>,
         Option<Result<Arc<ModernHDMapFrame>>>,
+        Option<ModernHDMapHUDPanel>,
     )> {
         let overlay_fn;
         let mut in_ = build_native_map_frame_input(
@@ -10994,16 +10993,22 @@ impl Game {
                 indexedmap::compose_native_frame_observed(work_buf, vga_buf, &mut in_, Some(&mut observe))?;
             }
             ModernHDMapMotion::Steady => indexedmap::compose_native_frame(work_buf, vga_buf, &mut in_)?,
+            // 列震動只在 0x24B4D 的呈現工作內準備，不從穩定合成來。
+            ModernHDMapMotion::Row(_) => unreachable!("列震動不由原生地圖合成交易準備"),
         }
-        if self.modern_story_portraits.is_none()
+        // HD 介面且沒有 HD 美術：原生世界上只有左下 HUD 面板以 HD 重畫（Go `main.go:12754`）。
+        let interface_hud = if self.modern_story_portraits.is_none()
             && self.modern_hd_interface_enabled()
             && self.font.is_some()
             && self.walk.is_none()
             && self.banner_t <= 0
         {
-            todo!("R6: main.go:12731 prepareModernHDMapHUDPanel（HD 介面 HUD）");
-        }
-        Ok((own_work, own_vga, stage, modern, poster_terrain, steady))
+            let palette = color_palette_from_nrgba(&fdother::vga_palette_from_dac(candidate_dac)?);
+            self.prepare_modern_hd_map_hud_panel(&in_, &palette, None)?
+        } else {
+            None
+        };
+        Ok((own_work, own_vga, stage, modern, poster_terrain, steady, interface_hud))
     }
 
     /// endTurn 是 0x1A30B 的入口（系統選單 END／YES、全員行動完的 0x13565、全軍移動收尾
@@ -12172,10 +12177,16 @@ impl Game {
             return;
         }
         if self.modern_hd_world_visible && self.uses_modern_battle_action_icons() {
-            todo!("r6:modern_hd_map_gpu.go:drawModernHDMapRing");
+            if let Err(err) = self.draw_modern_hd_map_ring() {
+                self.load_err = err.message().to_string();
+            }
+            return;
         }
         if self.native_map_presented && self.uses_modern_battle_action_icons() {
-            todo!("r6:modern_hd_action_icon.go:drawModernNativeMapRing");
+            if let Err(err) = self.draw_modern_native_map_ring(screen) {
+                self.load_err = err.message().to_string();
+            }
+            return;
         }
         let (tw, th) = self.m.as_ref().map(|m| (m.tile_w, m.tile_h)).unwrap();
         let (ux, uy, _) = self.action_overlay_anchor(self.sel);
@@ -12223,7 +12234,20 @@ impl Game {
             let Some(icon) = icon else { continue };
             let (x, y) = pos[i];
             if self.uses_modern_battle_action_icons() {
-                todo!("r6:modern_hd_action_icon.go:drawModernActionIcon（HD 指令環圖示）");
+                let state = self.native_action_overlay_state();
+                let enabled = fdother::action_overlay_accepts_direction(state.availability, i as i64);
+                let mut index = state.cell_index(i as i64);
+                if index.is_ok() && i as i64 == self.ring_sel && enabled && !self.action_overlay_blocks_input() {
+                    index = state.selected_cell_index(i as i64, self.action_overlay_blink.phase);
+                }
+                let area = rect(x as i64, y as i64, (x + IW) as i64, (y + IH) as i64);
+                let result = index
+                    .map_err(GameError::from)
+                    .and_then(|index| self.draw_modern_action_icon(screen, Some(icon), area, index, enabled));
+                if let Err(err) = result {
+                    self.load_err = err.message().to_string();
+                }
+                continue;
             }
             if i as i64 == self.ring_sel {
                 // 選中:橘黃框(orig 選中樣式)

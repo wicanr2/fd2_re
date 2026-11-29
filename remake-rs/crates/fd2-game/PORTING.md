@@ -3604,3 +3604,93 @@ Rust 新增：系統確認框忠實模式不建立 `hd`、只開 F2 的凍結世
 | `tools/rust_r6_hd_text.sh` | 1 passed（襯線字型） |
 
 第 2 到 30 章的受控重播與 `fd2-app` clippy 沒有在這一輪跑（`fd2-app` 未改；重播由主迴圈執行）。原版與 F2 的畫面不變靠現有測試保證（整套 865 項含原版、F2 的設施、整備、商店、教會、狀態、到期、獎勵畫格測試全數通過）。實際圖包測試確認正式主題有講者 75 的 HD 頭像，且指令環開著時穩定合成記下的世界可供系統確認框凍結。
+
+### R6 HD 地圖層：指令環、HUD 與列震動（#332 第一片）
+
+開關仍固定原版：`main.rs` 把 `interface_mode` 設成原版、工具列「介面」鈕只切標題選單，這一片都沒有動。HD 介面由測試設 `interface_mode = PLAYER_INTERFACE_HD` 驗證。原版（F2、F11 都關）的每個新分支都在 `modern_story_portraits`、`modern_hd_interface_enabled()` 或 `uses_modern_battle_action_icons()` 之後：畫格、狀態、延遲與 ACK 不變。
+
+移植的 Go：
+
+- `modern_gold_action.go` 全部：`goldGradient`、`goldPolygon`、`buildGoldActionFrame`（`draw.Over` 的 `drawFillOver` 逐位元重現）、`goldActionFrame`、`resetGoldActionFrames`。
+- `modern_hd_action_icon.go` 全部：`drawModernActionIcon`（拆成 `modern_action_icon_draw` 與 `draw_modern_action_icon`，HD 世界的呼叫端畫在世界圖的子影像上）、`drawModernNativeMapRing`、`drawNativeRingCursorUnit`。`drawRing`（`main.go:10221`）的三個 HD 分支：HD 世界（`drawModernHDMapRing`）、原生世界（`drawModernNativeMapRing`）、備用環的 HD 圖示。
+- `modern_hd_map_gpu.go`：`drawHUD`、`drawHUDUnit`、`drawUnit`／`drawUnitClipped`（`draw_unit`）、`drawPreparedModernHDMapFrame`（`draw_prepared_modern_hd_map_frame`，只有 `banner = false` 的呼叫端）、`drawModernHDMapRing`；`compose` 在介面與覆蓋層的順序上補 HUD（`overlays_above_ui` 時 HUD 在介面之後）。
+- `modern_hd_map_hud_panel.go`、`modern_hd_map_hud.go` 全部：面板底圖與數值（TTF 加原版字模的墨色）、地形格（原生放大 6 倍或 HD 地形）、單位格、單位補丁與清介面像素。接線：`compose_native_map_frame_buffers` 的 HD 介面分支（原版美術加 HD 介面，結果存 `native_interface_hud`）、`prepare_hd_map` 的 HUD 段（`apply_modern_hd_map_hud`，HD 美術的世界）。
+- `player_interface_hud.go`：`drawIndependentInterfaceHUD` 改成 `append_independent_interface_hud_layers`，一個 `AboveGame` 圖層，放在原版畫格之後、面板群之前（`DrawFinalScreen` 的順序）；條件同 Go（看得見、沒有 HD 美術、HD 介面、沒有說明畫面、全白或全黑 DAC、玩家狀態、道具面板、對白與系統確認框）。
+- `modern_hd_row_shake.go` 的 `prepareModernHDRowShake`，加 `freezeModernHDCommandGeometry`（`modern_hd_commands10_12_map.go`，列震動的輸入檢查）。`prepare_modern_hd_map_frame` 新增動作 `ModernHDMapMotion::Row`（`prepareModernHDMapFrameLayout` 的 `row` 0／1：以 0x24B4D 暫存緩衝播種、視窗取 `work + 0x8088 + row * 456`、地形九列）。`start_native_24b4d` 在 HD 美術開著時準備兩張 HD 幀，`draw_native_24b4d` 畫它們。
+- `refreshThemeVisuals` 的指令環部分（`refresh_ring_icons`）：金框快取清空、環的備用圖示讀回原版圖檔，介面主題有四個戰鬥指令圖示時換成主題的；在 `finish_modern_theme_art_switch` 呼叫（主題安裝與關閉兩條路徑）。
+
+#### 偏離 Go 的地方
+
+- Rust 的 `NativeFrameInput` 借用素材，不能存進工作（同第一片）。列震動不保存凍結來源與簽章：HD 幀在 `start_native_24b4d` 內以同一份借用輸入直接準備，`validateModernHDRowShake` 的三項重新推導比對（凍結來源、暫存緩衝、原生視窗）比對的就是剛算出來的值，不做；只保留製作端檢查（調色盤長度、HD 人物組數）。`stageModernHDRowShake` 不移植：工作持有建立時的主題序號（`TransitionRevealJob.hd_theme`，`modern_theme_token()`），換主題後序號不符，`draw_native_24b4d` 退回原生索引畫格（同 Go `job.hdTheme == g.modernStoryPortraits` 不成立的分支）。
+- `freeze_modern_hd_command_geometry` 回傳與輸入同生命週期的 `NativeFrameInput`，不是 `'static`：Go 的深複製在 Rust 是 `clone`（`controls`、`lut` 是唯讀借用）。
+- `prepareModernHDMapHUDPanel`、`prepareModernHDMapHUDUnit` 多一個 `theme` 參數（Go 以 `view := *g; view.modernStoryPortraits = set` 換候選主題）。面板底圖快取（`Game.modernHDMapHUDArt`）改放 `ModernHDMapHUDArtCache`（`Mutex`，準備函式是 `&self`），同時保留上一幀的地形格與單位格圖：內容相同就沿用同一個 `Arc`，圖層快取與外殼以位址辨認，面板沒變時不重畫、不重傳貼圖。快取鍵是 Rust 自己的 SHA-256 位元組序列，字型身分（Go 的 `*Font` 指標）是「同一份 TTF 的 `Arc`、基準尺寸與字級倍率」。
+- 材質品質（`quality`、`rasterRect`、`density`）不移植（不在這一片）：HD 世界圖一律 1920×1200，HUD 與指令環以 6 倍座標畫。`drawUnitClipped` 的 `ColourImage`（第 23 章舞台人物）屬 #334。
+- 指令環畫在 `ModernHDMapGPU.world`（`Arc<Picture>`）上：用 `Arc::make_mut` 就地改寫（外殼持有舊圖時複製一份），並把 `last` 清掉（Go `frameValid = false`），下一幀的 `compose` 重畫整張世界（背景與地形層沿用快取）。非獨立世界模式（`modern_hd_separate_world = false`，只有診斷用）世界在環之前已縮到邏輯畫面，畫面上沒有環；外殼與正式路徑用獨立世界，環在世界圖上。
+- `drawIndependentInterfaceHUD` 在 Go 把面板畫進 1920×1200 的世界圖再以 1/3 最近鄰縮放貼上；Rust 是一個外殼圖層（線性濾鏡，KNOWN_DIFFERENCES `layer-linear-filter`），圖依面板的三張底圖與位置快取。Go 在事件 61 的原生生產者之後補畫的 8×2 色塊（`nativeFieldEvent61` 的 HD 呈現）沒有移植（#334，`native_field_event61.rs` 的 `todo!` 仍在）。
+- 備用環的圖示（`ringIcons`）在 Go 是 `ebiten.Image`，Rust 是 `Arc<Picture>`；`drawModernActionIcon` 只核對它不是空的，畫出來的是金框圖示。
+
+#### 沒有移植的項目與原因
+
+索引轉場的 HD 幀（`prepareModernHDIndexedTransition`，`native_indexed_transition.go:336` 的 HD 分支）。製作鏈依賴四組在這一片範圍之外的函式：
+
+| 依賴 | Go 檔 | 規模 | 歸屬 |
+|---|---|---|---|
+| `prepareModernHDRadialMap`、`modernHDRadialCounts`、`healHDCountAt`、`modernHDRadialMapSpec` | `modern_hd_heal_map.go:18..310` | 約 190 行（逐像素的 LUT 重新著色、四種地形著色、人物與前景重新著色） | `modern_hd_heal_*`，任務範圍明列排除 |
+| `prepareModernHDCommandSteady`、`commandHDObjectFrame` | `modern_hd_commands10_12_map.go:39..` | 約 40 行 | #334（複合指令） |
+| `modernPlayer9EventFrame` | `modern_hd_player9_map.go:56` | 約 45 行 | #334（指令 9） |
+| `unitPresentHDInput`、`unitPresentHDBorder` | `modern_hd_unit_present.go:32`、`:235` | 約 30 行 | 0x22253 單位呈現 |
+
+做法：不做退回原生畫格的過渡（使用者 2026-11-29 定案「直接補真正的 HD」），`main.rs` 的索引轉場分支與 `present.rs` 的呈現回報仍停在 `todo!`，HD 美術（F2）開著時索引轉場仍會中止。四組依賴互相呼叫，合起來約 300 行，再加 `modern_hd_indexed_transition.go` 的 `freeze`／`validate`／`prepare`（約 130 行）；每個放射狀幀要準備約 126 個 144×144 的地形圖（Go 同），41 張幀在轉場啟動時同步製作。由 #332 第二片一起移植（`apply_modern_hd_map_hud` 與 `prepare_modern_hd_map_hud_panel` 已就緒，`prepare_modern_hd_command_steady` 可直接建在它們上面）。
+
+其餘：`stageModernHDRowShake`、`modernHDRowShakeSignature`（不需要，見上）；`modernHDMapLogicalImage`（診斷截圖，`r8`）；`setInterfaceMode` 的 HUD 預備（開關還沒接，屬 #334 之後）；`native_field_event61.rs` 的三處 `todo!`（任務範圍明列排除，其中 128 行的 HUD 面板現在可呼叫 `prepare_modern_hd_map_hud_panel`）。
+
+#### KNOWN_DIFFERENCES
+
+| 名稱 | 差異 | 影響 |
+|---|---|---|
+| `row-shake-no-frozen-source` | 列震動不保存凍結來源與簽章，不做重新推導比對，換主題時退回原生畫格 | 與 Go 差在換主題的那一次列震動（Go 重做 HD 幀，Rust 畫原生畫格） |
+| `hud-layer-linear-filter` | 獨立介面 HUD 是外殼圖層，走線性濾鏡（Go 最近鄰縮 1/3） | 視窗縮放剛好 3 倍時相同；沿用 `layer-linear-filter` |
+| `ring-on-world-in-place` | 指令環畫在世界圖上（`Arc::make_mut`），診斷用的非獨立世界模式畫面上沒有環 | 正式路徑（外殼）與 Go 相同 |
+
+#### 每幀成本
+
+- 指令環與 HUD 是每幀畫的：金框圖示依 `(index, enabled)` 快取（`gold_action_frames`），每個方向每幀只做一次縮放貼圖；環開著時 HD 世界圖每幀重合成（背景與地形層沿用快取，Go 同樣 `frameValid = false`），多一次世界圖複製（約 9 MB，外殼持有舊圖時）。
+- 左下 HUD 面板底圖（TTF 與原版字模墨色）依來源鍵快取：每幀只算鍵（約 25 張原版 HUD 畫格的雜湊，約 10 KB）與兩個 24×24 槽位的 `overwrite_layer`（各兩次 576 像素的繪製）；地形格與單位格內容相同時沿用同一個 `Arc`，獨立 HUD 圖層依三張底圖的位址與面板位置快取，面板沒變就不重畫 1920×1200 的圖層、外殼不重傳貼圖。
+- HD 美術的世界在穩定幀多算 HUD 單位補丁（兩次 456×200 的 `overwrite_layer`）與一份介面層複製（320×200）。
+- 列震動的兩張 HD 幀在 `start_native_24b4d` 同步準備（Go 同），每張一次完整的 HD 世界準備；之後每幀只畫已備好的幀。
+
+#### 仍停在 `todo!` 的分支
+
+只開 F2 可達的範圍：索引轉場的兩處（`main.rs`、`present.rs`，見上「沒有移植的項目」，#332 第二片）。列震動準備 HD 幀，HD 介面與 HUD 都在 `modern_hd_interface_enabled()` 之後。開關打開後仍走得到的 `todo!`（本片範圍外）：
+
+| 位置 | Go | 歸屬 |
+|---|---|---|
+| `main.rs`（戰鬥狀態欄）、`present.rs`、`modern_hd_battle_runtime.rs`、`native_physical_body.rs`、`native_palette_ramp.rs` | HD 戰鬥 | #333 |
+| `native_field_event61.rs` 三處 | 事件 61 的 HD 地圖人物與 HUD | 任務範圍明列排除 |
+| `native_command9_player_presentation.rs`、`native_ch28_post_present.rs`、`native_ch20_sky_key.rs`、`modern_hd_player9_map.rs`、`modern_hd_compound_map*.rs`、`modern_hd_commands10_12_map.rs`（除 `freeze_modern_hd_command_geometry`） | HD 指令演出與特殊幀 | #334 |
+| `main.rs`、`present.rs` 的索引轉場分支；`modern_hd_indexed_transition.rs`（`indexed_hd_input_identity`） | 索引轉場的 HD 幀與凍結 | #332 第二片 |
+
+#### 測試
+
+Go 側這幾個檔沒有單元測試（只有 GPU 與截圖收據），沒有移植的 Go 測試。Rust 新增（22 項一般測試，2 項 `#[ignore]` 的 `real_art_*`）：
+
+- 金框圖示（`modern_gold_action_test.rs`，5 項）：漸層端點與四捨五入、斜切角與筆畫位置、選中與停用與第三格的面色、缺來源與格式錯誤失敗即關閉、依 `(index, enabled)` 快取與重設、原版 FDOTHER #2 的十二格都能建出金框圖示（需要分離素材包）。
+- HUD 面板與單位補丁（`modern_hd_map_hud_panel_test.rs`，5 項）：位置依原生版面、底色與地形格取自原生來源、來源不變時沿用同一個 `Arc`、地形控制位元組與血量改變時重畫、閘門關著與沒有字型回 `None`、地形圖格缺失報錯、清介面像素只動面板範圍、單位補丁需要主題且尺寸不對報錯、列震動上移與清除、獨立介面 HUD 圖層的條件（看得見、無 HD 美術、HD 介面、說明、全白全黑 DAC、缺面板）與跨幀沿用同一張圖。
+- 世界圖上的 HUD（`modern_hd_map_gpu_test.rs`，2 項）：面板底圖、地形格、HD 單位圖或原生單位、血量的順序，只有補丁時的順序，介面在上層時 HUD 在介面之後，缺補丁圖或單位圖報錯；HUD 改變使沿用的世界圖作廢。
+- 指令環（`modern_hd_action_icon_test.rs`，6 項）：金框圖示縮放與缺來源報錯；HD 世界的四個圖示與游標單位（與獨立重寫的位置算式及預期圖逐像素比對），收環時不補畫單位、缺圖示與缺世界圖寫 `load_err`，環畫完後 `compose` 的快取作廢；原生世界的 2 倍環與原生游標單位；備用環的 HD 圖示與缺圖格；主題換新後環圖示與金框快取。
+- 列震動（`modern_hd_row_shake_test.rs`，4 項）：兩列 HD 幀的準備（視窗基底差一列、邊框取該列 VGA、HUD 補丁上移）且原版畫格與緩衝與沒有主題時相同；人物組數不是 125 時失敗即關閉並復原；繪製只在主題序號相符時走 HD，序號不符退回原生畫格、缺幀時失敗；沒有主題時畫格不變。
+- `real_art_row_shake_prepares_hd_rows_with_the_registered_terrain`、`real_art_hd_interface_ring_and_hud_draw_over_the_hd_world`（正式 HD 圖包，`tools/rust_r6_facility.sh`）：第一章 map0 的兩列 HD 世界帶 HD 地形、整條 `Draw` 畫得出來；HD 介面加 HD 美術時穩定畫格帶左下 HUD 面板（HD 地形格）、指令環畫在 HD 世界圖上並使圖改變，不報錯。
+
+`direct_pix_sites_are_reviewed`（`canvas/display_list_test.rs`）的審查表不變：新程式碼都用 `pixels_mut()`／`read_pixels()` 寫新建的離屏圖，沒有新的 `.pix` 直接存取。
+
+#### 驗證
+
+2026-11-30，工作樹 `work/wt-maplayer`，建置目錄 `target-maplayer`（從 `target-shop` 複製後清掉工作區 crate 的建置結果）。同一個工作區內的多個工作樹以相同路徑 `/src` 掛進容器並共用 `target-shop`，cargo 以檔案修改時間判斷新舊，另一個工作樹剛編好的測試執行檔會被誤認為最新（實測一次全套只跑出 741 項、審查表內容也不是這個工作樹的），所以這一輪改用獨立的建置目錄。
+
+| 命令 | 結果 |
+|---|---|
+| `tools/rust_game_test.sh` | `cargo fmt --check`、`cargo clippy --all-targets -D warnings` 通過；`cargo test` 888 passed、0 failed、35 ignored（相對 #331 第二片的 865 項新增 23 個、2 個 `#[ignore]` 的 `real_art_*`） |
+| `tools/rust_r6_facility.sh`（私人 HD 圖包） | 14 passed（原有 12 項加兩項 `real_art_*`） |
+| `tools/rust_r6_hd_text.sh` | 1 passed（襯線字型） |
+
+第 2 到 30 章的受控重播與 `fd2-app` clippy 沒有在這一輪跑（`fd2-app` 未改；重播由主迴圈執行）。原版與 F2 的畫面不變靠現有測試保證（整套 888 項含原版、F2 的設施、整備、商店、教會、狀態、到期、獎勵畫格測試全數通過），以及新增的 `native_row_draw_is_unchanged_without_a_theme`、`hd_art_plays_the_native_transition_without_stopping`（F2 與原版逐位元組相同）。
