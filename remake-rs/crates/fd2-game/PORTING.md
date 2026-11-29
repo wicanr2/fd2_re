@@ -3118,3 +3118,27 @@ Go 測試逐條移植：`jfreymuth/vorbis` 的 `TestDecode`（原本讀 gob 封�
 ### R6 美術啟用
 
 `game/player_theme_loader.rs` 將 Go `requestModernThemeLoad` 的美術請求移到背景執行緒。通道攜帶整個候選圖庫或錯誤，更新端先核對當前劇情圖層再套用。已載入圖庫在切回原版時移入快取。原生劇情對白沿已保存的排版、圖源及收框座標重建遮罩，頁次和時鐘仍由既有控制器推進。Bevy 以現有獨立圖層顯示 HD 美術。
+
+### R6 HD 設施場景（#330 第一片，F2）
+
+`game/modern_hd_facility_scene.rs` 移植 `modern_hd_facility_scene.go`：場景清冊載入（八個資源的契約、雜湊、尺寸與完全不透明檢查）、城鎮游標、`presentModernFacilityFrame`、`drawModernHDTown`、`drawModernHDShopFrame`、`modernShopEffectMasks`。`modern_hd_facility_scene_pair.rs`、`modern_hd_facility_portrait.rs`、`modern_hd_facility_success_assets.rs` 移植配對檢查、酒店與教會的靜態 HD 頭像、成功頭像組的載入與群組檢查。`load_facility_art` 是主題載入的另一次清冊掃描（接在 `load_map_art` 之後），在暫存集合上載入與驗證，全部通過才併回，失敗時候選主題不變。
+
+Go 的 `drawModernFacilityScene`、`drawModernFacilityLayers` 直接畫到最終畫面；Rust 外殼收 `WindowLayer`，所以 `Game::append_facility_scene_layers` 把同一份疊層（場景、成功補丁、城鎮游標，順序同 Go）改成 `BelowGame` 圖層，邏輯矩形是 Go `Scale(1/3)`＋`Translate` 的結果。外殼沒有的兩樣東西由 `modern_hd_facility_layers.rs` 在 CPU 預先合成：`ColorM.Translate`（成功演出加白、離城變暗）與離城轉場的縮放。合成結果依來源影像與參數快取。色彩位移與雙線性取樣是對 GPU 濾鏡的 CPU 重現，不保證與 GPU 逐位元組相同。`modern_hd_town_transition.rs` 只移植離城的幾何與變暗量；離城轉場的繪製與文字仍在 `r8`，所以離城疊層目前只有測試建構。
+
+偏離 Go 的地方：
+
+- 場景以 `Arc<ModernFacilityScene>` 共用。Go 比指標的配對記錄（`pairedPortrait` 等）在 Rust 比 `Arc` 位址，講者頭像以講者編號記錄（`portraits` 以值存放）。成功頭像組與場景的連結在配對檢查之後才寫（`link_modern_facility_success_scenes`）。
+- 角色由清冊分派（`serde(tag = "role")`）。Go 的 `modernThemeAsset` 在整份清冊一次解碼，任何欄位型別錯誤都讓整份失敗；Rust 每次掃描只解碼自己用的角色。
+- `modernStableFacilitySource` 不保存 `background`、`originals`，它們只在建構時核對。
+- `drawModernHDFacilityFrame` 的 `compose` 改收 `FnMut`（標記通道與實畫共呼叫三次）。
+- 面板頭像（`modernHDPanelPortraits`）在 `window_layers` 以 `AboveGame` 圖層輸出，條件與淡入淡出同 `DrawFinalScreen`；外殼圖層沒有水平鏡像，`mirrorX` 的頭像不畫。
+
+`modernHDText` 非 nil 的分支（HD 文字擷取、HD 數字、`appendModernHDFacility*`、`modernTownTextRuns`）仍是 `todo!("r6:…")`，屬 #330 下一片。`drawModernHDShopFrame` 與 `modernShopEffectMasks` 已移植，但 Rust 的商店繪圖（`draw_native_shop_ui_job`、`draw_native_shop_service`）與成功演出時間軸（`native_secret_shop_success_effect` 沒有填 `shop_effect_mask`）尚未呼叫它們，HD 美術下的商店仍畫原版畫格。`bindModernFacilitySuccessTimeline`、`drawModernHDFacilitySuccess` 依賴 `captureModernFacilityConfirmationSource` 的 HD 文字擷取，仍在 `r8`。
+
+### R6 HD 設施名冊（#330 第二片，F2）
+
+`game/modern_hd_facility_roster.rs` 移植 `modern_hd_facility_roster.go` 全部五個函式：名冊來源（`modern_facility_roster_source`，商店六種模式與教會五種模式的選取、起始列、動畫相位與欄數）、`prepare_native_facility_roster`（用已證實的 310×86 面板與同一個原生人物重建每個 24×24 格，被蓋住的格整個計畫拒收）、`prepare_modern_hd_facility_roster`（再核對 HD 人物 144×144）、`draw_modern_hd_facility_roster_underlay`（把人物格換成面板底圖）與 `append_facility_roster_layers`。名冊只依美術層，隨 F2、不隨 F11。
+
+Rust 的商店與教會繪圖不經 `drawModernHDFacilityFrame`，所以底圖在 `draw_native_shop_service`、`draw_native_church_service` 呈現原生畫格之後呼叫（Go 的呼叫點：`native_shop_ui.go:1601`、`modern_hd_facility_text.go:102`）；`draw_modern_hd_facility_frame`（酒店）的 `todo!` 守門換成同一個呼叫。圖層是 `AboveGame`，每位成員一張 48×48 的邏輯矩形（Go `Scale(1/3)`＋`Translate(origin*2)`），亮度與隱藏條件照 `DrawFinalScreen` 的面板群；`window_layers` 的順序與尚未移植的項目寫在該函式的註解。
+
+偏離 Go 的地方：`plan.theme != g.modernStoryPortraits`（比主題指標）改成逐張比計畫取用的 HD 人物圖的 `Arc` 位址，主題換掉或圖被換掉就不貼。外殼把 `AboveGame` 放在對話頭像（`WindowPortrait`）之上，Go 的名冊在頭像之下，兩者不會同時出現。

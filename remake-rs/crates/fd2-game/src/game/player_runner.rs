@@ -188,6 +188,7 @@ impl PlayerRunner {
                 set.map_sprites_hd.len() == 125
                     || (self.game.modern_opening.is_some() && !self.game.title_phase.is_empty())
             })
+            || self.game.has_facility_scene_layers()
     }
 
     pub fn window_portrait(&self) -> Option<WindowPortrait> {
@@ -204,6 +205,11 @@ impl PlayerRunner {
 
     pub fn window_dialogue_border(&self) -> Option<WindowPortrait> {
         self.game.window_dialogue_border()
+    }
+
+    /// 這一幀另外貼的 HD 圖層（設施場景、面板、HD 文字等），依疊放順序排列。
+    pub fn window_layers(&self) -> Vec<WindowLayer> {
+        self.game.window_layers()
     }
 
     /// 交給外殼同步播放，並接收一次性音效的播放完成狀態。

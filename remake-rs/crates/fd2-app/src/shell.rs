@@ -35,7 +35,10 @@ use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured, save_to_disk};
 use bevy::window::{MonitorSelection, PresentMode, PrimaryWindow, WindowMode, WindowResolution};
 use bevy::winit::{UpdateMode, WinitSettings};
-use fd2_game::game::{AudioVoice, Key as GameKey, Picture, RawDevices, VoiceSlot, WindowPortrait, display_list};
+use fd2_game::game::{
+    AudioVoice, Key as GameKey, Picture, RawDevices, VoiceSlot, WindowLayer, WindowLayerBand, WindowPortrait,
+    display_list,
+};
 use fd2_game::{PlayerRunner, RunnerStep};
 use serde_json::json;
 use sha2::{Digest, Sha256};
@@ -65,6 +68,10 @@ struct Shell {
     hd_world_source: Option<Arc<Picture>>,
     hd_portrait: Option<WindowOverlaySprite>,
     dialogue_border: Option<WindowOverlaySprite>,
+    /// 設施場景、面板與 HD 文字等另外貼的 HD 圖層（`WindowLayer`）用的精靈池。
+    layer_sprites: Vec<WindowOverlaySprite>,
+    /// 上一幀上傳的原版畫格是否保留透明（HD 世界或下層 HD 圖層要從透明處透出來）。
+    last_frame_transparent: bool,
     /// r5i：設定面板疊層的貼圖、精靈與目前上傳的面板狀態。
     panel_image: Handle<Image>,
     panel_sprite: Option<Entity>,
@@ -188,6 +195,8 @@ pub fn run() -> AppExit {
         hd_world_source: None,
         hd_portrait: None,
         dialogue_border: None,
+        layer_sprites: Vec::new(),
+        last_frame_transparent: false,
         panel_image: Handle::default(),
         panel_sprite: None,
         panel_key: None,
@@ -267,6 +276,11 @@ fn setup(mut commands: Commands, mut images: ResMut<Assets<Image>>, mut shell: N
         let image = images.add(texture);
         let entity = commands.spawn((Sprite::from_image(image.clone()), Visibility::Hidden)).id();
         *overlay = Some(WindowOverlaySprite { image, entity, cached: None });
+    }
+    for _ in 0..WINDOW_LAYER_SPRITES {
+        let image = images.add(world.clone());
+        let entity = commands.spawn((Sprite::from_image(image.clone()), Visibility::Hidden)).id();
+        shell.layer_sprites.push(WindowOverlaySprite { image, entity, cached: None });
     }
     shell.hd_world_image = images.add(world);
     shell.hd_world_sprite =
@@ -512,6 +526,7 @@ fn drive(
     // 同樣從全透明開始），交給渲染世界合成，不上傳 CPU 畫格。
     let use_gpu = use_gpu && (shell.script.is_some() || !runner.has_hd_window_layers());
     let mut hd_world = None;
+    let mut layers = Vec::new();
     let (pix, gpu_id) = if use_gpu {
         let list = display_list::record(LOGICAL_W as i64, LOGICAL_H as i64, |screen| runner.draw(screen));
         let id = shell.gpu.as_mut().unwrap().submit(list, shell.script.is_some());
@@ -522,13 +537,16 @@ fn drive(
             runner.draw(&mut screen);
         } else {
             hd_world = runner.draw_window_layers(&mut screen);
+            layers = runner.window_layers();
         }
         // HD 世界與介面是兩張貼圖。世界變動時，同一張介面仍可沿用。
         // 進出 HD 的當幀要重傳，因為兩側的 alpha 處理不同。
-        let reuse_hd_ui = hd_world.is_some() && shell.hd_world_source.is_some() && screen.pix == shell.last_frame;
+        let transparent = hd_world.is_some() || layers.iter().any(|layer| layer.band == WindowLayerBand::BelowGame);
+        let reuse_hd_ui = transparent && shell.last_frame_transparent && screen.pix == shell.last_frame;
         if !reuse_hd_ui && let Some(mut image) = images.get_mut(&shell.image) {
-            image.data = Some(if hd_world.is_some() { straight_alpha(&screen.pix) } else { opaque_rgba(&screen.pix) });
+            image.data = Some(if transparent { straight_alpha(&screen.pix) } else { opaque_rgba(&screen.pix) });
         }
+        shell.last_frame_transparent = transparent;
         (Some(screen.pix), None)
     };
     let t_draw = Instant::now();
@@ -538,6 +556,7 @@ fn drive(
     place_sprite(shell, &mut sprites, lb, w, h, sf);
     place_hd_world(shell, hd_world.as_ref(), &mut images, &mut sprites);
     place_window_overlays(shell, &mut images, &mut sprites);
+    place_window_layers(shell, &layers, &mut images, &mut sprites);
     place_controls_panel(shell, &mut images, &mut sprites);
     place_posters(shell, &mut images, &mut sprites);
     let interval = shell.last_drive.map(|t| (t_frame - t).as_secs_f64() * 1e3);
@@ -896,6 +915,68 @@ fn place_window_overlays(
         if let Some(target) = target {
             place_window_overlay(target, overlay, depth, game, images, sprites);
         }
+    }
+}
+
+/// 精靈池大小。目前同時出現的 HD 圖層最多是設施場景、成功演出與游標三張，其餘留給面板與文字。
+const WINDOW_LAYER_SPRITES: usize = 16;
+
+/// 依 `WindowLayer` 清單擺放精靈：下層放在 HD 世界（z −1）與原版畫格（z 0）之間，上層放在頭像（z 0.5）與設定面板
+/// （z 1）之間，同一層依清單順序往上疊。超過精靈池的圖層不畫並印一次訊息，不靜默丟棄。
+fn place_window_layers(
+    shell: &mut Shell,
+    layers: &[WindowLayer],
+    images: &mut Assets<Image>,
+    sprites: &mut Query<(&mut Sprite, &mut Transform, &mut Visibility)>,
+) {
+    let game = shell
+        .sprite
+        .and_then(|e| sprites.get(e).ok())
+        .and_then(|(sprite, t, _)| Some((sprite.custom_size?, t.translation)));
+    if layers.len() > shell.layer_sprites.len() {
+        eprintln!("HD 圖層 {} 張，超過精靈池 {} 張", layers.len(), shell.layer_sprites.len());
+    }
+    let (mut below, mut above) = (0usize, 0usize);
+    for (index, target) in shell.layer_sprites.iter_mut().enumerate() {
+        let Ok((mut sprite, mut transform, mut visibility)) = sprites.get_mut(target.entity) else { continue };
+        let (Some(layer), Some((size, origin))) = (layers.get(index), game) else {
+            if *visibility != Visibility::Hidden {
+                *visibility = Visibility::Hidden;
+            }
+            continue;
+        };
+        if target.cached.as_ref().is_none_or(|(source, _)| !Arc::ptr_eq(source, &layer.image))
+            && let Some(mut image) = images.get_mut(&target.image)
+        {
+            image.texture_descriptor.size = Extent3d {
+                width: layer.image.width as u32,
+                height: layer.image.height as u32,
+                depth_or_array_layers: 1,
+            };
+            image.data = Some(straight_alpha(layer.image.read_pixels()));
+            target.cached = Some((layer.image.clone(), 1.0));
+        }
+        let depth = match layer.band {
+            WindowLayerBand::BelowGame => {
+                below += 1;
+                -1.0 + below as f32 * 0.01
+            }
+            WindowLayerBand::AboveGame => {
+                above += 1;
+                0.5 + above as f32 * 0.01
+            }
+        };
+        let (min, max) = (layer.rect.min, layer.rect.max);
+        let scale = size / Vec2::new(LOGICAL_W as f32, LOGICAL_H as f32);
+        let dimensions = Vec2::new((max.x - min.x) as f32, (max.y - min.y) as f32);
+        let x = (min.x + max.x - LOGICAL_W as i64) as f32 * 0.5;
+        let y = (LOGICAL_H as i64 - min.y - max.y) as f32 * 0.5;
+        sprite.custom_size = Some(dimensions * scale);
+        sprite.rect = layer.source.map(|r| Rect::new(r.min.x as f32, r.min.y as f32, r.max.x as f32, r.max.y as f32));
+        let v = layer.brightness.clamp(0.0, 1.0);
+        sprite.color = Color::srgb(v, v, v);
+        transform.translation = Vec3::new(origin.x + x * scale.x, origin.y + y * scale.y, depth);
+        *visibility = Visibility::Visible;
     }
 }
 

@@ -882,6 +882,8 @@ pub struct Game {
     /// 本次Draw實際呈現的高解析頭像
     pub(crate) modern_hd_overlay: Option<ModernHDOverlay>,
     pub(crate) modern_hd_scene: Option<ModernFacilitySceneOverlay>,
+    /// Rust 新增：設施場景圖層的 CPU 合成快取（`modern_hd_facility_layers.rs`）。
+    pub(crate) modern_hd_layer_cache: FacilityLayerCache,
     pub(crate) preparation_roster_hd: Option<ModernPreparationRoster>,
     pub(crate) facility_roster_hd: Option<ModernFacilityRoster>,
     pub(crate) prep_status_hd: Option<ModernHDPreparationStatus>,

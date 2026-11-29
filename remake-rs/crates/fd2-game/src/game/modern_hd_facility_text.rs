@@ -43,39 +43,50 @@ impl Game {
 impl Game {
     /// Go：`modern_hd_facility_text.go:74`，`func (g *Game) drawModernHDFacilityFrame(screen *ebiten.Image, compose func() ([]byte, bool), digits bool) bool`
     ///
-    /// R5 階段 2 r5c：酒店（`drawNativeHotel`）的呈現出口，只移植忠實模式路徑。`beginModernHDFacilityText` 回 nil 擷取、
-    /// `drawModernHDStableFacilityScene` 在 `modernStoryPortraits` 為 nil 時回 false，於是 `compose` 後
-    /// `presentNativeClassFrame`；之後的 `drawModernHDFacilityRosterUnderlay` 只清 `facilityRosterHD`
-    /// （`prepareModernHDFacilityRoster` 要 HD 主題），`appendModernHDFacilityDialogue`／`ServiceIcons`／`ItemRows`／
-    /// `ChurchFeeCurrency` 在 `modernHDText` 為 nil 時不做事。HD 文字擷取、HD 場景與 HD 文字層 `todo!("r6:…")`。
-    /// Go 的 `defer restore()` 在每條 return 路徑最後執行，這裡在兩個出口各呼叫一次。
+    /// R5 階段 2 r5c：酒店（`drawNativeHotel`）的呈現出口。#330 第一片起移植 HD 美術（F2）分支：
+    /// `drawModernHDStableFacilityScene` 在主題帶配對場景時以 HD 場景呈現並回傳畫格，之後
+    /// `appendModernHDFacilityPortrait` 補靜態 HD 頭像；否則 `compose` 後 `presentNativeClassFrame`。
+    /// `beginModernHDFacilityText` 在 `modernHDText` 為 nil 時回 nil 擷取，`drawModernHDFacilityRosterUnderlay`（#330 第二片
+    /// 已移植）的名冊底圖只認 shop／church 擁有者（`modernFacilityRosterSource`），酒店永遠沒有；`appendModernHDFacilityDialogue`／
+    /// `ServiceIcons`／`ItemRows`／`ChurchFeeCurrency` 在 `modernHDText` 為 nil 時不做事。HD 文字擷取、HD 數字與
+    /// HD 文字層 `todo!("r6:…")`（#330 下一片）。
+    ///
+    /// 簽名改寫：`compose` 會被呼叫三次（兩次標記通道、一次實畫），收 `FnMut`。Go 的 `defer restore()` 在每條
+    /// return 路徑最後執行，這裡在兩個出口各呼叫一次。
     pub(crate) fn draw_modern_hd_facility_frame(
         &mut self,
         screen: &mut Picture,
-        compose: impl FnOnce(&mut Game) -> (Vec<u8>, bool),
+        mut compose: impl FnMut(&mut Game) -> (Vec<u8>, bool),
         digits: bool,
     ) -> bool {
-        let (capture, restore) = self.begin_modern_hd_facility_text();
+        let (mut capture, restore) = self.begin_modern_hd_facility_text();
         if capture.is_some() {
             let _ = digits;
             todo!("r6:modern_hd_facility_text.go:drawModernHDFacilityFrame（HD 文字擷取與 HD 數字）");
         }
-        if self.modern_story_portraits.is_some() {
-            todo!("r6:modern_hd_facility_scene_pair.go:drawModernHDStableFacilityScene");
-        }
-        let (frame, ok) = compose(self);
-        if ok {
-            self.present_native_class_frame(screen, &frame);
-            self.facility_roster_hd = None;
-            if self.modern_hd_text.is_some() {
-                todo!(
-                    "r6:modern_hd_facility_text.go:drawModernHDFacilityFrame 的 HD 文字層（appendModernHDFacility*）"
-                );
+        let (mut frame, hd_scene) = self.draw_modern_hd_stable_facility_scene(screen, &mut compose, capture.as_mut());
+        if !hd_scene {
+            let (composed, ok) = compose(self);
+            if !ok {
+                if let Some(mut restore) = restore {
+                    restore(self);
+                }
+                return false;
             }
+            frame = composed;
+            self.present_native_class_frame(screen, &frame);
+        } else {
+            self.append_modern_hd_facility_portrait(&frame);
+        }
+        // 酒店沒有名冊（`modernFacilityRosterSource` 的擁有者只認 shop、church），計畫為 nil，只清 `facilityRosterHD`；
+        // 商店與教會的名冊底圖由各自的繪圖函式呼叫（`draw_native_shop_service`、`draw_native_church_service`）。
+        self.draw_modern_hd_facility_roster_underlay(screen, &frame);
+        if self.modern_hd_text.is_some() {
+            todo!("r6:modern_hd_facility_text.go:drawModernHDFacilityFrame 的 HD 文字層（appendModernHDFacility*）");
         }
         if let Some(mut restore) = restore {
             restore(self);
         }
-        ok
+        true
     }
 }

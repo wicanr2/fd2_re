@@ -121,6 +121,32 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 
 ## 進度
 
+### R6 HD 設施場景與名冊（#330 前兩片，RUNTIME-E1，2026-11-29）
+
+HD 美術下的城鎮與酒店不再中止，畫面改用 HD 場景；商店與教會名冊改畫 HD 地圖人物。
+
+外殼新增分層接口：
+- fd2-game 的 `Game::window_layers()` 依 Go `DrawFinalScreen`（`modern_hd_presentation.go:182`）的順序回傳 `WindowLayer` 清單，每張帶圖、來源範圍、640×400 邏輯範圍、上下層與亮度。
+- 外殼（`fd2-app` 的 `place_window_layers`）用 16 張精靈的池子，以線性濾鏡貼圖。下層放在 HD 世界與原版畫格之間，上層放在頭像之上。
+- 有下層圖層時，原版畫格保留透明。這對應 Go `presentModernFacilityFrame` 先清空畫面、只畫遮罩內原生像素的做法。
+- Go 的 `ColorM.Translate`（加白）與離城轉場的縮放外殼不支援，在 fd2-game 以 CPU 預先合成並快取。
+
+移植內容（sonnet 子代理在獨立 worktree 移植，主迴圈抽驗中止點的守門條件、圖層換算與商店、教會接線後合併）：
+- 主題載入補 catalog 的 `facility_scene_hd`（8 張）與 `facility_success_portrait_hd_set`（4 組）。契約、雜湊、尺寸、不透明檢查與頭像配對照 Go，失敗時主題不變。實際圖包額外約 0.57 秒、91 MiB。
+- `modern_hd_facility_scene.go`、`_scene_pair.go`、`_portrait.go`、`_success_assets.go`、`_roster.go` 的正式函式，`_success.go` 的成功補丁，以及 `modern_hd_town_transition.go` 的幾何與變暗量。共 28 個函式改 `ported`。
+- 城鎮（`native_town_ui.rs`）與酒店（`modern_hd_facility_text.rs`）的兩個 `todo!` 換成移植的行為。商店與教會畫面呈現後接名冊底圖，對應 Go `native_shop_ui.go:1601`。
+
+尚未接上：
+- 商店的 HD 場景。`draw_modern_hd_shop_frame` 與 `modern_shop_effect_masks` 已移植並測試，但 Rust 商店的成功演出時間軸和 Go 結構不同，只接一半會讓特效像素消失，所以 HD 美術下商店仍畫原版畫格。
+- 教會 HD 場景、整備 HD 背景、離城轉場縮放。
+- `modern_hd_text` 非空才走到的 HD 文字分支，仍是 `todo!`，屬 #330 下一片。子代理逐一檢查守門條件：只開 F2、介面固定原版時，城鎮、設施、教會、商店、整備範圍內沒有走得到的 `todo!`。
+
+驗證：
+- 移植 Go 測試 9 項（不依賴 HD 文字層的部分），另補圖層換算、遮罩語意與載入器故障等測試。fd2-game 668 項、fd2-app Clippy 通過。
+- `tools/rust_r6_facility.sh` 以實際私人圖包唯讀掛載，8 個場景與 4 組成功頭像載入，13、14 號場景與頭像成對。
+- 原版模式 30 章重播（`work/rust-parity-all-facility330`）與 0abad3d5 的總表相同。
+- 視窗實跑截圖尚未做。
+
 ### R6 HD 真缺口盤點（2026-11-29）
 
 R8 缺口收完後，盤點 R6 範圍的 Go 函式：`PORTING.json` 標 `r6` 的 59 個，加上標 `r8` 而屬 HD 的 469 個（Go 檔名以 `modern` 開頭或函式名含 `ModernHD`，截圖模式除外），共 528 個。分三組由 sonnet 子代理唯讀對讀 Go 與 Rust，主迴圈抽驗中止點與介面開關後採用。逐筆結果在當輪 scratchpad，以下是彙整。

@@ -25,11 +25,11 @@
     "types_hd": 87,
     "vars": 19,
     "functions_by_status": {
-      "ported": 1148,
-      "r6": 59,
-      "r8": 715
+      "ported": 1176,
+      "r6": 51,
+      "r8": 695
     },
-    "status_updated": "2026-11-15 階段 2 整合：本體不是單一 todo!() 的標 ported，整個本體是 todo!(\"R5/R6/R8: …\") 的依標記標 r5／r6／r8；R5 階段 1：開場與第一章執行到的非 HD 繪圖函式標 r5、HD 檔的 r8 改 r6（tools/rust_r5_skeleton.sh）；R5 階段 2：移植完成的 r5 函式改 ported（tools/rust_r5_mark_ported.py）；R5 階段 4：外殼移植的函式改 ported（tools/rust_r5_mark_ported.py --stage4）；R8 逐章重播：章重播用到的函式移植後改 ported，統計重算（2026-11-26）"
+    "status_updated": "2026-11-15 階段 2 整合：本體不是單一 todo!() 的標 ported，整個本體是 todo!(\"R5/R6/R8: …\") 的依標記標 r5／r6／r8；R5 階段 1：開場與第一章執行到的非 HD 繪圖函式標 r5、HD 檔的 r8 改 r6（tools/rust_r5_skeleton.sh）；R5 階段 2：移植完成的 r5 函式改 ported（tools/rust_r5_mark_ported.py）；R5 階段 4：外殼移植的函式改 ported（tools/rust_r5_mark_ported.py --stage4）；R8 逐章重播：章重播用到的函式移植後改 ported，統計重算（2026-11-26）；#330 第一片：HD 設施場景美術層 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第二片：HD 設施名冊 5 個函式移植後改 ported，統計重算（2026-11-29）"
   },
   "excluded_go_files": [
     "assets_glob_js.go",
@@ -7186,7 +7186,7 @@
     },
     {
       "go": "remake/cmd/fd2/modern_hd_facility_portrait.go",
-      "rust": null,
+      "rust": "remake-rs/crates/fd2-game/src/game/modern_hd_facility_portrait.rs",
       "go_lines": 90,
       "hd": true,
       "items": [],
@@ -7194,21 +7194,21 @@
         {
           "name": "nativeFacilityPortraitFramesMatch",
           "rust": "fd2_game::game::native_facility_portrait_frames_match",
-          "status": "r8",
+          "status": "ported",
           "go_line": 20
         },
         {
           "name": "appendModernHDFacilityPortraitFor",
           "recv": "Game",
           "rust": "fd2_game::game::Game::append_modern_hd_facility_portrait_for",
-          "status": "r8",
+          "status": "ported",
           "go_line": 39
         },
         {
           "name": "appendModernHDFacilityPortrait",
           "recv": "Game",
           "rust": "fd2_game::game::Game::append_modern_hd_facility_portrait",
-          "status": "r8",
+          "status": "ported",
           "go_line": 76
         }
       ],
@@ -7239,10 +7239,24 @@
       "items": [
         {
           "kind": "struct",
+          "go": "modernFacilityRosterSource",
+          "rust": "ModernFacilityRosterSource",
+          "go_line": 16,
+          "note": "HD：保留 8／8 個欄位"
+        },
+        {
+          "kind": "struct",
+          "go": "modernFacilityRosterUnit",
+          "rust": "ModernFacilityRosterUnit",
+          "go_line": 23,
+          "note": "HD：保留 3／3 個欄位"
+        },
+        {
+          "kind": "struct",
           "go": "modernFacilityRoster",
           "rust": "ModernFacilityRoster",
           "go_line": 28,
-          "note": "HD：保留 0／5 個欄位"
+          "note": "HD：保留 4／5 個欄位（theme 改記取用的 HD 人物圖 pictures）"
         }
       ],
       "functions": [
@@ -7250,36 +7264,37 @@
           "name": "modernFacilityRosterSource",
           "recv": "Game",
           "rust": "fd2_game::game::Game::modern_facility_roster_source",
-          "status": "r8",
+          "status": "ported",
           "go_line": 36
         },
         {
           "name": "prepareModernHDFacilityRoster",
           "recv": "Game",
           "rust": "fd2_game::game::Game::prepare_modern_hd_facility_roster",
-          "status": "r6",
+          "status": "ported",
           "go_line": 94
         },
         {
           "name": "prepareNativeFacilityRoster",
           "recv": "Game",
           "rust": "fd2_game::game::Game::prepare_native_facility_roster",
-          "status": "r8",
+          "status": "ported",
           "go_line": 114
         },
         {
           "name": "drawModernHDFacilityRosterUnderlay",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_modern_hd_facility_roster_underlay",
-          "status": "r6",
+          "status": "ported",
           "go_line": 175
         },
         {
           "name": "drawModernHDFacilityRoster",
           "recv": "modernHDPresentation",
-          "rust": "fd2_game::game::ModernHDPresentation::draw_modern_hd_facility_roster",
-          "status": "r8",
-          "go_line": 189
+          "rust": "fd2_game::game::Game::append_facility_roster_layers",
+          "status": "ported",
+          "go_line": 189,
+          "note": "Go 直接畫到最終畫面；Rust 產生 AboveGame 圖層，亮度照 DrawFinalScreen 的淡入淡出。plan.theme 比指標改成逐張比 Arc 位址"
         }
       ],
       "depends_on": []
@@ -7295,7 +7310,21 @@
           "go": "modernFacilitySceneOverlay",
           "rust": "ModernFacilitySceneOverlay",
           "go_line": 27,
-          "note": "HD：保留 0／7 個欄位"
+          "note": "HD：保留 7／7 個欄位"
+        },
+        {
+          "kind": "struct",
+          "go": "modernFacilityScene",
+          "rust": "ModernFacilityScene",
+          "go_line": 18,
+          "note": "HD：保留 6／7 個欄位（gpu 是 Ebiten 貼圖快取，由外殼上傳）"
+        },
+        {
+          "kind": "struct",
+          "go": "modernTownCursor",
+          "rust": "ModernTownCursor",
+          "go_line": 37,
+          "note": "HD：保留 4／4 個欄位"
         }
       ],
       "functions": [
@@ -7303,68 +7332,70 @@
           "name": "prepareModernTownCursor",
           "recv": "Game",
           "rust": "fd2_game::game::Game::prepare_modern_town_cursor",
-          "status": "r8",
+          "status": "ported",
           "go_line": 42
         },
         {
           "name": "modernTownCursorFor",
           "recv": "Game",
           "rust": "fd2_game::game::Game::modern_town_cursor_for",
-          "status": "r8",
+          "status": "ported",
           "go_line": 59
         },
         {
           "name": "loadModernFacilityScene",
           "rust": "fd2_game::game::load_modern_facility_scene",
-          "status": "r8",
+          "status": "ported",
           "go_line": 96
         },
         {
           "name": "modernFacility",
           "recv": "Game",
           "rust": "fd2_game::game::Game::modern_facility",
-          "status": "r6",
+          "status": "ported",
           "go_line": 142
         },
         {
           "name": "drawModernFacilityScene",
           "recv": "modernHDPresentation",
-          "rust": "fd2_game::game::ModernHDPresentation::draw_modern_facility_scene",
-          "status": "r8",
-          "go_line": 149
+          "rust": "fd2_game::game::Game::append_facility_scene_layers",
+          "status": "ported",
+          "go_line": 149,
+          "note": "Go 直接畫到最終畫面；Rust 產生 WindowLayer（BelowGame），離城轉場與加白由 modern_hd_facility_layers.rs 以 CPU 合成"
         },
         {
           "name": "drawModernFacilityLayers",
           "recv": "modernHDPresentation",
-          "rust": "fd2_game::game::ModernHDPresentation::draw_modern_facility_layers",
-          "status": "r8",
-          "go_line": 171
+          "rust": "fd2_game::game::Game::append_facility_scene_layers",
+          "status": "ported",
+          "go_line": 171,
+          "note": "與 drawModernFacilityScene 合併：場景、成功補丁、城鎮游標三個圖層，順序同 Go"
         },
         {
           "name": "presentModernFacilityFrame",
           "recv": "Game",
           "rust": "fd2_game::game::Game::present_modern_facility_frame",
-          "status": "r8",
+          "status": "ported",
           "go_line": 218
         },
         {
           "name": "drawModernHDTown",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_modern_hd_town",
-          "status": "r6",
+          "status": "ported",
           "go_line": 243
         },
         {
           "name": "drawModernHDShopFrame",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_modern_hd_shop_frame",
-          "status": "r6",
+          "status": "ported",
           "go_line": 298
         },
         {
           "name": "modernShopEffectMasks",
           "rust": "fd2_game::game::modern_shop_effect_masks",
-          "status": "r8",
+          "status": "ported",
           "go_line": 328
         }
       ],
@@ -7381,21 +7412,21 @@
           "go": "modernStableFacilitySource",
           "rust": "ModernStableFacilitySource",
           "go_line": 44,
-          "note": "HD：保留 1／5 個欄位"
+          "note": "HD：保留 3／5 個欄位（background、originals 只在建構時核對，沒有讀取端）"
         }
       ],
       "functions": [
         {
           "name": "validateModernFacilityPortraitScenePairs",
           "rust": "fd2_game::game::validate_modern_facility_portrait_scene_pairs",
-          "status": "r8",
+          "status": "ported",
           "go_line": 17
         },
         {
           "name": "modernStableFacilitySource",
           "recv": "Game",
           "rust": "fd2_game::game::Game::modern_stable_facility_source",
-          "status": "r6",
+          "status": "ported",
           "go_line": 51
         },
         {
@@ -7412,7 +7443,7 @@
           "name": "drawModernHDStableFacilityScene",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_modern_hd_stable_facility_scene",
-          "status": "r6",
+          "status": "ported",
           "go_line": 126
         }
       ],
@@ -7481,35 +7512,44 @@
         {
           "name": "drawModernHDFacilitySuccessPatch",
           "rust": "fd2_game::game::draw_modern_hd_facility_success_patch",
-          "status": "r8",
-          "go_line": 313
+          "status": "ported",
+          "go_line": 313,
+          "note": "Rust 回傳 FacilityDraw（Scale(1/3)＋Translate＋加白），由 append_facility_scene_layers 轉成外殼圖層"
         }
       ],
       "depends_on": []
     },
     {
       "go": "remake/cmd/fd2/modern_hd_facility_success_assets.go",
-      "rust": null,
+      "rust": "remake-rs/crates/fd2-game/src/game/modern_hd_facility_success_assets.rs",
       "go_lines": 125,
       "hd": true,
-      "items": [],
+      "items": [
+        {
+          "kind": "struct",
+          "go": "modernFacilitySuccessBank",
+          "rust": "ModernFacilitySuccessBank",
+          "go_line": 15,
+          "note": "HD：保留 8／8 個欄位"
+        }
+      ],
       "functions": [
         {
           "name": "facilitySuccessShape",
           "rust": "fd2_game::game::facility_success_shape",
-          "status": "r8",
+          "status": "ported",
           "go_line": 25
         },
         {
           "name": "loadModernFacilitySuccessBank",
           "rust": "fd2_game::game::load_modern_facility_success_bank",
-          "status": "r8",
+          "status": "ported",
           "go_line": 40
         },
         {
           "name": "validateModernFacilitySuccessBanks",
           "rust": "fd2_game::game::validate_modern_facility_success_banks",
-          "status": "r8",
+          "status": "ported",
           "go_line": 96
         }
       ],
@@ -7552,7 +7592,7 @@
           "name": "drawModernHDFacilityFrame",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_modern_hd_facility_frame",
-          "status": "r6",
+          "status": "ported",
           "go_line": 74
         },
         {
@@ -8513,7 +8553,7 @@
           "go": "modernLMIHDDescriptor",
           "rust": "ModernLMIHDDescriptor",
           "go_line": 17,
-          "note": "HD：保留 0／4 個欄位"
+          "note": "HD：保留 4／4 個欄位"
         },
         {
           "kind": "struct",
@@ -9648,7 +9688,7 @@
           "go": "modernHDOverlay",
           "rust": "ModernHDOverlay",
           "go_line": 113,
-          "note": "HD：保留 3／4 個欄位"
+          "note": "HD：保留 4／4 個欄位"
         }
       ],
       "functions": [
@@ -10842,24 +10882,33 @@
     },
     {
       "go": "remake/cmd/fd2/modern_hd_town_transition.go",
-      "rust": null,
+      "rust": "remake-rs/crates/fd2-game/src/game/modern_hd_town_transition.rs",
       "go_lines": 127,
       "hd": true,
-      "items": [],
+      "items": [
+        {
+          "kind": "struct",
+          "go": "modernTownDepartureTransform",
+          "rust": "ModernTownDepartureTransform",
+          "go_line": 13,
+          "note": "HD：保留 2／2 個欄位"
+        }
+      ],
       "functions": [
         {
           "name": "geometry",
           "recv": "modernTownDepartureTransform",
           "rust": "fd2_game::game::ModernTownDepartureTransform::geometry",
-          "status": "r8",
+          "status": "ported",
           "go_line": 18
         },
         {
           "name": "darken",
           "recv": "modernTownDepartureTransform",
           "rust": "fd2_game::game::ModernTownDepartureTransform::darken",
-          "status": "r8",
-          "go_line": 27
+          "status": "ported",
+          "go_line": 27,
+          "note": "Rust 回傳變暗量 amount（-delta/63），由呼叫端併入色彩位移；畫布子集沒有 ColorM"
         },
         {
           "name": "text",
@@ -11148,7 +11197,7 @@
           "go": "modernStoryPortraitSet",
           "rust": "ModernStoryPortraitSet",
           "go_line": 27,
-          "note": "HD：保留 11／28 個欄位"
+          "note": "HD：保留 13／28 個欄位"
         }
       ],
       "functions": [
@@ -22672,9 +22721,7 @@
         "go": "native_town_ui.go:224",
         "func": "drawNativeTown",
         "rust": "fd2_game::game::Game::draw_native_town",
-        "todo_branches": [
-          "r6:modern_hd_facility_scene.go:drawModernHDTown"
-        ]
+        "todo_branches": []
       }
     ]
   },
@@ -23497,6 +23544,51 @@
       "title.go:688 applyPointerToTitleMenu、title.go:703 applyPointerToTitleSlots → title.rs title_update",
       "modern_hd_presentation.go:38..41、:70 updateControlsPanel／sampleInput → player_runner.rs update",
       "player_shortcuts.go:349 說明畫面 F12 行 → player_shortcuts.rs"
+    ]
+  },
+  "r6_330_facility_scene": {
+    "rule": "#330 第一片（HD 設施場景的美術層，F2）：本體不再是單一 todo!() 就標 ported；仍停在 todo!(\"r6…\") 的分支列在 todo_branches，屬 #330 下一片（HD 文字層，modernHDText 非 nil）。Rust 產生 WindowLayer 取代 Go 直接畫到最終畫面。",
+    "functions": [
+      {
+        "go": "modern_hd_facility_scene.go:243",
+        "func": "drawModernHDTown",
+        "rust": "fd2_game::game::Game::draw_modern_hd_town",
+        "todo_branches": [
+          "r6:modern_hd_facility_scene.go:drawModernHDTown 的無場景 HD 文字分支（modernHDText 非 nil）",
+          "r6:modern_hd_town_transition.go:modernTownTextRuns"
+        ]
+      },
+      {
+        "go": "modern_hd_facility_scene.go:218",
+        "func": "presentModernFacilityFrame",
+        "rust": "fd2_game::game::Game::present_modern_facility_frame",
+        "todo_branches": [
+          "r6:modern_hd_text.go:clearModernHDText、modern_hd_facility_money.go:appendModernHDFacilityMoney（modernHDText 非 nil）"
+        ]
+      },
+      {
+        "go": "modern_hd_facility_text.go:74",
+        "func": "drawModernHDFacilityFrame",
+        "rust": "fd2_game::game::Game::draw_modern_hd_facility_frame",
+        "todo_branches": [
+          "r6:modern_hd_facility_text.go:drawModernHDFacilityFrame（HD 文字擷取與 HD 數字）",
+          "r6:modern_hd_facility_text.go:drawModernHDFacilityFrame 的 HD 文字層（appendModernHDFacility*）"
+        ]
+      },
+      {
+        "go": "modern_hd_facility_scene.go:298",
+        "func": "drawModernHDShopFrame",
+        "rust": "fd2_game::game::Game::draw_modern_hd_shop_frame",
+        "todo_branches": [],
+        "note": "已移植但 Rust 的商店繪圖（draw_native_shop_ui_job、draw_native_shop_service）尚未呼叫它；成功演出的 shopEffectMask 也尚未由 Rust 的 native_secret_shop_success_effect 填入（Go 的 nativeShopSuccessTimeline 呼叫 modernShopEffectMasks）"
+      },
+      {
+        "go": "modern_hd_facility_roster.go:175",
+        "func": "drawModernHDFacilityRosterUnderlay",
+        "rust": "fd2_game::game::Game::draw_modern_hd_facility_roster_underlay",
+        "todo_branches": [],
+        "note": "#330 第二片；Rust 的 draw_native_shop_service 與 draw_native_church_service 在呈現後呼叫（Go：native_shop_ui.go:1601、modern_hd_facility_text.go:102）"
+      }
     ]
   }
 }

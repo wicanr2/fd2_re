@@ -134,6 +134,7 @@ impl Game {
                     portrait: Some(frame.clone()),
                     rect: rect(hx as i64, hy as i64, hx as i64 + 168, hy as i64 + 168),
                     mirror_x: !upper,
+                    ..Default::default()
                 });
             }
         }
@@ -910,7 +911,7 @@ impl Game {
             self.modern_hd_overlay = Some(ModernHDOverlay {
                 portrait,
                 rect: rect(min.x * 2, min.y * 2, max.x * 2, max.y * 2),
-                mirror_x: false,
+                ..Default::default()
             });
         }
         // Go `if g.modernHDText != nil { runs = append(runs, hdText...) }`：上面已對 HD 停下。

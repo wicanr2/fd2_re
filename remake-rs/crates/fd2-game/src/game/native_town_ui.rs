@@ -234,11 +234,11 @@ mod native_town_ui_test;
 impl Game {
     /// Go：`native_town_ui.go:224`，`func (g *Game) drawNativeTown(screen *ebiten.Image) bool`
     ///
-    /// R5 階段 2 r5c。`drawModernHDTown`（HD，R6）要 `modernFacility` 場景，`modernStoryPortraits` 為 nil 時回 false；
-    /// 有 HD 主題時 `todo!("r6:…")`。
+    /// R5 階段 2 r5c。#330 第一片起 `drawModernHDTown` 已移植（`modern_hd_facility_scene.rs`）：主題帶城鎮場景時以
+    /// HD 場景呈現，否則（含忠實模式）回 false，照原版畫面。
     pub(crate) fn draw_native_town(&mut self, screen: &mut Picture) -> bool {
-        if self.modern_story_portraits.is_some() {
-            todo!("r6:modern_hd_facility_scene.go:drawModernHDTown");
+        if self.draw_modern_hd_town(screen) {
+            return true;
         }
         let (frame, ok) = self.compose_native_town_frame();
         if !ok {

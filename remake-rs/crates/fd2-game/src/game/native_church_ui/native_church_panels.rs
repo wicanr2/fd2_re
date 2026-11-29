@@ -9,6 +9,8 @@ impl Game {
     pub(crate) fn draw_native_church_service(&mut self, screen: &mut Picture) {
         if let Ok(frame) = self.compose_church_panel() {
             self.present_native_class_frame(screen, &frame);
+            // Go 的教會各畫面都經 `drawModernHDFacilityFrame`，呈現後接 `drawModernHDFacilityRosterUnderlay`。
+            self.draw_modern_hd_facility_roster_underlay(screen, &frame);
         }
     }
 
@@ -20,7 +22,7 @@ impl Game {
         Ok(background)
     }
 
-    pub(super) fn compose_church_panel(&mut self) -> Result<Vec<u8>> {
+    pub(crate) fn compose_church_panel(&mut self) -> Result<Vec<u8>> {
         let mut background = self.church_background()?;
         let a = self.native_class_ui.as_ref().ok_or_else(|| game_err!("缺少教會素材"))?;
         let strings = a.strings.as_ref().ok_or_else(|| game_err!("缺少教會文字素材"))?;

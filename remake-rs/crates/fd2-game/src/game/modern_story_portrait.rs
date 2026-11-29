@@ -76,6 +76,10 @@ pub(crate) struct ModernStoryPortraitSet {
     pub(crate) map_overlays: Option<ModernMapOverlayHDResource>,
     pub(crate) physical_sfx: BTreeMap<[i64; 2], Vec<u8>>,
     pub(crate) battle_presentation: Option<ModernBattlePresentationProfile>,
+    /// Go `facilitySuccess`（`modern_story_portrait.go:29`）。
+    pub(crate) facility_success: BTreeMap<i64, ModernFacilitySuccessBank>,
+    /// Go `facilityScenes`（`modern_story_portrait.go:55`）。
+    pub(crate) facility_scenes: BTreeMap<i64, Arc<ModernFacilityScene>>,
 }
 
 #[derive(Deserialize)]

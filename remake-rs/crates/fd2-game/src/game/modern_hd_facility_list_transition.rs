@@ -85,9 +85,11 @@ impl Game {
         let mut marker = |g: &mut Game, fill: u8| -> (Vec<u8>, bool) {
             match owner {
                 "shop" => g.compose_modern_shop_list_marker(fill, compose),
-                "church" => {
-                    g.compose_modern_facility_marker(&ModernStableFacilitySource { resource: 14 }, fill, compose)
-                }
+                "church" => g.compose_modern_facility_marker(
+                    &ModernStableFacilitySource { resource: 14, ..Default::default() },
+                    fill,
+                    compose,
+                ),
                 _ => (Vec::new(), false),
             }
         };

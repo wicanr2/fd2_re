@@ -757,10 +757,11 @@ impl Game {
         }
     }
 
-    fn draw_native_shop_service(&mut self, screen: &mut Picture) -> bool {
+    /// 商店各畫面（非轉場）的原生畫格。`None` 是穩定底圖合成失敗。
+    pub(crate) fn compose_native_shop_service_frame(&mut self) -> Option<Vec<u8>> {
         let (stable, valid) = self.compose_native_shop_stable();
         if !valid {
-            return false;
+            return None;
         }
         let frame = if self.native_shop_mode == "purchase" {
             self.compose_native_shop_purchase_list()
@@ -783,8 +784,17 @@ impl Game {
         } else {
             self.compose_native_secret_purchase(&stable).ok()
         };
+        Some(frame.unwrap_or(stable))
+    }
+
+    fn draw_native_shop_service(&mut self, screen: &mut Picture) -> bool {
+        let Some(frame) = self.compose_native_shop_service_frame() else {
+            return false;
+        };
         // Go 的商店畫面不畫 `g.msg`（只有戰場短訊畫它，`main.go:10136`），訊息只留給執行紀錄。
-        self.present_native_class_frame(screen, &frame.unwrap_or(stable));
+        self.present_native_class_frame(screen, &frame);
+        // Go `drawNativeShop`（`native_shop_ui.go:1601`）：呈現後接 `drawModernHDFacilityRosterUnderlay`。
+        self.draw_modern_hd_facility_roster_underlay(screen, &frame);
         true
     }
 

@@ -7,9 +7,15 @@ use super::*;
 
 /// Go：`modern_hd_map_overlay_assets.go:17`
 ///
-/// HD 型別：只保留第一章忠實模式下執行到的函式用到的欄位（120「階段 1 骨架的對應規則」），其餘欄位在 R6 補上。
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub(crate) struct ModernLMIHDDescriptor {}
+/// #330 第一片補齊欄位（設施成功頭像組的 `native_lmi_frames` 清冊要用）。缺欄位取零值，與 Go 的 `json.Unmarshal` 相同。
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Deserialize)]
+#[serde(default)]
+pub(crate) struct ModernLMIHDDescriptor {
+    pub(crate) index: i64,
+    pub(crate) width: i64,
+    pub(crate) height: i64,
+    pub(crate) pixels_sha256: String,
+}
 
 /// Go：`modern_hd_map_overlay_assets.go:24`
 ///
