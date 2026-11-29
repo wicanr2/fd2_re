@@ -24,6 +24,10 @@ pub(crate) struct ModernHDMovementPanel {
     pub(crate) font_sf: Option<Arc<SfntFont>>,
     pub(crate) recipe: Option<ModernBattlePanelText>,
     pub(crate) seal: [u8; 32],
+    /// Go `gpu`／`gpuIdentity`：畫好文字的 894×252 面板（共用把手，外殼依位址決定要不要重傳貼圖）。
+    pub(crate) gpu: Option<Arc<Picture>>,
+    /// Go `pictureKey`：目前 `gpu` 對應的點陣快取鍵（`panel-text/<SHA-256>`）。
+    pub(crate) picture_key: String,
 }
 
 /// Go：`modern_hd_movement_panel.go:32`
@@ -31,6 +35,8 @@ pub(crate) struct ModernHDMovementPanel {
 /// HD 型別：只保留第一章忠實模式下執行到的函式用到的欄位（120「階段 1 骨架的對應規則」），其餘欄位在 R6 補上。
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct ModernHDMovementPanelDraw {
+    /// Go `image`：HD 面板圖（`hd` 為真時才有）。
+    pub(crate) image: Option<Arc<Picture>>,
     pub(crate) rect: Rectangle,
     pub(crate) hd: bool,
     pub(crate) art_hd: bool,
@@ -132,8 +138,106 @@ impl Game {
             font: p.font.clone(),
             recipe: Some(p.clone()),
             seal: [0; 32],
+            gpu: None,
+            picture_key: String::new(),
         };
         h.seal = movement_panel_source_seal(Some(&h));
         Ok(Some(h))
     }
+
+    /// Go：`modern_hd_movement_panel.go:69`，`func (g *Game) prepareModernHDMovementPanel() (*modernHDMovementPanel, error)`
+    ///
+    /// 簽名改寫：回傳畫好的 894×252 面板圖與它的點陣快取鍵（Go 回傳 `h`，呼叫端讀 `h.gpu`、`h.pictureKey`）。
+    /// 指標相等的比對：`actor`、`plan`、`sourceImage` 與 `x` 照比；`g.font`／`h.primary` 與 `h.recipe.font`／`h.font`
+    /// 在 Rust 是字型複本，改比 TTF 的 `Arc`（`sf`，同一份字型）。畫布以 `raster_painted` 畫字
+    /// （Go 的 `raster` 本來就畫字；戰鬥面板的預檢版只量字級，見 `ModernBattlePanelText::painted`）。
+    pub(crate) fn prepare_modern_hd_movement_panel(&mut self) -> Result<(Arc<Picture>, String)> {
+        let changed = || game_err!("modern HD movement panel: changed source or owner");
+        let same_sf = |a: Option<&Arc<SfntFont>>, b: Option<&Arc<SfntFont>>| match (a, b) {
+            (Some(a), Some(b)) => Arc::ptr_eq(a, b),
+            _ => false,
+        };
+        let Some(h) = self.movement_panel_hd.as_mut() else {
+            return Err(changed());
+        };
+        let font_sf = self.font.as_ref().and_then(|f| f.sf.as_ref());
+        let owner_ok = self.sel.is_some()
+            && h.actor == self.sel
+            && h.plan.is_some()
+            && h.plan.as_ref() == self.native_move_plan.as_ref()
+            && h.source_image.as_ref().zip(self.native_move_panel.as_ref()).is_some_and(|(a, b)| Arc::ptr_eq(a, b))
+            && h.x == self.native_move_panel_x
+            && same_sf(font_sf, h.primary_sf.as_ref())
+            && h.font_sf.is_some()
+            && h.recipe
+                .as_ref()
+                .is_some_and(|recipe| same_sf(recipe.font.as_ref().and_then(|f| f.sf.as_ref()), h.font_sf.as_ref()))
+            && same_sf(h.font.as_ref().and_then(|f| f.sf.as_ref()), h.font_sf.as_ref())
+            && h.seal == movement_panel_source_seal(Some(h));
+        if !owner_ok {
+            return Err(changed());
+        }
+        let palette = modern_hd_battle_palette(&self.native_ui_palette)
+            .map_err(|_| game_err!("modern HD movement panel: changed palette"))?;
+        if palette != h.palette {
+            return Err(game_err!("modern HD movement panel: changed palette"));
+        }
+        // Go 的 `h.recipe.font` 與 `g.font`（或其區域字型）是同一個指標，字級倍率（`applyFontScale`）改變時面板跟著重畫；
+        // Rust 的配方存字型複本，這裡把現行字型的倍率同步過去再取點陣。
+        let live = self.font.as_ref().map(|f| f.hd_fonts.get(&h.locale).unwrap_or(f));
+        if let (Some(live), Some(font)) = (live, h.recipe.as_mut().and_then(|r| r.font.as_mut())) {
+            font.user_scale = live.user_scale;
+            if let (Some(heavy), Some(live_heavy)) = (font.hd_heavy.as_mut(), live.hd_heavy.as_ref()) {
+                heavy.user_scale = live_heavy.user_scale;
+            }
+        }
+        let (picture, key) = h.recipe.as_mut().unwrap().raster_painted(&self.native_ui_palette)?;
+        use sha2::Digest;
+        let valid = picture.as_ref().is_some_and(|picture| {
+            picture.width == 894
+                && picture.height == 252
+                && key
+                    == format!(
+                        "panel-text/{}",
+                        sha2::Sha256::digest(picture.read_pixels())
+                            .iter()
+                            .map(|b| format!("{b:02x}"))
+                            .collect::<String>()
+                    )
+        });
+        let Some(picture) = picture.filter(|_| valid) else {
+            return Err(game_err!("modern HD movement panel: changed raster cache"));
+        };
+        if h.gpu.as_ref().is_none_or(|gpu| !Arc::ptr_eq(gpu, &picture)) || h.picture_key != key {
+            h.gpu = Some(picture.clone());
+            h.picture_key = key.clone();
+        }
+        Ok((picture, key))
+    }
+
+    /// Go：`modern_hd_movement_panel.go:99`，`func (g *Game) preflightModernHDMovementPanel() error`
+    ///
+    /// `setInterfaceMode` 切到 HD 介面前的預檢；Rust 的介面切換由 #331、#332 完成後接線（`interface_mode` 目前固定原版）。
+    pub(crate) fn preflight_modern_hd_movement_panel(&mut self) -> Result<()> {
+        if !self.title_phase.is_empty() || self.sel.is_none() || self.native_move_panel.is_none() {
+            return Ok(());
+        }
+        self.prepare_modern_hd_movement_panel().map(|_| ())
+    }
+
+    /// Go `drawModernHDMovementPanel`（`modern_hd_movement_panel.go:107`）的圖層版：`d.hd` 為真時把 894×252 的面板圖貼在
+    /// `d.rect`（比例剛好 1/3，線性濾鏡）。
+    pub(crate) fn append_modern_hd_movement_panel_layers(&self, layers: &mut Vec<WindowLayer>, brightness: f32) {
+        let Some(d) = self.movement_panel_draw.as_ref().filter(|d| d.hd) else {
+            return;
+        };
+        let Some(image) = d.image.clone() else {
+            return;
+        };
+        layers.push(WindowLayer { image, source: None, rect: d.rect, band: WindowLayerBand::AboveGame, brightness });
+    }
 }
+
+#[cfg(test)]
+#[path = "modern_hd_movement_panel_test.rs"]
+mod tests;

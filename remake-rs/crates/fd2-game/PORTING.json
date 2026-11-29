@@ -25,11 +25,11 @@
     "types_hd": 87,
     "vars": 19,
     "functions_by_status": {
-      "ported": 1343,
-      "r6": 22,
-      "r8": 557
+      "ported": 1376,
+      "r6": 18,
+      "r8": 528
     },
-    "status_updated": "2026-11-15 階段 2 整合：本體不是單一 todo!() 的標 ported，整個本體是 todo!(\"R5/R6/R8: …\") 的依標記標 r5／r6／r8；R5 階段 1：開場與第一章執行到的非 HD 繪圖函式標 r5、HD 檔的 r8 改 r6（tools/rust_r5_skeleton.sh）；R5 階段 2：移植完成的 r5 函式改 ported（tools/rust_r5_mark_ported.py）；R5 階段 4：外殼移植的函式改 ported（tools/rust_r5_mark_ported.py --stage4）；R8 逐章重播：章重播用到的函式移植後改 ported，統計重算（2026-11-26）；#330 第一片：HD 設施場景美術層 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第二片：HD 設施名冊 5 個函式移植後改 ported，統計重算（2026-11-29）；#330 第三片：商店、教會、整備與離城轉場的 HD 美術層 27 個函式移植後改 ported，統計重算（2026-11-29）；#330 第四片：HD 文字層核心、設施文字、金幣面板、HD 數字、金幣滾動、服務圖示圖層共 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第五片：設施轉場綁定（服務選單、清單、回覆、確認、成功演出）與 HD 繪製共 29 個函式移植後改 ported，統計重算（2026-11-29）；#330 第六片：HD 圖示載入器、物品列、教會費用、商店比較標籤、整備的人數／狀態／游標／對話框／文字分支，以及對話外框與確認按鈕圖層共 51 個函式移植後改 ported，統計重算（2026-11-29）；#331 第一片：單位狀態與道具面板、狀態到期框、獎勵訊息與完整獎勵的 HD 呈現共 41 個函式移植後改 ported，統計重算（2026-11-29）"
+    "status_updated": "2026-11-15 階段 2 整合：本體不是單一 todo!() 的標 ported，整個本體是 todo!(\"R5/R6/R8: …\") 的依標記標 r5／r6／r8；R5 階段 1：開場與第一章執行到的非 HD 繪圖函式標 r5、HD 檔的 r8 改 r6（tools/rust_r5_skeleton.sh）；R5 階段 2：移植完成的 r5 函式改 ported（tools/rust_r5_mark_ported.py）；R5 階段 4：外殼移植的函式改 ported（tools/rust_r5_mark_ported.py --stage4）；R8 逐章重播：章重播用到的函式移植後改 ported，統計重算（2026-11-26）；#330 第一片：HD 設施場景美術層 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第二片：HD 設施名冊 5 個函式移植後改 ported，統計重算（2026-11-29）；#330 第三片：商店、教會、整備與離城轉場的 HD 美術層 27 個函式移植後改 ported，統計重算（2026-11-29）；#330 第四片：HD 文字層核心、設施文字、金幣面板、HD 數字、金幣滾動、服務圖示圖層共 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第五片：設施轉場綁定（服務選單、清單、回覆、確認、成功演出）與 HD 繪製共 29 個函式移植後改 ported，統計重算（2026-11-29）；#330 第六片：HD 圖示載入器、物品列、教會費用、商店比較標籤、整備的人數／狀態／游標／對話框／文字分支，以及對話外框與確認按鈕圖層共 51 個函式移植後改 ported，統計重算（2026-11-29）；#331 第一片：單位狀態與道具面板、狀態到期框、獎勵訊息與完整獎勵的 HD 呈現共 41 個函式移植後改 ported，統計重算（2026-11-29）；#331 第二片：系統確認框、戰場資訊、移動面板、故事對白文字與外框、標題選單與讀檔槽的 HD 介面共 33 個函式移植（含 5 個早已存在、本片補登）後改 ported，統計重算（2026-11-29）"
   },
   "excluded_go_files": [
     "assets_glob_js.go",
@@ -6872,8 +6872,9 @@
           "name": "prepareModernHDStoryDialogueChrome",
           "recv": "Game",
           "rust": "fd2_game::game::Game::prepare_modern_hd_story_dialogue_chrome",
-          "status": "r8",
-          "go_line": 210
+          "status": "ported",
+          "go_line": 210,
+          "note": "本體是 prepare_story_dialogue_chrome（取欄位，舊式對白繪製中也能呼叫）"
         },
         {
           "name": "goldPatchFor",
@@ -8911,22 +8912,24 @@
           "name": "prepareModernHDMovementPanel",
           "recv": "Game",
           "rust": "fd2_game::game::Game::prepare_modern_hd_movement_panel",
-          "status": "r8",
-          "go_line": 69
+          "status": "ported",
+          "go_line": 69,
+          "note": "回傳面板圖與點陣鍵；字型指標相等改比 TTF 的 Arc，並把現行字級倍率同步給配方字型"
         },
         {
           "name": "preflightModernHDMovementPanel",
           "recv": "Game",
           "rust": "fd2_game::game::Game::preflight_modern_hd_movement_panel",
-          "status": "r8",
+          "status": "ported",
           "go_line": 99
         },
         {
           "name": "drawModernHDMovementPanel",
           "recv": "modernHDPresentation",
-          "rust": "fd2_game::game::ModernHDPresentation::draw_modern_hd_movement_panel",
-          "status": "r8",
-          "go_line": 107
+          "rust": "fd2_game::game::Game::append_modern_hd_movement_panel_layers",
+          "status": "ported",
+          "go_line": 107,
+          "note": "圖層版"
         }
       ],
       "depends_on": [
@@ -10395,7 +10398,7 @@
     },
     {
       "go": "remake/cmd/fd2/modern_hd_story_text.go",
-      "rust": null,
+      "rust": "remake-rs/crates/fd2-game/src/game/modern_hd_story_text.rs",
       "go_lines": 91,
       "hd": true,
       "items": [],
@@ -10404,8 +10407,9 @@
           "name": "modernHDStoryTextFrame",
           "recv": "Game",
           "rust": "fd2_game::game::Game::modern_hd_story_text_frame",
-          "status": "r6",
-          "go_line": 13
+          "status": "ported",
+          "go_line": 13,
+          "note": "收擁有的畫格；頁碼或視窗越界失敗即關閉"
         }
       ],
       "depends_on": []
@@ -10428,68 +10432,78 @@
         {
           "name": "systemConfirmationProducer",
           "rust": "fd2_game::game::system_confirmation_producer",
-          "status": "r8",
-          "go_line": 36
+          "status": "ported",
+          "go_line": 36,
+          "note": "回傳列舉；question、response 兩個方法是 Go 的那一對閉包"
         },
         {
           "name": "treasureConfirmationSourceSeal",
           "rust": "fd2_game::game::treasure_confirmation_source_seal",
-          "status": "r8",
-          "go_line": 72
+          "status": "ported",
+          "go_line": 72,
+          "note": "收 g.st.Units；封印是 Rust 自己的位元組序列"
         },
         {
           "name": "systemConfirmationSourcePortrait",
           "rust": "fd2_game::game::system_confirmation_source_portrait",
-          "status": "r8",
-          "go_line": 85
+          "status": "ported",
+          "go_line": 85,
+          "note": "回傳頭像借用與說話者；收 g.st.Units"
         },
         {
           "name": "systemConfirmationSeal",
           "rust": "fd2_game::game::system_confirmation_seal",
-          "status": "r8",
-          "go_line": 105
+          "status": "ported",
+          "go_line": 105,
+          "note": "收 g.nativePreparationUI 與 g.st.Units；封印是 Rust 自己的位元組序列"
         },
         {
           "name": "freezeModernHDSystemConfirmation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::freeze_modern_hd_system_confirmation",
-          "status": "r8",
-          "go_line": 119
+          "status": "ported",
+          "go_line": 119,
+          "note": "只在 HD 呈現開著時建立 hd；世界取穩定合成的世界（不經 scene）"
         },
         {
           "name": "frame",
           "recv": "modernHDSystemConfirmation",
-          "rust": "fd2_game::game::ModernHDSystemConfirmation::frame",
-          "status": "r8",
-          "go_line": 147
+          "rust": "fd2_game::game::modern_hd_system_confirmation_frame",
+          "status": "ported",
+          "go_line": 147,
+          "note": "收 ui、acceptedOutcome 與 g.st.Units"
         },
         {
           "name": "prepareModernHDSystemConfirmation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::prepare_modern_hd_system_confirmation",
-          "status": "r8",
-          "go_line": 209
+          "status": "ported",
+          "go_line": 209,
+          "note": "主題固定是目前主題；不移植已安裝工作的逐格時間軸比對"
         },
         {
           "name": "stageModernHDSystemConfirmation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::stage_modern_hd_system_confirmation",
           "status": "r8",
-          "go_line": 317
+          "go_line": 317,
+          "note": "不移植：換主題時舊世界以主題序號作廢（同 #331 第一片的完整獎勵），不替進行中的確認框重做世界"
         },
         {
           "name": "bindModernHDSystemConfirmation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::bind_modern_hd_system_confirmation",
-          "status": "r8",
-          "go_line": 329
+          "status": "ported",
+          "go_line": 329,
+          "note": "工作以序號綁定"
         },
         {
           "name": "drawModernHDSystemConfirmation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_modern_hd_system_confirmation",
-          "status": "r6",
-          "go_line": 335
+          "status": "ported",
+          "go_line": 335,
+          "note": "先由唯讀的 plan 算出畫面，再改 Game"
         }
       ],
       "depends_on": []
@@ -10512,49 +10526,53 @@
         {
           "name": "modernSystemInfoLines",
           "rust": "fd2_game::game::modern_system_info_lines",
-          "status": "r8",
+          "status": "ported",
           "go_line": 49
         },
         {
           "name": "freezeModernHDSystemInfo",
           "rust": "fd2_game::game::freeze_modern_hd_system_info",
-          "status": "r8",
+          "status": "ported",
           "go_line": 89
         },
         {
           "name": "compose",
           "recv": "modernHDSystemInfo",
           "rust": "fd2_game::game::ModernHDSystemInfo::compose",
-          "status": "r8",
-          "go_line": 132
+          "status": "ported",
+          "go_line": 132,
+          "note": "字型身分取代 *Font 指標（含字級倍率）；沒有 gpu"
         },
         {
           "name": "prepareModernHDSystemInfo",
           "recv": "Game",
           "rust": "fd2_game::game::Game::prepare_modern_hd_system_info",
-          "status": "r8",
-          "go_line": 257
+          "status": "ported",
+          "go_line": 257,
+          "note": "s 由呼叫端取出；就地修改 s.hd"
         },
         {
           "name": "stageModernHDSystemInfo",
           "recv": "Game",
           "rust": "fd2_game::game::Game::stage_modern_hd_system_info",
-          "status": "r8",
-          "go_line": 290
+          "status": "ported",
+          "go_line": 290,
+          "note": "回傳備好的 hd（Go 回傳 publish 閉包）；install_modern_theme_art 與關閉主題呼叫"
         },
         {
           "name": "drawModernHDSystemInfoUI",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_modern_hd_system_info_ui",
-          "status": "r8",
+          "status": "ported",
           "go_line": 303
         },
         {
           "name": "drawModernHDSystemInfo",
           "recv": "modernHDPresentation",
-          "rust": "fd2_game::game::ModernHDPresentation::draw_modern_hd_system_info",
-          "status": "r8",
-          "go_line": 326
+          "rust": "fd2_game::game::Game::append_modern_hd_system_info_layers",
+          "status": "ported",
+          "go_line": 326,
+          "note": "圖層版"
         }
       ],
       "depends_on": []
@@ -10767,28 +10785,32 @@
           "name": "modernHDTimedDialogueEligible",
           "recv": "Game",
           "rust": "fd2_game::game::Game::modern_hd_timed_dialogue_eligible",
-          "status": "r8",
-          "go_line": 12
+          "status": "ported",
+          "go_line": 12,
+          "note": "#331 第二片補登（早已在 native_level_up_dialogue.rs）"
         },
         {
           "name": "freezeModernHDTimedDialogue",
           "recv": "Game",
-          "rust": "fd2_game::game::Game::freeze_modern_hd_timed_dialogue",
-          "status": "r8",
-          "go_line": 21
+          "rust": "fd2_game::game::NativeLevelUpDialogueState::freeze_hd_world",
+          "status": "ported",
+          "go_line": 21,
+          "note": "#331 第二片補登（早已在 native_level_up_dialogue.rs）"
         },
         {
           "name": "modernHDTimedDialoguePixels",
-          "rust": "fd2_game::game::modern_hd_timed_dialogue_pixels",
-          "status": "r8",
-          "go_line": 47
+          "rust": "fd2_game::game::masked_dialogue_picture",
+          "status": "ported",
+          "go_line": 47,
+          "note": "#331 第二片補登（native_story_dialogue.rs）"
         },
         {
           "name": "presentNativeStoryDialogueFrame",
           "recv": "Game",
           "rust": "fd2_game::game::Game::present_native_story_dialogue_frame",
-          "status": "r6",
-          "go_line": 65
+          "status": "ported",
+          "go_line": 65,
+          "note": "HD 外框面板分支已移植"
         }
       ],
       "depends_on": []
@@ -10852,22 +10874,24 @@
           "name": "valid",
           "recv": "modernHDTitleMenuItem",
           "rust": "fd2_game::game::ModernHDTitleMenuItem::valid",
-          "status": "r8",
+          "status": "ported",
           "go_line": 108
         },
         {
           "name": "titleMenuHDRuns",
           "recv": "Game",
-          "rust": "fd2_game::game::Game::title_menu_hd_runs",
-          "status": "r8",
-          "go_line": 112
+          "rust": "fd2_game::game::title_menu_hd_runs",
+          "status": "ported",
+          "go_line": 112,
+          "note": "取欄位而不是整個 Game"
         },
         {
           "name": "drawModernHDTitleMenuItem",
           "recv": "Game",
-          "rust": "fd2_game::game::Game::draw_modern_hd_title_menu_item",
-          "status": "r6",
-          "go_line": 147
+          "rust": "fd2_game::game::draw_modern_hd_title_menu_item",
+          "status": "ported",
+          "go_line": 147,
+          "note": "取欄位而不是整個 Game"
         },
         {
           "name": "titleLoadSlotsHDSeal",
@@ -10895,30 +10919,33 @@
         {
           "name": "titleChromeHDValid",
           "recv": "nativeLoadSlotsUIAssets",
-          "rust": "fd2_game::game::NativeLoadSlotsUIAssets::title_chrome_hd_valid",
-          "status": "r8",
-          "go_line": 235
+          "rust": "fd2_game::game::NativeLoadSlotsUIAssets::title_slot_chrome_valid",
+          "status": "ported",
+          "go_line": 235,
+          "note": "#331 第二片補登：參數 json 為 false"
         },
         {
           "name": "titleJSONChromeHDValid",
           "recv": "nativeLoadSlotsUIAssets",
-          "rust": "fd2_game::game::NativeLoadSlotsUIAssets::title_json_chrome_hd_valid",
-          "status": "r8",
-          "go_line": 239
+          "rust": "fd2_game::game::NativeLoadSlotsUIAssets::title_slot_chrome_valid",
+          "status": "ported",
+          "go_line": 239,
+          "note": "#331 第二片補登：參數 json 為 true"
         },
         {
           "name": "appendModernHDJSONLoadFrame",
           "recv": "Game",
-          "rust": "fd2_game::game::Game::append_modern_hdjson_load_frame",
-          "status": "r8",
+          "rust": "fd2_game::game::Game::append_modern_hd_json_load_frame",
+          "status": "ported",
           "go_line": 248
         },
         {
           "name": "preflightModernHDTitleInterface",
           "recv": "Game",
           "rust": "fd2_game::game::Game::preflight_modern_hd_title_interface",
-          "status": "r8",
-          "go_line": 255
+          "status": "ported",
+          "go_line": 255,
+          "note": "setInterfaceMode 還沒有 Rust 對應；F11 標題介面走 enable_hd_title_interface"
         }
       ],
       "depends_on": [
@@ -19735,7 +19762,7 @@
           "name": "localizeSystemInfo",
           "recv": "Game",
           "rust": "fd2_game::game::Game::localize_system_info",
-          "status": "r8",
+          "status": "ported",
           "go_line": 33
         }
       ],
@@ -24623,6 +24650,253 @@
         "rust": "fd2_game::game::Game::draw_native_church_service",
         "todo_branches": [],
         "note": "狀態兩個模式在 draw_native_church_service 內先試 drawModernHDUnitStatus"
+      }
+    ]
+  },
+  "r6_331_dialogue": {
+    "rule": "#331 第二片（遊戲內 HD 介面：系統確認框、戰場資訊、移動面板、故事對白、標題選單）：開關仍固定原版（main.rs 的 interface_mode）；HD 介面分支由測試設 interface_mode = HD 或 modern_hd_text 驗證，只開 F2 時走原生像素加 HD 頭像與凍結的 HD 世界。這一片範圍內沒有停在 todo!(\"r6…\") 的分支；開關打開後仍走得到的 todo 列在 PORTING.md「#331 第二片」的清單。",
+    "functions": [
+      {
+        "go": "modern_hd_system_confirmation.go:36",
+        "func": "systemConfirmationProducer",
+        "rust": "fd2_game::game::system_confirmation_producer",
+        "todo_branches": [],
+        "note": "回傳列舉；question、response 兩個方法是 Go 的那一對閉包"
+      },
+      {
+        "go": "modern_hd_system_confirmation.go:72",
+        "func": "treasureConfirmationSourceSeal",
+        "rust": "fd2_game::game::treasure_confirmation_source_seal",
+        "todo_branches": [],
+        "note": "收 g.st.Units；封印是 Rust 自己的位元組序列"
+      },
+      {
+        "go": "modern_hd_system_confirmation.go:85",
+        "func": "systemConfirmationSourcePortrait",
+        "rust": "fd2_game::game::system_confirmation_source_portrait",
+        "todo_branches": [],
+        "note": "回傳頭像借用與說話者；收 g.st.Units"
+      },
+      {
+        "go": "modern_hd_system_confirmation.go:105",
+        "func": "systemConfirmationSeal",
+        "rust": "fd2_game::game::system_confirmation_seal",
+        "todo_branches": [],
+        "note": "收 g.nativePreparationUI 與 g.st.Units；封印是 Rust 自己的位元組序列"
+      },
+      {
+        "go": "modern_hd_system_confirmation.go:119",
+        "func": "freezeModernHDSystemConfirmation",
+        "rust": "fd2_game::game::Game::freeze_modern_hd_system_confirmation",
+        "todo_branches": [],
+        "note": "只在 HD 呈現開著時建立 hd；世界取穩定合成的世界（不經 scene）"
+      },
+      {
+        "go": "modern_hd_system_confirmation.go:147",
+        "func": "frame",
+        "rust": "fd2_game::game::modern_hd_system_confirmation_frame",
+        "todo_branches": [],
+        "note": "收 ui、acceptedOutcome 與 g.st.Units"
+      },
+      {
+        "go": "modern_hd_system_confirmation.go:209",
+        "func": "prepareModernHDSystemConfirmation",
+        "rust": "fd2_game::game::Game::prepare_modern_hd_system_confirmation",
+        "todo_branches": [],
+        "note": "主題固定是目前主題；不移植已安裝工作的逐格時間軸比對"
+      },
+      {
+        "go": "modern_hd_system_confirmation.go:329",
+        "func": "bindModernHDSystemConfirmation",
+        "rust": "fd2_game::game::Game::bind_modern_hd_system_confirmation",
+        "todo_branches": [],
+        "note": "工作以序號綁定"
+      },
+      {
+        "go": "modern_hd_system_confirmation.go:335",
+        "func": "drawModernHDSystemConfirmation",
+        "rust": "fd2_game::game::Game::draw_modern_hd_system_confirmation",
+        "todo_branches": [],
+        "note": "先由唯讀的 plan 算出畫面，再改 Game"
+      },
+      {
+        "go": "modern_hd_system_info.go:49",
+        "func": "modernSystemInfoLines",
+        "rust": "fd2_game::game::modern_system_info_lines",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_system_info.go:89",
+        "func": "freezeModernHDSystemInfo",
+        "rust": "fd2_game::game::freeze_modern_hd_system_info",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_system_info.go:132",
+        "func": "compose",
+        "rust": "fd2_game::game::ModernHDSystemInfo::compose",
+        "todo_branches": [],
+        "note": "字型身分取代 *Font 指標（含字級倍率）；沒有 gpu"
+      },
+      {
+        "go": "modern_hd_system_info.go:257",
+        "func": "prepareModernHDSystemInfo",
+        "rust": "fd2_game::game::Game::prepare_modern_hd_system_info",
+        "todo_branches": [],
+        "note": "s 由呼叫端取出；就地修改 s.hd"
+      },
+      {
+        "go": "modern_hd_system_info.go:290",
+        "func": "stageModernHDSystemInfo",
+        "rust": "fd2_game::game::Game::stage_modern_hd_system_info",
+        "todo_branches": [],
+        "note": "回傳備好的 hd（Go 回傳 publish 閉包）；install_modern_theme_art 與關閉主題呼叫"
+      },
+      {
+        "go": "modern_hd_system_info.go:303",
+        "func": "drawModernHDSystemInfoUI",
+        "rust": "fd2_game::game::Game::draw_modern_hd_system_info_ui",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_system_info.go:326",
+        "func": "drawModernHDSystemInfo",
+        "rust": "fd2_game::game::Game::append_modern_hd_system_info_layers",
+        "todo_branches": [],
+        "note": "圖層版"
+      },
+      {
+        "go": "modern_hd_movement_panel.go:69",
+        "func": "prepareModernHDMovementPanel",
+        "rust": "fd2_game::game::Game::prepare_modern_hd_movement_panel",
+        "todo_branches": [],
+        "note": "回傳面板圖與點陣鍵；字型指標相等改比 TTF 的 Arc，並把現行字級倍率同步給配方字型"
+      },
+      {
+        "go": "modern_hd_movement_panel.go:99",
+        "func": "preflightModernHDMovementPanel",
+        "rust": "fd2_game::game::Game::preflight_modern_hd_movement_panel",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_movement_panel.go:107",
+        "func": "drawModernHDMovementPanel",
+        "rust": "fd2_game::game::Game::append_modern_hd_movement_panel_layers",
+        "todo_branches": [],
+        "note": "圖層版"
+      },
+      {
+        "go": "modern_hd_story_text.go:13",
+        "func": "modernHDStoryTextFrame",
+        "rust": "fd2_game::game::Game::modern_hd_story_text_frame",
+        "todo_branches": [],
+        "note": "收擁有的畫格；頁碼或視窗越界失敗即關閉"
+      },
+      {
+        "go": "modern_hd_timed_dialogue.go:12",
+        "func": "modernHDTimedDialogueEligible",
+        "rust": "fd2_game::game::Game::modern_hd_timed_dialogue_eligible",
+        "todo_branches": [],
+        "note": "#331 第二片補登（早已在 native_level_up_dialogue.rs）"
+      },
+      {
+        "go": "modern_hd_timed_dialogue.go:21",
+        "func": "freezeModernHDTimedDialogue",
+        "rust": "fd2_game::game::NativeLevelUpDialogueState::freeze_hd_world",
+        "todo_branches": [],
+        "note": "#331 第二片補登（早已在 native_level_up_dialogue.rs）"
+      },
+      {
+        "go": "modern_hd_timed_dialogue.go:47",
+        "func": "modernHDTimedDialoguePixels",
+        "rust": "fd2_game::game::masked_dialogue_picture",
+        "todo_branches": [],
+        "note": "#331 第二片補登（native_story_dialogue.rs）"
+      },
+      {
+        "go": "modern_hd_timed_dialogue.go:65",
+        "func": "presentNativeStoryDialogueFrame",
+        "rust": "fd2_game::game::Game::present_native_story_dialogue_frame",
+        "todo_branches": [],
+        "note": "HD 外框面板分支已移植"
+      },
+      {
+        "go": "modern_hd_dialogue_chrome.go:210",
+        "func": "prepareModernHDStoryDialogueChrome",
+        "rust": "fd2_game::game::Game::prepare_modern_hd_story_dialogue_chrome",
+        "todo_branches": [],
+        "note": "本體是 prepare_story_dialogue_chrome（取欄位，舊式對白繪製中也能呼叫）"
+      },
+      {
+        "go": "modern_hd_title_interface.go:108",
+        "func": "valid",
+        "rust": "fd2_game::game::ModernHDTitleMenuItem::valid",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_title_interface.go:112",
+        "func": "titleMenuHDRuns",
+        "rust": "fd2_game::game::title_menu_hd_runs",
+        "todo_branches": [],
+        "note": "取欄位而不是整個 Game"
+      },
+      {
+        "go": "modern_hd_title_interface.go:147",
+        "func": "drawModernHDTitleMenuItem",
+        "rust": "fd2_game::game::draw_modern_hd_title_menu_item",
+        "todo_branches": [],
+        "note": "取欄位而不是整個 Game"
+      },
+      {
+        "go": "modern_hd_title_interface.go:235",
+        "func": "titleChromeHDValid",
+        "rust": "fd2_game::game::NativeLoadSlotsUIAssets::title_slot_chrome_valid",
+        "todo_branches": [],
+        "note": "#331 第二片補登：參數 json 為 false"
+      },
+      {
+        "go": "modern_hd_title_interface.go:239",
+        "func": "titleJSONChromeHDValid",
+        "rust": "fd2_game::game::NativeLoadSlotsUIAssets::title_slot_chrome_valid",
+        "todo_branches": [],
+        "note": "#331 第二片補登：參數 json 為 true"
+      },
+      {
+        "go": "modern_hd_title_interface.go:248",
+        "func": "appendModernHDJSONLoadFrame",
+        "rust": "fd2_game::game::Game::append_modern_hd_json_load_frame",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_title_interface.go:255",
+        "func": "preflightModernHDTitleInterface",
+        "rust": "fd2_game::game::Game::preflight_modern_hd_title_interface",
+        "todo_branches": [],
+        "note": "setInterfaceMode 還沒有 Rust 對應；F11 標題介面走 enable_hd_title_interface"
+      },
+      {
+        "go": "native_system_info_locale.go:33",
+        "func": "localizeSystemInfo",
+        "rust": "fd2_game::game::Game::localize_system_info",
+        "todo_branches": []
+      }
+    ],
+    "rust_only": [
+      {
+        "rust": "fd2_game::game::raster_painted",
+        "note": "ModernBattlePanelText 的畫字點陣；戰鬥面板的預檢仍用 raster（只量字級，panel-ink-measure-only）"
+      },
+      {
+        "rust": "fd2_game::game::prepare_story_dialogue_chrome",
+        "note": "prepareModernHDStoryDialogueChrome 的本體，取欄位"
+      },
+      {
+        "rust": "fd2_game::game::SystemConfirmationFrame",
+        "note": "drawModernHDSystemConfirmation 的唯讀前半：決定這一格畫什麼"
+      },
+      {
+        "rust": "fd2_game::game::Game::stage_modern_hd_system_info",
+        "note": "回傳備好的 hd，由 StagedItemPanels 之外的 publish_staged_system_info 寫回"
       }
     ]
   }

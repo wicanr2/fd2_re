@@ -67,9 +67,9 @@ impl Game {
     ///
     /// Go：`native_system_info_ui.go:77`，`func (g *Game) prepareNativeSystemInfoUI() (*nativeSystemInfoUIState, error)`
     ///
-    /// Go 在 HD 介面或非繁中語系時另外預備 HD 合成（`prepareModernHDSystemInfo`，R6）；Rust 的 HD 版尚未移植，
-    /// 一律只準備原版索引畫格（見 `draw_native_system_info_ui`）。
-    pub(crate) fn prepare_native_system_info_ui(&self) -> Result<NativeSystemInfoUIState> {
+    /// Go 在 HD 介面或非繁中語系時另外預備 HD 合成（`prepareModernHDSystemInfo`）；Rust 只在 HD 介面時預備
+    /// （使用者 2026-11-15 定案：語系貼圖與 F2／F11 分開，見 `draw_native_system_info_ui`）。
+    pub(crate) fn prepare_native_system_info_ui(&mut self) -> Result<NativeSystemInfoUIState> {
         let incomplete = || game_err!("native system info: runtime source is incomplete");
         let (Some(assets), Some(st)) = (self.native_system_info_assets.as_ref(), self.st.as_ref()) else {
             return Err(incomplete());
@@ -105,7 +105,7 @@ impl Game {
         let steady = fdother::native_system_info_steady_frame(&self.native_map_vga, &information)?;
         let dac = self.native_map_dac.clone();
         let palette = color_palette_from_nrgba(&fdother::vga_palette_from_dac(&dac)?);
-        Ok(NativeSystemInfoUIState {
+        let mut state = NativeSystemInfoUIState {
             opening,
             steady,
             closing,
@@ -115,7 +115,11 @@ impl Game {
             input,
             text_index,
             ..Default::default()
-        })
+        };
+        if self.modern_hd_interface_enabled() {
+            self.prepare_modern_hd_system_info(&mut state)?;
+        }
+        Ok(state)
     }
 
     /// Go：`native_system_info_ui.go:177`，`func (g *Game) closeNativeSystemInfoUI()`
@@ -171,7 +175,7 @@ impl Game {
     /// Go：`native_system_info_ui.go:186`，`func (g *Game) drawNativeSystemInfoUI(screen *ebiten.Image) bool`
     ///
     /// R5 階段 2 r5h 逐行移植到 `presentNativeClassFrameWithPalette` 與 `state.drawn = true`。開場與第一章只走到
-    /// `state == nil` 的守門。HD 介面時 `drawModernHDSystemInfoUI` 是 `todo!("r6:…")`。
+    /// `state == nil` 的守門。HD 介面時 `drawModernHDSystemInfoUI`（#331 第二片）清掉開收動畫的複製區域，HD 圖由圖層貼上。
     ///
     /// 刻意不照 Go（使用者 2026-11-15 定案，121「貼圖與語系分開」；KNOWN_DIFFERENCES
     /// `system-info-locale-hd-overlay`）：Go 在非繁中語系不管 F2／F11，以 6 倍解析度合成含當地文字的 HD 圖，再縮成
@@ -183,7 +187,9 @@ impl Game {
             return false;
         };
         state.hd_presented = false;
-        // HD 介面的 `drawModernHDSystemInfoUI` 屬 R6，尚未移植；接上前先畫原版索引畫格。
+        if self.draw_modern_hd_system_info_ui(screen) {
+            return true;
+        }
         let state = self.native_system_info_ui.as_ref().unwrap();
         let mut frame = &state.steady;
         if state.phase == "opening" && state.frame < state.opening.len() as i64 {

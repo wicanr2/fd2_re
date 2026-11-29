@@ -799,7 +799,21 @@ impl Game {
                     // Go `g.drawModernHDTitleMenuItem(...)`（`modern_hd_title_interface.go:147`）：`modernHDText`
                     // 為 nil 時回 false；忠實模式的 `begin_present_frame` 把它清成 None。
                     if self.modern_hd_text.is_some() {
-                        todo!("r6:modern_hd_title_interface.go:drawModernHDTitleMenuItem（HD 標題選單項）")
+                        let run_font = self.modern_hd_run_font();
+                        if draw_modern_hd_title_menu_item(
+                            self.modern_hd_text.as_ref(),
+                            self.font.as_mut(),
+                            run_font,
+                            &self.locale_id,
+                            self.font_scale,
+                            screen,
+                            ta,
+                            i,
+                            st as i64,
+                            it,
+                        ) {
+                            continue;
+                        }
                     }
                     let b = it.bounds();
                     let mut iop = DrawImageOptions::default();

@@ -226,10 +226,15 @@ fn present_hd_world(screen: &mut Picture, renderer: &ModernHDMapGPU, separate_wo
 }
 
 impl Game {
-    /// Go `drawModernHDMapFrame`（`modern_hd_map_gpu.go:295`）開頭四個分支之中，#331 第一片的三個：事件擁有者各自凍結的 HD 世界
-    /// （狀態到期框、完整獎勵、獎勵訊息）。有的話直接畫它（`drawPreparedModernHDMapFrame(frame, false)`），不再合成新的原生畫格、
-    /// 不推進時鐘、不帶回合橫幅。第一個分支（系統確認框的世界）屬下一片。
-    fn presented_modern_hd_world(&self) -> Option<Arc<ModernHDMapFrame>> {
+    /// Go `drawModernHDMapFrame`（`modern_hd_map_gpu.go:295`）開頭四個分支：事件擁有者各自凍結的 HD 世界（系統確認框、
+    /// 狀態到期框、完整獎勵、獎勵訊息）。有的話直接畫它（`drawPreparedModernHDMapFrame(frame, false)`），不再合成新的原生畫格、
+    /// 不推進時鐘、不帶回合橫幅。系統確認框的世界在 #331 第二片補上，順序同 Go（最先）。
+    pub(crate) fn presented_modern_hd_world(&self) -> Option<Arc<ModernHDMapFrame>> {
+        if let Some(hd) = self.native_system_end_turn_ui.as_ref().and_then(|state| state.hd.as_ref())
+            && self.modern_hd_world_current(hd.world.as_ref(), hd.theme)
+        {
+            return hd.world.clone();
+        }
         if self.transient_ui
             && let Some(p) = self.native_class_ui_job.as_ref().and_then(|job| job.expiry_text.as_ref())
             && self.modern_hd_world_current(p.world.as_ref(), p.theme)

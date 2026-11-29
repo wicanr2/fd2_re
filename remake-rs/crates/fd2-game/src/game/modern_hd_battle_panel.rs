@@ -24,6 +24,11 @@ pub(crate) struct ModernBattlePanelText {
     pub(crate) last_scale: f64,
     pub(crate) picture: Option<Rgba>,
     pub(crate) key: String,
+    /// Rust 新增：`picture` 是否含畫好的文字墨跡（[`ModernBattlePanelText::raster_painted`]）。戰鬥面板的預檢只量字級
+    /// （KNOWN_DIFFERENCES `panel-ink-measure-only`），移動面板的 HD 繪製要畫字；兩種畫布不共用快取。
+    pub(crate) painted: bool,
+    /// Rust 新增：`picture` 的 `Picture` 形式，快取命中時直接回傳同一個 `Arc`（Go 回傳同一個 `*image.RGBA`）。
+    pub(crate) arc: Option<Arc<Picture>>,
 }
 
 impl Game {
@@ -205,6 +210,16 @@ impl ModernBattlePanelText {
     ///
     /// Go 回傳 `image.Image`（`*image.RGBA` 畫布）；Rust 回傳同一份像素的 [`Picture`]，畫布本身存在 `picture`。
     pub(crate) fn raster(&mut self, palette: &ColorPalette) -> Result<(Option<Arc<Picture>>, String)> {
+        self.raster_with(palette, false)
+    }
+
+    /// 同 [`ModernBattlePanelText::raster`]，但畫布含文字墨跡（`paint_modern_battle_panel_ink`），給 HD 繪製用
+    /// （#331 第二片：移動面板，Go `prepareModernHDMovementPanel` 呼叫的 `raster` 畫字）。
+    pub(crate) fn raster_painted(&mut self, palette: &ColorPalette) -> Result<(Option<Arc<Picture>>, String)> {
+        self.raster_with(palette, true)
+    }
+
+    fn raster_with(&mut self, palette: &ColorPalette, paint: bool) -> Result<(Option<Arc<Picture>>, String)> {
         let raw = modern_hd_battle_palette(palette)?;
         let key: [u8; 32] = {
             use sha2::Digest;
@@ -219,8 +234,11 @@ impl ModernBattlePanelText {
         if let Some(picture) = &self.picture
             && key == self.last_palette
             && scale == self.last_scale
+            && self.painted == paint
         {
-            return Ok((Some(Arc::new(picture_from_rgba(picture))), self.key.clone()));
+            let arc = self.arc.clone().unwrap_or_else(|| Arc::new(picture_from_rgba(picture)));
+            self.arc = Some(arc.clone());
+            return Ok((Some(arc), self.key.clone()));
         }
         if self.font.is_none()
             || self.native.width != 149
@@ -263,6 +281,7 @@ impl ModernBattlePanelText {
                 colour: ink,
             });
         }
+        let mut painted = paint.then(|| picture_from_rgba(&canvas));
         for field in &fields {
             let r = rgba_rect(field.rect.min.x * 6, field.rect.min.y * 6, field.rect.max.x * 6, field.rect.max.y * 6);
             let ink = native_palette_color(palette, field.colour, ColorRgba { r: 240, g: 244, b: 255, a: 255 });
@@ -272,7 +291,13 @@ impl ModernBattlePanelText {
             } else {
                 font
             };
-            draw_modern_battle_panel_ink(&mut canvas, face, &field.value, r, field.size, ink)?;
+            match painted.as_mut() {
+                Some(picture) => paint_modern_battle_panel_ink(picture, face, &field.value, r, field.size, ink)?,
+                None => draw_modern_battle_panel_ink(&mut canvas, face, &field.value, r, field.size, ink)?,
+            }
+        }
+        if let Some(picture) = painted {
+            canvas.pix.copy_from_slice(picture.read_pixels());
         }
         let digest: [u8; 32] = {
             use sha2::Digest;
@@ -281,9 +306,11 @@ impl ModernBattlePanelText {
         self.key = format!("panel-text/{}", digest.iter().map(|b| format!("{b:02x}")).collect::<String>());
         self.last_palette = key;
         self.last_scale = scale;
-        let picture = picture_from_rgba(&canvas);
+        self.painted = paint;
+        let picture = Arc::new(picture_from_rgba(&canvas));
         self.picture = Some(canvas);
-        Ok((Some(Arc::new(picture)), self.key.clone()))
+        self.arc = Some(picture.clone());
+        Ok((Some(picture), self.key.clone()))
     }
 
     /// Go：`modern_hd_battle_panel_chrome.go:105`，`func (p *modernBattlePanelText) preserveNativePanelMarker(canvas *image.RGBA, palette color.Palette, r image.Rectangle)`

@@ -113,7 +113,7 @@ pub(crate) fn modern_hd_full_reward_seal(
 }
 
 /// Go：`modern_hd_full_reward.go:106`，`func fullRewardFrameAt(frames [][]byte, index, shift int, err error) ([]byte, int, error)`
-fn full_reward_frame_at(frames: Result<Vec<Vec<u8>>>, index: i64, shift: i64) -> Result<(Vec<u8>, i64)> {
+pub(crate) fn full_reward_frame_at(frames: Result<Vec<Vec<u8>>>, index: i64, shift: i64) -> Result<(Vec<u8>, i64)> {
     let frames = frames?;
     match usize::try_from(index).ok().and_then(|at| frames.into_iter().nth(at)) {
         Some(frame) => Ok((frame, shift)),

@@ -65,6 +65,32 @@ impl Game {
             op.geo_m.translate(10.0, top);
             screen.draw_image(&panel, &op);
         }
+        // Go `main.go:10043`：HD 介面（`modernHDText` 存在）時，舊式對白框疊古金外框，範圍是 `round(×3)` 的實體像素
+        // （`physicalRect`），不一定是 3 的倍數；圖層以離屏面對齊實體像素（見 `append_modern_hd_dialogue_chrome_layers`）。
+        if self.modern_hd_text.is_some() {
+            if self.native_dialogue_chrome.is_none()
+                && let Err(err) =
+                    prepare_story_dialogue_chrome(&mut self.native_class_ui, &mut self.native_dialogue_chrome)
+            {
+                self.load_err = err.message().to_string();
+                return;
+            }
+            let y = by + (1.0 - scale) * 99.0;
+            let physical = rect(
+                (10.0f64 * 3.0).round() as i64,
+                (y * 3.0).round() as i64,
+                ((10.0f64 + 620.0) * 3.0).round() as i64,
+                ((y + 198.0 * scale) * 3.0).round() as i64,
+            );
+            if let (Some(chrome), Some(text)) = (self.native_dialogue_chrome.clone(), self.modern_hd_text.as_mut()) {
+                text.panels.push(ModernHDDialoguePanel {
+                    chrome: Some(chrome),
+                    gold: true,
+                    physical_rect: physical,
+                    ..Default::default()
+                });
+            }
+        }
         if self.hd_title_menu.is_some()
             && let Some(chrome) = self.native_dialogue_chrome.as_mut()
         {
@@ -321,8 +347,8 @@ impl Game {
 
     /// Go：`native_story_dialogue.go:93`，`func (g *Game) prepareNativeDialogueFrames() error`
     ///
-    /// R4 B 組：HD 介面開啟時的兩個分支（`prepareModernHDStoryDialogueChrome`、`freezeModernHDDialogueChrome`）
-    /// 停在 `todo!("R6: …")`。R6 非繁中對白依 TTF 字寬排版，沿共用索引畫格逐字顯示。第 28 章戰後的視圖繼承是 `r8`。
+    /// HD 介面開啟時的兩個分支（`prepareModernHDStoryDialogueChrome`、`freezeModernHDDialogueChrome`）在 #331 第二片移植。
+    /// R6 非繁中對白依 TTF 字寬排版，沿共用索引畫格逐字顯示。第 28 章戰後的視圖繼承是 `r8`。
     pub(crate) fn prepare_native_dialogue_frames(&mut self) -> Result<()> {
         self.native_dialogue_frames = Vec::new();
         self.native_dialogue_progressive = Vec::new();
@@ -340,9 +366,14 @@ impl Game {
         self.native_dialogue_hd_masks = None;
         self.native_dialogue_chrome_bounds = BTreeMap::new();
         self.native_dialogue_glyph_steps = Vec::new();
+        // Go 在這裡把 `nativeDialogueChrome` 清成 nil。Rust 只在 HD 介面開著時清：F11 標題介面（`hd_title_menu`）
+        // 的路徑自己凍結一份外框放在同一個欄位，HD 介面關閉時不能被每一句對白的準備清掉。
+        if self.modern_hd_interface_enabled() {
+            self.native_dialogue_chrome = None;
+        }
         if self.dialog.last().is_none_or(|d| d.native_dialogue.is_none()) {
             if !self.dialog.is_empty() && self.modern_hd_interface_enabled() {
-                todo!("R6: modern_hd_dialogue_chrome.go:prepareModernHDStoryDialogueChrome（HD 介面）")
+                return self.prepare_modern_hd_story_dialogue_chrome();
             }
             return Ok(());
         }
@@ -518,7 +549,7 @@ impl Game {
             }
         }
         if self.modern_hd_interface_enabled() {
-            todo!("R6: modern_hd_dialogue_chrome.go:freezeModernHDDialogueChrome（HD 介面）")
+            self.native_dialogue_chrome = freeze_modern_hd_dialogue_chrome(&class_ui.dialogue, &class_ui.palette)?;
         }
         self.native_dialogue_chrome_bounds = bounds;
         self.native_dialogue_frames = frames;
@@ -884,8 +915,9 @@ impl Game {
             }
         }
         // Go `frame, hdText := g.modernHDStoryTextFrame(frame, progress)`：modernHDText 為 nil 時原樣回傳、沒有 HD 文字。
+        let mut hd_text = Vec::new();
         if self.modern_hd_text.is_some() {
-            todo!("r6:modern_hd_story_text.go:modernHDStoryTextFrame（HD 故事文字層）");
+            (frame, hd_text) = self.modern_hd_story_text_frame(frame, progress);
         }
         let portrait = self.native_dialogue_modern_portrait.clone();
         let portrait_rect = if portrait.is_some() {
@@ -914,7 +946,10 @@ impl Game {
                 ..Default::default()
             });
         }
-        // Go `if g.modernHDText != nil { runs = append(runs, hdText...) }`：上面已對 HD 停下。
+        // Go `if g.modernHDText != nil { runs = append(runs, hdText...) }`。
+        if let Some(text) = self.modern_hd_text.as_ref() {
+            text.runs.extend(hd_text);
+        }
         true
     }
 
@@ -987,7 +1022,24 @@ impl Game {
             self.window_dialogue_border = Some((border, extent));
         }
         if self.modern_hd_text.is_some() && self.native_dialogue_layout.is_some() {
-            todo!("r6:modern_hd_timed_dialogue.go:presentNativeStoryDialogueFrame（HD 對白框線面板）");
+            let area = self
+                .native_dialogue_chrome_bounds
+                .get(&phase)
+                .and_then(|bounds| usize::try_from(index).ok().and_then(|at| bounds.get(at)))
+                .copied();
+            let (Some(area), Some(chrome)) = (area, self.native_dialogue_chrome.clone()) else {
+                return Err(game_err!("modern HD dialogue: story border preflight unavailable"));
+            };
+            if !rect_empty(&area)
+                && let Some(text) = self.modern_hd_text.as_mut()
+            {
+                text.panels.push(ModernHDDialoguePanel {
+                    chrome: Some(chrome),
+                    rect: area,
+                    gold: true,
+                    ..Default::default()
+                });
+            }
         }
         Ok(())
     }

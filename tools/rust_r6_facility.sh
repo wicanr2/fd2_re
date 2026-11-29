@@ -11,6 +11,7 @@
 # 也用 `real_art_` 前綴，由同一個過濾條件執行。
 # #331 第一片的 `real_art_*` 測試（獎勵訊息與完整獎勵在凍結的 HD 世界上繪製，主題序號改變後世界作廢）也用同一個圖包與同一個過濾條件，
 # 它們另外要原版 FLAME2（唯讀掛載，`FD2_FLAME2_DIR`，預設 `org_game/炎龍騎士團/FLAME2`）才能組出第一章的戰場夾具。
+# #331 第二片的 `real_art_system_confirmation_draws_over_the_frozen_hd_world`（系統游標選單到確認框，F2 與 F2 加 HD 介面兩種）同樣用這個過濾條件。
 # 用法：bash tools/rust_r6_facility.sh
 #   FD2_MODERN_THEME_PACK  HD 圖包（預設在工作區旁的 fd2-assets-private）
 #   FD2_ASSET_PACK         原版分離素材包（預設 remake/generated-assets/fd2-original-b97caf22）

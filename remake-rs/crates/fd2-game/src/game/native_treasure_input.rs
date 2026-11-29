@@ -58,7 +58,7 @@ impl Game {
         let canceled = campaign::native_battle_end_turn_response_frames(&question, strings, font, false)?;
         let frames =
             campaign::native_preparation_confirmation_opening_frames(&source, &dialogue, &question, &ui.choices)?;
-        self.native_system_end_turn_ui = Some(Box::new(NativeSystemEndTurnUIState {
+        let mut state = NativeSystemEndTurnUIState {
             source,
             dialogue,
             question,
@@ -67,12 +67,17 @@ impl Game {
             canceled,
             treasure: Some(prompt),
             ..Default::default()
-        }));
+        };
+        if !self.freeze_modern_hd_system_confirmation(&mut state) {
+            return Err(game_err!("native treasure: HD source admission failed: {}", self.load_err));
+        }
+        self.native_system_end_turn_ui = Some(Box::new(state));
         self.native_system_end_turn_confirm = true;
         self.ring = false;
         self.msg.clear();
         self.reset_native_class_ui_pulse();
         self.native_class_ui_job = Some(NativeClassUIJob { frames, ..Default::default() });
+        self.bind_modern_hd_system_confirmation(FULL_REWARD_OPENING);
         Ok(())
     }
 

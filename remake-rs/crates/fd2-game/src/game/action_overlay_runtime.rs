@@ -237,7 +237,7 @@ impl Game {
     /// 問句、接受與取消兩組回覆和 10 格開場，全部成功才收起命令框並交給 `after_close`。任何素材缺失回
     /// false，命令框保持原狀。
     ///
-    /// HD 確認框（`freezeModernHDSystemConfirmation`，R6）尚未移植：`hd` 留空，HD 介面下也畫原版索引畫格。
+    /// HD 確認框（`freezeModernHDSystemConfirmation`，#331 第二片）在收起命令框前凍結，失敗時命令框保持原狀。
     #[allow(clippy::too_many_arguments)]
     fn begin_native_system_confirmation<QE, RE>(
         &mut self,
@@ -284,6 +284,9 @@ impl Game {
         };
         (state.portraits, state.source, state.dialogue, state.question) = (portraits, source, dialogue, question);
         (state.accepted, state.canceled) = (accepted, canceled);
+        if !self.freeze_modern_hd_system_confirmation(&mut state) {
+            return false;
+        }
         // 狀態含不能跨執行緒的欄位，先暫存在 Game，收框延續再取出（Go 由閉包捕捉指標）。
         self.native_system_confirmation_pending = Some(Box::new(state));
         self.begin_action_overlay_close(Some(Box::new(move |g: &mut Game| {
@@ -292,6 +295,7 @@ impl Game {
             g.native_system_end_turn_ui = g.native_system_confirmation_pending.take();
             g.reset_native_class_ui_pulse();
             g.native_class_ui_job = Some(NativeClassUIJob { frames, ..Default::default() });
+            g.bind_modern_hd_system_confirmation(FULL_REWARD_OPENING);
         })));
         true
     }
@@ -818,13 +822,10 @@ impl Game {
 
     /// Go `bindModernHDFullReward(kind)` 與 `bindModernHDSystemConfirmation(kind)`（`modern_hd_full_reward.go:62`、
     /// `modern_hd_system_confirmation.go:329`）：把 HD 外框接到同一個 `nativeClassUIJob`。兩者只在 HD 狀態存在時動作，
-    /// 忠實模式下 `hd` 是 nil、沒有效果。完整獎勵（#331 第一片）以工作序號綁定；系統確認框屬 #331 下一片，它的 `hd`
-    /// 一律是 `None`，建立後才會走到 `todo!`。
+    /// 忠實模式下 `hd` 是 nil、沒有效果。完整獎勵（#331 第一片）與系統確認框（#331 第二片）都以工作序號綁定。
     pub(crate) fn bind_native_system_end_turn_hd(&mut self, kind: FullRewardPhase) {
         self.bind_modern_hd_full_reward(kind);
-        if self.native_system_end_turn_ui.as_ref().is_some_and(|s| s.hd.is_some()) {
-            todo!("R6: modern_hd_system_confirmation.go:329 bindModernHDSystemConfirmation");
-        }
+        self.bind_modern_hd_system_confirmation(kind);
     }
 
     /// Go：`action_overlay_runtime.go:225`，`func (g *Game) nativeSystemOverlayReady() bool`（`r8`，隨 `confirm`
@@ -866,7 +867,7 @@ impl Game {
     /// R5 階段 2 r5h 逐行移植。第一章走到守門、`drawNativeClassUIJob`（開合幀 36 次）與死亡獎勵訊息的最後一幀
     /// （3 次）；確認框（`nativeSystemEndTurnConfirm`）與回覆延遲／寶箱等鍵兩支沒有走到，照 Go 移植，只由單元測試驗。
     /// HD 的三個 `drawModernHD*` 在忠實模式（`hdPresentationEnabled` 為 false，或對應的 HD 描述是 nil）都回 false；
-    /// 獎勵訊息與完整獎勵在 #331 第一片移植，系統確認框（`state.hd`）是下一片，仍是 `todo!("r6:…")`。
+    /// 獎勵訊息與完整獎勵在 #331 第一片移植，系統確認框（`state.hd`）在 #331 第二片移植。
     pub(crate) fn draw_native_system_end_turn(&mut self, screen: &mut Picture) -> bool {
         if self.native_system_end_turn_ui.is_none()
             || self.native_class_ui.is_none()
@@ -874,11 +875,11 @@ impl Game {
         {
             return false;
         }
-        // Go `drawModernHDSystemConfirmation`（#331 下一片）、`drawModernHDRewardMessage`、`drawModernHDFullReward`：
+        // Go `drawModernHDSystemConfirmation`、`drawModernHDRewardMessage`、`drawModernHDFullReward`：
         // 忠實模式（`hdPresentationEnabled` 為 false，或對應的 HD 描述是 nil）都回 false、沒有副作用。
         if self.hd_presentation_enabled() {
-            if self.native_system_end_turn_ui.as_ref().is_some_and(|state| state.hd.is_some()) {
-                todo!("r6:modern_hd_system_confirmation.go:drawModernHDSystemConfirmation");
+            if self.draw_modern_hd_system_confirmation(screen) {
+                return true;
             }
             if self.draw_modern_hd_reward_message(screen) {
                 return true;

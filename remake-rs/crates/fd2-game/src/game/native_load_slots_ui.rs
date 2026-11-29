@@ -119,6 +119,7 @@ impl Game {
         let mut op = DrawImageOptions::default();
         op.geo_m.translate(JSON_LOAD_BOX.min.x as f64, JSON_LOAD_BOX.min.y as f64);
         screen.draw_image(&panel, &op);
+        self.append_modern_hd_json_load_frame();
         self.publish_title_slot_border(true, JSON_LOAD_BOX);
 
         let (controls, ok) = self.locale_message("title.load.controls", &[]);
@@ -161,17 +162,27 @@ impl Game {
         }
     }
 
-    fn draw_native_load_slots(&self, screen: &mut Picture) -> bool {
+    /// Go：`native_load_slots_ui.go:313`，`func (g *Game) drawNativeLoadSlots(screen *ebiten.Image) bool`
+    ///
+    /// HD 介面（`modernHDText` 存在）時，四槽畫面的 TTF 文字以擷取字型畫成 HD 文字列追加進文字層，金色外框面板
+    /// （`titleChromeHDValid`）在 `(5,112)–(315,198)`；原生畫格照畫（#331 第二片補上這個分支）。
+    pub(crate) fn draw_native_load_slots(&mut self, screen: &mut Picture) -> bool {
         let Some(assets) = &self.native_load_slots_ui else { return false };
         let (slots, valid) = native_load_slot_metadata();
         if !valid {
             return false;
         }
+        let capture = (self.modern_hd_text.is_some() && self.font.is_some())
+            .then(|| ModernHDIndexedText::new(assets.palette.clone()));
+        let font = match capture.as_ref() {
+            Some(capture) => self.modern_hd_facility_font(assets.font.as_ref(), Some(capture)),
+            None => assets.font.clone(),
+        };
         let Ok(pixels) = campaign::compose_native_load_slots_frame(
             &[0; 320 * 200],
             &assets.dialogue_box,
             assets.strings.as_ref(),
-            assets.font.as_ref(),
+            font.as_ref(),
             slots,
             self.title_slot_sel,
         ) else {
@@ -183,9 +194,26 @@ impl Game {
             pix: pixels,
             palette: assets.palette.clone(),
         });
+        let chrome = assets
+            .title_slot_chrome_valid(false)
+            .then(|| assets.hd.as_ref().and_then(|hd| hd.chrome.clone()))
+            .flatten();
+        self.clear_modern_hd_text();
         let mut op = DrawImageOptions::default();
         op.geo_m.scale(2.0, 2.0);
         screen.draw_image(&picture, &op);
+        if let (Some(capture), Some(text)) = (capture, self.modern_hd_text.as_mut()) {
+            text.runs.extend(capture.lock().runs.clone());
+            text.panels.clear();
+            text.choices.clear();
+            if let Some(chrome) = chrome {
+                text.panels.push(ModernHDDialoguePanel {
+                    chrome: Some(chrome),
+                    rect: rect(5, 112, 315, 198),
+                    ..Default::default()
+                });
+            }
+        }
         true
     }
 

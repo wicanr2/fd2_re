@@ -75,9 +75,9 @@ impl Game {
     /// 3. HD 戰場世界、HD 地圖世界、原版畫格（外殼）
     /// 4. `drawIndependentInterfaceHUD`（外殼）
     /// 5. 面板群（`!helpVisible && !fullDACWhite && !fullDACBlack && !DAC 全黑` 才畫；亮度是淡入淡出）：
-    ///    `[ ]` movement panel、preparation roster（`append_preparation_roster_layers`）、facility roster（`append_facility_roster_layers`）、
+    ///    movement panel（`append_modern_hd_movement_panel_layers`，#331 第二片）、preparation roster（`append_preparation_roster_layers`）、facility roster（`append_facility_roster_layers`）、
     ///    facility list roster（`append_facility_list_roster_layers`）、dialogue chrome（`append_modern_hd_dialogue_chrome_layers`，
-    ///    #330 第六片）、confirmation（`append_modern_hd_confirmation_layers`，#330 第六片）、`[ ]` system info（#331）
+    ///    #330 第六片）、confirmation（`append_modern_hd_confirmation_layers`，#330 第六片）、system info（`append_modern_hd_system_info_layers`，#331 第二片）
     /// 6. `drawModernHDOverlay(overlay)`：對話頭像，外殼的 `WindowPortrait`（z 0.5）
     /// 7. 面板頭像：`append_panel_portrait_layers`
     /// 8. facility money（`append_modern_hd_money_layers`）、HD 文字（`append_modern_hd_text_layers`）、service icons
@@ -90,11 +90,13 @@ impl Game {
         let mut layers = Vec::new();
         self.append_facility_scene_layers(&mut layers);
         if let Some(brightness) = self.window_fade_brightness(false, false) {
+            self.append_modern_hd_movement_panel_layers(&mut layers, brightness);
             self.append_preparation_roster_layers(&mut layers, brightness);
             self.append_facility_roster_layers(&mut layers, brightness);
             self.append_facility_list_roster_layers(&mut layers, brightness);
             self.append_modern_hd_dialogue_chrome_layers(&mut layers, brightness);
             self.append_modern_hd_confirmation_layers(&mut layers, brightness);
+            self.append_modern_hd_system_info_layers(&mut layers, brightness);
         }
         self.append_panel_portrait_layers(&mut layers);
         if let Some(brightness) = self.window_dac_brightness() {

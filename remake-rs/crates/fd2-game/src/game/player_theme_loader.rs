@@ -138,11 +138,26 @@ impl Game {
                     return;
                 }
             };
+            // Go `stageModernHDSystemInfo(style)`：戰場資訊的 HD 圖也以原主題備好（`interfaceThemeForArt(nil)`）。
+            let system_info = if self.interface_mode == PLAYER_INTERFACE_HD {
+                self.stage_modern_hd_system_info(set.has_hd)
+            } else {
+                Ok(None)
+            };
+            let system_info = match system_info {
+                Ok(info) => info,
+                Err(err) => {
+                    self.modern_story_portraits = Some(set);
+                    self.msg = format!("主題切換失敗：{err}");
+                    return;
+                }
+            };
             self.modern_theme_epoch += 1;
             self.modern_theme_cache = self.modern_opening.take().map(|opening| ModernThemeArt { set, opening });
             self.native_dialogue_modern_portrait = None;
             self.clear_modern_theme_view();
             staged.publish(self);
+            self.publish_staged_system_info(system_info);
             self.finish_modern_theme_art_switch(true);
         } else if let Some(art) = self.modern_theme_cache.take() {
             match self.install_modern_theme_art(art) {
@@ -189,6 +204,14 @@ impl Game {
                 return Err(err);
             }
         };
+        // Go `stageModernHDSystemInfo(style)`：與單位狀態、道具面板一起備好，全部成功才發布。
+        let system_info = match self.stage_modern_hd_system_info(style.is_some_and(|set| set.has_hd)) {
+            Ok(info) => info,
+            Err(err) => {
+                self.modern_theme_cache = Some(art);
+                return Err(err);
+            }
+        };
         self.modern_theme_epoch += 1;
         self.modern_story_portraits = Some(art.set);
         self.modern_opening = Some(art.opening);
@@ -197,7 +220,15 @@ impl Game {
         self.clear_modern_theme_view();
         self.modern_hd_map_frame = world;
         staged.publish(self);
+        self.publish_staged_system_info(system_info);
         Ok(())
+    }
+
+    /// `stageModernHDSystemInfo` 回傳的 `publish`：把備好的戰場資訊 HD 圖寫回目前的資訊畫面。
+    fn publish_staged_system_info(&mut self, prepared: Option<ModernHDSystemInfo>) {
+        if let (Some(hd), Some(state)) = (prepared, self.native_system_info_ui.as_mut()) {
+            state.hd = Some(hd);
+        }
     }
 
     fn clear_modern_theme_view(&mut self) {

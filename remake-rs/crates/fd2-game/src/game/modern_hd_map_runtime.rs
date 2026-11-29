@@ -294,9 +294,13 @@ impl Game {
         {
             return false;
         }
-        // #331 第一片：事件擁有者凍結的 HD 世界（獎勵訊息、狀態到期框、完整獎勵）直接准入，順序同 Go。第一個分支
-        // （系統確認框的世界）屬下一片。
+        // #331：事件擁有者凍結的 HD 世界（系統確認框、獎勵訊息、狀態到期框、完整獎勵）直接准入，順序同 Go。
         let state = self.native_system_end_turn_ui.as_ref();
+        if let Some(hd) = state.and_then(|state| state.hd.as_ref())
+            && self.modern_hd_world_current(hd.world.as_ref(), hd.theme)
+        {
+            return true;
+        }
         if let Some(message) = state.and_then(|state| state.reward_message.as_ref())
             && self.modern_hd_world_current(message.hd_world.as_ref(), message.hd_theme)
         {

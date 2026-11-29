@@ -87,6 +87,23 @@ impl ModernHDDialogueChrome {
     }
 }
 
+/// 舊式與原生故事對白共用的外框準備：沒有原生介面素材就載入，再凍結外框。取欄位而不是整個 `Game`，讓繪製中仍借著
+/// 對白資料的呼叫端可以使用。
+///
+/// Go：`modern_hd_dialogue_chrome.go:210`，`func (g *Game) prepareModernHDStoryDialogueChrome() error` 的本體
+pub(crate) fn prepare_story_dialogue_chrome(
+    class_ui: &mut Option<NativeClassUIAssets>,
+    chrome: &mut Option<ModernHDDialogueChrome>,
+) -> Result<()> {
+    if class_ui.is_none() {
+        *class_ui = load_native_class_ui_assets()?;
+    }
+    // Go 在素材為 nil 時解參考 panic；Rust 失敗即關閉。
+    let assets = class_ui.as_ref().ok_or_else(|| game_err!("modern HD dialogue: source unavailable"))?;
+    *chrome = freeze_modern_hd_dialogue_chrome(&assets.dialogue, &assets.palette)?;
+    Ok(())
+}
+
 /// Go `goldPatchFor`（`modern_hd_dialogue_chrome.go:229`）：只有四邊 18 像素的外框帶取自 48×48 的金色素材，內部透明。
 pub(crate) fn gold_border_picture(tile: &Picture, size: Point) -> Picture {
     let axis = |at: i64, size: i64| {
@@ -183,6 +200,14 @@ impl ModernHDPanelCache {
 }
 
 impl Game {
+    /// Go：`modern_hd_dialogue_chrome.go:210`，`func (g *Game) prepareModernHDStoryDialogueChrome() error`
+    ///
+    /// 故事對白的金色外框：原生介面素材沒載入就載入，凍結後存在 `nativeDialogueChrome`（HD 介面開著的每一句對白、
+    /// 舊式對白在第一次畫外框時呼叫）。
+    pub(crate) fn prepare_modern_hd_story_dialogue_chrome(&mut self) -> Result<()> {
+        prepare_story_dialogue_chrome(&mut self.native_class_ui, &mut self.native_dialogue_chrome)
+    }
+
     /// Go：`modern_hd_dialogue_chrome.go:140`，`func (g *Game) appendModernHDDialogueChrome(chrome *modernHDDialogueChrome, shift int)`
     ///
     /// 金色外框的對話框面板，位置隨對話框的位移（`shift`）移動；沒有 HD 文字層什麼都不做。
@@ -235,10 +260,34 @@ impl Game {
                 visible.max.y - area.min.y,
             );
             let add = if panel.white_delta > 0 { panel.white_delta as f32 / 63.0 * 255.0 } else { 0.0 };
-            let target = rect(visible.min.x / 3, visible.min.y / 3, (visible.max.x + 2) / 3, (visible.max.y + 2) / 3);
+            // 範圍的四邊都是 3 的倍數時，邏輯畫格上的貼放範圍剛好等於實體範圍除以 3，圖層直接取子範圍。
+            // 不是 3 的倍數時（舊式故事對白框的開收動畫，`physical_rect` 是 `round(y*3)`），取整後的貼放範圍會把
+            // 圖拉伸最多一個邏輯像素；改在 1920×1200 的離屏面上以整數像素位置畫，整張離屏面當圖層，與 Go 在實體像素
+            // 上貼 `visible.Min/3` 的位置一致。
+            let aligned = [visible.min.x, visible.min.y, visible.max.x, visible.max.y].iter().all(|v| v % 3 == 0);
+            let target = rect(visible.min.x / 3, visible.min.y / 3, visible.max.x / 3, visible.max.y / 3);
             let mut place = |image: &Arc<Picture>| {
                 let part = rect_intersect(local, image.bounds());
                 if part != local {
+                    return;
+                }
+                if !aligned {
+                    let draw = FacilityDraw {
+                        image: image.clone(),
+                        region: local,
+                        origin: (visible.min.x as f64 / 3.0, visible.min.y as f64 / 3.0),
+                        add,
+                    };
+                    let surface = self.modern_hd_layer_cache.surface(&[draw], vec![0x5ca1e], |surface| {
+                        draw_linear_scaled(surface, image, local, 1.0, visible.min.x as f64, visible.min.y as f64, add)
+                    });
+                    layers.push(WindowLayer {
+                        image: surface,
+                        source: None,
+                        rect: rect(0, 0, LOGICAL_W, LOGICAL_H),
+                        band: WindowLayerBand::AboveGame,
+                        brightness,
+                    });
                     return;
                 }
                 let (image, source) = if add != 0.0 {

@@ -3469,6 +3469,8 @@ Go 的到期框、獎勵訊息與完整獎勵在建立時以 `freezeNativeComman
 | `present.rs`、`modern_hd_battle_runtime.rs`、`native_physical_body.rs`、`native_palette_ramp.rs`、`modern_hd_indexed_transition.rs` | HD 戰鬥與索引轉場 | #333、#332 |
 | `native_command9_player_presentation.rs`、`native_ch28_post_present.rs`、`native_ch20_sky_key.rs`、`native_field_event61.rs`、`modern_hd_player9_map.rs`、`modern_hd_compound_map*.rs`、`modern_hd_commands10_12_map.rs` | HD 指令演出與特殊幀（含 `modernHDCompoundMapScene`） | #334 |
 
+（已被取代：#331 第二片移植系統確認框、戰場資訊、移動面板、故事對白與標題選單，這張表的前五列只剩地圖 HUD 與 #332 以後的項目，見「#331 第二片」一節。）
+
 #### 測試
 
 移植的 Go 測試：`TestModernHDTransientExpiryNativeCoverage`、`TestModernHDTransientExpiryRejectsBeforeCountdown`、`TestModernHDTransientExpiryNativeChain`、`TestModernHDRewardPanelCoverage`、`TestModernHDRewardTextAndNativeAssets`（繪製部分）、`TestModernHDFullRewardGlyphClears`、`TestModernHDFullRewardChromeRejectsBeforeQueue`、`TestModernHDFullRewardQuestion` 的回覆逐格揭露部分，以及狀態與道具面板的 `TestModernHDStatusSnapshotMatchesLegacyComposition`、`TestModernHDStatusChurchAndPlayerKeepIndexedTransitions`、`TestModernHDPanelRegionsMoveBothTextAndClip`、`TestModernHDStatusTransitionsKeepSnapshotAndIndexedCache`、`TestModernHDStatusSnapshotKeepsEmptyCommandCache`、`TestModernHDItemEveryTransitionPassHasTranslatedText`、`TestModernBattleStatusPreservesUncoveredTextAndFaithfulCache`、`TestModernHDItemSelectionUsesRawSlotsAndKeepsIndexedCache`、`TestModernHDItemEmptyAndEquipRollbackKeepSnapshot`（空面板半段）、`TestModernHDItemOcclusionKeepsExactlyTheOuterArea`、`TestModernHDRowLabelSourcesAndLayout`、`TestModernHDRowLabelFreezeAndAtomicTheme`、`TestModernHDItemPanelChromeFreezeAndStaging`。
@@ -3489,3 +3491,116 @@ Rust 新增：
 | `tools/rust_r6_hd_text.sh` | 1 passed（襯線字型） |
 
 第 2 到 30 章的受控重播與 `fd2-app` clippy 沒有在這一輪跑（`fd2-app` 未改）。原版與 F2 的畫面不變靠現有測試保證（原版、F2 的整備、設施、商店、教會、玩家狀態、道具面板、到期與獎勵畫格測試全數通過）。
+
+### R6 HD 系統確認框、戰場資訊、移動面板、故事對白與標題選單（#331 第二片）
+
+開關仍固定原版：`main.rs` 把 `interface_mode` 設成原版、工具列「介面」鈕只切標題選單（`hd_title_menu`），這一片都沒有動。HD 介面與 HD 文字層由測試設 `interface_mode = PLAYER_INTERFACE_HD`（`enable_hd_text`）或直接給 `modern_hd_text` 驗證。原版（F2、F11 都關）的每個新分支都在 `hd_presentation_enabled()`、`modern_hd_text` 或 `modern_hd_interface_enabled()` 之後：確認框不建立 `hd`、不綁定、不畫；戰場資訊不預備 HD 圖；移動面板畫原生像素；故事對白不加文字列與面板；標題選單畫原圖。畫格、狀態、延遲與 ACK 不變。
+
+移植的 Go：
+
+- `modern_hd_system_confirmation.go` 全部：`systemConfirmationProducer`（Rust 回傳列舉，`question`、`response` 兩個方法是那一對閉包）、`treasureConfirmationSourceSeal`、`systemConfirmationSourcePortrait`、`systemConfirmationSeal`、`freezeModernHDSystemConfirmation`、`frame`（`modern_hd_system_confirmation_frame`）、`prepareModernHDSystemConfirmation`、`bindModernHDSystemConfirmation`、`drawModernHDSystemConfirmation`。呼叫端：`beginNativeSystemEndTurn` 等五個入口共用的 `begin_native_system_confirmation`（收框前凍結、收框後綁定）、`beginNativeTreasurePrompt`、`bindNativeSystemEndTurnHD`、`drawNativeSystemEndTurn`；`modernHDMapFrameAdmission` 與 `drawModernHDMapFrame` 補上系統確認框的世界（Go 順序的第一個分支）。
+- `modern_hd_system_info.go` 全部：`modernSystemInfoLines`、`freezeModernHDSystemInfo`、`compose`、`prepareModernHDSystemInfo`、`stageModernHDSystemInfo`、`drawModernHDSystemInfoUI`、`drawModernHDSystemInfo`（圖層版 `append_modern_hd_system_info_layers`），加 `native_system_info_locale.go` 的 `localizeSystemInfo`。呼叫端：`prepareNativeSystemInfoUI`、`drawNativeSystemInfoUI`、`install_modern_theme_art` 與關閉主題的預備。
+- `modern_hd_movement_panel.go`：`prepareModernHDMovementPanel`、`preflightModernHDMovementPanel`、`drawModernHDMovementPanel`（圖層版 `append_modern_hd_movement_panel_layers`，在面板群的第一個）。呼叫端：`drawNativeMovementPanel`。
+- `modern_hd_story_text.go`：`modernHDStoryTextFrame`。`modern_hd_dialogue_chrome.go`：`prepareModernHDStoryDialogueChrome`。`modern_hd_timed_dialogue.go`：`presentNativeStoryDialogueFrame` 的外框面板分支（`modernHDTimedDialogueEligible`、`freezeModernHDTimedDialogue`、`modernHDTimedDialoguePixels` 早已在 `native_level_up_dialogue.rs`、`native_story_dialogue.rs`，這一片只補登狀態）。呼叫端：`prepareNativeDialogueFrames`、`drawNativeStoryDialogue`，以及 `main.go:10043` 的舊式對白框外框（`draw_legacy_story_dialogue`）。
+- `modern_hd_title_interface.go` 其餘函式：`valid`、`titleMenuHDRuns`、`drawModernHDTitleMenuItem`、`appendModernHDJSONLoadFrame`、`preflightModernHDTitleInterface`（`titleChromeHDValid` 與 `titleJSONChromeHDValid` 早已是 `title_slot_chrome_valid`）。呼叫端：`draw_title` 的選單項、JSON 讀檔槽的後備畫面。另外補上 `native_load_slots_ui.go` 的 `drawNativeLoadSlots` 的 HD 文字擷取分支（原先沒有 `todo!`，HD 介面下靜默缺文字層）。
+
+#### 系統確認框
+
+| 項目 | 作法 |
+|---|---|
+| 建立 | 只在 `hd_presentation_enabled()` 時凍結：外框（`freeze_modern_hd_dialogue_chrome`）、確認按鈕、來源封印、講者（一般 75，寶箱用 `BattleFig`）；驗證問句與兩份回覆都能由原生產生器重播；HD 介面時再核對兩個回覆的每個字模都有 HD 字（擷取字型的 `writes` 與文字列成對）。失敗寫 `load_err` 並讓呼叫端不開確認框（同 Go） |
+| 世界 | 只開 F2（`modern_story_portraits`）時取最近一次穩定合成的 HD 世界，核對 VGA 同 `s.source`、講者有 HD 頭像、主題有 125 組 HD 地圖人物；任何一項不成立失敗即關閉 |
+| 綁定 | 開框、選擇收框、回覆、結尾收框各階段在工作建立後呼叫 `bind`，以工作序號（`NativeClassUIJob::serial`）綁定，`kind` 記階段 |
+| 繪製 | 每幀以原生產生器重播（`frame`）。有 HD 世界時只留原生對話框實際寫入的像素（同一產生器在 0 與 255 兩種底色上各畫一次，相同處才是寫入），否則 `present_native_class_frame`。HD 文字層開著時對白文字改成文字列、外框隨位移、兩顆確認按鈕進圖層；講者的 HD 頭像鏡像放在 `modern_hd_overlay` |
+| 地圖層 | `presented_modern_hd_world` 與 `modern_hd_map_frame_admission` 的第一個分支：確認框的世界與目前主題相符時直接畫它，不再合成新畫格 |
+
+#### 偏離 Go 的地方
+
+- 世界取穩定合成的 HD 世界，不經 `freezeNativeCommand9MapInput`、`modernHDCompoundMapScene` 與 `prepareModernHDCommandSteadyStage`（同第一片）。`scene` 欄位沒有；`validate` 與 `bytes.Equal(s.source, h.scene.vga)` 由 `freeze_modern_hd_steady_world` 的 VGA 核對取代。
+- `ModernHDSystemConfirmation.ui` 不保存，重播讀 `native_preparation_ui`；封印含該素材的內容。`job` 是工作序號，`theme` 是主題序號。封印是 Rust 自己的位元組序列。
+- 只在 HD 呈現開著時建立 `hd`。Go 在忠實模式也建立並檢查講者頭像來源（`systemConfirmationSourcePortrait` 失敗會讓確認框打不開），這個檢查在忠實模式沒有人讀，Rust 不做，忠實模式的開啟條件與原本相同。
+- `stageModernHDSystemConfirmation` 不移植（維持 `r8`）：換主題時舊世界以主題序號作廢，剩下的畫格畫原生全畫面。`prepareModernHDSystemConfirmation` 末段「已安裝的工作逐格比對時間軸」只有 `stage` 會走到，建立時確認框尚未安裝，不移植。
+- 驗證用的 `h.frame` 以參數 `accepted_outcome` 取代 Go 複製整個狀態再改 `acceptedOutcome`；取擷取字型時暫時換上空的文字框（Go 複製 `Game`），驗完換回。
+
+#### 戰場資訊
+
+HD 介面時四塊面板在 1920×1200 的圖上以 CPU 重畫（斜角外框三色、TTF 的標題、章節與回合、金額、三方人數與兩行目標文字），原生 320×200 畫格不畫，只清掉開收動畫每一格的複製區域（`NativeSystemInfoRegions`），圖層把 HD 圖的對應子範圍（來源範圍乘 6）貼到目的位置乘 2。數字欄位的位置、順序與墨色有獨立重畫的逐像素測試。
+
+- 不恢復 Go 的非繁中強制 HD 合成（KNOWN_DIFFERENCES `system-info-locale-hd-overlay`，使用者定案，語系貼圖與 F2、F11 分開）：`prepare_native_system_info_ui` 與 `draw_native_system_info_ui` 只在 `modern_hd_interface_enabled()` 時走 HD 分支。`nativeChrome`（沿用原生外框像素）保留在合成函式，HD 介面開著時恆為 false。
+- `localizeSystemInfo` 照 Go 移植：HD 介面且有語系時，八個標題與兩行條件文字取自語系目錄，來源字詞或出處不符就拒收。
+- 字型身分（TTF 的位址、基準尺寸、字級倍率）取代 `*Font` 指標；字級倍率改變時重畫，Go 只比指標。
+- `prepareModernHDSystemInfo` 取走 `s.hd` 就地修改，失敗時存回已清掉圖的版本（Go 複製後成功才存回）。畫面都不輸出。
+- `stageModernHDSystemInfo` 回傳備好的 `ModernHDSystemInfo`，由 `install_modern_theme_art` 與關閉主題的路徑在全部備成功後寫回。
+
+#### 移動面板
+
+`prepare_modern_hd_movement_panel` 比對演員、計畫（`NativePlayerMovement` 的值相等，Go 比指標）、來源圖（`Arc::ptr_eq`）、位置、字型（TTF 的 `Arc`）、封印、調色盤，再取畫好字的 894×252 點陣；任何一項不符回錯誤，`draw_native_movement_panel` 退回原生像素。
+
+- `ModernBattlePanelText::raster` 在戰鬥面板的預檢只量字級（KNOWN_DIFFERENCES `panel-ink-measure-only`，不動忠實模式的成本）。移動面板的 HD 繪製用新增的 `raster_painted`（`paint_modern_battle_panel_ink` 畫字），兩種畫布以 `painted` 欄位分開快取，快取命中回同一個 `Arc`，外殼不會每幀重傳貼圖。
+- Go 的配方字型與 `g.font` 是同一個指標，`applyFontScale` 改字級時面板跟著重畫；Rust 的配方存字型複本，`prepare` 在取點陣前把現行字型（含區域字型與 `hd_heavy`）的 `user_scale` 同步給配方。
+
+#### 故事對白
+
+| 項目 | 作法 |
+|---|---|
+| 文字 | `modern_hd_story_text_frame`：HD 文字層開著時，對白視窗內的原生字模換成底圖（`ComposeNativeStoryDialogueBaseFrame`），可見字模各出陰影與本色兩個文字列，裁在視窗乘 2 內。沒有對應字體或原版自製字的字模不畫 HD 文字，保留該格的原生像素。非繁中語系取每列前 `progress` 個字，視窗高度為三列。Go 在頁碼或視窗越界時 panic，Rust 失敗即關閉，原樣回傳 |
+| 外框 | HD 介面時 `prepare_native_dialogue_frames` 凍結古金外框存進 `native_dialogue_chrome`；`present_native_story_dialogue_frame` 每格加一個 `gold` 面板（`rect` 是該格的原生範圍），缺外框或範圍越界回錯誤。HD 介面關閉時不清 `native_dialogue_chrome`：F11 標題介面（`enable_hd_title_interface`）把自己凍結的外框放在同一個欄位 |
+| 舊式對白框 | `draw_legacy_story_dialogue` 在 HD 介面時加 `physical_rect = round(×3)` 的古金面板（`main.go:10043`） |
+
+對話外框實體範圍的核對（119 第六片待核對點）：Go 只有舊式對白框用 `physicalRect`，原生對白的面板都用原生 320×200 座標乘 6，四邊恆為 3 的倍數。舊式對白框常態是 `(30,594)–(1890,1188)`，也是 3 的倍數；開收動畫的 7 格由 `y = 198 + (1−sc)×99` 決定，`round(y×3)` 不是 3 的倍數。原本的外殼圖層以向外取整的邏輯矩形貼，圖會被拉伸最多一個邏輯像素。改法：`append_modern_hd_dialogue_chrome_layers` 在任何一邊不是 3 的倍數時，把該範圍以整數像素位置畫進 1920×1200 的離屏面（`FacilityLayerCache::surface`、`draw_linear_scaled` 縮放 1.0，平移是整數時等於逐像素複製），整張離屏面當一個全畫面圖層；四邊都是 3 的倍數時照舊取子範圍。測試核對外框的四個角在實體像素上，邊外的像素是透明。離屏面只在這 7 格各出一次，依來源與範圍快取。
+
+#### 標題選單
+
+`draw_modern_hd_title_menu_item`：HD 文字層開著且來源有效（`valid`：項目、狀態、原圖與貼圖的同一性、封印）時，把去掉文字的原圖以 2 倍貼在原位，兩個文字列（陰影、本色）進文字層；字級從 `round(54 × 字級倍率)` 往下找放得進選單項範圍三倍的。來源無效或字型放不下回 false，呼叫端畫原圖。JSON 讀檔槽的後備畫面在文字層開著且外框有效時加一個 `(70,35)–(250,160)` 的薄外框面板；原生四槽畫面在文字層開著時以擷取字型畫文字、外框面板在 `(5,112)–(315,198)`。`preflight_modern_hd_title_interface` 已移植，`setInterfaceMode` 還沒有 Rust 對應，目前沒有呼叫端。
+
+與 F11 標題介面（`hd_title_menu`，`prepare_hd_title_interface`）的關係：那是 #330 之前的 Rust 專用路徑（整排選單預先畫成 1920×1200 的圖），`modern_hd_text` 與它同時成立時兩條路徑會重複畫外框與選單。開關打開（#331、#332 完成後）時要拿掉 `hd_title_menu` 路徑，改走 Go 的 `modern_hd_text`。
+
+#### KNOWN_DIFFERENCES
+
+| 名稱 | 差異 | 影響 |
+|---|---|---|
+| `system-info-locale-hd-overlay` | 沿用：非繁中語系不強制 HD 合成 | 同前 |
+| `hd-world-from-steady-compose` | 沿用第一片：系統確認框的世界取穩定合成的世界 | 色盤在合成與凍結之間改變時，世界仍是合成當下的色盤 |
+| `hd-world-theme-switch-invalidates` | 沿用第一片：換主題時舊世界作廢，不重做 | 該確認框剩下的畫格畫原生對話框 |
+| `system-confirmation-hd-only-when-presented` | 忠實模式不建立 `hd`，也不做講者頭像來源檢查 | 只影響忠實模式下 Go 會因頭像來源不完整而打不開的情形 |
+| `layer-linear-filter` | 戰場資訊與移動面板圖層走外殼的線性濾鏡（Go 用最近鄰縮 1/3） | 視窗縮放剛好 3 倍時相同 |
+| `story-chrome-field-shared-with-f11` | HD 介面關閉時不清 `native_dialogue_chrome` | 等價（Go 沒有 F11 標題介面的 Rust 專用路徑） |
+
+#### 每幀成本
+
+- 系統確認框每幀重播原生產生器兩次（帶世界時另有覆蓋層的兩次）：問句與回覆的合成各約一個 320×200 畫格，同 Go。建立時才做的封印與驗證（兩份回覆全部畫格的雜湊與逐格比對）只在 HD 呈現開著時執行。
+- 戰場資訊的 HD 圖只在來源、字型身分或調色盤上被用到的顏色改變時重畫；圖以 `Arc` 共用，外殼依位址決定是否重傳。
+- 移動面板每幀只算封印的雜湊與一次調色盤比對，點陣沿用同一個 `Arc`。
+- 故事對白文字每幀重算底圖與可見字模（同 Go），文字面由 `ModernHDTextCache` 依內容快取。
+
+#### 仍停在 `todo!` 的分支
+
+只開 F2 可達的範圍：0。開關打開（`interface_mode = HD`）後仍走得到的 `todo!`：
+
+| 位置 | Go | 歸屬 |
+|---|---|---|
+| `main.rs` 11004、`native_field_event61.rs` 128 | `prepareModernHDMapHUDPanel`（HD 介面的地圖 HUD） | #332 |
+| `main.rs` 8893、8915、9914、12175、12178、12226 | 列震動、索引轉場、戰鬥狀態欄、指令環 | #332 |
+| `present.rs`、`modern_hd_battle_runtime.rs`、`native_physical_body.rs`、`native_palette_ramp.rs`、`modern_hd_indexed_transition.rs` | HD 戰鬥與索引轉場 | #333、#332 |
+| `native_command9_player_presentation.rs`、`native_ch28_post_present.rs`、`native_ch20_sky_key.rs`、`native_field_event61.rs`、`modern_hd_player9_map.rs`、`modern_hd_compound_map*.rs`、`modern_hd_commands10_12_map.rs` | HD 指令演出與特殊幀 | #334 |
+
+這一片之前的表格中，系統確認框、戰場資訊、移動面板、故事對白與標題選單各列已被取代。
+
+#### 測試
+
+移植的 Go 測試：`TestModernHDSystemConfirmationNativeProducers`、`TestModernHDSystemConfirmationAtomicRejection`（來源檢查，直接呼叫 `prepare`）、`TestModernHDSystemInfoOriginalInkAndNumbers`、`TestModernHDSystemInfoChapter16UsesNativePartyBranch`、`TestModernHDSystemInfoAllChapterSourcesAndFrozenData`、`TestModernHDSystemInfoRejectsSourcesAndPublishesAtomically`、`TestModernHDMovementPanelSources`、`TestModernHDMovementPanelRejectsChangedSource`、`TestModernHDMovementPanelLegacyNativeAndClear`（Go 的夾具是完整一般流程存檔；Rust 以指令夾具加真實字型與官方語系的面板配方，移動計畫以空計畫代替，因為真實計畫需要逐單位的原版來源）、`TestModernHDTitleInterfaceSources`、`TestModernHDTitleInterfaceRejectsSource` 的十種活的來源錯誤。
+未移植：全部 `*GPU*`、`*Prototype*` 與截圖收據；`TestModernHDSystemConfirmationWorldAndSwitches`（需要實際主題與 `applyTheme` 逐項切換）；`TestModernHDMovementPanel*` 的 `setInterfaceMode` 部分。
+
+Rust 新增：系統確認框忠實模式不建立 `hd`、只開 F2 的凍結世界與覆蓋層（缺世界、缺講者頭像、VGA 不符、換主題）、工作序號綁定、開收動畫每一格的外框位移、從系統游標選單到確認框的流程、圖層；戰場資訊的語系文字、開收動畫逐格的清除區域與圖層、忠實模式與只開 F2 不走 HD 分支；移動面板的畫字、字級改變只重畫、圖層；故事對白的逐字文字列與視窗還原、未知字模的原生退路、非繁中前綴、外框準備與面板、舊式對白框的實體像素外框與離屏面對齊；標題選單的 HD 繪製、選單畫面、JSON 讀檔槽的外框、原生四槽畫面的文字擷取；`real_art_system_confirmation_draws_over_the_frozen_hd_world`（正式 HD 圖包，`tools/rust_r6_facility.sh`，F2 與 F2 加 HD 介面）。
+
+`direct_pix_sites_are_reviewed` 的審查表（`canvas/display_list_test.rs`）：`modern_hd_battle_panel.rs` 由 3 處改 4 處。`raster_with` 把畫好文字的離屏 `Picture` 寫回 `Rgba` 畫布（`canvas.pix.copy_from_slice`），畫布是點陣快取，不是畫面目標；離屏 `Picture` 的讀取走 `read_pixels()`。
+
+驗證（2026-11-29，工作樹 `work/wt-dialog`，建置目錄 `target-shop`）：
+
+| 命令 | 結果 |
+|---|---|
+| `tools/rust_game_test.sh` | `cargo fmt --check`、`cargo clippy --all-targets -D warnings` 通過；`cargo test` 865 passed、0 failed、33 ignored（相對第一片的 832 項新增 33 個、1 個 `#[ignore]` 的 `real_art_*`） |
+| `tools/rust_r6_facility.sh`（私人 HD 圖包） | 12 passed（原有 11 項加 `real_art_system_confirmation_draws_over_the_frozen_hd_world`，F2 與 F2 加 HD 介面兩種） |
+| `tools/rust_r6_hd_text.sh` | 1 passed（襯線字型） |
+
+第 2 到 30 章的受控重播與 `fd2-app` clippy 沒有在這一輪跑（`fd2-app` 未改；重播由主迴圈執行）。原版與 F2 的畫面不變靠現有測試保證（整套 865 項含原版、F2 的設施、整備、商店、教會、狀態、到期、獎勵畫格測試全數通過）。實際圖包測試確認正式主題有講者 75 的 HD 頭像，且指令環開著時穩定合成記下的世界可供系統確認框凍結。

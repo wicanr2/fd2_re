@@ -373,7 +373,7 @@ fn direct_pix_sites_are_reviewed() {
         // 服務選單轉場把主題載入的圖示複製一份，依原生索引 0 的寫入清掉透明像素；寫的是新複製的圖示，不是畫面目標。
         ("game/modern_hd_service_menu_transition.rs", 2),
         ("game/modern_hd_battle_panel_chrome.rs", 1),
-        ("game/modern_hd_battle_panel.rs", 3),
+        ("game/modern_hd_battle_panel.rs", 4),
         ("game/native_physical_scene.rs", 1),
         ("game/native_player_movement.rs", 2),
         ("game/native_story_dialogue_locale.rs", 1),
