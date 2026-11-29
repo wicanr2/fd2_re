@@ -9,6 +9,9 @@ use super::*;
 /// 不 derive `Debug`／`Clone`：欄位含 callback（`Box<dyn FnOnce>`）、檔案或亂數產生器等做不到的型別。
 #[derive(Default)]
 pub(crate) struct NativeClassUIJob {
+    /// Rust 新增：Go 以 `*nativeClassUIJob` 指標辨認「哪個擁有者的工作」（獎勵訊息的開框與關框、完整獎勵），Rust 的工作
+    /// 不共用，擁有者記下建立時取的序號（[`Game::next_native_class_job_serial`]）；0 是沒有擁有者。
+    pub(crate) serial: u64,
     pub(crate) service_menu: Option<Box<NativeServiceMenuPresentation>>,
     pub(crate) frames: Vec<Vec<u8>>,
     pub(crate) restore: Vec<u8>,
@@ -39,6 +42,12 @@ pub(crate) struct NativeClassUITimelineStep {
 }
 
 impl Game {
+    /// 見 [`NativeClassUIJob::serial`]：序號從 1 起遞增，不重複。
+    pub(crate) fn next_native_class_job_serial(&mut self) -> u64 {
+        self.native_class_job_serial += 1;
+        self.native_class_job_serial
+    }
+
     /// stepNativeClassUILifecycle advances only a frame that Draw acknowledged.
     /// The continuation runs after the final closing frame has been presented.
     ///
@@ -162,8 +171,9 @@ impl Game {
     ///
     /// #330 第五片：`drawModernHDChurchConfirmation`、`drawModernHDFacilityList`（描述由綁定建立，忠實模式也建立，
     /// 只有 HD 美術或 HD 文字層開著時才畫）與設施成功演出（`drawModernHDFacilitySuccess`）照 Go 的順序。
-    /// `drawModernHDTransientExpiryMessage`、`drawModernHDStatusTransition` 的 HD 分支仍是 `todo!("r6:…")`
-    /// （描述存在才到），`drawModernHDPreparationTransition` 見 `modern_hd_preparation_transition.rs`。
+    /// `drawModernHDTransientExpiryMessage`（`modern_hd_transient_expiry.rs`）與 `drawModernHDStatusTransition`
+    /// （`modern_hd_panel_transition.rs`）在 #331 第一片移植，`drawModernHDPreparationTransition` 見
+    /// `modern_hd_preparation_transition.rs`。
     /// `drawModernHDFacilityList` 開頭清掉 `facilityListRosterHD`、`appendModernHDPreparationDialogue` 開頭清掉
     /// `modernHDOverlay`，這裡照做。
     pub(crate) fn draw_native_class_ui_job(&mut self, screen: &mut Picture) -> bool {
@@ -181,10 +191,10 @@ impl Game {
             self.native_class_ui_job.as_mut().unwrap().drawn = true;
             return true;
         }
-        let job = self.native_class_ui_job.as_ref().unwrap();
-        if job.expiry_text.is_some() && self.facility_hd_draw_active() {
-            todo!("r6:modern_hd_transient_expiry.go:drawModernHDTransientExpiryMessage");
+        if self.draw_modern_hd_transient_expiry_message(screen) {
+            return true;
         }
+        let job = self.native_class_ui_job.as_ref().unwrap();
         if !job.timeline.is_empty() {
             let mut elapsed = job.elapsed;
             let active = job.timeline.iter().find(|step| {
@@ -205,18 +215,17 @@ impl Game {
             self.native_class_ui_job.as_mut().unwrap().drawn = true;
             return true;
         }
-        let (pix, has_preparation_text) = if (job.frame as usize) < job.frames.len() {
-            if job.status_text.is_some() {
-                todo!("r6:modern_hd_panel_transition.go:drawModernHDStatusTransition");
-            }
-            (job.frames[job.frame as usize].clone(), job.preparation_text.is_some())
+        let (pix, has_preparation_text, in_frames) = if (job.frame as usize) < job.frames.len() {
+            (job.frames[job.frame as usize].clone(), job.preparation_text.is_some(), true)
         } else if job.restore.len() == 320 * 200 {
-            (job.restore.clone(), job.preparation_text.is_some())
+            (job.restore.clone(), job.preparation_text.is_some(), false)
         } else {
             return false;
         };
+        // 單位狀態面板的開收與換頁轉場（`drawModernHDStatusTransition`，#331 第一片）：沒有教會素材（沒有調色盤）時略過。
+        let status_drawn = in_frames && self.draw_native_class_job_status_transition(screen);
         // F2：整備轉場疊在城鎮 HD 場景上（`drawModernHDPreparationTransition`）；沒有就畫原版畫格。
-        if !(has_preparation_text && self.draw_modern_hd_preparation_transition(screen)) {
+        if !status_drawn && !(has_preparation_text && self.draw_modern_hd_preparation_transition(screen)) {
             self.present_native_class_frame(screen, &pix);
         }
         if has_preparation_text {
@@ -227,9 +236,26 @@ impl Game {
         true
     }
 
+    /// Go `drawNativeClassUIJob` 的 `drawModernHDStatusTransition(screen, job.statusText, job.frame, g.nativeClassUI.palette)`
+    /// （`nativeClassUI == nil` 時略過）。快照暫時從工作取出（HD 繪製要寫它的凍結快取），畫完放回。
+    fn draw_native_class_job_status_transition(&mut self, screen: &mut Picture) -> bool {
+        let Some(palette) = self.native_class_ui.as_ref().map(|ui| ui.palette.clone()) else {
+            return false;
+        };
+        let Some(job) = self.native_class_ui_job.as_mut() else {
+            return false;
+        };
+        let (mut text, frame) = (job.status_text.take(), job.frame);
+        let drawn = self.draw_modern_hd_status_transition(screen, text.as_mut(), frame, &palette);
+        if let Some(job) = self.native_class_ui_job.as_mut() {
+            job.status_text = text;
+        }
+        drawn
+    }
+
     /// R5 階段 2 r5c（Rust 新增）：設施繪圖裡 HD 呈現的守門。Go 的 `drawModernHD*`（R6）在
     /// `modernStoryPortraits`、`modernHDText` 都是 nil 且介面不是 HD 時（忠實模式）都回 false，`appendModernHD*`
-    /// 不做事；三者任一成立時本組的繪圖函式改走 `todo!("r6:…")`，不輸出近似畫面。
+    /// 不做事；三者任一成立時才進 HD 繪製。尚未移植的 HD 分支仍是 `todo!("r6:…")`，不輸出近似畫面。
     pub(crate) fn facility_hd_draw_active(&self) -> bool {
         self.modern_story_portraits.is_some() || self.modern_hd_text.is_some() || self.modern_hd_interface_enabled()
     }

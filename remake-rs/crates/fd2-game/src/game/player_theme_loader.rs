@@ -124,9 +124,25 @@ impl Game {
 
     fn cycle_theme_art_inner(&mut self) {
         if let Some(set) = self.modern_story_portraits.take() {
+            // Go `applyTheme(nil)`：HD 介面開著時，單位狀態與道具面板的快取仍以原主題備好（`interfaceThemeForArt(nil)`）。
+            let staged = if self.interface_mode == PLAYER_INTERFACE_HD {
+                self.stage_modern_hd_item_panels(Some(&set))
+            } else {
+                Ok(StagedItemPanels::default())
+            };
+            let staged = match staged {
+                Ok(staged) => staged,
+                Err(err) => {
+                    self.modern_story_portraits = Some(set);
+                    self.msg = format!("主題切換失敗：{err}");
+                    return;
+                }
+            };
+            self.modern_theme_epoch += 1;
             self.modern_theme_cache = self.modern_opening.take().map(|opening| ModernThemeArt { set, opening });
             self.native_dialogue_modern_portrait = None;
             self.clear_modern_theme_view();
+            staged.publish(self);
             self.finish_modern_theme_art_switch(true);
         } else if let Some(art) = self.modern_theme_cache.take() {
             match self.install_modern_theme_art(art) {
@@ -164,12 +180,23 @@ impl Game {
                 return Err(err);
             }
         };
+        // Go `stageModernHDItemPanels(style)`：全部備成功才發布主題（`interfaceThemeForArt(set)`：介面不是原版才用新主題）。
+        let style = (self.interface_mode != PLAYER_INTERFACE_ORIGINAL).then_some(&art.set);
+        let staged = match self.stage_modern_hd_item_panels(style) {
+            Ok(staged) => staged,
+            Err(err) => {
+                self.modern_theme_cache = Some(art);
+                return Err(err);
+            }
+        };
+        self.modern_theme_epoch += 1;
         self.modern_story_portraits = Some(art.set);
         self.modern_opening = Some(art.opening);
         self.native_dialogue_modern_portrait = portrait;
         self.native_dialogue_hd_masks = masks;
         self.clear_modern_theme_view();
         self.modern_hd_map_frame = world;
+        staged.publish(self);
         Ok(())
     }
 

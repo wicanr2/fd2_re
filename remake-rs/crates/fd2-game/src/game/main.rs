@@ -97,6 +97,14 @@ pub struct Game {
     pub(crate) native_map_vga: Vec<u8>,
     /// Published with the successful steady snapshot.
     pub(crate) native_map_frame_source: Option<indexedmap::NativeFrameInput<'static>>,
+    /// #331 第一片（Rust 新增）：Go 的 `nativeMapFrameSource` 供 HD 凍結來源重組世界；Rust 不保存借用素材的輸入，
+    /// 改在每次穩定合成時（HD 地圖美術開著）一併記下當時準備好的 HD 世界與它的原生畫格（見 `modern_hd_steady_world.rs`）。
+    pub(crate) native_map_hd_steady: Option<NativeMapHDSteady>,
+    /// #331 第一片（Rust 新增）：主題的發布序號。Go 的凍結來源比 `*modernStoryPortraitSet` 指標，Rust 比序號：
+    /// 每次發布或關閉主題都加一，見 `modern_hd_steady_world.rs`。
+    pub(crate) modern_theme_epoch: u64,
+    /// Rust 新增：`NativeClassUIJob::serial` 的計數。
+    pub(crate) native_class_job_serial: u64,
     pub(crate) modern_hd_map_frame: Option<ModernHDMapFrame>,
     pub(crate) modern_hd_separate_world: bool,
     pub(crate) modern_hd_map_gpu: Option<ModernHDMapGPU>,
@@ -10840,7 +10848,7 @@ impl Game {
             &mut work,
             &mut vga,
         );
-        let (new_work, new_vga, stage, modern, poster_terrain) = match composed {
+        let (new_work, new_vga, stage, modern, poster_terrain, steady) = match composed {
             Ok(outcome) => outcome,
             Err(err) => {
                 // Go 的 `work`／`vga` 與 `g.nativeMapWork`／`g.nativeMapVGA` 是同一塊記憶體（除非長度不對或要複製），
@@ -10862,6 +10870,10 @@ impl Game {
         self.native_interface_hud = None;
         self.native_map_work = new_work.unwrap_or(work);
         self.native_map_vga = new_vga.unwrap_or(vga);
+        // Go 只在穩定合成發布 `nativeMapFrameSource`；HD 對應見 `modern_hd_steady_world.rs`。
+        if let Some(frame) = steady {
+            self.native_map_hd_steady = Some(NativeMapHDSteady { frame, vga: self.native_map_vga.clone() });
+        }
         // Go 在不走行、沒有回合橫幅時把這一幀的輸入 `in` 發布到 `g.nativeMapFrameSource`。它借用素材與戰場狀態，
         // Rust 不保存；讀它的都是 HD 呈現（`modern_hd_*`、`player_interface`、`player_poster`，R6），
         // 由那些呼叫端以同一組資源重組。見 PORTING.md「C 組：原生地圖整幀」。
@@ -10895,6 +10907,7 @@ impl Game {
         Option<NativeCh23AdapterState>,
         Option<ModernHDMapFrame>,
         Option<Picture>,
+        Option<Result<Arc<ModernHDMapFrame>>>,
     )> {
         let overlay_fn;
         let mut in_ = build_native_map_frame_input(
@@ -10955,6 +10968,15 @@ impl Game {
         } else {
             None
         };
+        // 穩定畫格的 HD 世界（Go 的 `nativeMapFrameSource`，凍結給到期框、獎勵訊息與完整獎勵用）：HD 地圖美術開著才準備；
+        // 失敗不讓合成失敗，凍結時才回報（見 `modern_hd_steady_world.rs`）。
+        let steady = match (motion, self.modern_story_portraits.as_ref()) {
+            (ModernHDMapMotion::Steady, Some(theme)) if theme.map_sprites_hd.len() == 125 => Some(match &modern {
+                Some(frame) => Ok(Arc::new(frame.clone())),
+                None => self.prepare_hd_map(&in_, stage.as_ref(), candidate_dac, motion, false, theme).map(Arc::new),
+            }),
+            _ => None,
+        };
         let mut poster_terrain = None;
         match motion {
             ModernHDMapMotion::North { unit_y, phase } => {
@@ -10981,7 +11003,7 @@ impl Game {
         {
             todo!("R6: main.go:12731 prepareModernHDMapHUDPanel（HD 介面 HUD）");
         }
-        Ok((own_work, own_vga, stage, modern, poster_terrain))
+        Ok((own_work, own_vga, stage, modern, poster_terrain, steady))
     }
 
     /// endTurn 是 0x1A30B 的入口（系統選單 END／YES、全員行動完的 0x13565、全軍移動收尾

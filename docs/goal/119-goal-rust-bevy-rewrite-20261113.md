@@ -121,6 +121,36 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 
 ## 進度
 
+### R6 HD 單位狀態、道具面板、到期框與獎勵（#331 第一片，RUNTIME-E1，2026-11-29）
+
+只開 HD 美術（F2）就會中止的五個畫面接上 HD：檢視單位、道具面板、教會與整備的到期框、敵人死亡掉落、完整獎勵。這五處的 `todo!` 都已移除，只開 F2 走得到的 `todo!` 剩 0。系統確認框兩處 `todo!` 的 `state.hd` 目前沒有建立端，要等第二片。
+
+- 單位狀態與轉場（`drawModernBattlePlayerStatus`、`drawModernHDUnitStatus`、`drawModernHDStatusTransition`、HD 頭像）：教會狀態檢視與 `drawNativeClassUIJob` 的狀態轉場也接上。
+- 道具面板：HD 文字快照、預檢、列標籤、外框與頭像。被不透明面板蓋住的文字先裁掉，文字列照實際的 memmove 區域平移。
+- 到期框、獎勵訊息、完整獎勵：完整獎勵補上 Go 693、696 兩處遺漏的 bind。
+- 外殼：地圖幀准入照 Go 順序加入到期、死亡獎勵、獎勵訊息三個分支。系統確認框分支留空，等第二片。
+- 41 個 Go 函式改為 `ported`。
+
+**凍結世界（Rust 新增，`modern_hd_steady_world.rs`）**
+
+Go 在凍結時用借用素材的 `nativeMapFrameSource` 重新準備 HD 世界。Rust 的 `NativeFrameInput` 不能存進 `Game`，所以改成在每次穩定合成時（HD 地圖美術開著）記下當時的 HD 世界與原生 VGA 畫格。凍結時先核對 VGA 相同，再補 4px 原生邊框。
+
+- 主題更換時，舊世界以 `modern_theme_epoch` 作廢，演出剩下的畫格改畫原版，屬於失敗即關閉。
+- 世界的色盤取合成當下、邊框的色盤取凍結當下。目前三個呼叫端都在合成後立即凍結，兩者相同。
+
+**刻意偏離 Go 的地方**
+
+`draw_native_item_panel` 只在 HD 繪製開著時才因 `load_err` 非空而回 false。Go 在任何模式都會這樣做，Rust 不讓原版模式被殘留的錯誤訊息擋掉面板。
+
+**待量測**
+
+開著 F2 時，`compose_native_map_frame` 若不是從 HD 繪製路徑呼叫（例如第 20 章天空之鑰的鏡頭平移），每一格會多準備一次 HD 世界並複製一份 VGA。成本還沒量，開開關前一併量。
+
+**驗證**
+- fd2-game 832 項（新增 27 項）通過，fd2-app Clippy 通過。
+- `tools/rust_r6_facility.sh` 用實際私人圖包跑 11 項（新增 3 項 `real_art_*`，另掛唯讀 FLAME2）通過，`tools/rust_r6_hd_text.sh` 通過。
+- 原版模式 30 章重播（`work/rust-parity-all-status`）與 0abad3d5 相同。
+
 ### R6 HD 圖示、物品列、整備介面（#330 第六片，RUNTIME-E1，2026-11-29）
 
 #330 範圍內的 `todo!` 全部移除（worklist verify 訊號消失）。剩下的驗收項只有遊戲內介面開關（`interface_mode`），它一打開就會走到 #331 的中止點，所以等 #331 補完再開，#330 保持開著。

@@ -206,7 +206,7 @@ fn freeze_story_dialogue_masks(
     Ok(ModernStoryDialogueMasks { opening, closing, pages: page_masks })
 }
 
-fn masked_dialogue_picture(frame: &[u8], mask: &[bool], palette: &[ColorRgba]) -> Result<Picture> {
+pub(crate) fn masked_dialogue_picture(frame: &[u8], mask: &[bool], palette: &[ColorRgba]) -> Result<Picture> {
     if frame.len() != DIALOGUE_FRAME_SIZE || mask.len() != frame.len() || palette.len() != 256 {
         return Err(game_err!("modern HD dialogue: incomplete pixels"));
     }

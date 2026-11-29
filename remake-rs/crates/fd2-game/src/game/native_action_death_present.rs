@@ -156,6 +156,8 @@ pub(crate) struct NativeTransientPreviewSaved {
     pub(crate) native_map_clock: NativeBIOSClock,
     pub(crate) native_map_dac: Vec<u8>,
     pub(crate) native_fdother_palette: (i64, i64),
+    /// #331 第一片：預覽的合成也會記下穩定畫格的 HD 世界（`modern_hd_steady_world.rs`），結束時放回預覽前的。
+    pub(crate) native_map_hd_steady: Option<NativeMapHDSteady>,
 }
 
 impl Game {
@@ -176,6 +178,7 @@ impl Game {
             native_map_clock: self.native_map_clock,
             native_map_dac: self.native_map_dac.clone(),
             native_fdother_palette: (self.native_fdother_palette_phase, self.native_fdother_palette_tick),
+            native_map_hd_steady: self.native_map_hd_steady.clone(),
         }
     }
 
@@ -193,6 +196,7 @@ impl Game {
         self.native_map_clock = saved.native_map_clock;
         self.native_map_dac = saved.native_map_dac;
         (self.native_fdother_palette_phase, self.native_fdother_palette_tick) = saved.native_fdother_palette;
+        self.native_map_hd_steady = saved.native_map_hd_steady;
     }
 
     /// Preflight before the status transaction is published. Final focus can change

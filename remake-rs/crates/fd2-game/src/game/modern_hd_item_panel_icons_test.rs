@@ -376,7 +376,14 @@ fn panel_fixture() -> Option<PanelFixture> {
 
 impl PanelFixture {
     fn source<'a>(&'a self, record: &'a [u8]) -> ItemPanelSource<'a> {
-        ItemPanelSource { record, base: &self.base, item_rows: &self.rows, assets: &self.assets }
+        ItemPanelSource {
+            record,
+            base: &self.base,
+            item_rows: &self.rows,
+            assets: &self.assets,
+            command_ids: &[],
+            command_book: &[],
+        }
     }
 }
 

@@ -210,8 +210,57 @@ fn mosaic_world(source: &Picture, step: i64) -> Picture {
     world
 }
 
+/// `drawPreparedModernHDMapFrame` 畫面部分（Go：`modern_hd_map_gpu.go:332` 後半）：世界在原尺寸圖上，邏輯畫面只放 2 倍的介面層。
+fn present_hd_world(screen: &mut Picture, renderer: &ModernHDMapGPU, separate_world: bool, ui: Option<Arc<Picture>>) {
+    screen.clear();
+    if !separate_world {
+        let mut op = DrawImageOptions::default();
+        op.geo_m.scale(LOGICAL_W as f64 / HD_MAP_WIDTH as f64, LOGICAL_H as f64 / HD_MAP_HEIGHT as f64);
+        screen.draw_image(renderer.world.as_ref().unwrap(), &op);
+    }
+    if let Some(ui) = ui {
+        let mut op = DrawImageOptions::default();
+        op.geo_m.scale(2.0, 2.0);
+        screen.draw_image(&ui, &op);
+    }
+}
+
 impl Game {
+    /// Go `drawModernHDMapFrame`（`modern_hd_map_gpu.go:295`）開頭四個分支之中，#331 第一片的三個：事件擁有者各自凍結的 HD 世界
+    /// （狀態到期框、完整獎勵、獎勵訊息）。有的話直接畫它（`drawPreparedModernHDMapFrame(frame, false)`），不再合成新的原生畫格、
+    /// 不推進時鐘、不帶回合橫幅。第一個分支（系統確認框的世界）屬下一片。
+    fn presented_modern_hd_world(&self) -> Option<Arc<ModernHDMapFrame>> {
+        if self.transient_ui
+            && let Some(p) = self.native_class_ui_job.as_ref().and_then(|job| job.expiry_text.as_ref())
+            && self.modern_hd_world_current(p.world.as_ref(), p.theme)
+        {
+            return p.world.clone();
+        }
+        let state = self.native_system_end_turn_ui.as_ref()?;
+        if let Some(hd) = state.death_reward.as_ref().and_then(|p| p.hd.as_ref())
+            && self.modern_hd_world_current(hd.world.as_ref(), hd.theme)
+        {
+            return hd.world.clone();
+        }
+        let message = state.reward_message.as_ref()?;
+        if self.modern_hd_world_current(message.hd_world.as_ref(), message.hd_theme) {
+            return message.hd_world.clone();
+        }
+        None
+    }
+
     pub(crate) fn draw_modern_hd_map_frame(&mut self, screen: &mut Picture) -> Result<()> {
+        if let Some(world) = self.presented_modern_hd_world() {
+            let theme =
+                self.modern_story_portraits.as_ref().ok_or_else(|| game_err!("modern HD map: missing theme"))?;
+            let renderer = self.modern_hd_map_gpu.get_or_insert_with(ModernHDMapGPU::default);
+            let ui = renderer.compose(&world, theme, None)?;
+            present_hd_world(screen, renderer, self.modern_hd_separate_world, ui);
+            self.modern_hd_world_visible = true;
+            self.modern_hd_map_presented_frame = self.frame;
+            self.modern_hd_map_presented = Some((*world).clone());
+            return Ok(());
+        }
         if self.has_hd_story_map_source() {
             let frame = self.prepare_hd_story_map().inspect_err(|_| screen.clear())?;
             self.modern_hd_map_frame = Some(frame);
@@ -239,17 +288,7 @@ impl Game {
         let banner = (self.banner_t > 0 && !self.banner.is_empty()).then_some((self.banner.as_str(), step));
         let renderer = self.modern_hd_map_gpu.get_or_insert_with(ModernHDMapGPU::default);
         let ui = renderer.compose(frame, theme, banner)?;
-        screen.clear();
-        if !self.modern_hd_separate_world {
-            let mut op = DrawImageOptions::default();
-            op.geo_m.scale(LOGICAL_W as f64 / HD_MAP_WIDTH as f64, LOGICAL_H as f64 / HD_MAP_HEIGHT as f64);
-            screen.draw_image(renderer.world.as_ref().unwrap(), &op);
-        }
-        if let Some(ui) = ui {
-            let mut op = DrawImageOptions::default();
-            op.geo_m.scale(2.0, 2.0);
-            screen.draw_image(&ui, &op);
-        }
+        present_hd_world(screen, renderer, self.modern_hd_separate_world, ui);
         self.modern_hd_world_visible = true;
         self.modern_hd_map_presented_frame = self.frame;
         self.modern_hd_map_presented = Some(frame.clone());

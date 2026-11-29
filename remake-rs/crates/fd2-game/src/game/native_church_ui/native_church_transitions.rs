@@ -11,7 +11,7 @@
 //! HD 綁定（#330 第五片）：Go 的 `bindModernFacilityList`、`bindModernFacilityReply`、`bindModernChurchConfirmation`、
 //! `bindModernFacilitySuccessTimeline` 在原生工作公開之前執行，忠實模式也照 Go 執行；描述不改原生畫格、時序與延續。
 //! Go 各呼叫端自己選綁定函式；Rust 的清單開收框是共用段，以 [`ChurchListBind`] 指出該用哪一個。狀態面板的
-//! `statusText` 快照只給 HD 狀態轉場繪製（#331）用，Rust 一律不建立（不論 HD 是否開著），畫原生畫格。
+//! `statusText` 快照給 HD 狀態轉場繪製（`drawModernHDStatusTransition`，#331 第一片）用，與 Go 相同一律建立。
 
 use super::*;
 
@@ -493,11 +493,14 @@ impl Game {
         let Some(unit) = self.party_roster.get(&id) else {
             return false;
         };
-        let Some((data, status, commands)) = self.prepare_native_unit_status_data(Some(unit)) else {
+        let Some((mut data, status, commands)) = self.prepare_native_unit_status_data(Some(unit)) else {
             return false;
         };
-        // Go 在 HD 介面開著時先跑 `preflightModernHDItemPanel`（`modern_hd_item_panel_chrome.go:98`）準備 HD 狀態面板；
-        // Rust 的 HD 面板屬 R6，HD 介面開著也照原生面板畫，不在這裡中斷。
+        // HD 介面開著時先備好 HD 狀態面板（`preflightModernHDItemPanel`，#331 第一片）；失敗不開面板。
+        let palette = self.native_class_ui.as_ref().expect("Go：g.nativeClassUI 為 nil 時解參考 panic").palette.clone();
+        if !self.preflight_modern_hd_item_panel(&mut data, &palette) {
+            return false;
+        }
         let (source, ok) = self.compose_native_church_source_frame();
         if !ok {
             return false;
@@ -584,9 +587,8 @@ impl Game {
         self.begin_native_church_roster_opening();
     }
 
-    /// Go 的 `snapshotNativeStatusTransition` 只給 HD 狀態轉場繪製（R6）讀；HD 呈現關閉時不建立，
-    /// 否則 `draw_native_class_ui_job` 會走 R6 分支。Rust 新增的守門，見本檔開頭。HD 狀態轉場畫法移植（R6）後再改回
-    /// 依 HD 呈現建立。
+    /// Go 的 `snapshotNativeStatusTransition(source, data, kind, commands)`：HD 狀態轉場繪製讀的來源與資料快照
+    /// （#331 第一片起忠實模式也建立，與 Go 相同；繪製端在沒有 HD 時不讀它）。
     fn church_status_text(
         &self,
         source: &[u8],
@@ -594,10 +596,7 @@ impl Game {
         kind: NativeStatusTransitionKind,
         commands: bool,
     ) -> Option<NativeStatusTransitionText> {
-        // Rust 還沒有 HD 狀態轉場的畫法（`draw_native_class_ui_job` 遇到 `status_text` 會停在 R6 的 `todo!`），所以一律
-        // 不建立，畫原生畫格。Go 在 HD 文字缺席時（只開 HD 美術）也是畫原生畫格，只多疊 HD 頭像（R6）。
-        let _ = (source, data, kind, commands);
-        None
+        snapshot_native_status_transition(source, data, kind, commands)
     }
 }
 

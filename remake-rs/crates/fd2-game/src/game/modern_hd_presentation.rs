@@ -198,8 +198,16 @@ impl Game {
         })
     }
 
+    /// 對話頭像（`DrawFinalScreen` 的 `overlay`）：暫時介面開著時隱藏，但到期框自己的頭像（主題相符）例外
+    /// （`modernHDTransientExpiryPortraitAllowed`，`modern_hd_presentation.go:209`）。
     fn window_overlay_brightness(&self) -> Option<f32> {
-        self.window_fade_brightness(true, true)
+        if self.help_visible
+            || self.native_player_status.is_some()
+            || (self.transient_ui && !self.modern_hd_transient_expiry_portrait_allowed())
+        {
+            return None;
+        }
+        self.window_dac_brightness()
     }
 
     /// 疊層的隱藏條件與淡入淡出亮度（`DrawFinalScreen`，`modern_hd_presentation.go:195..:208`）。

@@ -9,6 +9,8 @@
 # 第六片的 `real_art_ui_icons_load_from_the_private_pack`（50 張面板與服務圖示加內嵌人頭圖，量測載入時間與記憶體）、
 # `real_art_item_rows_and_church_fee_use_the_registered_icons` 與 `real_art_preparation_hd_interface_uses_the_registered_icons`
 # 也用 `real_art_` 前綴，由同一個過濾條件執行。
+# #331 第一片的 `real_art_*` 測試（獎勵訊息與完整獎勵在凍結的 HD 世界上繪製，主題序號改變後世界作廢）也用同一個圖包與同一個過濾條件，
+# 它們另外要原版 FLAME2（唯讀掛載，`FD2_FLAME2_DIR`，預設 `org_game/炎龍騎士團/FLAME2`）才能組出第一章的戰場夾具。
 # 用法：bash tools/rust_r6_facility.sh
 #   FD2_MODERN_THEME_PACK  HD 圖包（預設在工作區旁的 fd2-assets-private）
 #   FD2_ASSET_PACK         原版分離素材包（預設 remake/generated-assets/fd2-original-b97caf22）
@@ -19,9 +21,10 @@ source "$root/tools/rust_ttf_font.sh"
 hd="${FD2_MODERN_THEME_PACK:-$root/../fd2-assets-private/packs/fd2-modern-handpainted-a}"
 orig="${FD2_ASSET_PACK:-$root/remake/generated-assets/fd2-original-b97caf22}"
 assets="${FD2_REMAKE_ASSETS:-$root/remake/assets}"
+flame="${FD2_FLAME2_DIR:-$root/org_game/炎龍騎士團/FLAME2}"
 build="${FD2_RUST_BUILD:-$root/work/rust-build}"
 target="${FD2_RUST_TARGET:-target}"
-for dir in "$hd" "$orig" "$assets" "$build/cargo" "$root/remake-rs"; do
+for dir in "$hd" "$orig" "$assets" "$flame" "$build/cargo" "$root/remake-rs"; do
   test -d "$dir" || { echo "找不到 $dir" >&2; exit 2; }
 done
 test -f "$root/remake/assets/themes/modern/catalog.json"
@@ -36,11 +39,12 @@ timeout 1500s docker run --rm --network none --memory 6g --cpus 4 --pids-limit 5
   --mount "type=bind,source=$orig,target=/pack,readonly" \
   --mount "type=bind,source=$root/remake/assets/themes/modern,target=/catalog,readonly" \
   --mount "type=bind,source=$assets,target=/assets,readonly" \
+  --mount "type=bind,source=$flame,target=/flame2,readonly" \
   --mount "type=bind,source=$root/remake-rs,target=/src,readonly" \
   --mount "type=bind,source=$root/LICENSE,target=/LICENSE,readonly" \
   --mount "type=bind,source=$build/cargo,target=/build/cargo" \
   --mount "type=bind,source=$build/$target,target=/build/target-x" \
-  -e FD2_TEST_OPENING_CATALOG=/catalog/catalog.json -e FD2_TEST_OPENING_PACK=/hd -e FD2_ASSET_PACK=/pack -e FD2_REMAKE_ASSETS=/assets \
+  -e FD2_TEST_OPENING_CATALOG=/catalog/catalog.json -e FD2_TEST_OPENING_PACK=/hd -e FD2_ASSET_PACK=/pack -e FD2_REMAKE_ASSETS=/assets -e FD2_FLAME2_DIR=/flame2 \
   -e CARGO_HOME=/build/cargo -e CARGO_TARGET_DIR=/build/target-x -e HOME=/tmp/h -w /src \
   fd2-rust:1.99.1-r3 bash -euo pipefail -c '
     cargo test --offline --locked -p fd2-game --lib -- --ignored --nocapture --test-threads=1 \

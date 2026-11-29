@@ -108,7 +108,7 @@ pub(crate) enum ModernHDMapMotion {
 }
 
 /// Probes the exact same native blitter with two backgrounds to retain writes of palette index zero.
-fn overwrite_layer(
+pub(crate) fn overwrite_layer(
     size: usize,
     palette: &[ColorRgba],
     mut render: impl FnMut(&mut [u8]) -> Result<()>,
@@ -288,19 +288,46 @@ impl Game {
         if legacy_viewport {
             return self.has_hd_story_map_source();
         }
-        battle_view
+        if !(battle_view
             && native_map_assets_available(self.native_map_assets.as_ref())
-            && self.st.as_ref().is_some_and(|state| state.has_native_map_view_state)
-            && !self.spell_open
-            && !self.item_open
-            && self.cast_sp.is_none()
-            && (self.sel.is_none()
-                || self.native_command0_targeting
-                || self.native_item_targeting
-                || self.native_item_relocating
-                || self.ring
-                || self.native_command_open
-                || self.native_move_plan.is_some())
+            && self.st.as_ref().is_some_and(|state| state.has_native_map_view_state))
+        {
+            return false;
+        }
+        // #331 第一片：事件擁有者凍結的 HD 世界（獎勵訊息、狀態到期框、完整獎勵）直接准入，順序同 Go。第一個分支
+        // （系統確認框的世界）屬下一片。
+        let state = self.native_system_end_turn_ui.as_ref();
+        if let Some(message) = state.and_then(|state| state.reward_message.as_ref())
+            && self.modern_hd_world_current(message.hd_world.as_ref(), message.hd_theme)
+        {
+            return true;
+        }
+        if self.transient_ui
+            && let Some(p) = self.native_class_ui_job.as_ref().and_then(|job| job.expiry_text.as_ref())
+            && self.modern_hd_world_current(p.world.as_ref(), p.theme)
+        {
+            return true;
+        }
+        if self.spell_open || self.item_open || self.cast_sp.is_some() {
+            return self.item_open
+                && self
+                    .native_death_reward_ui
+                    .as_ref()
+                    .and_then(|p| p.hd.as_ref())
+                    .is_some_and(|hd| self.modern_hd_world_current(hd.world.as_ref(), hd.theme));
+        }
+        if let Some(hd) = state.and_then(|state| state.death_reward.as_ref()).and_then(|p| p.hd.as_ref())
+            && self.modern_hd_world_current(hd.world.as_ref(), hd.theme)
+        {
+            return true;
+        }
+        self.sel.is_none()
+            || self.native_command0_targeting
+            || self.native_item_targeting
+            || self.native_item_relocating
+            || self.ring
+            || self.native_command_open
+            || self.native_move_plan.is_some()
     }
 
     pub(crate) fn prepare_hd_map(

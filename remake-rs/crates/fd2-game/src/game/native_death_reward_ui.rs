@@ -1,6 +1,7 @@
 //! Go 來源：`remake/cmd/fd2/native_death_reward_ui.go`（258 行）。
 //!
-//! Go 檔的 5 個函式都已移植；HD 的 `modernHDFullReward` 凍結與綁定在 R6（PORTING.md「D 組：HD 預凍結延後」）。
+//! Go 檔的 5 個函式都已移植。HD 的 `modernHDFullReward`（外框、確認按鈕、封印與凍結世界）在 HD 呈現開著時建立，綁定見
+//! `modern_hd_full_reward.rs`（#331 第一片）。
 
 use super::*;
 
@@ -48,7 +49,7 @@ impl Game {
     ///
     /// 所有權：Go 讓 `g.nativeDeathRewardUI` 與 `nativeSystemEndTurnUI.deathReward` 指向同一個提示；Rust 在結束回合
     /// 狀態放一份複本。之後只有 `g.native_death_reward_ui` 的 `selected` 會改（`handle_native_death_reward_item_input`），
-    /// 結束回合那份只被讀 `killer` 與「是否為死亡獎勵」，HD 的 `kind` 在 R6。
+    /// 結束回合那份被讀 `killer`、「是否為死亡獎勵」與繪製用的 `hd`；`hd` 的 `job`、`kind` 由 `bind_modern_hd_full_reward` 兩份一起更新（#331 第一片）。
     pub(crate) fn run_pending_native_death_rewards(&mut self, then: Option<Box<dyn FnOnce(&mut Game) + Send>>) -> bool {
         if self.native_death_reward_ui.is_some() || self.pending_native_death_rewards.is_empty() {
             return false;
@@ -126,13 +127,10 @@ impl Game {
                 return true;
             }
         };
-        // Go 在這裡以 `freezeNativeCommand9MapInput`／`newModernHDCompoundMapScene`／`freezeModernHDDialogueChrome`／
-        // `freezeModernHDConfirmation` 凍結 `prompt.hd`（錯誤只存進 `hd`，只有 HD 繪製與綁定讀）；Rust 留到 R6，
-        // `hd` 是 `None`（PORTING.md「D 組：HD 預凍結延後」）。HD 介面在 `prepare_native_item_panel` 已停在 R6。
-        if self.modern_story_portraits.is_some() {
-            todo!("R6: native_death_reward_ui.go:111 prepareModernHDFullRewardWorld（HD 主題）")
-        }
-        let prompt = NativeDeathRewardUIState {
+        // Go 在這裡凍結 `prompt.hd`（HD 外框、確認按鈕、來源封印；錯誤只存進 `hd`，只有 HD 繪製與綁定讀）。Rust 只在 HD 呈現
+        // 開著時建立（忠實模式它什麼都不讀、也不會失敗）；HD 世界取剛才那次穩定合成的世界
+        // （`modern_hd_steady_world.rs`，不經 `modernHDCompoundMapScene`，所以 `scene` 欄位沒有）。
+        let mut prompt = NativeDeathRewardUIState {
             killer: Some(killer_idx),
             previous_selection: self.sel,
             portrait: portraits[0].clone(),
@@ -142,6 +140,51 @@ impl Game {
             dialogue: dialogue.clone(),
             hd: None,
         };
+        if self.hd_presentation_enabled() {
+            let palette = self.native_class_ui.as_ref().unwrap().palette.clone();
+            let ui = self.native_preparation_ui.as_ref().unwrap();
+            let (chrome, chrome_err) = match freeze_modern_hd_dialogue_chrome(&ui.dialogue, &palette) {
+                Ok(chrome) => (chrome, None),
+                Err(err) => (None, Some(err)),
+            };
+            let choices = ui.choices.clone();
+            let (confirmation, confirmation_err) =
+                match freeze_modern_hd_confirmation(&choices, &palette, self.font.as_mut()) {
+                    Ok(confirmation) => (confirmation.map(Arc::new), None),
+                    Err(err) => (None, Some(err)),
+                };
+            let mut hd = ModernHDFullReward {
+                question: question.clone(),
+                canceled: canceled.clone(),
+                kind: FULL_REWARD_OPENING,
+                chrome,
+                chrome_err,
+                confirmation,
+                confirmation_err,
+                ..Default::default()
+            };
+            prompt.hd = Some(hd.clone());
+            hd.seal = modern_hd_full_reward_seal(
+                &prompt,
+                self.st.as_ref().map(|st| st.units[killer_idx].battle_fig),
+                self.native_preparation_ui.as_ref(),
+            );
+            prompt.hd = Some(hd);
+            if self.modern_story_portraits.is_some() {
+                match self.prepare_modern_hd_full_reward_world(&prompt) {
+                    Ok(world) => {
+                        let hd = prompt.hd.as_mut().unwrap();
+                        hd.world = world;
+                        hd.theme = self.modern_theme_token();
+                    }
+                    Err(err) => {
+                        self.clear_native_item_panel();
+                        self.load_err = format!("modern HD full reward: {}", err.message());
+                        return true;
+                    }
+                }
+            }
+        }
         self.pending_native_death_rewards.remove(0);
         self.native_death_reward_ui = Some(prompt.clone());
         self.native_death_reward_then = then;

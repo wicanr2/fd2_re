@@ -35,10 +35,12 @@ pub(crate) struct NativeDeathRewardMessageState {
     pub(crate) kind: i64,
     pub(crate) value: i64,
     pub(crate) hd_scene: Option<ModernHDCompoundMapScene>,
-    pub(crate) hd_world: Option<ModernHDMapFrame>,
-    pub(crate) hd_theme: Option<ModernStoryPortraitSet>,
-    pub(crate) opening: Option<NativeClassUIJob>,
-    pub(crate) closing: Option<NativeClassUIJob>,
+    pub(crate) hd_world: Option<Arc<ModernHDMapFrame>>,
+    /// Go `hdTheme`：世界準備時的主題身分，見 [`Game::modern_theme_token`]。
+    pub(crate) hd_theme: u64,
+    /// Go `opening`、`closing`（`*nativeClassUIJob`）：Rust 的工作不共用，以工作序號（`NativeClassUIJob::serial`）比對。
+    pub(crate) opening_job: u64,
+    pub(crate) closing_job: u64,
     pub(crate) chrome: Option<ModernHDDialogueChrome>,
     pub(crate) chrome_err: Option<GameError>,
 }
@@ -142,9 +144,11 @@ impl Game {
             Err(err) => message.chrome_err = Some(err),
         }
         // Go 在這裡以 `freezeNativeCommand9MapInput`／`newModernHDCompoundMapScene` 凍結 HD 地圖場景（錯誤只存進
-        // `hdScene`，只有 HD 繪製讀）；Rust 留到 R6，`hd_scene` 是 `None`（PORTING.md「D 組：HD 預凍結延後」）。
+        // `hdScene`，只有 HD 繪製讀）；Rust 不保存凍結輸入，`hd_scene` 是 `None`，HD 世界直接取剛才那次穩定合成的世界
+        // （`modern_hd_steady_world.rs`）。
         if self.modern_story_portraits.is_some() {
-            todo!("R6: native_death_reward_message.go:128 prepareModernHDRewardWorld（HD 主題）")
+            message.hd_world = self.prepare_modern_hd_reward_world(&message, &source)?;
+            message.hd_theme = self.modern_theme_token();
         }
         self.native_system_end_turn_ui = Some(Box::new(NativeSystemEndTurnUIState {
             source,
@@ -156,9 +160,12 @@ impl Game {
         self.ring = false;
         self.msg = String::new();
         self.reset_native_class_ui_pulse();
-        // Go 讓 `message.opening` 指向同一個 `nativeClassUIJob`；那個欄位只給 HD 繪製比對（R6），Rust 不另存複本。
+        // Go 讓 `message.opening` 指向同一個 `nativeClassUIJob`；Rust 的工作不共用，以序號比對（HD 繪製辨認開框工作）。
+        let serial = self.next_native_class_job_serial();
+        self.native_system_end_turn_ui.as_mut().unwrap().reward_message.as_mut().unwrap().opening_job = serial;
         self.native_class_ui_job = Some(NativeClassUIJob {
             frames: opening,
+            serial,
             after: Some(Box::new(|g: &mut Game| {
                 if let Some(message) =
                     g.native_system_end_turn_ui.as_mut().and_then(|state| state.reward_message.as_mut())
@@ -192,9 +199,14 @@ impl Game {
             }
         };
         let restore = state.source.clone();
-        // Go 的 `message.closing` 同樣只給 HD 繪製（見 begin）；不另存。
+        // Go 的 `message.closing` 同樣以工作序號比對（見 begin）。
+        let serial = self.next_native_class_job_serial();
+        if let Some(message) = self.native_system_end_turn_ui.as_mut().and_then(|state| state.reward_message.as_mut()) {
+            message.closing_job = serial;
+        }
         self.native_class_ui_job = Some(NativeClassUIJob {
             frames: closing,
+            serial,
             restore,
             redraw_native_map_after_restore: true,
             after: Some(Box::new(|g: &mut Game| {

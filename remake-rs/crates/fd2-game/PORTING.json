@@ -25,11 +25,11 @@
     "types_hd": 87,
     "vars": 19,
     "functions_by_status": {
-      "ported": 1302,
-      "r6": 29,
-      "r8": 591
+      "ported": 1343,
+      "r6": 22,
+      "r8": 557
     },
-    "status_updated": "2026-11-15 階段 2 整合：本體不是單一 todo!() 的標 ported，整個本體是 todo!(\"R5/R6/R8: …\") 的依標記標 r5／r6／r8；R5 階段 1：開場與第一章執行到的非 HD 繪圖函式標 r5、HD 檔的 r8 改 r6（tools/rust_r5_skeleton.sh）；R5 階段 2：移植完成的 r5 函式改 ported（tools/rust_r5_mark_ported.py）；R5 階段 4：外殼移植的函式改 ported（tools/rust_r5_mark_ported.py --stage4）；R8 逐章重播：章重播用到的函式移植後改 ported，統計重算（2026-11-26）；#330 第一片：HD 設施場景美術層 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第二片：HD 設施名冊 5 個函式移植後改 ported，統計重算（2026-11-29）；#330 第三片：商店、教會、整備與離城轉場的 HD 美術層 27 個函式移植後改 ported，統計重算（2026-11-29）；#330 第四片：HD 文字層核心、設施文字、金幣面板、HD 數字、金幣滾動、服務圖示圖層共 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第五片：設施轉場綁定（服務選單、清單、回覆、確認、成功演出）與 HD 繪製共 29 個函式移植後改 ported，統計重算（2026-11-29）；#330 第六片：HD 圖示載入器、物品列、教會費用、商店比較標籤、整備的人數／狀態／游標／對話框／文字分支，以及對話外框與確認按鈕圖層共 51 個函式移植後改 ported，統計重算（2026-11-29）"
+    "status_updated": "2026-11-15 階段 2 整合：本體不是單一 todo!() 的標 ported，整個本體是 todo!(\"R5/R6/R8: …\") 的依標記標 r5／r6／r8；R5 階段 1：開場與第一章執行到的非 HD 繪圖函式標 r5、HD 檔的 r8 改 r6（tools/rust_r5_skeleton.sh）；R5 階段 2：移植完成的 r5 函式改 ported（tools/rust_r5_mark_ported.py）；R5 階段 4：外殼移植的函式改 ported（tools/rust_r5_mark_ported.py --stage4）；R8 逐章重播：章重播用到的函式移植後改 ported，統計重算（2026-11-26）；#330 第一片：HD 設施場景美術層 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第二片：HD 設施名冊 5 個函式移植後改 ported，統計重算（2026-11-29）；#330 第三片：商店、教會、整備與離城轉場的 HD 美術層 27 個函式移植後改 ported，統計重算（2026-11-29）；#330 第四片：HD 文字層核心、設施文字、金幣面板、HD 數字、金幣滾動、服務圖示圖層共 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第五片：設施轉場綁定（服務選單、清單、回覆、確認、成功演出）與 HD 繪製共 29 個函式移植後改 ported，統計重算（2026-11-29）；#330 第六片：HD 圖示載入器、物品列、教會費用、商店比較標籤、整備的人數／狀態／游標／對話框／文字分支，以及對話外框與確認按鈕圖層共 51 個函式移植後改 ported，統計重算（2026-11-29）；#331 第一片：單位狀態與道具面板、狀態到期框、獎勵訊息與完整獎勵的 HD 呈現共 41 個函式移植後改 ported，統計重算（2026-11-29）"
   },
   "excluded_go_files": [
     "assets_glob_js.go",
@@ -7745,53 +7745,57 @@
         {
           "name": "modernHDFullRewardSeal",
           "rust": "fd2_game::game::modern_hd_full_reward_seal",
-          "status": "r8",
-          "go_line": 49
+          "status": "ported",
+          "go_line": 49,
+          "note": "Rust 自己的位元組序列；收殺手 BattleFig 與 g.nativePreparationUI"
         },
         {
           "name": "bindModernHDFullReward",
           "recv": "Game",
           "rust": "fd2_game::game::Game::bind_modern_hd_full_reward",
-          "status": "r8",
-          "go_line": 62
+          "status": "ported",
+          "go_line": 62,
+          "note": "工作以序號綁定；兩份提示一起更新"
         },
         {
           "name": "modernHDFrame",
           "recv": "nativeDeathRewardUIState",
-          "rust": "fd2_game::game::NativeDeathRewardUIState::modern_hd_frame",
-          "status": "r8",
-          "go_line": 69
+          "rust": "fd2_game::game::modern_hd_full_reward_frame",
+          "status": "ported",
+          "go_line": 69,
+          "note": "收 ui（Go 在 p.hd.ui）"
         },
         {
           "name": "fullRewardFrameAt",
           "rust": "fd2_game::game::full_reward_frame_at",
-          "status": "r8",
+          "status": "ported",
           "go_line": 144
         },
         {
           "name": "prepareModernHDFullRewardWorld",
           "recv": "Game",
           "rust": "fd2_game::game::Game::prepare_modern_hd_full_reward_world",
-          "status": "r8",
-          "go_line": 154
+          "status": "ported",
+          "go_line": 154,
+          "note": "不移植換主題時對進行中提示的逐項比對（state、job、開框畫格）"
         },
         {
           "name": "modernHDWrittenRuns",
           "rust": "fd2_game::game::modern_hd_written_runs",
-          "status": "r8",
+          "status": "ported",
           "go_line": 236
         },
         {
           "name": "modernHDSubtractRect",
           "rust": "fd2_game::game::modern_hd_subtract_rect",
-          "status": "r8",
+          "status": "ported",
           "go_line": 273
         },
         {
           "name": "drawModernHDFullReward",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_modern_hd_full_reward",
-          "status": "r6",
+          "status": "ported",
           "go_line": 287
         }
       ],
@@ -8078,35 +8082,37 @@
           "name": "ensureModernHDItemPanelChrome",
           "recv": "Game",
           "rust": "fd2_game::game::Game::ensure_modern_hd_item_panel_chrome",
-          "status": "r8",
+          "status": "ported",
           "go_line": 67
         },
         {
           "name": "preflightModernHDItemPanel",
           "recv": "Game",
           "rust": "fd2_game::game::Game::preflight_modern_hd_item_panel",
-          "status": "r8",
+          "status": "ported",
           "go_line": 98
         },
         {
           "name": "modernHDItemPanelPlacements",
           "rust": "fd2_game::game::modern_hd_item_panel_placements",
-          "status": "r8",
-          "go_line": 136
+          "status": "ported",
+          "go_line": 136,
+          "note": "每個面板附外框索引（Go 比 &c.frames[i] 指標）"
         },
         {
           "name": "appendModernHDItemPanelChrome",
           "recv": "Game",
           "rust": "fd2_game::game::Game::append_modern_hd_item_panel_chrome",
-          "status": "r8",
+          "status": "ported",
           "go_line": 161
         },
         {
           "name": "stageModernHDItemPanels",
           "recv": "Game",
           "rust": "fd2_game::game::Game::stage_modern_hd_item_panels",
-          "status": "r8",
-          "go_line": 184
+          "status": "ported",
+          "go_line": 184,
+          "note": "回傳 StagedItemPanels（呼叫 publish）；install_modern_theme_art 與關閉主題呼叫"
         }
       ],
       "depends_on": []
@@ -8206,7 +8212,7 @@
     },
     {
       "go": "remake/cmd/fd2/modern_hd_item_row_labels.go",
-      "rust": null,
+      "rust": "remake-rs/crates/fd2-game/src/game/modern_hd_item_row_labels.rs",
       "go_lines": 145,
       "hd": true,
       "items": [],
@@ -8214,14 +8220,15 @@
         {
           "name": "modernHDItemRowLabelsSeal",
           "rust": "fd2_game::game::modern_hd_item_row_labels_seal",
-          "status": "r8",
+          "status": "ported",
           "go_line": 27
         },
         {
           "name": "prepareModernHDItemRowLabels",
           "rust": "fd2_game::game::prepare_modern_hd_item_row_labels",
-          "status": "r8",
-          "go_line": 39
+          "status": "ported",
+          "go_line": 39,
+          "note": "凍結快取以 frozen 參數傳入"
         }
       ],
       "depends_on": []
@@ -8250,28 +8257,30 @@
         {
           "name": "prepareNativeItemPanelText",
           "rust": "fd2_game::game::prepare_native_item_panel_text",
-          "status": "r8",
+          "status": "ported",
           "go_line": 20
         },
         {
           "name": "publishNativeItemPanelPixels",
           "recv": "Game",
           "rust": "fd2_game::game::Game::publish_native_item_panel_pixels",
-          "status": "r8",
-          "go_line": 33
+          "status": "ported",
+          "go_line": 33,
+          "note": "就地改選取值，不複製結構"
         },
         {
           "name": "composeModernHDItemPanel",
           "recv": "Game",
           "rust": "fd2_game::game::Game::compose_modern_hd_item_panel",
-          "status": "r8",
-          "go_line": 45
+          "status": "ported",
+          "go_line": 45,
+          "note": "暫時取出 native_item_panel_text"
         },
         {
           "name": "clearModernHDTextRegion",
           "recv": "Game",
           "rust": "fd2_game::game::Game::clear_modern_hd_text_region",
-          "status": "r8",
+          "status": "ported",
           "go_line": 76
         }
       ],
@@ -8445,8 +8454,9 @@
           "name": "drawModernHDMapFrame",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_modern_hd_map_frame",
-          "status": "r8",
-          "go_line": 295
+          "status": "ported",
+          "go_line": 295,
+          "note": "第一個分支（系統確認框的世界）屬 #331 下一片"
         },
         {
           "name": "drawPreparedModernHDMapFrame",
@@ -8634,14 +8644,16 @@
           "name": "modernHDMapFrameAdmission",
           "recv": "Game",
           "rust": "fd2_game::game::Game::modern_hd_map_frame_admission",
-          "status": "r6",
-          "go_line": 47
+          "status": "ported",
+          "go_line": 47,
+          "note": "第一個分支（系統確認框的世界）屬 #331 下一片"
         },
         {
           "name": "modernHDOverwriteLayer",
-          "rust": "fd2_game::game::modern_hd_overwrite_layer",
-          "status": "r8",
-          "go_line": 87
+          "rust": "fd2_game::game::overwrite_layer",
+          "status": "ported",
+          "go_line": 87,
+          "note": "改 pub(crate)"
         },
         {
           "name": "modernHDNativeViewportPixels",
@@ -9146,7 +9158,7 @@
     },
     {
       "go": "remake/cmd/fd2/modern_hd_panel_portrait.go",
-      "rust": null,
+      "rust": "remake-rs/crates/fd2-game/src/game/modern_hd_panel_portrait.rs",
       "go_lines": 37,
       "hd": true,
       "items": [],
@@ -9155,7 +9167,7 @@
           "name": "addModernHDPanelPortrait",
           "recv": "Game",
           "rust": "fd2_game::game::Game::add_modern_hd_panel_portrait",
-          "status": "r8",
+          "status": "ported",
           "go_line": 11
         }
       ],
@@ -9191,42 +9203,44 @@
         {
           "name": "nativeStatusTransitionPass",
           "rust": "fd2_game::game::native_status_transition_pass",
-          "status": "r8",
+          "status": "ported",
           "go_line": 40
         },
         {
           "name": "modernHDPanelRegionText",
           "rust": "fd2_game::game::modern_hd_panel_region_text",
-          "status": "r8",
+          "status": "ported",
           "go_line": 74
         },
         {
           "name": "composeModernHDUnitStatus",
           "recv": "Game",
           "rust": "fd2_game::game::Game::compose_modern_hd_unit_status",
-          "status": "r8",
-          "go_line": 103
+          "status": "ported",
+          "go_line": 103,
+          "note": "資料以 &mut 傳入（寫凍結快取）"
         },
         {
           "name": "drawModernHDStatusRegions",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_modern_hd_status_regions",
-          "status": "r8",
+          "status": "ported",
           "go_line": 118
         },
         {
           "name": "drawModernHDStatusTransition",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_modern_hd_status_transition",
-          "status": "r6",
+          "status": "ported",
           "go_line": 146
         },
         {
           "name": "drawModernBattlePlayerStatus",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_modern_battle_player_status",
-          "status": "r8",
-          "go_line": 156
+          "status": "ported",
+          "go_line": 156,
+          "note": "狀態取自 native_player_status.take()"
         }
       ],
       "depends_on": []
@@ -9740,7 +9754,7 @@
     },
     {
       "go": "remake/cmd/fd2/modern_hd_reward_message.go",
-      "rust": null,
+      "rust": "remake-rs/crates/fd2-game/src/game/modern_hd_reward_message.rs",
       "go_lines": 151,
       "hd": true,
       "items": [],
@@ -9749,20 +9763,22 @@
           "name": "prepareModernHDRewardWorld",
           "recv": "Game",
           "rust": "fd2_game::game::Game::prepare_modern_hd_reward_world",
-          "status": "r8",
-          "go_line": 13
+          "status": "ported",
+          "go_line": 13,
+          "note": "只為目前主題準備；世界取穩定畫格"
         },
         {
           "name": "modernHDRewardRegion",
-          "rust": "fd2_game::game::modern_hd_reward_region",
-          "status": "r8",
-          "go_line": 43
+          "rust": "fd2_game::game::Game::modern_hd_reward_region",
+          "status": "ported",
+          "go_line": 43,
+          "note": "開框、關框工作以序號辨認"
         },
         {
           "name": "drawModernHDRewardMessage",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_modern_hd_reward_message",
-          "status": "r6",
+          "status": "ported",
           "go_line": 62
         }
       ],
@@ -10305,7 +10321,7 @@
           "name": "drawModernHDUnitStatus",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_modern_hd_unit_status",
-          "status": "r8",
+          "status": "ported",
           "go_line": 47
         }
       ],
@@ -10983,23 +10999,26 @@
         {
           "name": "composeNativeTransientExpiryFrame",
           "recv": "Game",
-          "rust": "fd2_game::game::Game::compose_native_transient_expiry_frame",
-          "status": "r8",
-          "go_line": 24
+          "rust": "fd2_game::game::Game::compose_native_transient_expiry_with_font",
+          "status": "ported",
+          "go_line": 24,
+          "note": "實作在 native_transient_presentation.rs"
         },
         {
           "name": "newNativeTransientExpiryPresentation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::new_native_transient_expiry_presentation",
-          "status": "r8",
-          "go_line": 64
+          "status": "ported",
+          "go_line": 64,
+          "note": "沒有 scene；世界取穩定畫格（modern_hd_steady_world.rs）"
         },
         {
           "name": "prepareModernHDTransientExpiryWorld",
           "recv": "Game",
           "rust": "fd2_game::game::Game::prepare_modern_hd_transient_expiry_world",
-          "status": "r8",
-          "go_line": 82
+          "status": "ported",
+          "go_line": 82,
+          "note": "只為目前主題準備；世界取穩定畫格"
         },
         {
           "name": "preflightModernHDTransientExpiry",
@@ -11025,22 +11044,23 @@
         },
         {
           "name": "modernHDTransientExpiryRegion",
-          "rust": "fd2_game::game::modern_hd_transient_expiry_region",
-          "status": "r6",
+          "rust": "fd2_game::game::Game::modern_hd_transient_expiry_region",
+          "status": "ported",
           "go_line": 157
         },
         {
           "name": "modernHDTransientExpiryPortraitAllowed",
           "recv": "Game",
           "rust": "fd2_game::game::Game::modern_hd_transient_expiry_portrait_allowed",
-          "status": "r8",
-          "go_line": 171
+          "status": "ported",
+          "go_line": 171,
+          "note": "主題比對改主題序號"
         },
         {
           "name": "drawModernHDTransientExpiryMessage",
           "recv": "Game",
           "rust": "fd2_game::game::Game::draw_modern_hd_transient_expiry_message",
-          "status": "r6",
+          "status": "ported",
           "go_line": 176
         }
       ],
@@ -12860,7 +12880,7 @@
     },
     {
       "go": "remake/cmd/fd2/native_church_status_ui.go",
-      "rust": null,
+      "rust": "remake-rs/crates/fd2-game/src/game/native_church_ui/native_church_panels.rs",
       "go_lines": 265,
       "items": [],
       "functions": [
@@ -12916,9 +12936,10 @@
         {
           "name": "drawNativeChurchStatus",
           "recv": "Game",
-          "rust": "fd2_game::game::Game::draw_native_church_status",
-          "status": "r8",
-          "go_line": 156
+          "rust": "fd2_game::game::Game::draw_native_church_service",
+          "status": "ported",
+          "go_line": 156,
+          "note": "狀態兩個模式在 draw_native_church_service 內先試 drawModernHDUnitStatus"
         },
         {
           "name": "nativeChurchPanelFrames",
@@ -21035,7 +21056,7 @@
           "name": "hdPresentationEnabled",
           "recv": "Game",
           "rust": "fd2_game::game::Game::hd_presentation_enabled",
-          "status": "r6",
+          "status": "ported",
           "go_line": 32
         },
         {
@@ -24005,7 +24026,7 @@
         "func": "prepareModernHDItemPanelIcons",
         "rust": "fd2_game::game::prepare_modern_hd_item_panel_icons",
         "todo_branches": [],
-        "note": "d.itemIcons 的凍結快取以 frozen 參數傳入；ModernHDItemRowLabels 只有型別（prepareModernHDItemRowLabels 屬 #331）"
+        "note": "d.itemIcons 的凍結快取以 frozen 參數傳入；ModernHDItemRowLabels 的 prepareModernHDItemRowLabels 已由 #331 第一片移植（modern_hd_item_row_labels.rs）"
       },
       {
         "go": "modern_hd_item_panel_values.go:29",
@@ -24310,6 +24331,298 @@
       {
         "rust": "fd2_game::game::interface_theme",
         "note": "interfaceThemeForArt 的本體，需要同時可變借用字型的函式用它取主題"
+      }
+    ]
+  },
+  "r6_331_status": {
+    "rule": "#331 第一片（遊戲內 HD 介面：單位狀態、道具面板、教會狀態檢視轉場、狀態到期框、敵人死亡掉落的獎勵訊息與完整獎勵）：開關仍固定原版（main.rs 的 interface_mode）；HD 介面分支由測試設 interface_mode = HD 或 modern_hd_text 驗證，只開 F2 時走原生像素加 HD 頭像與凍結的 HD 世界。這一片範圍內沒有停在 todo!(\"r6…\") 的分支；系統確認框（modern_hd_system_confirmation）是下一片。",
+    "functions": [
+      {
+        "go": "modern_hd_panel_transition.go:nativeStatusTransitionPass",
+        "func": "nativeStatusTransitionPass",
+        "rust": "fd2_game::game::native_status_transition_pass",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_panel_transition.go:modernHDPanelRegionText",
+        "func": "modernHDPanelRegionText",
+        "rust": "fd2_game::game::modern_hd_panel_region_text",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_panel_transition.go:composeModernHDUnitStatus",
+        "func": "composeModernHDUnitStatus",
+        "rust": "fd2_game::game::Game::compose_modern_hd_unit_status",
+        "todo_branches": [],
+        "note": "資料以 &mut 傳入（寫凍結快取）"
+      },
+      {
+        "go": "modern_hd_panel_transition.go:drawModernHDStatusRegions",
+        "func": "drawModernHDStatusRegions",
+        "rust": "fd2_game::game::Game::draw_modern_hd_status_regions",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_panel_transition.go:drawModernHDStatusTransition",
+        "func": "drawModernHDStatusTransition",
+        "rust": "fd2_game::game::Game::draw_modern_hd_status_transition",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_panel_transition.go:drawModernBattlePlayerStatus",
+        "func": "drawModernBattlePlayerStatus",
+        "rust": "fd2_game::game::Game::draw_modern_battle_player_status",
+        "todo_branches": [],
+        "note": "狀態取自 native_player_status.take()"
+      },
+      {
+        "go": "modern_hd_status_text.go:drawModernHDUnitStatus",
+        "func": "drawModernHDUnitStatus",
+        "rust": "fd2_game::game::Game::draw_modern_hd_unit_status",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_panel_portrait.go:addModernHDPanelPortrait",
+        "func": "addModernHDPanelPortrait",
+        "rust": "fd2_game::game::Game::add_modern_hd_panel_portrait",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_item_text.go:prepareNativeItemPanelText",
+        "func": "prepareNativeItemPanelText",
+        "rust": "fd2_game::game::prepare_native_item_panel_text",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_item_text.go:publishNativeItemPanelPixels",
+        "func": "publishNativeItemPanelPixels",
+        "rust": "fd2_game::game::Game::publish_native_item_panel_pixels",
+        "todo_branches": [],
+        "note": "就地改選取值，不複製結構"
+      },
+      {
+        "go": "modern_hd_item_text.go:composeModernHDItemPanel",
+        "func": "composeModernHDItemPanel",
+        "rust": "fd2_game::game::Game::compose_modern_hd_item_panel",
+        "todo_branches": [],
+        "note": "暫時取出 native_item_panel_text"
+      },
+      {
+        "go": "modern_hd_item_text.go:clearModernHDTextRegion",
+        "func": "clearModernHDTextRegion",
+        "rust": "fd2_game::game::Game::clear_modern_hd_text_region",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_item_row_labels.go:modernHDItemRowLabelsSeal",
+        "func": "modernHDItemRowLabelsSeal",
+        "rust": "fd2_game::game::modern_hd_item_row_labels_seal",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_item_row_labels.go:prepareModernHDItemRowLabels",
+        "func": "prepareModernHDItemRowLabels",
+        "rust": "fd2_game::game::prepare_modern_hd_item_row_labels",
+        "todo_branches": [],
+        "note": "凍結快取以 frozen 參數傳入"
+      },
+      {
+        "go": "modern_hd_item_panel_chrome.go:ensureModernHDItemPanelChrome",
+        "func": "ensureModernHDItemPanelChrome",
+        "rust": "fd2_game::game::Game::ensure_modern_hd_item_panel_chrome",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_item_panel_chrome.go:preflightModernHDItemPanel",
+        "func": "preflightModernHDItemPanel",
+        "rust": "fd2_game::game::Game::preflight_modern_hd_item_panel",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_item_panel_chrome.go:modernHDItemPanelPlacements",
+        "func": "modernHDItemPanelPlacements",
+        "rust": "fd2_game::game::modern_hd_item_panel_placements",
+        "todo_branches": [],
+        "note": "每個面板附外框索引（Go 比 &c.frames[i] 指標）"
+      },
+      {
+        "go": "modern_hd_item_panel_chrome.go:appendModernHDItemPanelChrome",
+        "func": "appendModernHDItemPanelChrome",
+        "rust": "fd2_game::game::Game::append_modern_hd_item_panel_chrome",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_item_panel_chrome.go:stageModernHDItemPanels",
+        "func": "stageModernHDItemPanels",
+        "rust": "fd2_game::game::Game::stage_modern_hd_item_panels",
+        "todo_branches": [],
+        "note": "回傳 StagedItemPanels（呼叫 publish）；install_modern_theme_art 與關閉主題呼叫"
+      },
+      {
+        "go": "modern_hd_transient_expiry.go:composeNativeTransientExpiryFrame",
+        "func": "composeNativeTransientExpiryFrame",
+        "rust": "fd2_game::game::Game::compose_native_transient_expiry_with_font",
+        "todo_branches": [],
+        "note": "實作在 native_transient_presentation.rs"
+      },
+      {
+        "go": "modern_hd_transient_expiry.go:newNativeTransientExpiryPresentation",
+        "func": "newNativeTransientExpiryPresentation",
+        "rust": "fd2_game::game::Game::new_native_transient_expiry_presentation",
+        "todo_branches": [],
+        "note": "沒有 scene；世界取穩定畫格（modern_hd_steady_world.rs）"
+      },
+      {
+        "go": "modern_hd_transient_expiry.go:prepareModernHDTransientExpiryWorld",
+        "func": "prepareModernHDTransientExpiryWorld",
+        "rust": "fd2_game::game::Game::prepare_modern_hd_transient_expiry_world",
+        "todo_branches": [],
+        "note": "只為目前主題準備；世界取穩定畫格"
+      },
+      {
+        "go": "modern_hd_transient_expiry.go:modernHDTransientExpiryRegion",
+        "func": "modernHDTransientExpiryRegion",
+        "rust": "fd2_game::game::Game::modern_hd_transient_expiry_region",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_transient_expiry.go:modernHDTransientExpiryPortraitAllowed",
+        "func": "modernHDTransientExpiryPortraitAllowed",
+        "rust": "fd2_game::game::Game::modern_hd_transient_expiry_portrait_allowed",
+        "todo_branches": [],
+        "note": "主題比對改主題序號"
+      },
+      {
+        "go": "modern_hd_transient_expiry.go:drawModernHDTransientExpiryMessage",
+        "func": "drawModernHDTransientExpiryMessage",
+        "rust": "fd2_game::game::Game::draw_modern_hd_transient_expiry_message",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_reward_message.go:prepareModernHDRewardWorld",
+        "func": "prepareModernHDRewardWorld",
+        "rust": "fd2_game::game::Game::prepare_modern_hd_reward_world",
+        "todo_branches": [],
+        "note": "只為目前主題準備；世界取穩定畫格"
+      },
+      {
+        "go": "modern_hd_reward_message.go:modernHDRewardRegion",
+        "func": "modernHDRewardRegion",
+        "rust": "fd2_game::game::Game::modern_hd_reward_region",
+        "todo_branches": [],
+        "note": "開框、關框工作以序號辨認"
+      },
+      {
+        "go": "modern_hd_reward_message.go:drawModernHDRewardMessage",
+        "func": "drawModernHDRewardMessage",
+        "rust": "fd2_game::game::Game::draw_modern_hd_reward_message",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_full_reward.go:modernHDFullRewardSeal",
+        "func": "modernHDFullRewardSeal",
+        "rust": "fd2_game::game::modern_hd_full_reward_seal",
+        "todo_branches": [],
+        "note": "Rust 自己的位元組序列；收殺手 BattleFig 與 g.nativePreparationUI"
+      },
+      {
+        "go": "modern_hd_full_reward.go:bindModernHDFullReward",
+        "func": "bindModernHDFullReward",
+        "rust": "fd2_game::game::Game::bind_modern_hd_full_reward",
+        "todo_branches": [],
+        "note": "工作以序號綁定；兩份提示一起更新"
+      },
+      {
+        "go": "modern_hd_full_reward.go:modernHDFrame",
+        "func": "modernHDFrame",
+        "rust": "fd2_game::game::modern_hd_full_reward_frame",
+        "todo_branches": [],
+        "note": "收 ui（Go 在 p.hd.ui）"
+      },
+      {
+        "go": "modern_hd_full_reward.go:fullRewardFrameAt",
+        "func": "fullRewardFrameAt",
+        "rust": "fd2_game::game::full_reward_frame_at",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_full_reward.go:prepareModernHDFullRewardWorld",
+        "func": "prepareModernHDFullRewardWorld",
+        "rust": "fd2_game::game::Game::prepare_modern_hd_full_reward_world",
+        "todo_branches": [],
+        "note": "不移植換主題時對進行中提示的逐項比對（state、job、開框畫格）"
+      },
+      {
+        "go": "modern_hd_full_reward.go:modernHDWrittenRuns",
+        "func": "modernHDWrittenRuns",
+        "rust": "fd2_game::game::modern_hd_written_runs",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_full_reward.go:modernHDSubtractRect",
+        "func": "modernHDSubtractRect",
+        "rust": "fd2_game::game::modern_hd_subtract_rect",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_full_reward.go:drawModernHDFullReward",
+        "func": "drawModernHDFullReward",
+        "rust": "fd2_game::game::Game::draw_modern_hd_full_reward",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "modern_hd_map_gpu.go:drawModernHDMapFrame",
+        "func": "drawModernHDMapFrame",
+        "rust": "fd2_game::game::Game::draw_modern_hd_map_frame",
+        "todo_branches": [],
+        "note": "第一個分支（系統確認框的世界）屬 #331 下一片"
+      },
+      {
+        "go": "modern_hd_map_runtime.go:modernHDMapFrameAdmission",
+        "func": "modernHDMapFrameAdmission",
+        "rust": "fd2_game::game::Game::modern_hd_map_frame_admission",
+        "todo_branches": [],
+        "note": "第一個分支（系統確認框的世界）屬 #331 下一片"
+      },
+      {
+        "go": "modern_hd_map_runtime.go:modernHDOverwriteLayer",
+        "func": "modernHDOverwriteLayer",
+        "rust": "fd2_game::game::overwrite_layer",
+        "todo_branches": [],
+        "note": "改 pub(crate)"
+      },
+      {
+        "go": "player_interface.go:hdPresentationEnabled",
+        "func": "hdPresentationEnabled",
+        "rust": "fd2_game::game::Game::hd_presentation_enabled",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "native_church_status_ui.go:drawNativeChurchStatus",
+        "func": "drawNativeChurchStatus",
+        "rust": "fd2_game::game::Game::draw_native_church_service",
+        "todo_branches": [],
+        "note": "狀態兩個模式在 draw_native_church_service 內先試 drawModernHDUnitStatus"
       }
     ]
   }

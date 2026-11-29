@@ -13,7 +13,7 @@ impl Game {
     /// `drawNativeChurchTransferItem`／`TransferFull`（`native_church_transfer_ui.go:61`、`:142`）與
     /// `drawNativeChurchReviveList`／`Confirmation`／`Message`（`native_church_revive_ui.go:80`、`:151`、`:260`）都經
     /// `drawModernHDFacilityFrame(screen, compose, true)`：F2 帶配對場景與神官頭像時以 HD 場景呈現（遮罩取原生寫入），
-    /// 否則照原版畫格。`status_view`、`status_commands` 是 Go 的 `drawNativeChurchStatus`，不經 HD 場景，保持原樣。
+    /// 否則照原版畫格。`status_view`、`status_commands` 是 Go 的 `drawNativeChurchStatus`，不經 HD 場景，先試 `drawModernHDUnitStatus`。
     pub(crate) fn draw_native_church_service(&mut self, screen: &mut Picture) {
         if matches!(
             self.church_mode.as_str(),
@@ -38,6 +38,21 @@ impl Game {
                 true,
             );
             return;
+        }
+        if matches!(self.church_mode.as_str(), "status_view" | "status_commands") {
+            // Go `drawNativeChurchStatus`：HD 的狀態面板（`drawModernHDUnitStatus`，#331 第一片）成功就不畫原生畫格；
+            // 沒有 HD 文字層（只開 HD 美術）時它只疊 HD 頭像並回 false，再畫原生畫格。
+            let (source, ok) = self.compose_native_church_source_frame();
+            let Some(palette) = self.native_class_ui.as_ref().map(|ui| ui.palette.clone()).filter(|_| ok) else {
+                return;
+            };
+            let commands = self.church_mode == "status_commands";
+            let mut data = self.church_status_data.take();
+            let hd = self.draw_modern_hd_unit_status(screen, &source, data.as_mut(), commands, &palette);
+            self.church_status_data = data;
+            if hd {
+                return;
+            }
         }
         if let Ok(frame) = self.compose_church_panel() {
             self.present_native_class_frame(screen, &frame);

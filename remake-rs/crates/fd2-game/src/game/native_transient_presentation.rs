@@ -77,6 +77,7 @@ impl Game {
             damage_pages.push(pages);
             damage_waits.push(wait);
         }
+        self.preflight_modern_hd_transient_expiry(&candidate, &expired, &damage)?;
         self.adopt_native_state_candidate(Some(candidate));
         self.msg = String::new();
         let run = Arc::new(NativeTransientRun { damage, damage_pages, damage_waits, death_flags, expiries });
@@ -170,7 +171,10 @@ impl Game {
             let frame = self.compose_native_transient_expiry(&source, &event.portrait, event.counter)?;
             let mut frames = campaign::native_class_list_opening_frames(&source, &frame)?;
             frames.extend(campaign::native_class_list_closing_frames(&source, &frame)?);
-            Ok(NativeClassUIJob { frames, restore: source, ..Default::default() })
+            // Go 一律建立到期呈現（`newNativeTransientExpiryPresentation`）；忠實模式它只存來源、頭像與外框，世界是 nil。
+            let expiry_text =
+                Some(self.new_native_transient_expiry_presentation(event.unit, event.counter, &event.portrait)?);
+            Ok(NativeClassUIJob { frames, restore: source, expiry_text, ..Default::default() })
         })();
         match job {
             Ok(mut job) => {
@@ -191,6 +195,23 @@ impl Game {
         portrait: &dato::Frame,
         counter: i64,
     ) -> Result<Vec<u8>> {
+        let font = self.native_class_ui.as_ref().and_then(|ui| ui.font.clone());
+        self.compose_native_transient_expiry_with_font(source, portrait, counter, font.as_ref())
+    }
+
+    /// Original Chinese retains the source glyph path. Translations use the same
+    /// text origin and a bounded three-line field to the right of the portrait.
+    ///
+    /// Go：`modern_hd_transient_expiry.go:25`，`func (g *Game) composeNativeTransientExpiryFrame(source []byte, portrait dato.Frame, counter int, font *fdtxt.Font) ([]byte, error)`
+    ///
+    /// 簽名改寫：`font` 是原生字模字型的借用（HD 繪製換成寫入擷取的字型；Go 的 `*fdtxt.Font`）。
+    pub(crate) fn compose_native_transient_expiry_with_font(
+        &mut self,
+        source: &[u8],
+        portrait: &dato::Frame,
+        counter: i64,
+        font: Option<&fdtxt::Font>,
+    ) -> Result<Vec<u8>> {
         let ui = self.native_class_ui.as_ref().ok_or_else(|| game_err!("到期提示缺少對話框素材"))?;
         if self.locale_id.is_empty() || self.locale_id == "zh-Hant" {
             return Ok(campaign::compose_native_transient_expiry_frame(
@@ -198,7 +219,7 @@ impl Game {
                 &ui.dialogue,
                 portrait,
                 ui.strings.as_ref(),
-                ui.font.as_ref(),
+                font,
                 counter,
             )?);
         }

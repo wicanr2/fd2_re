@@ -220,14 +220,12 @@ impl Game {
         self.prepare_native_item_panel_mode(unit, false)
     }
 
-    /// 原版索引色面板：底圖、資料與效果表都備齊才發布；HD 文字快照（`prepareNativeItemPanelText`）屬 R6。
+    /// 原版索引色面板：底圖、資料與效果表都備齊才發布；HD 文字快照（`prepareNativeItemPanelText`）與 HD 介面的
+    /// 預檢（`preflightModernHDItemPanel`，#331 第一片）在它們之後、發布之前。
     ///
     /// Go：`native_item_panel_ui.go:32`，`func (g *Game) prepareNativeItemPanelMode(unit *battle.Unit, allowEmpty bool) bool`
     pub(crate) fn prepare_native_item_panel_mode(&mut self, unit: UnitIdx, allow_empty: bool) -> bool {
         self.clear_native_item_panel();
-        if self.modern_hd_interface_enabled() {
-            todo!("R6: native_item_panel_ui.go:57 preflightModernHDItemPanel／prepareNativeItemPanelText");
-        }
         let (asset_root, portrait_root) = (separated_asset_path(""), separated_asset_path("portraits"));
         if asset_root.is_empty() || self.native_ui_palette.len() < 256 {
             return false;
@@ -250,6 +248,14 @@ impl Game {
         else {
             return false;
         };
+        let Some(mut text) = prepare_native_item_panel_text(&record, &assets, &rows) else {
+            return false;
+        };
+        let palette = self.native_ui_palette.clone();
+        if !self.preflight_modern_hd_item_panel(&mut text.data, &palette) {
+            return false;
+        }
+        self.native_item_panel_text = Some(text);
         self.native_item_panel_base = pixels;
         self.native_item_panel_record = record;
         self.native_item_panel_assets = Some(assets);
@@ -295,7 +301,7 @@ impl Game {
         {
             return false;
         }
-        self.set_native_item_panel_pixels(&pixels)
+        self.publish_native_item_panel_pixels(&pixels, selected)
     }
 
     /// Go：`native_item_panel_ui.go:109`，`func (g *Game) setNativeItemPanelPixels(pixels []byte) bool`
@@ -825,21 +831,38 @@ impl Game {
         Ok(true)
     }
 
-    /// 原版十二格開收動畫：每格依 `native_item_panel_frame_for` 畫三個區塊。
+    /// 原版十二格開收動畫：每格依 `native_item_panel_frame_for` 畫三個區塊。HD 文字層開著時（#331 第一片）
+    /// 面板以擷取字型重合成，被不透明面板蓋住的文字先裁掉，文字列依實際 memmove 區域平移，再疊 HD 外框與頭像。
     ///
     /// Go：`native_item_panel_ui.go:935`，`func (g *Game) drawNativeItemPanel(screen *ebiten.Image) bool`
     pub(crate) fn draw_native_item_panel(&mut self, screen: &mut Picture) -> bool {
-        let Some(panel) = self.native_item_panel.clone() else {
+        let Some(mut panel) = self.native_item_panel.clone() else {
             return false;
         };
         let frame = if self.item_closing { self.item_anim_step } else { 11 - self.item_anim_step }.clamp(0, 11);
         let Ok(pass) = battle::native_item_panel_frame_for(frame) else {
             return false;
         };
-        for region in [pass.left, pass.upper, pass.bottom] {
+        let mut text = Vec::new();
+        if let Some((hd, runs)) = self.compose_modern_hd_item_panel() {
+            (panel, text) = (Arc::new(hd), runs);
+        } else if self.facility_hd_draw_active() && !self.load_err.is_empty() {
+            // Go 在任何模式都在 `loadErr` 非空時回 false；忠實模式（沒有 HD 美術、文字層與介面）維持原本的畫法，
+            // 不讓殘留的錯誤訊息擋掉原版面板（HD 模式與 Go 相同）。
+            return false;
+        }
+        let regions = [pass.left, pass.upper, pass.bottom];
+        for region in regions {
             if !region.enabled || region.width <= 0 || region.height <= 0 {
                 continue;
             }
+            let covered = rect(
+                region.dest_x * 2,
+                region.dest_y * 2,
+                (region.dest_x + region.width) * 2,
+                (region.dest_y + region.height) * 2,
+            );
+            self.clear_modern_hd_text_region(covered);
             let source = panel.sub_image(rect(
                 region.source_x,
                 region.source_y,
@@ -851,6 +874,16 @@ impl Game {
             options.geo_m.translate((region.dest_x * 2) as f64, (region.dest_y * 2) as f64);
             screen.draw_sub_image(source, &options);
         }
+        if self.modern_hd_text.is_some() {
+            let moved = modern_hd_panel_region_text(&text, &regions);
+            self.modern_hd_text.as_ref().unwrap().runs.extend(moved);
+            if let Some(data) = self.native_item_panel_text.take() {
+                self.append_modern_hd_item_panel_chrome(&data.data, &regions, false);
+                self.native_item_panel_text = Some(data);
+            }
+        }
+        let record = self.native_item_panel_record.clone();
+        self.add_modern_hd_panel_portrait(&record, &regions);
         true
     }
 }

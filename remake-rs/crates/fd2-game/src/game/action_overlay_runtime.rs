@@ -623,9 +623,11 @@ impl Game {
                     })),
                     ..Default::default()
                 });
+                g.bind_native_system_end_turn_hd(FULL_REWARD_RESPONSE);
             })),
             ..Default::default()
         });
+        self.bind_native_system_end_turn_hd(FULL_REWARD_CHOICE_CLOSING);
     }
 
     /// 全軍移動走到 selector1 事件格時暫停，交給既有的事件 61／75 擁有者；事件結束才續走。
@@ -815,12 +817,11 @@ impl Game {
     }
 
     /// Go `bindModernHDFullReward(kind)` 與 `bindModernHDSystemConfirmation(kind)`（`modern_hd_full_reward.go:62`、
-    /// `modern_hd_system_confirmation.go:329`，兩者都標 `r8`）：把 HD 外框接到同一個 `nativeClassUIJob`。兩者只在
-    /// HD 狀態存在時動作，忠實模式下 `hd` 是 nil、沒有效果。Go 以指標共用 job，Rust 的 job 不能共用，HD 分支在 R6。
-    pub(crate) fn bind_native_system_end_turn_hd(&mut self, _kind: FullRewardPhase) {
-        if self.native_death_reward_ui.as_ref().is_some_and(|p| p.hd.is_some()) {
-            todo!("R6: modern_hd_full_reward.go:62 bindModernHDFullReward");
-        }
+    /// `modern_hd_system_confirmation.go:329`）：把 HD 外框接到同一個 `nativeClassUIJob`。兩者只在 HD 狀態存在時動作，
+    /// 忠實模式下 `hd` 是 nil、沒有效果。完整獎勵（#331 第一片）以工作序號綁定；系統確認框屬 #331 下一片，它的 `hd`
+    /// 一律是 `None`，建立後才會走到 `todo!`。
+    pub(crate) fn bind_native_system_end_turn_hd(&mut self, kind: FullRewardPhase) {
+        self.bind_modern_hd_full_reward(kind);
         if self.native_system_end_turn_ui.as_ref().is_some_and(|s| s.hd.is_some()) {
             todo!("R6: modern_hd_system_confirmation.go:329 bindModernHDSystemConfirmation");
         }
@@ -865,7 +866,7 @@ impl Game {
     /// R5 階段 2 r5h 逐行移植。第一章走到守門、`drawNativeClassUIJob`（開合幀 36 次）與死亡獎勵訊息的最後一幀
     /// （3 次）；確認框（`nativeSystemEndTurnConfirm`）與回覆延遲／寶箱等鍵兩支沒有走到，照 Go 移植，只由單元測試驗。
     /// HD 的三個 `drawModernHD*` 在忠實模式（`hdPresentationEnabled` 為 false，或對應的 HD 描述是 nil）都回 false；
-    /// 會往下做 HD 呈現時 `todo!("r6:…")`。
+    /// 獎勵訊息與完整獎勵在 #331 第一片移植，系統確認框（`state.hd`）是下一片，仍是 `todo!("r6:…")`。
     pub(crate) fn draw_native_system_end_turn(&mut self, screen: &mut Picture) -> bool {
         if self.native_system_end_turn_ui.is_none()
             || self.native_class_ui.is_none()
@@ -873,19 +874,17 @@ impl Game {
         {
             return false;
         }
-        // Go `hdPresentationEnabled()`（`player_interface.go:32`，`r6`）：介面 HD 或美術 HD。
-        let hd_presentation =
-            self.modern_hd_interface_enabled() || self.modern_story_portraits.as_ref().is_some_and(|set| set.has_hd);
-        if hd_presentation {
-            let state = self.native_system_end_turn_ui.as_ref().unwrap();
-            if state.hd.is_some() {
+        // Go `drawModernHDSystemConfirmation`（#331 下一片）、`drawModernHDRewardMessage`、`drawModernHDFullReward`：
+        // 忠實模式（`hdPresentationEnabled` 為 false，或對應的 HD 描述是 nil）都回 false、沒有副作用。
+        if self.hd_presentation_enabled() {
+            if self.native_system_end_turn_ui.as_ref().is_some_and(|state| state.hd.is_some()) {
                 todo!("r6:modern_hd_system_confirmation.go:drawModernHDSystemConfirmation");
             }
-            if state.reward_message.is_some() && self.font.is_some() {
-                todo!("r6:modern_hd_reward_message.go:drawModernHDRewardMessage");
+            if self.draw_modern_hd_reward_message(screen) {
+                return true;
             }
-            if state.death_reward.as_ref().is_some_and(|p| p.hd.is_some()) {
-                todo!("r6:modern_hd_full_reward.go:drawModernHDFullReward");
+            if self.draw_modern_hd_full_reward(screen) {
+                return true;
             }
         }
         if self.draw_native_class_ui_job(screen) {

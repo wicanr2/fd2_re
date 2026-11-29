@@ -136,11 +136,12 @@ impl Game {
     /// Go：`native_player_input.go:124`，`func (g *Game) beginNativePlayerStatus(u *battle.Unit) error`
     pub(crate) fn begin_native_player_status(&mut self, u: &battle::Unit) -> Result<()> {
         let prepared = self.prepare_native_unit_status_data(Some(u));
-        let (Some((data, status, commands)), 256) = (prepared, self.native_ui_palette.len()) else {
+        let (Some((mut data, status, commands)), 256) = (prepared, self.native_ui_palette.len()) else {
             return Err(game_err!("native player status: panel resources unavailable"));
         };
-        if self.modern_hd_interface_enabled() {
-            todo!("R6: modern_hd_item_panel_chrome.go:98 preflightModernHDItemPanel（HD 狀態面板）");
+        let palette = self.native_ui_palette.clone();
+        if !self.preflight_modern_hd_item_panel(&mut data, &palette) {
+            return Err(game_err!("native player status: {}", self.load_err));
         }
         self.compose_native_map_frame().map_err(|err| err.wrap("native player status: "))?;
         let source = self.native_map_vga.clone();
@@ -256,21 +257,44 @@ impl Game {
     /// Go：`native_player_input.go:214`，`func (g *Game) drawNativePlayerStatus(screen *ebiten.Image)`
     ///
     /// R5 階段 2 r5h 逐行移植。開場與第一章只走到 `s == nil` 的守門。HD 的三條（`drawModernBattlePlayerStatus`、
-    /// `drawModernHDUnitStatus`、`drawModernHDStatusTransition`）在忠實模式（`modernStoryPortraits`、`modernHDText`
-    /// 都是 nil 且介面不是 HD）都回 false、沒有副作用；三者任一成立時 `todo!("r6:…")`。
+    /// `drawModernHDUnitStatus`、`drawModernHDStatusTransition`，#331 第一片）在忠實模式（`modernStoryPortraits`、
+    /// `modernHDText` 都是 nil 且介面不是 HD）都回 false、沒有副作用。只開 HD 美術（F2）時 `drawModernBattlePlayerStatus`
+    /// 以 2 倍畫原生面板區域並疊 HD 頭像；HD 文字層開著時重合成面板與文字。
     pub(crate) fn draw_native_player_status(&mut self, screen: &mut Picture) {
-        if self.native_player_status.is_none() {
+        // 暫時取出狀態：HD 繪製要寫它的凍結快取，同時借用 `self`（字型、文字層、主題）。畫的途中沒有人讀這個欄位。
+        let Some(mut s) = self.native_player_status.take() else {
             return;
-        }
-        if self.facility_hd_draw_active() {
-            todo!(
-                "r6:modern_hd_panel_transition.go:drawModernBattlePlayerStatus、modern_hd_status_text.go:drawModernHDUnitStatus、drawModernHDStatusTransition"
-            );
-        }
-        let s = self.native_player_status.as_ref().unwrap();
-        let frame = if s.frames.is_empty() { s.steady.clone() } else { s.frames[s.frame as usize].clone() };
+        };
         let palette = self.native_ui_palette.clone();
-        self.present_native_class_frame_with_palette(screen, &frame, &palette);
-        self.native_player_status.as_mut().unwrap().drawn = true;
+        let drawn = self.draw_native_player_status_for(screen, &mut s, &palette);
+        s.drawn |= drawn;
+        self.native_player_status = Some(s);
+    }
+
+    fn draw_native_player_status_for(
+        &mut self,
+        screen: &mut Picture,
+        s: &mut NativePlayerStatusState,
+        palette: &ColorPalette,
+    ) -> bool {
+        if self.draw_modern_battle_player_status(screen, s) {
+            return true;
+        }
+        if s.frames.is_empty() {
+            let commands = s.phase == NATIVE_PLAYER_STATUS_COMMANDS;
+            if self.draw_modern_hd_unit_status(screen, &s.source, s.data.as_mut(), commands, palette) {
+                return true;
+            }
+        }
+        let frame = if s.frames.is_empty() {
+            s.steady.clone()
+        } else {
+            if self.draw_modern_hd_status_transition(screen, s.text.as_mut(), s.frame, palette) {
+                return true;
+            }
+            s.frames[s.frame as usize].clone()
+        };
+        self.present_native_class_frame_with_palette(screen, &frame, palette);
+        true
     }
 }

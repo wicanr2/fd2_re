@@ -24,6 +24,9 @@ pub(crate) struct ItemPanelSource<'a> {
     pub(crate) base: &'a [u8],
     pub(crate) item_rows: &'a [u8],
     pub(crate) assets: &'a battle::NativeItemPanelDataAssets,
+    /// Go `d.commandIDs`、`d.commandBook`（#331 第一片：物品列與指令列標籤的封印與位置用；整備的狀態面板沒有指令，傳空）。
+    pub(crate) command_ids: &'a [i64],
+    pub(crate) command_book: &'a [battle::NativeCommandRecord],
 }
 
 impl ItemPanelSource<'_> {
@@ -41,7 +44,7 @@ pub(crate) struct ModernHDItemPanelIcons {
     pub(crate) items: Arc<ModernHDItemPanelValues>,
 }
 
-/// Go：`modern_hd_item_row_labels.go:17`，`modernHDItemRowLabels`（型別；`prepareModernHDItemRowLabels` 屬 #331）。
+/// Go：`modern_hd_item_row_labels.go:17`，`modernHDItemRowLabels`（型別；`prepareModernHDItemRowLabels` 在 `modern_hd_item_row_labels.rs`，#331 第一片）。
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct ModernHDItemRowLabels {
     pub(crate) seal: [u8; 32],

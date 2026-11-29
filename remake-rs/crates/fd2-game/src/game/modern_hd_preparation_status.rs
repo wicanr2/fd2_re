@@ -50,7 +50,14 @@ impl Game {
         }
         let unit = party_roster.get(&self.prep_ids[self.prep_sel as usize])?;
         let record = battle::native_item_panel_record_for_unit(Some(unit)).ok()?;
-        let d = ItemPanelSource { record: &record, base: &self.prep_prompt_source, item_rows: &[], assets: &ui.status };
+        let d = ItemPanelSource {
+            record: &record,
+            base: &self.prep_prompt_source,
+            item_rows: &[],
+            assets: &ui.status,
+            command_ids: &[],
+            command_book: &[],
+        };
         let set = interface_theme(
             &self.interface_mode,
             self.modern_story_portraits.as_ref(),

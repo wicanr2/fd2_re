@@ -40,6 +40,7 @@ impl Game {
             assets,
             command_ids: unit.native_command_ids(),
             command_book: self.native_command_book.clone(),
+            ..Default::default()
         };
         let status = data.compose(&data.assets, false)?;
         if data.command_ids.is_empty() {

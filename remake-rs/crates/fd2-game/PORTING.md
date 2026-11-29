@@ -3366,9 +3366,9 @@ F2（只開 HD 美術）可達的範圍沒有 `todo!`。（已被取代：#330 �
 | 位置 | Go |
 |---|---|
 | `native_story_dialogue.rs` 888、990 | 故事對白文字層與對白框（`modernHDStoryTextFrame`、`presentNativeStoryDialogueFrame`），外框與確認按鈕的圖層已由本片提供 |
-| `action_overlay_runtime.rs` 882、885、888 | 系統確認框、獎勵訊息、完整獎勵（`drawModernHDSystemConfirmation`、`drawModernHDRewardMessage`、`drawModernHDFullReward`），按鈕圖層已提供 |
-| `native_item_panel_ui.rs` 229、`native_player_input.rs` 266 | 單位狀態與道具面板（`preflightModernHDItemPanel`、`drawModernBattlePlayerStatus`），圖示、數值、外框材質已提供 |
-| `native_class_ui_lifecycle.rs` 186、210 | 到期框、狀態轉場（`drawModernHDTransientExpiryMessage`、`drawModernHDStatusTransition`） |
+| `action_overlay_runtime.rs` 882、885、888 | （已被取代：#331 第一片移植獎勵訊息與完整獎勵，系統確認框仍是 `action_overlay_runtime.rs` 825、881）系統確認框、獎勵訊息、完整獎勵（`drawModernHDSystemConfirmation`、`drawModernHDRewardMessage`、`drawModernHDFullReward`），按鈕圖層已提供 |
+| `native_item_panel_ui.rs` 229、`native_player_input.rs` 266 | （已被取代：#331 第一片）單位狀態與道具面板（`preflightModernHDItemPanel`、`drawModernBattlePlayerStatus`），圖示、數值、外框材質已提供 |
+| `native_class_ui_lifecycle.rs` 186、210 | （已被取代：#331 第一片）到期框、狀態轉場（`drawModernHDTransientExpiryMessage`、`drawModernHDStatusTransition`） |
 | `native_player_movement.rs` 191 | `prepareModernHDMovementPanel` |
 | `main.rs` 12153、12156、12204 | 指令環（`drawModernHDMapRing`、`drawModernNativeMapRing`、`drawModernActionIcon`） |
 | `native_command9_player_presentation.rs` 225、241、`native_ch28_post_present.rs` 276、378、`native_ch20_sky_key.rs` 304、430、`native_field_event61.rs` 125、267、`modern_hd_player9_map.rs`、`modern_hd_compound_map_source.rs` | HD 地圖人物與特殊幀（`drawPreparedModernHDMapFrame` 與各 `prepareModernHD*`） |
@@ -3395,3 +3395,97 @@ Rust 新增：面板圖示、服務圖示、不完整的群組與內嵌圖示契
 | `tools/rust_hd_load_measure.sh` | 見「載入量測」 |
 
 第 2 到 30 章的受控重播沒有在這一輪跑（主迴圈執行）。原版與 F2 的畫面不變靠現有測試保證（原版與 F2 的整備、設施、商店、教會畫格測試全數通過，沒有新增可達的 `todo!`）。
+
+### R6 HD 單位狀態、道具面板、到期框與獎勵（#331 第一片）
+
+開關仍固定原版：`main.rs` 把 `interface_mode` 設成原版，工具列「介面」鈕只切標題選單，這一片都沒有動。HD 介面與 HD 文字層由測試設 `interface_mode = PLAYER_INTERFACE_HD`（`enable_hd_text`）或直接給 `modern_hd_text` 驗證。只開 F2（HD 美術）時沒有 HD 文字層：狀態面板與道具面板的區域照原生像素以 2 倍畫，只多疊 HD 頭像；到期框與獎勵的原生對話框像素蓋在凍結的 HD 世界上，外框與文字沿原生。原版（F2、F11 都關）的每個新分支都在 `modern_story_portraits`、`modern_hd_text` 或 `modern_hd_interface_enabled()` 之後，畫格、狀態、延遲與 ACK 不變。
+
+移植的 Go：
+
+- `modern_hd_panel_transition.go` 全部：`snapshotNativeStatusTransition`（帶來源畫格與狀態資料）、`nativeStatusTransitionPass`、`modernHDPanelRegionText`、`composeModernHDUnitStatus`、`drawModernHDStatusRegions`、`drawModernHDStatusTransition`、`drawModernBattlePlayerStatus`。
+- `modern_hd_status_text.go`：`drawModernHDUnitStatus` 與 `nativeUnitStatusData` 的四個凍結快取（`itemChrome`、`itemValues`、`rowLabels`、`itemIcons`，`Arc` 共用）。
+- `modern_hd_panel_portrait.go`：`addModernHDPanelPortrait`（頭像裁切跟著 memmove 的實際目的地）。
+- `modern_hd_item_row_labels.go`：`modernHDItemRowLabelsSeal`、`prepareModernHDItemRowLabels`（物品列「+AP／+DP／+HP／+MP」與指令列「-MP」標籤）。
+- `modern_hd_item_panel_chrome.go` 其餘：`ensureModernHDItemPanelChrome`、`preflightModernHDItemPanel`、`modernHDItemPanelPlacements`、`appendModernHDItemPanelChrome`、`stageModernHDItemPanels`。
+- `modern_hd_item_text.go`：`nativeItemPanelTextData`、`prepareNativeItemPanelText`、`publishNativeItemPanelPixels`、`composeModernHDItemPanel`、`clearModernHDTextRegion`。接線：`prepareNativeItemPanelMode`、`refreshNativeItemPanelMode`、`drawNativeItemPanel`、`beginNativePlayerStatus`、`drawNativePlayerStatus`、`beginNativeChurchStatus` 與教會狀態的三種轉場快照、`drawNativeChurchStatus`、`drawNativeClassUIJob` 的狀態轉場分支。
+- `modern_hd_transient_expiry.go` 全部（`stageModernHDTransientExpiry` 見下）：`composeNativeTransientExpiryFrame`（`compose_native_transient_expiry_with_font`）、`newNativeTransientExpiryPresentation`、`prepareModernHDTransientExpiryWorld`、`preflightModernHDTransientExpiry`（預覽鏈）、`modernHDTransientExpiryRegion`、`modernHDTransientExpiryPortraitAllowed`、`drawModernHDTransientExpiryMessage`。接線：`beginNativeTransientPhases` 的預檢、`runExpiry` 建立到期呈現、`drawNativeClassUIJob`、對話頭像的隱藏條件（`window_overlay_brightness`）。
+- `modern_hd_reward_message.go` 全部：`prepareModernHDRewardWorld`、`modernHDRewardRegion`、`drawModernHDRewardMessage`；接線：`beginNativeDeathRewardMessage`、`acknowledgeNativeDeathRewardMessage`（開框、關框的工作序號）、`drawNativeSystemEndTurn`。
+- `modern_hd_full_reward.go` 全部：`modernHDFullRewardSeal`、`bindModernHDFullReward`、`modernHDFrame`、`fullRewardFrameAt`、`prepareModernHDFullRewardWorld`、`modernHDWrittenRuns`、`modernHDSubtractRect`、`drawModernHDFullReward`，補上 `fullRewardResponse` 常數；接線：`runPendingNativeDeathRewards` 建立 `prompt.hd`、`beginNativeDeathRewardSelectorCancel`、`confirmNativeSystemEndTurn` 的收合與放棄回覆的綁定、`stepNativeSystemEndTurn`。
+- `modern_hd_map_gpu.go` 的 `drawModernHDMapFrame` 與 `modern_hd_map_runtime.go` 的 `modernHDMapFrameAdmission`：到期框、完整獎勵、獎勵訊息凍結的世界直接畫（`drawPreparedModernHDMapFrame(frame, false)`），並准入。
+- `player_interface.go` 的 `hdPresentationEnabled`。
+
+#### 凍結的 HD 世界（偏離 Go）
+
+Go 的到期框、獎勵訊息與完整獎勵在建立時以 `freezeNativeCommand9MapInput` 凍結 `nativeMapFrameSource`（借用素材的 `NativeFrameInput`）、包成 `modernHDCompoundMapScene`，再由 `prepareModernHDCommandSteadyStage` 重做 HD 世界。這一串（`freezeCompoundMapInput`、`newModernHDCompoundMapScene`、`validate`、`digest`）屬 #334，Rust 的 `NativeFrameInput` 不能存進 `Game`，本片沒有移植。改法（`modern_hd_steady_world.rs`）：
+
+- 每次穩定合成（不走行、沒有回合橫幅，與 Go 發布 `nativeMapFrameSource` 的條件相同）且主題有 125 組 HD 地圖人物，`compose_native_map_frame_buffers` 把當時準備好的 HD 世界連同原生 VGA 畫格記進 `Game.native_map_hd_steady`（`prepare_hd_map` 的結果；失敗時記錯誤，凍結時才回報，同 Go 的 `scene.err`）。已經在 Draw 內合成 HD 世界時直接取同一張，不重做。
+- 凍結（`freeze_modern_hd_steady_world`）核對記下的 VGA 與呼叫端的來源相同（Go `bytes.Equal(vga, g.nativeMapVGA)`），補原生邊框（用凍結時的色盤）與 `overlays_above_ui`（`prepareModernHDCommandSteadyStage` 的結尾）。
+- 世界在合成當下用合成當下的色盤準備，Go 在凍結時用當時的色盤重準備；兩者之間色盤不變時相同（獎勵訊息與完整獎勵都是剛合成完就凍結）。`validate` 的重組比對不做，因為世界直接來自那次合成。
+- 主題身分：Go 比 `*modernStoryPortraitSet` 指標，Rust 比 `Game.modern_theme_epoch`（發布主題、關閉主題各加一）。演出持有的 `theme` 是建立時的 `modern_theme_token()`（沒有主題是 0），不符的世界不畫、不准入。Go 的 `applyTheme` 對進行中的演出用凍結來源重做世界（`stageModernHDTransientExpiry`、`prepareModernHDRewardWorld`／`prepareModernHDFullRewardWorld` 的 `set` 參數），Rust 沒有凍結來源，所以演出進行中換主題時舊世界作廢，剩下的畫格畫原生對話框全畫面（失敗即關閉的退路，不畫近似畫面）。演出一結束下一個演出用新主題。`stageModernHDTransientExpiry` 因此維持 `r8`。
+- 預覽（`nativeTransientFocusPreview`）把 `native_map_hd_steady` 一併存回（`NativeTransientPreviewSaved`）。
+
+#### 其他偏離 Go 的地方
+
+- `ModernHDFullReward` 沒有 `scene` 與 `ui`：`ui`（Go 指向 `g.nativePreparationUI`）改讀 `self.native_preparation_ui`，封印含確認按鈕圖格像素；`job` 是工作序號。`prepareModernHDFullRewardWorld` 只移植建立時的檢查（外框、確認按鈕、封印、頭像、世界來源），換主題時對 `state`、`job`、開框畫格的逐項比對隨世界重做一起不移植。
+- `NativeClassUIJob` 新增 `serial`（`Game::next_native_class_job_serial`）：Go 以 `*nativeClassUIJob` 指標辨認「哪個擁有者的工作」，Rust 的工作不共用，擁有者記下建立時取的序號（獎勵訊息的 `opening_job`／`closing_job`、完整獎勵的 `hd.job`）。
+- `NativeDeathRewardUIState` 在 Rust 有兩份（`native_death_reward_ui` 與結束回合狀態的 `death_reward`），完整獎勵的綁定同時更新兩份；繪製讀結束回合那份（Go 是同一個指標）。`prompt.hd` 只在 HD 呈現開著時建立（忠實模式不讀它、也不會失敗）；到期呈現照 Go 一律建立。
+- 狀態資料以 `&mut NativeUnitStatusData` 傳入（Go 的指標，函式寫它的凍結快取）：呼叫端先把資料從擁有者取出（`native_player_status`、`native_item_panel_text`、`church_status_data`、教會工作的 `status_text`），用完放回。
+- `stageModernHDItemPanels` 回傳 `StagedItemPanels`（`publish`）；Rust 的主題發布（`install_modern_theme_art`）在備好主題之後、發布之前呼叫，失敗時主題不變；關閉主題時 HD 介面開著才備（`interfaceThemeForArt(nil)`）。`player_interface.go` 的 `setInterfaceMode` 屬下一片。
+- `drawNativeItemPanel` 的 `loadErr` 守門（Go 在任何模式 `loadErr` 非空就回 false）只在 HD 呈現開著時生效，忠實模式維持原本的畫法，不讓殘留的錯誤訊息擋掉原版面板。
+- `ModernHDItemRowLabels` 的標籤迭代順序依索引遞增（Go 是 `map` 隨機）。`ItemPanelSource` 加 `command_ids`、`command_book`。
+- 沒有移植：`modern_hd_item_map.go`（AI 物品使用的地圖演出，屬 #332）、`rebuildNativeItemPanelContents`（商店裝備面板，`r8`；移植時要補寫 `native_item_panel_text`）。
+
+#### KNOWN_DIFFERENCES
+
+| 名稱 | 差異 | 影響 |
+|---|---|---|
+| `hd-world-from-steady-compose` | 到期框、獎勵訊息與完整獎勵的 HD 世界取最近一次穩定合成準備好的世界，不經凍結輸入與 `modernHDCompoundMapScene` | 色盤在合成與凍結之間改變時，世界仍是合成當下的色盤（目前三個呼叫端都是剛合成完就凍結） |
+| `hd-world-theme-switch-invalidates` | 演出進行中換主題，舊世界作廢，不替新主題重做 | 該演出剩下的畫格畫原生對話框，下一個演出用新主題 |
+| `class-job-serial` | `*nativeClassUIJob` 指標相等改工作序號 | 等價 |
+| `death-reward-prompt-two-copies` | `nativeDeathRewardUI` 與結束回合狀態各一份提示，綁定同時更新 | 等價 |
+| `item-panel-load-err-guard-hd-only` | `drawNativeItemPanel` 的 `loadErr` 守門只在 HD 呈現開著時生效 | 只影響忠實模式下殘留的 `loadErr` |
+
+#### 每幀成本
+
+- 單位狀態與道具面板在 HD 文字層開著時每幀重合成（Go 同）：`compose_modern_hd_unit_status` 與 `compose_modern_hd_item_panel` 複製一份 `NativeItemPanelDataAssets` 給擷取字型用（`modern_hd_church_item_assets` 取走所有權）。四個凍結快取（外框、數值、列標籤、圖示）在來源封印沒變時沿用同一份 `Arc`，每幀只算封印的雜湊。只開 F2 時沒有 HD 文字層，這兩個函式第一行就返回。
+- 穩定合成多準備一張 HD 世界（只在 HD 地圖美術開著且不是 Draw 內合成時；Draw 內合成本來就準備，只多複製一次 `ModernHDMapFrame`，內含的圖以 `Arc` 共用）。
+- 凍結世界每次只複製一次框架與背景。獎勵訊息與完整獎勵的畫格每幀由原生產生器重播（Go 同），遮罩（完整獎勵）每幀兩次重播。
+
+#### 仍停在 `todo!` 的分支
+
+只開 F2 可達的範圍：單位狀態、道具面板、教會狀態檢視、到期框、獎勵訊息、完整獎勵沒有 `todo!`。系統確認框（`modern_hd_system_confirmation`）的建立在 `main.rs` 之外沒有呼叫端，`NativeSystemEndTurnUIState.hd` 一律是 `None`，`action_overlay_runtime.rs` 的兩處 `todo!`（`bindModernHDSystemConfirmation`、`drawModernHDSystemConfirmation`）只有建立後才走得到。
+
+開關打開後整體仍走得到的 `todo!`（下一片與後續）：
+
+| 位置 | Go | 歸屬 |
+|---|---|---|
+| `action_overlay_runtime.rs` bind、draw 兩處 | `bindModernHDSystemConfirmation`、`drawModernHDSystemConfirmation` | #331 下一片 |
+| `native_system_info_ui.rs` | `drawModernHDSystemInfoUI`（HD 介面） | #331 下一片 |
+| `native_player_movement.rs` 191 | `prepareModernHDMovementPanel`（HD 介面） | #331 下一片 |
+| `native_story_dialogue.rs` 345、521、888、990 | 故事對白的 HD 外框與文字層 | #331 下一片 |
+| `title.rs` 802 | `drawModernHDTitleMenuItem` | #331 下一片 |
+| `main.rs` 11004 | `prepareModernHDMapHUDPanel`（HD 介面的地圖 HUD） | #331 下一片或 #332 |
+| `main.rs` 8893、8915、9914、12175、12178、12226 | 列震動、索引轉場、戰鬥狀態欄、指令環 | #332 |
+| `present.rs`、`modern_hd_battle_runtime.rs`、`native_physical_body.rs`、`native_palette_ramp.rs`、`modern_hd_indexed_transition.rs` | HD 戰鬥與索引轉場 | #333、#332 |
+| `native_command9_player_presentation.rs`、`native_ch28_post_present.rs`、`native_ch20_sky_key.rs`、`native_field_event61.rs`、`modern_hd_player9_map.rs`、`modern_hd_compound_map*.rs`、`modern_hd_commands10_12_map.rs` | HD 指令演出與特殊幀（含 `modernHDCompoundMapScene`） | #334 |
+
+#### 測試
+
+移植的 Go 測試：`TestModernHDTransientExpiryNativeCoverage`、`TestModernHDTransientExpiryRejectsBeforeCountdown`、`TestModernHDTransientExpiryNativeChain`、`TestModernHDRewardPanelCoverage`、`TestModernHDRewardTextAndNativeAssets`（繪製部分）、`TestModernHDFullRewardGlyphClears`、`TestModernHDFullRewardChromeRejectsBeforeQueue`、`TestModernHDFullRewardQuestion` 的回覆逐格揭露部分，以及狀態與道具面板的 `TestModernHDStatusSnapshotMatchesLegacyComposition`、`TestModernHDStatusChurchAndPlayerKeepIndexedTransitions`、`TestModernHDPanelRegionsMoveBothTextAndClip`、`TestModernHDStatusTransitionsKeepSnapshotAndIndexedCache`、`TestModernHDStatusSnapshotKeepsEmptyCommandCache`、`TestModernHDItemEveryTransitionPassHasTranslatedText`、`TestModernBattleStatusPreservesUncoveredTextAndFaithfulCache`、`TestModernHDItemSelectionUsesRawSlotsAndKeepsIndexedCache`、`TestModernHDItemEmptyAndEquipRollbackKeepSnapshot`（空面板半段）、`TestModernHDItemOcclusionKeepsExactlyTheOuterArea`、`TestModernHDRowLabelSourcesAndLayout`、`TestModernHDRowLabelFreezeAndAtomicTheme`、`TestModernHDItemPanelChromeFreezeAndStaging`。
+未移植：全部 `*GPU*`（含 `TestModernHDItemPanelStatusGameGPU`）、`*Prototype*` 與截圖收據；`TestModernHDRewardTextAndNativeAssets` 結尾與 `TestModernHDFullRewardSource` 對 `applyTheme` 的逐項比對（Rust 不替進行中的演出重做世界）；`TestModernHDItemEmptyAndEquipRollbackKeepSnapshot` 的商店裝備半段（`rebuildNativeItemPanelContents`，`r8`）。
+
+Rust 新增：
+- 凍結世界：到期框、獎勵訊息、完整獎勵的世界取自穩定畫格，主題序號改變後作廢；到期框頭像只在主題相符時不被暫時介面隱藏。
+- 只開 F2：狀態面板、道具面板的原生像素加 HD 頭像；獎勵訊息在沒有完整 HD 世界時保留原生全畫面，世界不完整時報錯而不畫近似畫面。
+- HD 介面：狀態面板三塊外框（`status`）、數值層與外殼圖層，玩家狀態窗開著時 `status` 以外的面板隱藏；凍結外框跨幀沿用同一份 `Arc`；完整獎勵各階段的工作綁定（兩份提示一致）。
+- `real_art_*`（正式 HD 圖包，`tools/rust_r6_facility.sh`）：`real_art_reward_message_draws_over_the_frozen_hd_world`、`real_art_full_reward_prompt_draws_over_the_frozen_hd_world`、`real_art_expiry_draws_over_the_frozen_hd_world`，逐幀確認畫的是凍結世界，獎勵訊息在換主題後世界作廢。這三項另需原版 FLAME2（`FD2_FLAME2_DIR`），`rust_r6_facility.sh` 因此多掛一個唯讀目錄。
+
+驗證（2026-11-29，工作樹 `work/wt-status`，建置目錄 `target-shop`）：
+
+| 命令 | 結果 |
+|---|---|
+| `tools/rust_game_test.sh` | `cargo fmt --check`、`cargo clippy --all-targets -D warnings` 通過；`cargo test` 832 passed、0 failed、32 ignored（相對第六片的 805 項新增 27 個、3 個 `#[ignore]` 的 `real_art_*`） |
+| `tools/rust_r6_facility.sh`（私人 HD 圖包） | 11 passed（原有 8 項加三項 `real_art_*`） |
+| `tools/rust_r6_hd_text.sh` | 1 passed（襯線字型） |
+
+第 2 到 30 章的受控重播與 `fd2-app` clippy 沒有在這一輪跑（`fd2-app` 未改）。原版與 F2 的畫面不變靠現有測試保證（原版、F2 的整備、設施、商店、教會、玩家狀態、道具面板、到期與獎勵畫格測試全數通過）。
