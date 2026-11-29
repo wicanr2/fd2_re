@@ -310,20 +310,14 @@ impl ModernBattlePanelText {
     }
 }
 
-/// Go：`modern_hd_battle_panel.go:224`，`func drawModernBattlePanelInk(dst *image.RGBA, f *Font, value string, rect image.Rectangle, maximum int, ink color.RGBA) error`
-pub(crate) fn draw_modern_battle_panel_ink(
-    dst: &mut Rgba,
+/// `drawModernBattlePanelInk` 的字級搜尋：從 `maximum`（乘字級倍率後取整）往下找第一個外框加 2 還放得進 `rect` 的字級。
+/// 回傳該字級的 face 與外框（`font.BoundString` 取 Floor／Ceil）。
+fn fit_modern_battle_panel_ink(
     f: &mut Font,
     value: &str,
     rect: Rectangle,
     maximum: i64,
-    ink: ColorRgba,
-) -> Result<()> {
-    // R4 E 組（主代理指派）：Go 的 `prepareNativePlayerMovement` 與物理演出在字型有 TTF、`localeEntities`
-    // 存在時就收集 HD 面板文字，`renderBattlePanelText` 以 `raster` 預檢（忠實模式也一樣），預檢失敗會讓流程
-    // 回錯誤。這裡照 Go 移植「找得到不超框字級」的量測與兩個錯誤；字形點陣化（`font.Drawer` 的陰影與前景
-    // 兩次 `DrawString`）只有 HD 繪製讀（R6），Rust 不在畫布上畫字、直接回成功，所以 `raster` 的畫布與 `key` 沒有文字墨跡
-    // （KNOWN_DIFFERENCES `panel-ink-measure-only`；只有 HD 繪製讀它們）。
+) -> Result<(Arc<FontFace>, Rectangle)> {
     // Go `int(f.effectiveScale(float64(maximum)))`：轉整數時向零截斷。
     let maximum = f.effective_scale(maximum as f64) as i64;
     let mut size = maximum;
@@ -332,9 +326,9 @@ pub(crate) fn draw_modern_battle_panel_ink(
         let Some(face) = face else {
             return Err(GameError::new("modern HD panel: font unavailable"));
         };
-        // Go `font.BoundString(face, value)` 再取 `Floor`／`Ceil`。量測器的 `bound_string` 對應 Ebiten
-        // `text.BoundString`（v2.6.6 `text/text.go:281`）；單行字串兩者的聯集相同（`fixed.Rectangle26_6.Union`
-        // 略過空矩形，x/image v0.12.0 `font/font.go:245` 另以 `!b.Empty()` 略過），面板字串都沒有換行。
+        // Go `font.BoundString(face, value)` 再取 `Floor`／`Ceil`。量測器的 `bound_string` 對應 Ebiten `text.BoundString`
+        // （v2.6.6 `text/text.go:281`）；單行字串兩者的聯集相同（`fixed.Rectangle26_6.Union` 略過空矩形，x/image
+        // v0.12.0 `font/font.go:245` 另以 `!b.Empty()` 略過），面板字串都沒有換行。
         // R5 r5f 起 `load_font_sized` 讀到字型就注入量測器，`face_for` 回 `Some` 時一定有（同 `face_for` 的 `expect`）。
         let measure = f
             .measure
@@ -346,11 +340,56 @@ pub(crate) fn draw_modern_battle_panel_ink(
             size -= 1;
             continue;
         }
-        // R6：`pen := fixed.P(rect.Min.X-box.Min.X, rect.Min.Y-box.Min.Y)`，先以 RGBA{12,22,38,ink.A} 在
-        // pen+(2,2) 畫陰影，再以 `ink` 在 pen 畫前景，目的端是 `dst.SubImage(rect)`。
-        return Ok(());
+        return Ok((face, bounds));
     }
     Err(game_err!("modern HD panel: text exceeds safe rectangle: {:?}", value))
+}
+
+/// Go：`modern_hd_battle_panel.go:224`，`func drawModernBattlePanelInk(dst *image.RGBA, f *Font, value string, rect image.Rectangle, maximum int, ink color.RGBA) error`
+///
+/// 戰鬥面板的預檢版（R4 E 組）：Go 的 `prepareNativePlayerMovement` 與物理演出在字型有 TTF、`localeEntities` 存在時就收集
+/// HD 面板文字，`renderBattlePanelText` 以 `raster` 預檢（忠實模式也一樣），預檢失敗會讓流程回錯誤。這裡照 Go 移植「找得到
+/// 不超框字級」的量測與兩個錯誤；字形點陣化只有 HD 繪製讀，戰鬥面板的 `raster` 畫布與 `key` 沒有文字墨跡
+/// （KNOWN_DIFFERENCES `panel-ink-measure-only`）。設施、整備與物品面板的小圖用 [`paint_modern_battle_panel_ink`]，那裡畫字。
+pub(crate) fn draw_modern_battle_panel_ink(
+    dst: &mut Rgba,
+    f: &mut Font,
+    value: &str,
+    rect: Rectangle,
+    maximum: i64,
+    ink: ColorRgba,
+) -> Result<()> {
+    let _ = (&dst, ink);
+    fit_modern_battle_panel_ink(f, value, rect, maximum).map(|_| ())
+}
+
+/// Go：`modern_hd_battle_panel.go:224`，`func drawModernBattlePanelInk(dst *image.RGBA, f *Font, value string, rect image.Rectangle, maximum int, ink color.RGBA) error`
+///
+/// 畫字版（#330 第六片）：目的端是 [`Picture`]（預乘 RGBA），字形先以 `RGBA{12, 22, 38, ink.A}` 在 `pen + (2, 2)` 畫陰影，
+/// 再以 `ink` 在 `pen` 畫前景，`pen = (rect.Min.X - box.Min.X, rect.Min.Y - box.Min.Y)`，只寫入 `rect` 內（Go
+/// `dst.SubImage(rect)`）。字級搜尋與錯誤同 [`draw_modern_battle_panel_ink`]。點陣化是 zeno（非零規則），不是 Go 的 `vector`
+/// （KNOWN_DIFFERENCES `ttf-raster-coverage`）。
+pub(crate) fn paint_modern_battle_panel_ink(
+    dst: &mut Picture,
+    f: &mut Font,
+    value: &str,
+    rect: Rectangle,
+    maximum: i64,
+    ink: ColorRgba,
+) -> Result<()> {
+    let (face, bounds) = fit_modern_battle_panel_ink(f, value, rect, maximum)?;
+    let measure = f.measure.0.clone().expect("drawModernBattlePanelInk：face_for 成功卻沒有 TextMeasure");
+    let pen = (((rect.min.x - bounds.min.x) << 6) as i32, ((rect.min.y - bounds.min.y) << 6) as i32);
+    measure.draw_ink(
+        &face,
+        dst,
+        rect,
+        (pen.0 + (2 << 6), pen.1 + (2 << 6)),
+        value,
+        ColorRgba { r: 12, g: 22, b: 38, a: ink.a },
+    );
+    measure.draw_ink(&face, dst, rect, pen, value, ink);
+    Ok(())
 }
 
 /// Rust 新增：Go 以 `previous.font == p.font` 比較 `*Font` 指標。Rust 的 `ModernBattlePanelText` 存字型複本，

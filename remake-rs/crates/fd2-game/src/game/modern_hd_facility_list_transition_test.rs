@@ -439,21 +439,9 @@ fn hd_text_layer_splits_the_greeting_and_moves_the_list_text() {
     }
 }
 
-/// 裝備收件人的 HD 比較圖示在 HD 文字層下是 `todo!`（`prepareModernHDShopComparison`，TTF 字面與圖格雜湊還沒移植），
-/// 失敗即關閉，不畫成沒有圖示的近似畫面。
-#[test]
-#[should_panic(expected = "prepareModernHDShopComparison")]
-fn equipment_recipient_comparison_fails_closed_under_hd_text() {
-    let Some(mut g) = transition_game(None) else { panic!("prepareModernHDShopComparison（略過：沒有素材）") };
-    bound_list(&mut g, "shop", "recipient_equipment", 1, false, false);
-    enable_hd_text(&mut g);
-    job_mut(&mut g, "shop").frame = 2;
-    let mut screen = Picture::new_image(640, 400);
-    g.draw_native_shop_ui_job(&mut screen);
-}
-
-/// 物品清單（購買）：綁定核對原生物品列；HD 圖示的放置（`uiPanelIcons` 載入器未移植）在沒有圖示的主題下等於 Go 的
-/// 退路，整個清單轉場不畫 HD。
+/// 物品清單（購買）：綁定核對原生物品列；HD 文字層下主題沒有面板圖示（`uiPanelIcons`）時，物品列的放置不成立，整個清單
+/// 轉場退回原生畫格（同 Go 載入沒有圖示的舊清冊）。有圖示的放置見 `modern_hd_facility_item_rows_test.rs`，裝備收件人的
+/// 比較標籤見 `modern_hd_shop_comparison_test.rs`。
 #[test]
 fn item_lists_bind_and_item_rows_are_a_closed_door_without_icons() {
     let set = transition_set();

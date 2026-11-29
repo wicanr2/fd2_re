@@ -4,7 +4,7 @@
 //! HD 檔：型別只保留第一章忠實模式執行到的欄位，其餘欄位與函式在 R6。
 //!
 //! #330 第三片：`compose`、`composeFrame`（整備轉場每一格的重播）與 `drawModernHDPreparationTransition` 的 F2 部分
-//! （城鎮 HD 場景背景）。`modernHDText` 非 nil 的文字分支屬 #330 下一片。
+//! （城鎮 HD 場景背景）。#330 第六片：`modernHDText` 非 nil 的文字分支（擷取每一格的文字列）。
 
 use super::*;
 
@@ -183,9 +183,10 @@ impl NativePreparationTransitionText {
 impl Game {
     /// Go：`modern_hd_preparation_transition.go:93`，`func (g *Game) drawModernHDPreparationTransition(screen *ebiten.Image, job *nativeClassUIJob) bool`
     ///
-    /// 簽名改寫：工作取自 `self.native_class_ui_job`（Go 由呼叫端傳入同一個）。只開 F2（`modernHDText` 為 nil）時
-    /// `modernHDFacilityFont` 回傳原字型，只剩城鎮 HD 場景背景一條路；`modernHDText` 非 nil 的文字畫法是 #330 下一片，
-    /// `todo!`。背景畫不出來（沒有凍結來源、沒有設施場景）回 `false`，由呼叫端畫原版畫格。
+    /// 簽名改寫：工作取自 `self.native_class_ui_job`（Go 由呼叫端傳入同一個）。城鎮字型換成寫入擷取的呈現器
+    /// （`modernHDFacilityFont`；沒有 HD 文字層時就是原字型）：有城鎮來源與設施場景時畫在城鎮 HD 場景上
+    /// （`drawModernHDPreparationBackground`，HD 文字層下另做文字遮罩），否則 HD 文字層把這一格的原生畫格呈現出來並
+    /// 併入擷取的文字列。背景與文字層都不成立時回 `false`，由呼叫端畫原版畫格。
     pub(crate) fn draw_modern_hd_preparation_transition(&mut self, screen: &mut Picture) -> bool {
         // 沒有美術也沒有 HD 文字：背景一定回 false、文字分支也不成立（原版模式不必複製工作快照）。
         if self.native_class_ui.is_none() || self.modern_story_portraits.is_none() && self.modern_hd_text.is_none() {
@@ -198,17 +199,27 @@ impl Game {
             return false;
         };
         let frame = job.frame;
-        let font = d.assets.status.font.clone();
+        let capture = ModernHDIndexedText::new(self.native_class_ui.as_ref().unwrap().palette.clone());
+        let font = self.modern_hd_facility_font(d.assets.status.font.as_ref(), Some(&capture));
         let mut compose = |_: &mut Game, source: &[u8]| match d.compose_frame(frame, source, font.as_ref()) {
             Some(frame) => (frame, true),
             None => (Vec::new(), false),
         };
-        if self.draw_modern_hd_preparation_background(screen, d.town.as_ref(), &d.source, &mut compose, None) {
+        if self.draw_modern_hd_preparation_background(screen, d.town.as_ref(), &d.source, &mut compose, Some(&capture))
+        {
             return true;
         }
         if self.modern_hd_text.is_none() || self.font.is_none() {
             return false;
         }
-        todo!("r6:modern_hd_preparation_transition.go:drawModernHDPreparationTransition 的 HD 文字分支（#330 下一片）")
+        let (rebuilt, ok) = compose(self, &d.source);
+        if !ok {
+            return false;
+        }
+        self.present_native_class_frame(screen, &rebuilt);
+        if let Some(text) = self.modern_hd_text.as_ref() {
+            text.runs.extend(capture.lock().runs.clone());
+        }
+        true
     }
 }

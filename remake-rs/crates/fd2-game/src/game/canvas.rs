@@ -334,6 +334,13 @@ impl Picture {
         self.pix.copy_from_slice(pix);
     }
 
+    /// Rust 新增：直接改寫像素（#330 第六片）。只給 CPU 預先合成的離屏圖用（新建的畫布、複製出來的圖示、字形點陣化的目的端），
+    /// 不是 `Game::draw` 收到的畫面；GPU 模式的畫面目標沒有 CPU 像素，與 [`Picture::read_pixels`] 一樣失敗即關閉。
+    pub fn pixels_mut(&mut self) -> &mut [u8] {
+        assert!(!display_list::is_target(self), "GPU 模式錄製中不能直接改寫畫面目標的像素");
+        &mut self.pix
+    }
+
     /// Ebiten `img.ReadPixels`：預乘 alpha 的 RGBA8。GPU 模式錄製中讀畫面目標會 panic（失敗即關閉）。
     pub fn read_pixels(&self) -> &[u8] {
         assert!(!display_list::is_target(self), "GPU 模式錄製中不能 ReadPixels 畫面目標");

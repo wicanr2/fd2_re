@@ -190,7 +190,7 @@ pub(crate) fn picture_scene_id(screen: &Picture) -> usize {
 }
 
 /// Go `image.Rectangle.In`：`r` 的每個點都在 `s` 內；空的 `r` 恆為真。
-fn rect_in(r: Rectangle, s: Rectangle) -> bool {
+pub(crate) fn rect_in(r: Rectangle, s: Rectangle) -> bool {
     if rect_empty(&r) {
         return true;
     }

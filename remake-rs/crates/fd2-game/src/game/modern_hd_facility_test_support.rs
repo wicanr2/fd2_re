@@ -189,6 +189,7 @@ pub(crate) fn real_theme_set() -> ModernStoryPortraitSet {
     set.load_story_portraits(&catalog, &pack).expect("頭像");
     set.load_map_art(&catalog, &pack).expect("地圖美術");
     set.load_facility_art(&catalog, &pack).expect("設施美術");
+    set.load_ui_icon_art(&catalog, &pack).expect("圖示美術");
     set
 }
 
@@ -409,4 +410,107 @@ pub(crate) fn success_bank(game: &Game, resource: i64) -> ModernFacilitySuccessB
         scene: Some(scene),
         ..Default::default()
     }
+}
+
+// ---- #330 第六片：HD 圖示（面板、服務選單、內嵌）的合成素材 ----
+
+/// 原版 FDOTHER #5 的混合編碼圖格（面板圖示、內嵌圖示的原生來源）。素材包不在時回 `None`。
+pub(crate) fn original_panel_entries() -> Option<fdother::SeparatedItemPanelEntries> {
+    crate::test_support::input("FD2_ASSET_PACK", "ui/fdother_005_item_panel/resource.json")?;
+    Some(fdother::load_separated_item_panel_entries(separated_asset_path("ui")).expect("FDOTHER #5"))
+}
+
+/// 服務選單圖示的原版資源目錄（Go `loadModernHDServiceIcon` 的 `folder`）。
+pub(crate) fn service_folder(resource: i64) -> String {
+    if resource == 14 { "ui/fdother_014_church".to_string() } else { format!("shop/FDOTHER_{resource:03}") }
+}
+
+/// 服務選單圖示的原版 24×20 圖格：直接讀資源目錄的 `entry_NNN/frame.png`（與載入器同一條來源）。
+pub(crate) fn original_service_cell(resource: i64, index: i64) -> fdother::RawCell {
+    let path = Path::new(&separated_asset_path(&service_folder(resource))).join(format!("entry_{index:03}/frame.png"));
+    let (_, _, pixels) = decode_indexed_png(&std::fs::read(path).expect("原版服務圖格")).expect("索引色");
+    fdother::RawCell { width: 24, height: 20, pixels }
+}
+
+/// 一張圖示的清冊項目（契約欄位齊全）；PNG 寫進 `dir`。`native` 是原生圖格描述，`size` 是 HD 圖的寬高。
+fn ui_icon_entry(dir: &Path, name: &str, resource: i64, native: &ModernLMIHDDescriptor, size: (u32, u32)) -> Value {
+    let png = flat_png(size.0, size.1, [(native.index * 7) as u8, 50 + resource as u8, 120]);
+    let sha = write_file(dir, name, &png);
+    json!({
+        "role": "native_ui_icon_hd", "status": "runtime_candidate", "file": name, "width": size.0, "height": size.1,
+        "sha256": sha, "consumer_contract": "native_raw_ui_icon_hd6_v1", "alpha_contract": "opaque",
+        "layout_policy": "native_raw_cell_rect_hd6", "source_archive": "FDOTHER.DAT", "source_resource": resource,
+        "source_metadata_sha256": if resource == 5 { MODERN_UI_PANEL_ICON_METADATA_SHA } else { modern_service_metadata(resource).unwrap() },
+        "native_raw_cell": {"index": native.index, "width": native.width, "height": native.height, "pixels_sha256": native.pixels_sha256},
+        "master_file": "master.png", "source_files": ["master.png"], "source_sha256": [digest(b"master")],
+    })
+}
+
+/// 內嵌圖示（整備人數的人頭）的清冊項目：144×108、alpha 最小 0 最大 255。
+pub(crate) fn embedded_icon_entry(dir: &Path) -> Value {
+    let mut rgba = [90u8, 60, 40, 255].repeat(144 * 108);
+    rgba[3] = 0;
+    let sha = write_file(dir, "head.png", &encode_png(144, 108, &rgba));
+    json!({
+        "role": "native_ui_embedded_icon_hd", "status": "runtime_candidate", "file": "head.png", "width": 144, "height": 108,
+        "sha256": sha, "consumer_contract": "native_embedded_ui_icon_hd6_v1", "alpha_contract": "true_alpha",
+        "layout_policy": "native_frame_source_rect_hd6", "source_archive": "FDOTHER.DAT", "source_resource": 5,
+        "source_metadata_sha256": MODERN_UI_PANEL_ICON_METADATA_SHA,
+        "native_lmi_frames": [{"index": 137, "width": 86, "height": 86, "pixels_sha256": PREPARATION_COUNT_FRAME_SHA}],
+        "native_source_rect": [20, 22, 44, 40],
+        "master_file": "master.png", "source_files": ["master.png"], "source_sha256": [digest(b"master")],
+    })
+}
+
+/// 十張面板圖示與四十張服務圖示（五個資源各八張）的清冊項目，加上內嵌圖示；與原版圖格逐一對得上。
+pub(crate) fn icon_catalog_entries(dir: &Path) -> Option<Vec<Value>> {
+    let panel = original_panel_entries()?;
+    let mut entries = Vec::new();
+    for index in MODERN_UI_PANEL_ICON_INDICES {
+        let cell = &panel.raw[&index];
+        let size = modern_ui_panel_icon_size(index).unwrap();
+        entries.push(ui_icon_entry(
+            dir,
+            &format!("panel-{index}.png"),
+            5,
+            &modern_ui_raw_description(index, cell),
+            ((size.x * 6) as u32, (size.y * 6) as u32),
+        ));
+    }
+    for resource in [12, 13, 14, 29, 63] {
+        for index in 3..=10 {
+            let cell = original_service_cell(resource, index);
+            entries.push(ui_icon_entry(
+                dir,
+                &format!("service-{resource}-{index}.png"),
+                resource,
+                &modern_ui_raw_description(index, &cell),
+                (144, 120),
+            ));
+        }
+    }
+    entries.push(embedded_icon_entry(dir));
+    Some(entries)
+}
+
+/// 一張記憶體內的面板圖示（純色，尺寸是原生圖格的六倍），與原生圖格對得上。
+pub(crate) fn panel_icon_for(index: i64, cell: &fdother::RawCell) -> Arc<ModernUIPanelIcon> {
+    let picture = flat_picture(cell.width * 6, cell.height * 6, [(index * 3) as u8, 140, 40 + index as u8]);
+    Arc::new(ModernUIPanelIcon {
+        native: modern_ui_raw_description(index, cell),
+        digest: sha256_bytes(picture.read_pixels()),
+        picture,
+    })
+}
+
+/// 把十張記憶體內的面板圖示放進主題（原生來源是原版 FDOTHER #5）。素材包不在時回 `false`。
+pub(crate) fn add_panel_icons(set: &mut ModernStoryPortraitSet) -> bool {
+    let Some(entries) = original_panel_entries() else {
+        return false;
+    };
+    for index in MODERN_UI_PANEL_ICON_INDICES {
+        set.ui_panel_icons.insert(index, panel_icon_for(index, &entries.raw[&index]));
+    }
+    set.has_hd = true;
+    true
 }

@@ -55,6 +55,9 @@ fn measure_theme_load_phases() {
     set.load_facility_art(&catalog, &root).unwrap();
     report("facility_art", t);
     let t = Instant::now();
+    set.load_ui_icon_art(&catalog, &root).unwrap();
+    report("ui_icon_art", t);
+    let t = Instant::now();
     let opening = ModernOpening::load(&catalog, &root, Path::new(&separated_asset_path(""))).unwrap();
     report("opening", t);
     report("total", all);

@@ -220,7 +220,7 @@ impl Game {
             self.present_native_class_frame(screen, &pix);
         }
         if has_preparation_text {
-            // appendModernHDPreparationDialogue：HD 頭像（F2）；對話框外框與按鈕要 `modernHDText`。
+            // appendModernHDPreparationDialogue：HD 頭像（F2）、HD 文字層下的對話框外框與按鈕（#330 第六片）。
             self.append_modern_hd_preparation_dialogue_for_job();
         }
         self.native_class_ui_job.as_mut().unwrap().drawn = true;

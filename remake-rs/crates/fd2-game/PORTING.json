@@ -25,11 +25,11 @@
     "types_hd": 87,
     "vars": 19,
     "functions_by_status": {
-      "ported": 1255,
-      "r6": 35,
-      "r8": 632
+      "ported": 1302,
+      "r6": 29,
+      "r8": 591
     },
-    "status_updated": "2026-11-15 階段 2 整合：本體不是單一 todo!() 的標 ported，整個本體是 todo!(\"R5/R6/R8: …\") 的依標記標 r5／r6／r8；R5 階段 1：開場與第一章執行到的非 HD 繪圖函式標 r5、HD 檔的 r8 改 r6（tools/rust_r5_skeleton.sh）；R5 階段 2：移植完成的 r5 函式改 ported（tools/rust_r5_mark_ported.py）；R5 階段 4：外殼移植的函式改 ported（tools/rust_r5_mark_ported.py --stage4）；R8 逐章重播：章重播用到的函式移植後改 ported，統計重算（2026-11-26）；#330 第一片：HD 設施場景美術層 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第二片：HD 設施名冊 5 個函式移植後改 ported，統計重算（2026-11-29）；#330 第三片：商店、教會、整備與離城轉場的 HD 美術層 27 個函式移植後改 ported，統計重算（2026-11-29）；#330 第四片：HD 文字層核心、設施文字、金幣面板、HD 數字、金幣滾動、服務圖示圖層共 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第五片：設施轉場綁定（服務選單、清單、回覆、確認、成功演出）與 HD 繪製共 29 個函式移植後改 ported，統計重算（2026-11-29）"
+    "status_updated": "2026-11-15 階段 2 整合：本體不是單一 todo!() 的標 ported，整個本體是 todo!(\"R5/R6/R8: …\") 的依標記標 r5／r6／r8；R5 階段 1：開場與第一章執行到的非 HD 繪圖函式標 r5、HD 檔的 r8 改 r6（tools/rust_r5_skeleton.sh）；R5 階段 2：移植完成的 r5 函式改 ported（tools/rust_r5_mark_ported.py）；R5 階段 4：外殼移植的函式改 ported（tools/rust_r5_mark_ported.py --stage4）；R8 逐章重播：章重播用到的函式移植後改 ported，統計重算（2026-11-26）；#330 第一片：HD 設施場景美術層 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第二片：HD 設施名冊 5 個函式移植後改 ported，統計重算（2026-11-29）；#330 第三片：商店、教會、整備與離城轉場的 HD 美術層 27 個函式移植後改 ported，統計重算（2026-11-29）；#330 第四片：HD 文字層核心、設施文字、金幣面板、HD 數字、金幣滾動、服務圖示圖層共 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第五片：設施轉場綁定（服務選單、清單、回覆、確認、成功演出）與 HD 繪製共 29 個函式移植後改 ported，統計重算（2026-11-29）；#330 第六片：HD 圖示載入器、物品列、教會費用、商店比較標籤、整備的人數／狀態／游標／對話框／文字分支，以及對話外框與確認按鈕圖層共 51 個函式移植後改 ported，統計重算（2026-11-29）"
   },
   "excluded_go_files": [
     "assets_glob_js.go",
@@ -6078,14 +6078,14 @@
           "name": "modernHDChurchFeeCurrencyPlacements",
           "recv": "Game",
           "rust": "fd2_game::game::Game::modern_hd_church_fee_currency_placements",
-          "status": "r8",
+          "status": "ported",
           "go_line": 59
         },
         {
           "name": "appendModernHDChurchFeeCurrency",
           "recv": "Game",
           "rust": "fd2_game::game::Game::append_modern_hd_church_fee_currency",
-          "status": "r6",
+          "status": "ported",
           "go_line": 80
         }
       ],
@@ -6695,7 +6695,7 @@
           "name": "patch",
           "recv": "modernHDConfirmationCell",
           "rust": "fd2_game::game::ModernHDConfirmationCell::patch",
-          "status": "r8",
+          "status": "ported",
           "go_line": 138
         },
         {
@@ -6709,28 +6709,28 @@
           "name": "appendModernHDConfirmation",
           "recv": "Game",
           "rust": "fd2_game::game::Game::append_modern_hd_confirmation",
-          "status": "r8",
+          "status": "ported",
           "go_line": 192
         },
         {
           "name": "buttonImage",
           "recv": "modernHDConfirmation",
-          "rust": "fd2_game::game::ModernHDConfirmation::button_image",
-          "status": "r8",
+          "rust": "fd2_game::game::ModernHDConfirmation::button_picture",
+          "status": "ported",
           "go_line": 219
         },
         {
           "name": "labelLayout",
           "recv": "modernHDConfirmation",
           "rust": "fd2_game::game::ModernHDConfirmation::label_layout",
-          "status": "r8",
+          "status": "ported",
           "go_line": 239
         },
         {
           "name": "drawModernHDConfirmation",
           "recv": "modernHDPresentation",
-          "rust": "fd2_game::game::ModernHDPresentation::draw_modern_hd_confirmation",
-          "status": "r8",
+          "rust": "fd2_game::game::Game::append_modern_hd_confirmation_layers",
+          "status": "ported",
           "go_line": 256
         }
       ],
@@ -6844,28 +6844,28 @@
           "name": "patch",
           "recv": "modernHDDialogueChrome",
           "rust": "fd2_game::game::ModernHDDialogueChrome::patch",
-          "status": "r8",
+          "status": "ported",
           "go_line": 111
         },
         {
           "name": "patchFor",
           "recv": "modernHDDialogueChrome",
           "rust": "fd2_game::game::ModernHDDialogueChrome::patch_for",
-          "status": "r8",
+          "status": "ported",
           "go_line": 115
         },
         {
           "name": "appendModernHDDialogueChrome",
           "recv": "Game",
           "rust": "fd2_game::game::Game::append_modern_hd_dialogue_chrome",
-          "status": "r8",
+          "status": "ported",
           "go_line": 137
         },
         {
           "name": "drawModernHDDialogueChrome",
           "recv": "modernHDPresentation",
-          "rust": "fd2_game::game::ModernHDPresentation::draw_modern_hd_dialogue_chrome",
-          "status": "r8",
+          "rust": "fd2_game::game::Game::append_modern_hd_dialogue_chrome_layers",
+          "status": "ported",
           "go_line": 144
         },
         {
@@ -6878,8 +6878,8 @@
         {
           "name": "goldPatchFor",
           "recv": "modernHDDialogueChrome",
-          "rust": "fd2_game::game::ModernHDDialogueChrome::gold_patch_for",
-          "status": "r8",
+          "rust": "fd2_game::game::gold_border_picture",
+          "status": "ported",
           "go_line": 227
         }
       ],
@@ -6934,7 +6934,7 @@
           "name": "appendModernHDFacilityDialogue",
           "recv": "Game",
           "rust": "fd2_game::game::Game::append_modern_hd_facility_dialogue",
-          "status": "r6",
+          "status": "ported",
           "go_line": 145
         }
       ],
@@ -6991,7 +6991,7 @@
           "name": "prepareModernHDFacilityItemRows",
           "recv": "Game",
           "rust": "fd2_game::game::Game::prepare_modern_hd_facility_item_rows",
-          "status": "r8",
+          "status": "ported",
           "go_line": 165
         },
         {
@@ -7005,14 +7005,14 @@
           "name": "modernHDFacilityItemRowPlacements",
           "recv": "Game",
           "rust": "fd2_game::game::Game::modern_hd_facility_item_row_placements",
-          "status": "r8",
+          "status": "ported",
           "go_line": 285
         },
         {
           "name": "appendModernHDFacilityItemRows",
           "recv": "Game",
           "rust": "fd2_game::game::Game::append_modern_hd_facility_item_rows",
-          "status": "r6",
+          "status": "ported",
           "go_line": 303
         }
       ],
@@ -8057,7 +8057,7 @@
     },
     {
       "go": "remake/cmd/fd2/modern_hd_item_panel_chrome.go",
-      "rust": null,
+      "rust": "remake-rs/crates/fd2-game/src/game/modern_hd_item_panel_chrome.rs",
       "go_lines": 251,
       "hd": true,
       "items": [],
@@ -8065,13 +8065,13 @@
         {
           "name": "modernHDItemPanelSourceSeal",
           "rust": "fd2_game::game::modern_hd_item_panel_source_seal",
-          "status": "r8",
+          "status": "ported",
           "go_line": 20
         },
         {
           "name": "prepareModernHDItemPanelChrome",
           "rust": "fd2_game::game::prepare_modern_hd_item_panel_chrome",
-          "status": "r8",
+          "status": "ported",
           "go_line": 32
         },
         {
@@ -8113,7 +8113,7 @@
     },
     {
       "go": "remake/cmd/fd2/modern_hd_item_panel_icons.go",
-      "rust": "remake-rs/crates/fd2-game/src/game/modern_hd_service_icons.rs",
+      "rust": "remake-rs/crates/fd2-game/src/game/modern_hd_item_panel_icons.rs",
       "go_lines": 214,
       "hd": true,
       "items": [
@@ -8134,37 +8134,37 @@
         {
           "name": "modernUIPanelIconSize",
           "rust": "fd2_game::game::modern_ui_panel_icon_size",
-          "status": "r8",
+          "status": "ported",
           "go_line": 40
         },
         {
           "name": "loadModernUIPanelIcon",
           "rust": "fd2_game::game::load_modern_ui_panel_icon",
-          "status": "r8",
+          "status": "ported",
           "go_line": 52
         },
         {
           "name": "modernHDItemPanelIconSources",
           "rust": "fd2_game::game::modern_hd_item_panel_icon_sources",
-          "status": "r8",
+          "status": "ported",
           "go_line": 123
         },
         {
           "name": "paintModernHDItemPanelUpperIcons",
           "rust": "fd2_game::game::paint_modern_hd_item_panel_upper_icons",
-          "status": "r8",
+          "status": "ported",
           "go_line": 141
         },
         {
           "name": "paintModernHDItemPanelIcon",
           "rust": "fd2_game::game::paint_modern_hd_item_panel_icon",
-          "status": "r8",
+          "status": "ported",
           "go_line": 158
         },
         {
           "name": "prepareModernHDItemPanelIcons",
           "rust": "fd2_game::game::prepare_modern_hd_item_panel_icons",
-          "status": "r8",
+          "status": "ported",
           "go_line": 172
         }
       ],
@@ -8172,7 +8172,7 @@
     },
     {
       "go": "remake/cmd/fd2/modern_hd_item_panel_values.go",
-      "rust": null,
+      "rust": "remake-rs/crates/fd2-game/src/game/modern_hd_item_panel_values.rs",
       "go_lines": 164,
       "hd": true,
       "items": [],
@@ -8180,25 +8180,25 @@
         {
           "name": "modernHDItemPanelLabels",
           "rust": "fd2_game::game::modern_hd_item_panel_labels",
-          "status": "r8",
+          "status": "ported",
           "go_line": 29
         },
         {
           "name": "modernHDItemPanelValuesSeal",
           "rust": "fd2_game::game::modern_hd_item_panel_values_seal",
-          "status": "r8",
+          "status": "ported",
           "go_line": 40
         },
         {
           "name": "modernHDItemPanelBarWidth",
           "rust": "fd2_game::game::modern_hd_item_panel_bar_width",
-          "status": "r8",
+          "status": "ported",
           "go_line": 53
         },
         {
           "name": "prepareModernHDItemPanelValues",
           "rust": "fd2_game::game::prepare_modern_hd_item_panel_values",
-          "status": "r8",
+          "status": "ported",
           "go_line": 67
         }
       ],
@@ -9370,7 +9370,7 @@
         {
           "name": "modernTownTextOutsideWrites",
           "rust": "fd2_game::game::modern_town_text_outside_writes",
-          "status": "r8",
+          "status": "ported",
           "go_line": 38
         },
         {
@@ -9401,21 +9401,21 @@
         {
           "name": "preparationCountSourceMatches",
           "rust": "fd2_game::game::preparation_count_source_matches",
-          "status": "r8",
+          "status": "ported",
           "go_line": 26
         },
         {
           "name": "prepareModernHDPreparationCounts",
           "recv": "Game",
           "rust": "fd2_game::game::Game::prepare_modern_hd_preparation_counts",
-          "status": "r6",
+          "status": "ported",
           "go_line": 36
         },
         {
           "name": "appendModernHDPreparationCounts",
           "recv": "Game",
           "rust": "fd2_game::game::Game::append_modern_hd_preparation_counts",
-          "status": "r6",
+          "status": "ported",
           "go_line": 134
         }
       ],
@@ -9446,7 +9446,7 @@
         {
           "name": "preparationCursorSourceMatches",
           "rust": "fd2_game::game::preparation_cursor_source_matches",
-          "status": "r8",
+          "status": "ported",
           "go_line": 26
         },
         {
@@ -9461,27 +9461,27 @@
         {
           "name": "preparationCursorPatch",
           "rust": "fd2_game::game::preparation_cursor_patch",
-          "status": "r8",
+          "status": "ported",
           "go_line": 55
         },
         {
           "name": "prepareModernHDPreparationCursor",
           "recv": "Game",
           "rust": "fd2_game::game::Game::prepare_modern_hd_preparation_cursor",
-          "status": "r8",
+          "status": "ported",
           "go_line": 84
         },
         {
           "name": "prepareModernHDPreparationNativeCursorUnit",
           "recv": "Game",
           "rust": "fd2_game::game::Game::prepare_modern_hd_preparation_native_cursor_unit",
-          "status": "r8",
+          "status": "ported",
           "go_line": 118
         },
         {
           "name": "drawPreparationCursorTexture",
-          "rust": "fd2_game::game::draw_preparation_cursor_texture",
-          "status": "r8",
+          "rust": "fd2_game::game::Game::append_preparation_roster_layers",
+          "status": "ported",
           "go_line": 149
         }
       ],
@@ -9520,7 +9520,7 @@
           "name": "prepareModernHDPreparationDialogue",
           "recv": "Game",
           "rust": "fd2_game::game::Game::prepare_modern_hd_preparation_dialogue",
-          "status": "r8",
+          "status": "ported",
           "go_line": 77
         },
         {
@@ -9597,7 +9597,7 @@
           "name": "prepareModernHDPreparationStatus",
           "recv": "Game",
           "rust": "fd2_game::game::Game::prepare_modern_hd_preparation_status",
-          "status": "r6",
+          "status": "ported",
           "go_line": 23
         },
         {
@@ -9837,13 +9837,13 @@
         {
           "name": "loadModernHDServiceIcon",
           "rust": "fd2_game::game::load_modern_hd_service_icon",
-          "status": "r8",
+          "status": "ported",
           "go_line": 40
         },
         {
           "name": "validateModernHDServiceIconGroup",
           "rust": "fd2_game::game::validate_modern_hd_service_icon_group",
-          "status": "r8",
+          "status": "ported",
           "go_line": 124
         },
         {
@@ -9956,21 +9956,21 @@
         {
           "name": "shopComparisonPlacements",
           "rust": "fd2_game::game::shop_comparison_placements",
-          "status": "r8",
+          "status": "ported",
           "go_line": 39
         },
         {
           "name": "prepareModernHDShopComparison",
           "recv": "Game",
           "rust": "fd2_game::game::Game::prepare_modern_hd_shop_comparison",
-          "status": "r8",
+          "status": "ported",
           "go_line": 55
         },
         {
           "name": "appendModernHDShopComparison",
           "recv": "Game",
           "rust": "fd2_game::game::Game::append_modern_hd_shop_comparison",
-          "status": "r8",
+          "status": "ported",
           "go_line": 115
         }
       ],
@@ -11051,7 +11051,7 @@
     },
     {
       "go": "remake/cmd/fd2/modern_hd_ui_embedded_icon.go",
-      "rust": null,
+      "rust": "remake-rs/crates/fd2-game/src/game/modern_hd_ui_embedded_icon.rs",
       "go_lines": 119,
       "hd": true,
       "items": [],
@@ -11059,19 +11059,19 @@
         {
           "name": "preparationCountIconDescriptor",
           "rust": "fd2_game::game::preparation_count_icon_descriptor",
-          "status": "r8",
+          "status": "ported",
           "go_line": 24
         },
         {
           "name": "loadModernUIEmbeddedIcon",
           "rust": "fd2_game::game::load_modern_ui_embedded_icon",
-          "status": "r8",
+          "status": "ported",
           "go_line": 28
         },
         {
           "name": "modernPreparationCountIcon",
           "rust": "fd2_game::game::modern_preparation_count_icon",
-          "status": "r8",
+          "status": "ported",
           "go_line": 108
         }
       ],
@@ -23649,10 +23649,8 @@
         "go": "modern_hd_preparation_background.go:102",
         "func": "drawModernHDPreparationBackground",
         "rust": "fd2_game::game::Game::draw_modern_hd_preparation_background",
-        "todo_branches": [
-          "r6:modern_hd_preparation_background.go:drawModernHDPreparationBackground 的 HD 文字分支（modernHDText 非 nil）"
-        ],
-        "note": "compose 收 &mut dyn FnMut(&mut Game, &[u8])；town、capture 為 Option。F2 時城鎮字型就是原字型，不擷取文字"
+        "todo_branches": [],
+        "note": "compose 收 &mut dyn FnMut(&mut Game, &[u8])；town、capture 為 Option。F2 時城鎮字型就是原字型，不擷取文字；已取代（#330 第六片）：HD 圖示、物品列、費用、比較標籤與整備 HD 介面已移植，見 r6_330_icons"
       },
       {
         "go": "modern_hd_preparation_dialogue.go:31",
@@ -23672,19 +23670,15 @@
         "go": "modern_hd_preparation_dialogue.go:112",
         "func": "appendModernHDPreparationDialogue",
         "rust": "fd2_game::game::Game::append_modern_hd_preparation_dialogue",
-        "todo_branches": [
-          "r6:modern_hd_preparation_dialogue.go:appendModernHDPreparationDialogue 的 HD 對話框外框與按鈕（modernHDText 非 nil）"
-        ],
-        "note": "Go 的 (ui, job) 兩種呼叫拆成 append_modern_hd_preparation_dialogue（穩定畫面）與 append_modern_hd_preparation_dialogue_for_job（轉場畫格，用工作快照的素材）"
+        "todo_branches": [],
+        "note": "Go 的 (ui, job) 兩種呼叫拆成 append_modern_hd_preparation_dialogue（穩定畫面）與 append_modern_hd_preparation_dialogue_for_job（轉場畫格，用工作快照的素材）；已取代（#330 第六片）：HD 圖示、物品列、費用、比較標籤與整備 HD 介面已移植，見 r6_330_icons"
       },
       {
         "go": "modern_hd_preparation_roster.go:21",
         "func": "prepareModernHDPreparationRoster",
         "rust": "fd2_game::game::Game::prepare_modern_hd_preparation_roster",
-        "todo_branches": [
-          "r6:modern_hd_preparation_roster.go:prepareModernHDPreparationRoster 的 HD 介面分支（interfaceMode == HD：金框游標、原生選取格）"
-        ],
-        "note": "plan.theme（指標）改記取用的 HD 人物圖 pictures，顯示時逐張比 Arc 位址"
+        "todo_branches": [],
+        "note": "plan.theme（指標）改記取用的 HD 人物圖 pictures，顯示時逐張比 Arc 位址；已取代（#330 第六片）：HD 圖示、物品列、費用、比較標籤與整備 HD 介面已移植，見 r6_330_icons"
       },
       {
         "go": "modern_hd_preparation_roster.go:91",
@@ -23704,9 +23698,8 @@
         "go": "modern_hd_preparation_status.go:74",
         "func": "appendModernHDPreparationStableLayers",
         "rust": "fd2_game::game::Game::append_modern_hd_preparation_stable_layers",
-        "todo_branches": [
-          "r6:modern_hd_preparation_status.go:appendModernHDPreparationStableLayers 的人數與狀態面板（modernHDText 非 nil）"
-        ]
+        "todo_branches": [],
+        "note": "已取代（#330 第六片）：HD 圖示、物品列、費用、比較標籤與整備 HD 介面已移植，見 r6_330_icons"
       },
       {
         "go": "modern_hd_preparation_transition.go:52",
@@ -23726,10 +23719,8 @@
         "go": "modern_hd_preparation_transition.go:93",
         "func": "drawModernHDPreparationTransition",
         "rust": "fd2_game::game::Game::draw_modern_hd_preparation_transition",
-        "todo_branches": [
-          "r6:modern_hd_preparation_transition.go:drawModernHDPreparationTransition 的 HD 文字分支（modernHDText 非 nil）"
-        ],
-        "note": "工作取自 self.native_class_ui_job；F2 只剩城鎮 HD 場景背景一條路"
+        "todo_branches": [],
+        "note": "工作取自 self.native_class_ui_job；F2 只剩城鎮 HD 場景背景一條路；已取代（#330 第六片）：HD 圖示、物品列、費用、比較標籤與整備 HD 介面已移植，見 r6_330_icons"
       },
       {
         "go": "modern_hd_town_transition.go:59",
@@ -23851,65 +23842,50 @@
         "go": "modern_hd_facility_dialogue.go:145",
         "func": "appendModernHDFacilityDialogue",
         "rust": "fd2_game::game::Game::append_modern_hd_facility_dialogue",
-        "todo_branches": [
-          "r6:modern_hd_facility_dialogue.go:appendModernHDFacilityDialogue 的 choices 分支（appendModernHDConfirmation，#331）"
-        ],
-        "note": "facilityDialoguePolicy 與面板記錄已移植；需要確認按鈕的模式（商店 confirm、equip_confirm、sell_confirm；教會 class_confirm、revive_confirm）停在 todo"
+        "todo_branches": [],
+        "note": "facilityDialoguePolicy 與面板記錄已移植；需要確認按鈕的模式（商店 confirm、equip_confirm、sell_confirm；教會 class_confirm、revive_confirm）停在 todo；已取代（#330 第六片）：HD 圖示、物品列、費用、比較標籤與整備 HD 介面已移植，見 r6_330_icons"
       },
       {
         "go": "modern_hd_facility_item_rows.go:303",
         "func": "appendModernHDFacilityItemRows",
         "rust": "fd2_game::game::Game::append_modern_hd_facility_item_rows",
-        "todo_branches": [
-          "r6:modern_hd_facility_item_rows.go:appendModernHDFacilityItemRows（面板圖示在主題裡，物品列放置尚未移植）",
-          "r6:modern_hd_service_icons.go:loadModernHDServiceIcon、modern_hd_item_panel_icons.go:loadModernUIPanelIcon（主題清冊的 HD 圖示載入）"
-        ],
-        "note": "blocked：uiPanelIcons 的主題載入器未移植。Rust 的主題沒有圖示，等於 Go 載入沒有圖示的主題（函式什麼都不放）；清冊宣告了 native_ui_icon_hd 而現在是物品列畫面時 todo"
+        "todo_branches": [],
+        "note": "blocked：uiPanelIcons 的主題載入器未移植。Rust 的主題沒有圖示，等於 Go 載入沒有圖示的主題（函式什麼都不放）；清冊宣告了 native_ui_icon_hd 而現在是物品列畫面時 todo；已取代（#330 第六片）：HD 圖示、物品列、費用、比較標籤與整備 HD 介面已移植，見 r6_330_icons"
       },
       {
         "go": "modern_hd_church_fee_currency.go:80",
         "func": "appendModernHDChurchFeeCurrency",
         "rust": "fd2_game::game::Game::append_modern_hd_church_fee_currency",
-        "todo_branches": [
-          "r6:modern_hd_church_fee_currency.go:appendModernHDChurchFeeCurrency（面板圖示在主題裡，費用圖示放置尚未移植）"
-        ],
-        "note": "blocked：同上；教會復活清單"
+        "todo_branches": [],
+        "note": "blocked：同上；教會復活清單；已取代（#330 第六片）：HD 圖示、物品列、費用、比較標籤與整備 HD 介面已移植，見 r6_330_icons"
       },
       {
         "go": "modern_hd_service_icons.go:186",
         "func": "appendModernHDServiceIcons",
         "rust": "fd2_game::game::Game::append_modern_hd_service_icons",
-        "todo_branches": [
-          "r6:modern_hd_service_icons.go:loadModernHDServiceIcon、modern_hd_item_panel_icons.go:loadModernUIPanelIcon（主題清冊的 HD 圖示載入）"
-        ],
-        "note": "已移植；清冊宣告圖示而圖示表是空的時 todo（guard_unloaded_ui_icons）"
+        "todo_branches": [],
+        "note": "已移植；清冊宣告圖示而圖示表是空的時 todo（guard_unloaded_ui_icons）；已取代（#330 第六片）：HD 圖示、物品列、費用、比較標籤與整備 HD 介面已移植，見 r6_330_icons"
       },
       {
         "go": "native_shop_ui.go:1598",
         "func": "drawNativeShop",
         "rust": "fd2_game::game::Game::draw_native_shop_service",
-        "todo_branches": [
-          "r6:modern_hd_shop_comparison.go:appendModernHDShopComparison（裝備比較圖示）"
-        ],
-        "note": "HD 文字擷取、數字佔位與 append 順序已接；recipient_equipment 的比較圖示停在 todo"
+        "todo_branches": [],
+        "note": "HD 文字擷取、數字佔位與 append 順序已接；recipient_equipment 的比較圖示停在 todo；已取代（#330 第六片）：HD 圖示、物品列、費用、比較標籤與整備 HD 介面已移植，見 r6_330_icons"
       },
       {
         "go": "modern_hd_preparation_background.go:102",
         "func": "drawModernHDPreparationBackground",
         "rust": "fd2_game::game::Game::draw_modern_hd_preparation_background",
-        "todo_branches": [
-          "r6:modern_hd_preparation_background.go:drawModernHDPreparationBackground 的 HD 文字分支（writes 遮罩、modernTownTextOutsideWrites）"
-        ],
-        "note": "capture 型別改共用把手；HD 文字分支未移植"
+        "todo_branches": [],
+        "note": "capture 型別改共用把手；HD 文字分支未移植；已取代（#330 第六片）：HD 圖示、物品列、費用、比較標籤與整備 HD 介面已移植，見 r6_330_icons"
       },
       {
         "go": "modern_hd_preparation_dialogue.go:112",
         "func": "appendModernHDPreparationDialogue",
         "rust": "fd2_game::game::Game::append_modern_hd_preparation_dialogue",
-        "todo_branches": [
-          "r6:modern_hd_preparation_dialogue.go:appendModernHDPreparationDialogue 的 HD 對話框外框與按鈕"
-        ],
-        "note": "未動；beginModernHDPreparationText 接上後，整備畫面在 HD 文字層下停在這裡"
+        "todo_branches": [],
+        "note": "未動；beginModernHDPreparationText 接上後，整備畫面在 HD 文字層下停在這裡；已取代（#330 第六片）：HD 圖示、物品列、費用、比較標籤與整備 HD 介面已移植，見 r6_330_icons"
       }
     ]
   },
@@ -23920,20 +23896,15 @@
         "go": "modern_hd_facility_list_transition.go:298",
         "func": "drawModernHDFacilityList",
         "rust": "fd2_game::game::Game::draw_modern_hd_facility_list",
-        "todo_branches": [
-          "r6:modern_hd_shop_comparison.go:prepareModernHDShopComparison（裝備比較圖示，轉場分支；只在 HD 文字層的 recipient_equipment 清單）",
-          "r6:modern_hd_facility_item_rows.go:modernHDFacilityItemRowPlacements、modern_hd_church_fee_currency.go:modernHDChurchFeeCurrencyPlacements（主題有十張面板圖示時；Rust 的圖示載入器未移植，沒有圖示時回 None、清單轉場退回原生畫格，同 Go 載入沒有圖示的主題）"
-        ],
-        "note": "F2（modernStoryPortraits）不經過任何 todo；描述由工作持有，繪圖時取出放回"
+        "todo_branches": [],
+        "note": "F2（modernStoryPortraits）不經過任何 todo；描述由工作持有，繪圖時取出放回；已取代（#330 第六片）：HD 圖示、物品列、費用、比較標籤與整備 HD 介面已移植，見 r6_330_icons"
       },
       {
         "go": "modern_hd_service_menu_transition.go:182",
         "func": "drawModernHDFacilityServiceMenu",
         "rust": "fd2_game::game::Game::draw_modern_hd_shop_service_menu",
-        "todo_branches": [
-          "r6:modern_hd_service_icons.go:loadModernHDServiceIcon、modern_hd_item_panel_icons.go:loadModernUIPanelIcon（清冊宣告了 HD 圖示卻沒載入時，由 guard_unloaded_ui_icons 失敗即關閉；只在 HD 文字層）"
-        ],
-        "note": "商店與教會主選單的工作型別不同，Rust 分成 draw_modern_hd_shop_service_menu 與 draw_modern_hd_church_service_menu，共用同一個本體"
+        "todo_branches": [],
+        "note": "商店與教會主選單的工作型別不同，Rust 分成 draw_modern_hd_shop_service_menu 與 draw_modern_hd_church_service_menu，共用同一個本體；已取代（#330 第六片）：HD 圖示、物品列、費用、比較標籤與整備 HD 介面已移植，見 r6_330_icons"
       },
       {
         "go": "modern_hd_facility_success.go:185",
@@ -23978,6 +23949,367 @@
       {
         "rust": "fd2_game::game::Game::church_revive_timeline_with_stages",
         "note": "beginNativeChurchReviveSuccess 組時間軸時一併算出 bindModernFacilitySuccessTimeline 要的 stages 與 deltas"
+      }
+    ]
+  },
+  "r6_330_icons": {
+    "rule": "#330 第六片（HD 圖示與整備的 HD 介面）：本體不再是單一 todo!() 就標 ported；開關仍固定原版（main.rs 的 interface_mode），新功能由測試設 interface_mode 或 modern_hd_text 驗證。#330 範圍內沒有停在 todo!(\"r6…\") 的分支；開關打開後仍走得到的 todo 列在 PORTING.md「#330 第六片」的清單（#331 與後續）。",
+    "functions": [
+      {
+        "go": "modern_hd_service_icons.go:40",
+        "func": "loadModernHDServiceIcon",
+        "rust": "fd2_game::game::load_modern_hd_service_icon",
+        "todo_branches": [],
+        "note": "清冊載入器；原版來源的描述檔與圖格由 UiIconSources 每個來源只讀一次"
+      },
+      {
+        "go": "modern_hd_service_icons.go:124",
+        "func": "validateModernHDServiceIconGroup",
+        "rust": "fd2_game::game::validate_modern_hd_service_icon_group",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_item_panel_icons.go:40",
+        "func": "modernUIPanelIconSize",
+        "rust": "fd2_game::game::modern_ui_panel_icon_size",
+        "todo_branches": [],
+        "note": "不支援的索引回 None（Go 的 image.Point{}）"
+      },
+      {
+        "go": "modern_hd_item_panel_icons.go:52",
+        "func": "loadModernUIPanelIcon",
+        "rust": "fd2_game::game::load_modern_ui_panel_icon",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_item_panel_icons.go:123",
+        "func": "modernHDItemPanelIconSources",
+        "rust": "fd2_game::game::modern_hd_item_panel_icon_sources",
+        "todo_branches": [],
+        "note": "收 ItemPanelSource（借用）；回（原生描述，像素摘要）清單，摘要每個來源只算一次"
+      },
+      {
+        "go": "modern_hd_item_panel_icons.go:141",
+        "func": "paintModernHDItemPanelUpperIcons",
+        "rust": "fd2_game::game::paint_modern_hd_item_panel_upper_icons",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_item_panel_icons.go:158",
+        "func": "paintModernHDItemPanelIcon",
+        "rust": "fd2_game::game::paint_modern_hd_item_panel_icon",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_item_panel_icons.go:172",
+        "func": "prepareModernHDItemPanelIcons",
+        "rust": "fd2_game::game::prepare_modern_hd_item_panel_icons",
+        "todo_branches": [],
+        "note": "d.itemIcons 的凍結快取以 frozen 參數傳入；ModernHDItemRowLabels 只有型別（prepareModernHDItemRowLabels 屬 #331）"
+      },
+      {
+        "go": "modern_hd_item_panel_values.go:29",
+        "func": "modernHDItemPanelLabels",
+        "rust": "fd2_game::game::modern_hd_item_panel_labels",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_item_panel_values.go:40",
+        "func": "modernHDItemPanelValuesSeal",
+        "rust": "fd2_game::game::modern_hd_item_panel_values_seal",
+        "todo_branches": [],
+        "note": "封印是 Rust 自己的位元組序列"
+      },
+      {
+        "go": "modern_hd_item_panel_values.go:53",
+        "func": "modernHDItemPanelBarWidth",
+        "rust": "fd2_game::game::modern_hd_item_panel_bar_width",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_item_panel_values.go:67",
+        "func": "prepareModernHDItemPanelValues",
+        "rust": "fd2_game::game::prepare_modern_hd_item_panel_values",
+        "todo_branches": [],
+        "note": "字形點陣化用 paint_modern_battle_panel_ink"
+      },
+      {
+        "go": "modern_hd_item_panel_chrome.go:20",
+        "func": "modernHDItemPanelSourceSeal",
+        "rust": "fd2_game::game::modern_hd_item_panel_source_seal",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_item_panel_chrome.go:32",
+        "func": "prepareModernHDItemPanelChrome",
+        "rust": "fd2_game::game::prepare_modern_hd_item_panel_chrome",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_ui_embedded_icon.go:24",
+        "func": "preparationCountIconDescriptor",
+        "rust": "fd2_game::game::preparation_count_icon_descriptor",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_ui_embedded_icon.go:28",
+        "func": "loadModernUIEmbeddedIcon",
+        "rust": "fd2_game::game::load_modern_ui_embedded_icon",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_ui_embedded_icon.go:108",
+        "func": "modernPreparationCountIcon",
+        "rust": "fd2_game::game::modern_preparation_count_icon",
+        "todo_branches": [],
+        "note": "沒有圖示回 Ok(None)（Go 的 nil, nil）"
+      },
+      {
+        "go": "modern_hd_facility_item_rows.go:165",
+        "func": "prepareModernHDFacilityItemRows",
+        "rust": "fd2_game::game::Game::prepare_modern_hd_facility_item_rows",
+        "todo_branches": [],
+        "note": "快取在 Game.facility_item_rows_hd（鍵與字型身分 FacilityFontId）"
+      },
+      {
+        "go": "modern_hd_facility_item_rows.go:285",
+        "func": "modernHDFacilityItemRowPlacements",
+        "rust": "fd2_game::game::Game::modern_hd_facility_item_row_placements",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_facility_item_rows.go:303",
+        "func": "appendModernHDFacilityItemRows",
+        "rust": "fd2_game::game::Game::append_modern_hd_facility_item_rows",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_church_fee_currency.go:59",
+        "func": "modernHDChurchFeeCurrencyPlacements",
+        "rust": "fd2_game::game::Game::modern_hd_church_fee_currency_placements",
+        "todo_branches": [],
+        "note": "FDOTHER #5 圖格取遊戲層快取（Game::church_item_sources），不是每幀重讀"
+      },
+      {
+        "go": "modern_hd_church_fee_currency.go:80",
+        "func": "appendModernHDChurchFeeCurrency",
+        "rust": "fd2_game::game::Game::append_modern_hd_church_fee_currency",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_shop_comparison.go:39",
+        "func": "shopComparisonPlacements",
+        "rust": "fd2_game::game::shop_comparison_placements",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_shop_comparison.go:55",
+        "func": "prepareModernHDShopComparison",
+        "rust": "fd2_game::game::Game::prepare_modern_hd_shop_comparison",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_shop_comparison.go:115",
+        "func": "appendModernHDShopComparison",
+        "rust": "fd2_game::game::Game::append_modern_hd_shop_comparison",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_preparation_counts.go:26",
+        "func": "preparationCountSourceMatches",
+        "rust": "fd2_game::game::preparation_count_source_matches",
+        "todo_branches": [],
+        "note": "定義在 modern_hd_ui_embedded_icon.rs（載入器也要用）"
+      },
+      {
+        "go": "modern_hd_preparation_counts.go:36",
+        "func": "prepareModernHDPreparationCounts",
+        "rust": "fd2_game::game::Game::prepare_modern_hd_preparation_counts",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_preparation_counts.go:134",
+        "func": "appendModernHDPreparationCounts",
+        "rust": "fd2_game::game::Game::append_modern_hd_preparation_counts",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_preparation_status.go:23",
+        "func": "prepareModernHDPreparationStatus",
+        "rust": "fd2_game::game::Game::prepare_modern_hd_preparation_status",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_preparation_cursor.go:26",
+        "func": "preparationCursorSourceMatches",
+        "rust": "fd2_game::game::preparation_cursor_source_matches",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_preparation_cursor.go:55",
+        "func": "preparationCursorPatch",
+        "rust": "fd2_game::game::preparation_cursor_patch",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_preparation_cursor.go:84",
+        "func": "prepareModernHDPreparationCursor",
+        "rust": "fd2_game::game::Game::prepare_modern_hd_preparation_cursor",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_preparation_cursor.go:118",
+        "func": "prepareModernHDPreparationNativeCursorUnit",
+        "rust": "fd2_game::game::Game::prepare_modern_hd_preparation_native_cursor_unit",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_preparation_cursor.go:149",
+        "func": "drawPreparationCursorTexture",
+        "rust": "fd2_game::game::Game::append_preparation_roster_layers",
+        "todo_branches": [],
+        "note": "圖層版：游標與原生選取格各是一個 AboveGame 圖層"
+      },
+      {
+        "go": "modern_hd_preparation_dialogue.go:77",
+        "func": "prepareModernHDPreparationDialogue",
+        "rust": "fd2_game::game::Game::prepare_modern_hd_preparation_dialogue",
+        "todo_branches": [],
+        "note": "收各個欄位而不是 &mut self（素材可能是轉場工作的快照）"
+      },
+      {
+        "go": "modern_hd_preparation_dialogue.go:112",
+        "func": "appendModernHDPreparationDialogue",
+        "rust": "fd2_game::game::Game::append_modern_hd_preparation_dialogue",
+        "todo_branches": [],
+        "note": "HD 文字層的外框與按鈕已移植；頭像（F2）照舊"
+      },
+      {
+        "go": "modern_hd_preparation_background.go:38",
+        "func": "modernTownTextOutsideWrites",
+        "rust": "fd2_game::game::modern_town_text_outside_writes",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_preparation_background.go:102",
+        "func": "drawModernHDPreparationBackground",
+        "rust": "fd2_game::game::Game::draw_modern_hd_preparation_background",
+        "todo_branches": [],
+        "note": "HD 文字分支（writes 遮罩）已移植；Go 的 defer 清空由外層函式在回傳 false 時做"
+      },
+      {
+        "go": "modern_hd_preparation_transition.go:93",
+        "func": "drawModernHDPreparationTransition",
+        "rust": "fd2_game::game::Game::draw_modern_hd_preparation_transition",
+        "todo_branches": [],
+        "note": "HD 文字分支已移植"
+      },
+      {
+        "go": "modern_hd_preparation_roster.go:21",
+        "func": "prepareModernHDPreparationRoster",
+        "rust": "fd2_game::game::Game::prepare_modern_hd_preparation_roster",
+        "todo_branches": [],
+        "note": "HD 介面分支（游標與原生選取格）已移植"
+      },
+      {
+        "go": "modern_hd_dialogue_chrome.go:111",
+        "func": "patch",
+        "rust": "fd2_game::game::ModernHDDialogueChrome::patch",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_dialogue_chrome.go:115",
+        "func": "patchFor",
+        "rust": "fd2_game::game::ModernHDDialogueChrome::patch_for",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_dialogue_chrome.go:137",
+        "func": "appendModernHDDialogueChrome",
+        "rust": "fd2_game::game::Game::append_modern_hd_dialogue_chrome",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_dialogue_chrome.go:144",
+        "func": "drawModernHDDialogueChrome",
+        "rust": "fd2_game::game::Game::append_modern_hd_dialogue_chrome_layers",
+        "todo_branches": [],
+        "note": "圖層版；貼圖依外框內容與尺寸快取在 Game.modern_hd_panel_cache"
+      },
+      {
+        "go": "modern_hd_dialogue_chrome.go:227",
+        "func": "goldPatchFor",
+        "rust": "fd2_game::game::gold_border_picture",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_confirmation.go:138",
+        "func": "patch",
+        "rust": "fd2_game::game::ModernHDConfirmationCell::patch",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_confirmation.go:192",
+        "func": "appendModernHDConfirmation",
+        "rust": "fd2_game::game::Game::append_modern_hd_confirmation",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_confirmation.go:219",
+        "func": "buttonImage",
+        "rust": "fd2_game::game::ModernHDConfirmation::button_picture",
+        "todo_branches": [],
+        "note": "回傳新畫的 Picture，快取在 Game.modern_hd_panel_cache"
+      },
+      {
+        "go": "modern_hd_confirmation.go:239",
+        "func": "labelLayout",
+        "rust": "fd2_game::game::ModernHDConfirmation::label_layout",
+        "todo_branches": []
+      },
+      {
+        "go": "modern_hd_confirmation.go:256",
+        "func": "drawModernHDConfirmation",
+        "rust": "fd2_game::game::Game::append_modern_hd_confirmation_layers",
+        "todo_branches": [],
+        "note": "圖層版"
+      },
+      {
+        "go": "modern_hd_facility_dialogue.go:145",
+        "func": "appendModernHDFacilityDialogue",
+        "rust": "fd2_game::game::Game::append_modern_hd_facility_dialogue",
+        "todo_branches": [],
+        "note": "choices 分支（按鈕原生圖格核對加 appendModernHDConfirmation）已移植"
+      }
+    ],
+    "rust_only": [
+      {
+        "rust": "fd2_game::game::UiIconSources",
+        "note": "原版來源（資源描述檔雜湊、FDOTHER #5 圖格）每個來源只讀一次；Go 每張圖示各讀一次"
+      },
+      {
+        "rust": "fd2_game::game::ModernStoryPortraitSet::load_ui_icon_art",
+        "note": "清冊掃描：暫存集合載入、群組檢查通過才併回，失敗時候選主題不變"
+      },
+      {
+        "rust": "fd2_game::game::ItemPanelSource",
+        "note": "Go 的 *nativeUnitStatusData 唯讀部分，借用素材不複製"
+      },
+      {
+        "rust": "fd2_game::game::Game::church_item_sources",
+        "note": "教會物品列的原生來源（FDOTHER #5 圖格與效果列）遊戲層快取；Go 每幀重讀"
+      },
+      {
+        "rust": "fd2_game::game::ModernHDPanelCache",
+        "note": "對話外框與確認按鈕貼圖的內容鍵快取；Go 存在外框與按鈕擁有者上"
+      },
+      {
+        "rust": "fd2_game::game::paint_modern_battle_panel_ink",
+        "note": "drawModernBattlePanelInk 的畫字版；戰鬥面板仍用 draw_modern_battle_panel_ink（只量字級，panel-ink-measure-only）"
+      },
+      {
+        "rust": "fd2_game::game::interface_theme",
+        "note": "interfaceThemeForArt 的本體，需要同時可變借用字型的函式用它取主題"
       }
     ]
   }

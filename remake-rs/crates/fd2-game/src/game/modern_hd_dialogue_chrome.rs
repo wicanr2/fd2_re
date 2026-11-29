@@ -2,6 +2,10 @@
 //!
 //! 骨架：Go 檔的 7 個函式中產生 1 個（階段 0 清單），其餘標 `r8`，見 `PORTING.json`。
 //! HD 檔：型別只保留第一章忠實模式執行到的欄位，其餘欄位與函式在 R6。
+//!
+//! #330 第六片：`patchFor`、`goldPatchFor` 與 `drawModernHDDialogueChrome` 的圖層版（`window_layers` 的對話外框）。
+
+use std::sync::Mutex;
 
 use super::*;
 
@@ -26,36 +30,12 @@ pub(crate) struct ModernHDDialogueChrome {
 
 impl ModernHDDialogueChrome {
     pub(crate) fn thin_border(&mut self, area: Rectangle) -> Arc<Picture> {
-        self.gpu
-            .get_or_insert_with(|| {
-                let (w, h) = (rect_dx(&area) * 3, rect_dy(&area) * 3);
-                let mut canvas = Picture::new_image(w, h);
-                for band in
-                    [rect(0, 0, w, 18), rect(0, h - 18, w, h), rect(0, 18, 18, h - 18), rect(w - 18, 18, w, h - 18)]
-                {
-                    canvas.sub_image_mut(band).fill(self.background);
-                }
-                for i in 0..3 {
-                    for (side, band) in [
-                        rect(3, i, w - 3, i + 1),
-                        rect(w - 3 + i, 3, w - 2 + i, h - 3),
-                        rect(3, h - 3 + i, w - 3, h - 2 + i),
-                        rect(i, 3, i + 1, h - 3),
-                    ]
-                    .into_iter()
-                    .enumerate()
-                    {
-                        canvas.sub_image_mut(band).fill(self.edges[side][i as usize]);
-                    }
-                }
-                for (corner, (x, y)) in [(0, 0), (w - 3, 0), (0, h - 3), (w - 3, h - 3)].into_iter().enumerate() {
-                    for (i, &color) in self.corners[corner].iter().enumerate() {
-                        canvas.set(x + (i % 3) as i64, y + (i / 3) as i64, color);
-                    }
-                }
-                Arc::new(canvas)
-            })
-            .clone()
+        if let Some(border) = &self.gpu {
+            return border.clone();
+        }
+        let border = Arc::new(self.patch_for(rect_dx(&area) * 3, rect_dy(&area) * 3));
+        self.gpu = Some(border.clone());
+        border
     }
 
     pub(crate) fn gold_border(&mut self, area: Rectangle) -> Option<Arc<Picture>> {
@@ -66,34 +46,213 @@ impl ModernHDDialogueChrome {
         if size.x < 36 || size.y < 36 {
             return None;
         }
-        let tile = self.gold.as_ref()?;
-        self.gold_gpu
-            .entry(size)
-            .or_insert_with(|| {
-                let axis = |at, size| {
-                    if at < 18 {
-                        at
-                    } else if at >= size - 18 {
-                        48 - size + at
-                    } else {
-                        24
-                    }
-                };
-                let source = tile.read_pixels().as_chunks::<4>().0;
-                let mut pixels = vec![[0; 4]; (size.x * size.y) as usize];
-                for y in 0..size.y {
-                    for x in 0..size.x {
-                        if x < 18 || x >= size.x - 18 || y < 18 || y >= size.y - 18 {
-                            let from = axis(y, size.y) * 48 + axis(x, size.x);
-                            pixels[(y * size.x + x) as usize] = source[from as usize];
-                        }
-                    }
+        let tile = self.gold.clone()?;
+        self.gold_gpu.entry(size).or_insert_with(|| Some(Arc::new(gold_border_picture(&tile, size)))).clone()
+    }
+
+    /// Go：`modern_hd_dialogue_chrome.go:140`，`func (c *modernHDDialogueChrome) patch() *image.RGBA`：310×86 面板的貼片。
+    pub(crate) fn patch(&self) -> Picture {
+        self.patch_for(310 * 6, 86 * 6)
+    }
+
+    /// Go：`modern_hd_dialogue_chrome.go:147`，`func (c *modernHDDialogueChrome) patchFor(width, height int) *image.RGBA`
+    ///
+    /// 原生細斜角外框：四條 18 像素的底色帶、三層邊線與四個 3×3 角落，內部透明（#330 第六片，`drawModernHDDialogueChrome`
+    /// 的非金色分支）。
+    pub(crate) fn patch_for(&self, width: i64, height: i64) -> Picture {
+        let mut canvas = Picture::new_image(width, height);
+        for band in [
+            rect(0, 0, width, 18),
+            rect(0, height - 18, width, height),
+            rect(0, 18, 18, height - 18),
+            rect(width - 18, 18, width, height - 18),
+        ] {
+            canvas.sub_image_mut(band).fill(self.background);
+        }
+        for band in 0..3i64 {
+            let b = band as usize;
+            canvas.sub_image_mut(rect(3, band, width - 3, band + 1)).fill(self.edges[0][b]);
+            canvas.sub_image_mut(rect(width - 3 + band, 3, width - 2 + band, height - 3)).fill(self.edges[1][b]);
+            canvas.sub_image_mut(rect(3, height - 3 + band, width - 3, height - 2 + band)).fill(self.edges[2][b]);
+            canvas.sub_image_mut(rect(band, 3, band + 1, height - 3)).fill(self.edges[3][b]);
+        }
+        for (corner, (x, y)) in
+            [(0, 0), (width - 3, 0), (0, height - 3), (width - 3, height - 3)].into_iter().enumerate()
+        {
+            for (i, &color) in self.corners[corner].iter().enumerate() {
+                canvas.set(x + (i % 3) as i64, y + (i / 3) as i64, color);
+            }
+        }
+        canvas
+    }
+}
+
+/// Go `goldPatchFor`（`modern_hd_dialogue_chrome.go:229`）：只有四邊 18 像素的外框帶取自 48×48 的金色素材，內部透明。
+pub(crate) fn gold_border_picture(tile: &Picture, size: Point) -> Picture {
+    let axis = |at: i64, size: i64| {
+        if at < 18 {
+            at
+        } else if at >= size - 18 {
+            48 - size + at
+        } else {
+            24
+        }
+    };
+    let source = tile.read_pixels().as_chunks::<4>().0;
+    let mut pixels = vec![[0; 4]; (size.x * size.y) as usize];
+    for y in 0..size.y {
+        for x in 0..size.x {
+            if x < 18 || x >= size.x - 18 || y < 18 || y >= size.y - 18 {
+                let from = axis(y, size.y) * 48 + axis(x, size.x);
+                pixels[(y * size.x + x) as usize] = source[from as usize];
+            }
+        }
+    }
+    let mut border = Picture::new_image(size.x, size.y);
+    border.write_pixels(pixels.as_flattened());
+    border
+}
+
+/// 外框貼圖的快取鍵（Rust 新增）：外框的原生顏色、材質與尺寸。
+#[derive(Clone, PartialEq, Eq)]
+struct PanelPatchKey {
+    colors: Vec<ColorRgba>,
+    gold: bool,
+    size: Point,
+}
+
+/// 對話外框與確認按鈕貼圖的快取（Rust 新增）。Go 的 `drawModernHDDialogueChrome`、`buttonImage` 把貼圖存在外框、按鈕的擁有者
+/// 上（`gpu`、`goldGPU`、`images`）；Rust 的圖層建構是 `&self`，所以快取放在 `Game`，依內容為鍵：外框顏色與尺寸沒變就
+/// 回同一個 `Arc`（外殼依位址決定要不要重傳貼圖）。
+#[derive(Default)]
+pub(crate) struct ModernHDPanelCache {
+    patches: Mutex<Vec<(PanelPatchKey, Arc<Picture>)>>,
+    buttons: Mutex<Vec<(ModernHDConfirmationImageKey, Arc<Picture>)>>,
+}
+
+impl std::fmt::Debug for ModernHDPanelCache {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("ModernHDPanelCache")
+    }
+}
+
+/// 外框、按鈕各留幾張（整備與設施同時出現的外框不到十種）。
+const PANEL_CACHE_ENTRIES: usize = 24;
+
+impl ModernHDPanelCache {
+    /// `drawModernHDDialogueChrome` 的貼圖：金色材質取 `goldPatchFor`（只有外框帶），否則取原生細斜角 `patchFor`。
+    pub(crate) fn patch(&self, chrome: &ModernHDDialogueChrome, gold: bool, size: Point) -> Option<Arc<Picture>> {
+        if size.x < 36 || size.y < 36 {
+            return None;
+        }
+        let mut colors = vec![chrome.background];
+        colors.extend(chrome.edges.iter().flatten());
+        colors.extend(chrome.corners.iter().flatten());
+        let key = PanelPatchKey { colors, gold, size };
+        let mut entries = self.patches.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some((_, picture)) = entries.iter().find(|(k, _)| *k == key) {
+            return Some(picture.clone());
+        }
+        let picture =
+            if gold { gold_border_picture(chrome.gold.as_ref()?, size) } else { chrome.patch_for(size.x, size.y) };
+        let picture = Arc::new(picture);
+        if entries.len() >= PANEL_CACHE_ENTRIES {
+            entries.remove(0);
+        }
+        entries.push((key, picture.clone()));
+        Some(picture)
+    }
+
+    /// 確認按鈕貼圖：沒有就以 `make` 畫出（Go `buttonImage` 的 `c.images[key]`）。
+    pub(crate) fn button(
+        &self,
+        key: &ModernHDConfirmationImageKey,
+        make: impl FnOnce() -> Option<Picture>,
+    ) -> Option<Arc<Picture>> {
+        let mut entries = self.buttons.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some((_, picture)) = entries.iter().find(|(k, _)| k == key) {
+            return Some(picture.clone());
+        }
+        let picture = Arc::new(make()?);
+        if entries.len() >= PANEL_CACHE_ENTRIES {
+            entries.remove(0);
+        }
+        entries.push((key.clone(), picture.clone()));
+        Some(picture)
+    }
+}
+
+impl Game {
+    /// Go：`modern_hd_dialogue_chrome.go:140`，`func (g *Game) appendModernHDDialogueChrome(chrome *modernHDDialogueChrome, shift int)`
+    ///
+    /// 金色外框的對話框面板，位置隨對話框的位移（`shift`）移動；沒有 HD 文字層什麼都不做。
+    pub(crate) fn append_modern_hd_dialogue_chrome(&mut self, chrome: Option<&ModernHDDialogueChrome>, shift: i64) {
+        if let (Some(chrome), Some(text)) = (chrome, self.modern_hd_text.as_mut()) {
+            text.panels.push(ModernHDDialoguePanel {
+                chrome: Some(chrome.clone()),
+                rect: rect(5, 112 + shift, 315, 198 + shift),
+                gold: true,
+                ..Default::default()
+            });
+        }
+    }
+
+    /// Go `drawModernHDDialogueChrome`（`modern_hd_dialogue_chrome.go:155`）的圖層版：每個面板貼它與 `clip`、畫面範圍相交
+    /// 的外框（金色材質只有四邊的外框帶，內部透明），有 `values` 時另貼同一子範圍的數值層。Go 以最近鄰濾鏡縮 1/3；
+    /// 外殼的圖層一律線性濾鏡，面板座標是 6 的倍數時兩者相同。成功演出的 `whiteDelta` 以 CPU 位移（`ColorM.Translate`）。
+    pub(crate) fn append_modern_hd_dialogue_chrome_layers(&self, layers: &mut Vec<WindowLayer>, brightness: f32) {
+        let Some(frame) = self.modern_hd_text.as_ref() else {
+            return;
+        };
+        let screen = rect(0, 0, MODERN_HD_WIDTH, MODERN_HD_HEIGHT);
+        for panel in &frame.panels {
+            if !panel.status && self.native_player_status.is_some() {
+                continue;
+            }
+            let mut area = rect_mul(panel.rect, 6);
+            if !rect_empty(&panel.physical_rect) {
+                area = panel.physical_rect;
+            }
+            let mut visible = rect_intersect(area, screen);
+            if !rect_empty(&panel.clip) {
+                visible = rect_intersect(visible, rect_mul(panel.clip, 6));
+            }
+            let Some(chrome) = panel.chrome.as_ref().filter(|_| !rect_empty(&visible)) else {
+                continue;
+            };
+            let size = if panel.gold {
+                Point { x: rect_dx(&area), y: rect_dy(&area) }
+            } else {
+                Point { x: rect_dx(&panel.rect) * 6, y: rect_dy(&panel.rect) * 6 }
+            };
+            let Some(texture) = self.modern_hd_panel_cache.patch(chrome, panel.gold, size) else {
+                continue;
+            };
+            let local = rect(
+                visible.min.x - area.min.x,
+                visible.min.y - area.min.y,
+                visible.max.x - area.min.x,
+                visible.max.y - area.min.y,
+            );
+            let add = if panel.white_delta > 0 { panel.white_delta as f32 / 63.0 * 255.0 } else { 0.0 };
+            let target = rect(visible.min.x / 3, visible.min.y / 3, (visible.max.x + 2) / 3, (visible.max.y + 2) / 3);
+            let mut place = |image: &Arc<Picture>| {
+                let part = rect_intersect(local, image.bounds());
+                if part != local {
+                    return;
                 }
-                let mut border = Picture::new_image(size.x, size.y);
-                border.write_pixels(pixels.as_flattened());
-                Some(Arc::new(border))
-            })
-            .clone()
+                let (image, source) = if add != 0.0 {
+                    (self.modern_hd_layer_cache.shifted(image, local, add), None)
+                } else {
+                    (image.clone(), (local != image.bounds()).then_some(local))
+                };
+                layers.push(WindowLayer { image, source, rect: target, band: WindowLayerBand::AboveGame, brightness });
+            };
+            place(&texture);
+            if let Some(values) = &panel.values {
+                place(&values.picture);
+            }
+        }
     }
 }
 
@@ -113,6 +272,10 @@ pub(crate) struct ModernHDDialoguePanel {
     pub(crate) gold: bool,
     /// Legacy story box geometry, snapped to HD pixels.
     pub(crate) physical_rect: Rectangle,
+    /// Status/item panels remain visible while the status owner is active.
+    pub(crate) status: bool,
+    /// 外框內的數值層（Go `values`；整備的人數標籤與狀態面板、單位狀態面板用）。
+    pub(crate) values: Option<Arc<ModernHDItemPanelValues>>,
 }
 
 /// Go：`modern_hd_dialogue_chrome.go:41`，`func freezeModernHDDialogueChrome(cells []fdother.RawCell, palette color.Palette) (*modernHDDialogueChrome, error)`

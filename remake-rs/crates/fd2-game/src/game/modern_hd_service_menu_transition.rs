@@ -354,13 +354,8 @@ impl Game {
         if ui {
             match self.modern_service_menu_icons(d, index) {
                 Some(placements) => icons = placements,
-                None => {
-                    // 清冊宣告了 HD 圖示而 Rust 沒載入時失敗即關閉；沒有宣告時等同 Go 載入沒有圖示的主題。
-                    if let Some(set) = self.interface_asset_theme() {
-                        self.guard_unloaded_ui_icons(set);
-                    }
-                    return false;
-                }
+                // 主題沒有服務圖示（Go 載入沒有圖示的舊清冊）或圖示與原生來源對不上：轉場退回原生畫格。
+                None => return false,
             }
         }
         if art {

@@ -524,3 +524,93 @@ fn button_placements_follow_the_opening_and_closing_spread() {
     assert!(buttons.placements(FULL_REWARD_CHOICE, 0, 2, 0).is_err());
     assert!(buttons.placements(FULL_REWARD_BLANK_CLOSING, 0, 0, 0).unwrap().is_empty());
 }
+
+// ---- #330 第六片：確認按鈕（`appendModernHDConfirmation`、`drawModernHDConfirmation`） ----
+
+fn confirmation_buttons(g: &mut Game) -> Arc<ModernHDConfirmation> {
+    set_church_dialogue_state(g, "class_confirm");
+    g.prepare_modern_hd_facility_dialogue().unwrap().unwrap().buttons.clone().expect("按鈕")
+}
+
+/// `appendModernHDConfirmation`：沒有 HD 文字層什麼都不做；沒有凍結來源、不支援的語系失敗；成功時每個位置記下擁有者與語系
+/// （空語系用 `zh-Hant`）。
+#[test]
+fn append_confirmation_records_owner_and_locale_and_fails_closed() {
+    let Some(mut g) = transition_game(None) else { return };
+    let buttons = confirmation_buttons(&mut g);
+    // 沒有 HD 文字層。
+    g.append_modern_hd_confirmation(Some(&buttons), FULL_REWARD_CHOICE, 0, 0, 0).unwrap();
+    assert!(g.modern_hd_text.is_none());
+    enable_hd_text(&mut g);
+    assert!(g.append_modern_hd_confirmation(None, FULL_REWARD_CHOICE, 0, 0, 0).is_err(), "沒有凍結來源");
+    assert!(g.append_modern_hd_confirmation(Some(&buttons), FULL_REWARD_CHOICE, 0, 2, 0).is_err(), "選項超出");
+    g.locale_id = "xx".into();
+    assert!(g.append_modern_hd_confirmation(Some(&buttons), FULL_REWARD_CHOICE, 0, 0, 0).is_err(), "不支援的語系");
+    assert!(g.modern_hd_text.as_ref().unwrap().choices.is_empty(), "失敗不留部分按鈕");
+    for (locale, want) in [("", "zh-Hant"), ("ja", "ja")] {
+        g.locale_id = locale.into();
+        g.modern_hd_text.as_mut().unwrap().choices.clear();
+        g.append_modern_hd_confirmation(Some(&buttons), FULL_REWARD_CHOICE, 0, 1, 1).unwrap();
+        let choices = &g.modern_hd_text.as_ref().unwrap().choices;
+        assert_eq!(choices.len(), 2);
+        assert!(choices.iter().all(|c| c.locale == want && Arc::ptr_eq(c.owner.as_ref().unwrap(), &buttons)));
+        assert_eq!((choices[0].pulse, choices[1].pulse), (0, 1));
+    }
+    // 沒有按鈕的階段：不新增。
+    g.modern_hd_text.as_mut().unwrap().choices.clear();
+    g.append_modern_hd_confirmation(Some(&buttons), FULL_REWARD_OPENING, 3, 0, 0).unwrap();
+    assert!(g.modern_hd_text.as_ref().unwrap().choices.is_empty());
+}
+
+/// `drawModernHDConfirmation` 的圖層：按鈕以目標字級畫出（144 寬、格高乘 6），`rect.Min × 6` 起、除以 3 的邏輯矩形；
+/// 貼圖依（原生配色、語系、選項、位移、字級倍率、標籤）快取；`clip` 取與 `clip×6` 的交集。
+#[test]
+fn confirmation_layers_render_cached_buttons_at_the_native_positions() {
+    let Some(mut g) = transition_game(None) else { return };
+    let buttons = confirmation_buttons(&mut g);
+    enable_hd_text(&mut g);
+    g.append_modern_hd_confirmation(Some(&buttons), FULL_REWARD_CHOICE, 0, 1, 1).unwrap();
+    let mut layers = Vec::new();
+    g.append_modern_hd_confirmation_layers(&mut layers, 0.75);
+    assert_eq!(layers.len(), 2);
+    for (layer, choice) in layers.iter().zip(&g.modern_hd_text.as_ref().unwrap().choices) {
+        assert_eq!((layer.image.width, layer.image.height), (144, choice.cell.unwrap().height * 6));
+        let (x, y) = (choice.rect.min.x * 2, choice.rect.min.y * 2);
+        assert_eq!(layer.rect, rect(x, y, x + 48, y + choice.cell.unwrap().height * 2));
+        assert_eq!((layer.source, layer.band, layer.brightness), (None, WindowLayerBand::AboveGame, 0.75));
+    }
+    // 外框色（`ink`）填滿邊緣、標籤畫在中間：不是純色。
+    let first = layers[0].image.read_pixels();
+    assert_eq!(first[..4], [buttons.cells[&48].ink.r, buttons.cells[&48].ink.g, buttons.cells[&48].ink.b, 255]);
+    assert!(first.as_chunks::<4>().0.iter().any(|p| p[..3] != first[..3]), "標籤沒有畫出來");
+    // 同一個按鈕取同一張貼圖；被選的一顆位移不同，貼圖也不同。
+    let mut again = Vec::new();
+    g.append_modern_hd_confirmation_layers(&mut again, 1.0);
+    assert!(Arc::ptr_eq(&again[0].image, &layers[0].image) && Arc::ptr_eq(&again[1].image, &layers[1].image));
+    g.modern_hd_text.as_mut().unwrap().choices.clear();
+    g.append_modern_hd_confirmation(Some(&buttons), FULL_REWARD_CHOICE, 0, 1, 0).unwrap();
+    let mut moved = Vec::new();
+    g.append_modern_hd_confirmation_layers(&mut moved, 1.0);
+    assert!(Arc::ptr_eq(&moved[0].image, &layers[0].image), "未被選的按鈕沒變");
+    assert!(!Arc::ptr_eq(&moved[1].image, &layers[1].image), "不同位移的按鈕要重畫");
+    // 字級倍率改變：重畫。
+    let owner = g.modern_hd_text.as_ref().unwrap().choices[0].owner.clone().unwrap();
+    let mut scaled = (*owner).clone();
+    scaled.fonts.get_mut("zh-Hant").unwrap().user_scale = 1.5;
+    g.modern_hd_text.as_mut().unwrap().choices[0].owner = Some(Arc::new(scaled));
+    let mut rescaled = Vec::new();
+    g.append_modern_hd_confirmation_layers(&mut rescaled, 1.0);
+    assert!(!Arc::ptr_eq(&rescaled[0].image, &moved[0].image), "字級倍率改了卻沿用舊貼圖");
+    // clip：與 `clip×6` 的交集，圖內取同一個子範圍；完全裁掉的不出圖層。
+    g.modern_hd_text.as_mut().unwrap().choices.clear();
+    g.append_modern_hd_confirmation(Some(&buttons), FULL_REWARD_CHOICE, 0, 0, 0).unwrap();
+    let choices = &mut g.modern_hd_text.as_mut().unwrap().choices;
+    let left = choices[0].rect;
+    choices[0].clip = rect(left.min.x + 4, left.min.y, left.max.x, left.min.y + 5);
+    choices[1].clip = rect(0, 0, 10, 10);
+    let mut clipped = Vec::new();
+    g.append_modern_hd_confirmation_layers(&mut clipped, 1.0);
+    assert_eq!(clipped.len(), 1);
+    assert_eq!(clipped[0].source, Some(rect(24, 0, 144, 30)));
+    assert_eq!(clipped[0].rect, rect((left.min.x + 4) * 2, left.min.y * 2, left.max.x * 2, (left.min.y + 5) * 2));
+}

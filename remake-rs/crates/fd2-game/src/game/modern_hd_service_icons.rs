@@ -1,13 +1,18 @@
-//! Go 來源：`remake/cmd/fd2/modern_hd_service_icons.go`（250 行）與 `modern_hd_item_panel_icons.go` 的
+//! Go 來源：`remake/cmd/fd2/modern_hd_service_icons.go`（257 行）與 `modern_hd_item_panel_icons.go` 的
 //! `modernUIRawDescription`。
 //!
 //! #330 第四片：HD 圖示（144×120 的原生 24×20 圖格六倍重繪）的型別、放置與圖層。設施的服務選單
 //! （`appendModernHDServiceIcons`）、物品列與教會費用的 `$`（`modern_hd_facility_item_rows.rs`、
 //! `modern_hd_church_fee_currency.rs`）都產生 [`ModernHDServiceIconPlacement`]，`DrawFinalScreen` 依序貼在文字之後。
 //!
-//! 未移植：主題清冊的圖示載入（`loadModernHDServiceIcon`、`loadModernUIPanelIcon`、`validateModernHDServiceIconGroup`）。
-//! Rust 的主題因此沒有 `ui_service_icons`、`ui_panel_icons`，與 Go 載入一份沒有這些圖示的主題相同；清冊宣告了圖示卻沒載入時，
-//! HD 介面的產生函式在 `modernHDText` 非 nil 時 `todo!`（見 [`ModernStoryPortraitSet::ui_icons_declared`]）。
+//! #330 第六片：主題清冊的圖示載入（`loadModernHDServiceIcon`、`validateModernHDServiceIconGroup`，以及清冊掃描
+//! [`ModernStoryPortraitSet::load_ui_icon_art`]，與 `modern_hd_item_panel_icons.rs`、`modern_hd_ui_embedded_icon.rs`
+//! 的載入器共用）。清冊的 `native_ui_icon_hd` 與 `native_ui_embedded_icon_hd` 在暫存集合上全部載入、驗證通過才併回，
+//! 失敗時候選主題不變。
+
+use std::path::Path;
+
+use serde::Deserialize;
 
 use super::*;
 
@@ -55,6 +60,266 @@ pub(crate) struct ModernHDServiceIconPlacement {
 /// Go：`modern_hd_item_panel_icons.go:35`，`func modernUIRawDescription(index int, cell fdother.RawCell) modernLMIHDDescriptor`
 pub(crate) fn modern_ui_raw_description(index: i64, cell: &fdother::RawCell) -> ModernLMIHDDescriptor {
     ModernLMIHDDescriptor { index, width: cell.width, height: cell.height, pixels_sha256: sha256_hex(&cell.pixels) }
+}
+
+/// 清冊的 `native_ui_icon_hd`、`native_ui_embedded_icon_hd` 項目：Go `modernThemeAsset`（`modern_story_portrait.go:62`）中圖示載入
+/// 器用到的欄位。缺欄位取零值，與 Go 的 `json.Unmarshal` 相同，之後由契約檢查拒收。
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub(crate) struct ModernUIIconAsset {
+    /// Go 在載入函式內檢查 `Role`；Rust 由清冊分派（`serde(tag = "role")`）填入。
+    #[serde(skip)]
+    pub(crate) role: String,
+    pub(crate) native_raw_cell: ModernLMIHDDescriptor,
+    pub(crate) native_source_rect: Vec<i64>,
+    pub(crate) native_lmi_frames: Vec<ModernLMIHDDescriptor>,
+    pub(crate) master_file: String,
+    pub(crate) source_files: Vec<String>,
+    pub(crate) source_sha256: Vec<String>,
+    pub(crate) status: String,
+    pub(crate) file: String,
+    pub(crate) width: i64,
+    pub(crate) height: i64,
+    pub(crate) sha256: String,
+    pub(crate) consumer_contract: String,
+    pub(crate) alpha_contract: String,
+    pub(crate) layout_policy: String,
+    pub(crate) source_archive: String,
+    pub(crate) source_resource: i64,
+    pub(crate) source_metadata_sha256: String,
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "role")]
+enum UiIconCatalogEntry {
+    #[serde(rename = "native_ui_icon_hd")]
+    Icon(ModernUIIconAsset),
+    #[serde(rename = "native_ui_embedded_icon_hd")]
+    Embedded(ModernUIIconAsset),
+    #[serde(other)]
+    Other,
+}
+
+/// 圖示載入器共用的原版來源快取（Rust 新增）。Go 每張圖示各讀一次原版資源描述檔，面板圖示與內嵌圖示還各自呼叫
+/// `LoadSeparatedItemPanelEntries`（讀 FDOTHER #5 的 100 多張 PNG）；清冊有 51 張圖示，這裡每個來源只讀一次、核對一次。
+/// 任何一次核對失敗整份清冊都失敗，所以結果與 Go 相同。
+#[derive(Default)]
+pub(crate) struct UiIconSources {
+    /// 已核對描述檔雜湊的原版資源目錄。
+    verified: BTreeSet<String>,
+    /// FDOTHER #5 的混合編碼圖格（先核對 `ui/fdother_005_item_panel/resource.json` 的雜湊）。
+    panel_entries: Option<Arc<fdother::SeparatedItemPanelEntries>>,
+}
+
+impl UiIconSources {
+    /// 讀 `directory/resource.json` 並核對 SHA-256（Go：`os.ReadFile` 加 `sha256.Sum256`）。
+    fn verify_resource(&mut self, directory: &str, sha256: &str, error: &'static str) -> Result<()> {
+        if self.verified.contains(directory) {
+            return Ok(());
+        }
+        let data = read_theme_file(&Path::new(directory).join("resource.json"))?;
+        if sha256_hex(&data) != sha256 {
+            return Err(GameError::new(error));
+        }
+        self.verified.insert(directory.to_string());
+        Ok(())
+    }
+
+    /// FDOTHER #5 的圖格：Go `fdother.LoadSeparatedItemPanelEntries(filepath.Dir(dir))`，`dir` 是
+    /// `ui/fdother_005_item_panel`。
+    pub(crate) fn item_panel_entries(
+        &mut self,
+        error: &'static str,
+    ) -> Result<Arc<fdother::SeparatedItemPanelEntries>> {
+        let directory = separated_asset_path("ui/fdother_005_item_panel");
+        self.verify_resource(&directory, MODERN_UI_PANEL_ICON_METADATA_SHA, error)?;
+        if let Some(entries) = &self.panel_entries {
+            return Ok(entries.clone());
+        }
+        let entries = Arc::new(fdother::load_separated_item_panel_entries(separated_asset_path("ui"))?);
+        self.panel_entries = Some(entries.clone());
+        Ok(entries)
+    }
+}
+
+/// Go：`modern_hd_item_panel_icons.go:22`，`const modernUIPanelIconMetadataSHA`
+pub(crate) const MODERN_UI_PANEL_ICON_METADATA_SHA: &str =
+    "a547f2f593b980fd9c1b269d1ba95be8727562d7ed31b44015615775d991efd3";
+
+/// 清冊裡的 `status` 只收這兩個（Go：`Status != "runtime_candidate" && != "runtime_ready"` 即拒收）。
+pub(crate) fn ui_icon_status_ok(status: &str) -> bool {
+    matches!(status, "runtime_candidate" | "runtime_ready")
+}
+
+/// Go `hex.DecodeString(s)` 得到 32 位元組（64 個十六進位字元）。
+pub(crate) fn is_sha256_hex(s: &str) -> bool {
+    s.len() == 64 && s.bytes().all(|c| c.is_ascii_hexdigit())
+}
+
+/// Go `image.Decode` 到 `*image.Paletted`：8 位元以下的索引色 PNG，每像素一個索引。其他型別回 `None`（Go 的型別斷言失敗）。
+pub(crate) fn decode_indexed_png(data: &[u8]) -> Option<(i64, i64, Vec<u8>)> {
+    let mut decoder = png::Decoder::new(std::io::Cursor::new(data));
+    decoder.set_transformations(png::Transformations::IDENTITY);
+    let mut reader = decoder.read_info().ok()?;
+    let mut buf = vec![0u8; reader.output_buffer_size()?];
+    let frame = reader.next_frame(&mut buf).ok()?;
+    if frame.color_type != png::ColorType::Indexed {
+        return None;
+    }
+    let (width, height, depth) = (frame.width as usize, frame.height as usize, frame.bit_depth as usize);
+    let mut pix = vec![0u8; width * height];
+    for (y, line) in buf.chunks_exact(frame.line_size).take(height).enumerate() {
+        let row = &mut pix[y * width..(y + 1) * width];
+        if depth == 8 {
+            row.copy_from_slice(&line[..width]);
+            continue;
+        }
+        for (x, value) in row.iter_mut().enumerate() {
+            let bit = x * depth;
+            *value = (line[bit / 8] >> (8 - depth - bit % 8)) & ((1u8 << depth) - 1);
+        }
+    }
+    Some((width as i64, height as i64, pix))
+}
+
+/// 讀 HD 圖示 PNG：核對 SHA-256 與尺寸、解碼並要求每個像素的 alpha 都是 255（Go `image.Decode`、`draw.Draw` 到 `image.RGBA`
+/// 後逐像素檢查 `Pix[at] != 255`；`decode_png_picture` 同樣先把 16 位元縮成 8 位元再看 alpha）。
+pub(crate) fn read_opaque_icon_picture(
+    root: &Path,
+    a: &ModernUIIconAsset,
+    width: i64,
+    height: i64,
+    context: &str,
+) -> Result<Picture> {
+    let raw = read_theme_file(&root.join(&a.file))?;
+    if sha256_hex(&raw) != a.sha256 {
+        return Err(game_err!("{context}: PNG SHA differs"));
+    }
+    if png_dimensions(&raw).is_none_or(|size| (i64::from(size.0), i64::from(size.1)) != (width, height)) {
+        return Err(game_err!("{context}: PNG geometry differs"));
+    }
+    let picture = decode_png_picture(&raw).ok_or_else(|| game_err!("{context}: PNG cannot be decoded"))?;
+    if picture.read_pixels().as_chunks::<4>().0.iter().any(|pixel| pixel[3] != 255) {
+        return Err(game_err!("{context}: PNG is not opaque"));
+    }
+    Ok(picture)
+}
+
+/// Go：`modern_hd_service_icons.go:40`，`func loadModernHDServiceIcon(set *modernStoryPortraitSet, a modernThemeAsset, root string) error`
+///
+/// 簽名改寫：`set` 是暫存集合（成功才併回）；`sources` 是原版來源快取。原版分離資源的目錄：商店在 `shop/FDOTHER_%03d`，
+/// 教會在 `ui/fdother_014_church`。
+pub(crate) fn load_modern_hd_service_icon(
+    set: &mut ModernStoryPortraitSet,
+    a: &ModernUIIconAsset,
+    root: &Path,
+    sources: &mut UiIconSources,
+) -> Result<()> {
+    let d = &a.native_raw_cell;
+    let metadata = modern_service_metadata(a.source_resource);
+    let Some(metadata) = metadata.filter(|metadata| {
+        a.role == "native_ui_icon_hd"
+            && a.source_archive == "FDOTHER.DAT"
+            && a.source_metadata_sha256 == *metadata
+            && a.consumer_contract == "native_raw_ui_icon_hd6_v1"
+            && a.layout_policy == "native_raw_cell_rect_hd6"
+            && a.alpha_contract == "opaque"
+            && ui_icon_status_ok(&a.status)
+            && (3..=10).contains(&d.index)
+            && (d.width, d.height) == (24, 20)
+            && (a.width, a.height) == (144, 120)
+            && a.source_files.len() == 1
+            && a.source_sha256.len() == 1
+            && a.source_files[0] == a.master_file
+    }) else {
+        return Err(GameError::new("modern service icon: unproved source contract"));
+    };
+    let key = [a.source_resource, d.index];
+    if set.ui_service_icons.contains_key(&key) {
+        return Err(GameError::new("modern service icon: duplicate source"));
+    }
+    if theme_file_extension(&a.file) != Some("png") || theme_file_extension(&a.master_file) != Some("png") {
+        return Err(GameError::new("modern service icon: unsafe path"));
+    }
+    if !is_sha256_hex(&a.source_sha256[0]) {
+        return Err(GameError::new("modern service icon: invalid master SHA"));
+    }
+    let folder = if a.source_resource == 14 {
+        "ui/fdother_014_church".to_string()
+    } else {
+        format!("shop/FDOTHER_{:03}", a.source_resource)
+    };
+    let directory = separated_asset_path(&folder);
+    sources.verify_resource(&directory, metadata, "modern service icon: original metadata differs")?;
+    let data = read_theme_file(&Path::new(&directory).join(format!("entry_{:03}/frame.png", d.index)))?;
+    let Some((width, height, pixels)) = decode_indexed_png(&data).filter(|indexed| (indexed.0, indexed.1) == (24, 20))
+    else {
+        return Err(GameError::new("modern service icon: original indexed shape differs"));
+    };
+    let _ = (width, height);
+    if *d != modern_ui_raw_description(d.index, &fdother::RawCell { width: 24, height: 20, pixels }) {
+        return Err(GameError::new("modern service icon: original raw pixels differ"));
+    }
+    let picture = read_opaque_icon_picture(root, a, 144, 120, "modern service icon")?;
+    let digest = sha256_bytes(picture.read_pixels());
+    set.ui_service_icons
+        .insert(key, Arc::new(ModernHDServiceIcon { native: d.clone(), picture: Arc::new(picture), digest }));
+    Ok(())
+}
+
+/// Go：`modern_hd_service_icons.go:124`，`func validateModernHDServiceIconGroup(set *modernStoryPortraitSet) error`
+pub(crate) fn validate_modern_hd_service_icon_group(set: &ModernStoryPortraitSet) -> Result<()> {
+    if set.ui_service_icons.is_empty() {
+        return Ok(());
+    }
+    if set.ui_service_icons.len() != 40 {
+        return Err(GameError::new("modern service icon: incomplete40-source group"));
+    }
+    for resource in [12, 13, 14, 29, 63] {
+        for index in 3..=10 {
+            if !set.ui_service_icons.contains_key(&[resource, index]) {
+                return Err(GameError::new("modern service icon: missing required source"));
+            }
+        }
+    }
+    Ok(())
+}
+
+impl ModernStoryPortraitSet {
+    /// 清冊的圖示載入：`native_ui_icon_hd`（FDOTHER #5 的十張面板圖格與五個資源各八張服務選單圖示）與
+    /// `native_ui_embedded_icon_hd`（整備人數的內嵌圖示）。Go 在 `loadModernStoryPortraitSet` 的主迴圈內逐項載入
+    /// （`modern_story_portrait.go:174`、`:164`），最後做群組檢查（`:452`、`:488`）；Rust 的主題載入分成數個互相獨立的清冊
+    /// 掃描，這是其中一個，與 `load_facility_art` 無先後之分。
+    ///
+    /// 失敗時 `self` 不變（全有或全無）。載入任何圖示都讓 `has_hd` 為真（Go `set.hasHD = true`）。
+    pub(crate) fn load_ui_icon_art(&mut self, catalog: &Path, root: &Path) -> Result<()> {
+        let mut scratch = ModernStoryPortraitSet::default();
+        let mut sources = UiIconSources::default();
+        for entry in read_theme_catalog::<UiIconCatalogEntry>(catalog)? {
+            match entry {
+                UiIconCatalogEntry::Icon(mut asset) => {
+                    asset.role = "native_ui_icon_hd".into();
+                    load_modern_ui_panel_icon(&mut scratch, &asset, root, &mut sources)?;
+                    scratch.has_hd = true;
+                }
+                UiIconCatalogEntry::Embedded(mut asset) => {
+                    asset.role = "native_ui_embedded_icon_hd".into();
+                    load_modern_ui_embedded_icon(&mut scratch, &asset, root, &mut sources)?;
+                    scratch.has_hd = true;
+                }
+                UiIconCatalogEntry::Other => {}
+            }
+        }
+        if !scratch.ui_panel_icons.is_empty() && scratch.ui_panel_icons.len() != 10 {
+            return Err(GameError::new("modern HD panel icon group is incomplete"));
+        }
+        validate_modern_hd_service_icon_group(&scratch)?;
+        self.has_hd |= scratch.has_hd;
+        self.ui_panel_icons = scratch.ui_panel_icons;
+        self.ui_service_icons = scratch.ui_service_icons;
+        self.ui_embedded_icons = scratch.ui_embedded_icons;
+        Ok(())
+    }
 }
 
 /// 服務選單的來源：資源編號、選取項、相位與四個選項各兩格。
@@ -143,7 +408,6 @@ impl Game {
         let Some(set) = set else {
             return;
         };
-        self.guard_unloaded_ui_icons(set);
         let Some(class_ui) = self.native_class_ui.as_ref() else {
             return;
         };
@@ -191,20 +455,6 @@ impl Game {
         }
         if let Some(text) = self.modern_hd_text.as_mut() {
             text.service_icons = placements;
-        }
-    }
-
-    /// 主題宣告了 HD 圖示（清冊有 `native_ui_icon_hd`），但 Rust 還沒有載入器：HD 文字層開著時失敗即關閉，
-    /// 不畫成沒有圖示的近似畫面。
-    pub(crate) fn guard_unloaded_ui_icons(&self, set: &ModernStoryPortraitSet) {
-        if self.modern_hd_text.is_some()
-            && set.ui_icons_declared > 0
-            && set.ui_service_icons.is_empty()
-            && set.ui_panel_icons.is_empty()
-        {
-            todo!(
-                "r6:modern_hd_service_icons.go:loadModernHDServiceIcon、modern_hd_item_panel_icons.go:loadModernUIPanelIcon（主題清冊的 HD 圖示載入）"
-            );
         }
     }
 

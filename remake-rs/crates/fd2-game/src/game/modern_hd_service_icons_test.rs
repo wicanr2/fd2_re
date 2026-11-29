@@ -2,9 +2,10 @@
 //!
 //! 已移植（以合成的 144×120 圖示代替正式圖包）：`appendModernHDServiceIcons` 的來源綁定（四個選項、被選項的相位格、
 //! 畫格原生像素逐格核對）、服務選單的來源（商店、酒店、教會）。
-//! Rust 新增：圖層的位置（`origin×2`、48×40）、`clip` 裁切、順序（金幣、文字、圖示）、清冊宣告了圖示卻沒有載入器時的失敗即關閉。
+//! Rust 新增：圖層的位置（`origin×2`、48×40）、`clip` 裁切、順序（金幣、文字、圖示）。
 //!
-//! 未移植：`loadModernHDServiceIcon`、`validateModernHDServiceIconGroup`（主題清冊載入器，blocked）、GPU 繪製與截圖收據。
+//! 載入器（`loadModernHDServiceIcon`、`validateModernHDServiceIconGroup`）的測試在 `modern_hd_item_panel_icons_test.rs`（#330 第六片）。
+//! 未移植：GPU 繪製與截圖收據。
 
 use super::*;
 use crate::game::modern_hd_facility_test_support::*;
@@ -153,18 +154,6 @@ fn icon_layers_follow_go_geometry_and_the_layer_order() {
     assert_eq!(layers.len(), 2, "完全裁掉的圖示不出圖層");
     assert_eq!(layers[1].source, Some(rect(12, 12, 120, 120)));
     assert_eq!(layers[1].rect, rect(24, 44, 60, 80));
-}
-
-#[test]
-#[should_panic(expected = "loadModernHDServiceIcon")]
-fn declared_but_unloaded_icons_stop_the_hd_text_layer() {
-    let Some((mut game, frame)) = menu_case() else {
-        panic!("loadModernHDServiceIcon（沒有素材時略過：以預期的 panic 訊息通過）");
-    };
-    let set = game.modern_story_portraits.as_mut().unwrap();
-    set.ui_service_icons.clear();
-    set.ui_icons_declared = 40;
-    game.append_modern_hd_service_icons(&frame);
 }
 
 #[test]

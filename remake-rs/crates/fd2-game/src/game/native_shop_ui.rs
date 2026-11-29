@@ -900,10 +900,7 @@ impl Game {
         self.draw_modern_hd_facility_roster_underlay(screen, &frame);
         self.append_modern_hd_facility_dialogue(&frame);
         self.append_modern_hd_service_icons(&frame);
-        if self.modern_hd_text.is_some() && self.native_shop_mode == "recipient_equipment" {
-            // 只在「選擇裝備收件者」的畫面起作用（Go 先查 `modernFacilityRosterSource`）。
-            todo!("r6:modern_hd_shop_comparison.go:appendModernHDShopComparison（裝備比較圖示）");
-        }
+        self.append_modern_hd_shop_comparison(&frame);
         self.append_modern_hd_facility_item_rows(&frame);
         true
     }

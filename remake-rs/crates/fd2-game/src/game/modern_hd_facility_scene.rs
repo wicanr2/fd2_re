@@ -109,9 +109,6 @@ enum FacilityCatalogEntry {
     Scene(ModernFacilityAsset),
     #[serde(rename = "facility_success_portrait_hd_set")]
     Success(ModernFacilityAsset),
-    /// 只計數（圖示載入器未移植，見 `modern_hd_service_icons.rs`）。
-    #[serde(rename = "native_ui_icon_hd")]
-    Icon {},
     #[serde(other)]
     Other,
 }
@@ -187,7 +184,6 @@ impl ModernStoryPortraitSet {
                     asset.role = "facility_success_portrait_hd_set".into();
                     load_modern_facility_success_bank(&mut scratch, &asset, root)?;
                 }
-                FacilityCatalogEntry::Icon {} => scratch.ui_icons_declared += 1,
                 FacilityCatalogEntry::Other => {}
             }
         }
@@ -204,7 +200,6 @@ impl ModernStoryPortraitSet {
         self.has_hd |= scratch.has_hd;
         self.facility_scenes = scratch.facility_scenes;
         self.facility_success = scratch.facility_success;
-        self.ui_icons_declared = scratch.ui_icons_declared;
         Ok(())
     }
 }

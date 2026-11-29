@@ -1,7 +1,7 @@
 //! Go 來源：`remake/cmd/fd2/modern_story_portrait.go`（515 行）。
 //!
 //! 骨架：Go 檔的 1 個函式中產生 0 個（階段 0 清單），其餘標 `r8`，見 `PORTING.json`。
-//! HD 檔：型別只保留第一章忠實模式執行到的欄位，其餘欄位與函式在 R6。
+//! HD 檔：型別只保留第一章忠實模式執行到的欄位，其餘欄位與函式在 R6。#330 第六片補上圖示（`ui_*_icons`）。
 
 use std::path::{Component, Path};
 
@@ -80,13 +80,13 @@ pub(crate) struct ModernStoryPortraitSet {
     pub(crate) facility_success: BTreeMap<i64, ModernFacilitySuccessBank>,
     /// Go `facilityScenes`（`modern_story_portrait.go:55`）。
     pub(crate) facility_scenes: BTreeMap<i64, Arc<ModernFacilityScene>>,
-    /// Go `uiPanelIcons`（`modern_story_portrait.go:30`）：FDOTHER #5 面板圖格的 HD 重繪，載入器未移植（空）。
+    /// Go `uiPanelIcons`（`modern_story_portrait.go:30`）：FDOTHER #5 面板圖格的 HD 重繪（十張，鍵是圖格索引）。
+    /// 由 `load_ui_icon_art` 載入（#330 第六片）。
     pub(crate) ui_panel_icons: BTreeMap<i64, Arc<ModernUIPanelIcon>>,
-    /// Go `uiServiceIcons`（`modern_story_portrait.go:31`）：服務選單圖示，鍵是（資源編號、圖格索引），載入器未移植（空）。
+    /// Go `uiServiceIcons`（`modern_story_portrait.go:31`）：服務選單圖示（40 張），鍵是（資源編號、圖格索引）。
     pub(crate) ui_service_icons: BTreeMap<[i64; 2], Arc<ModernHDServiceIcon>>,
-    /// Rust 新增：清冊裡 `native_ui_icon_hd` 項目的數量（載入器未移植，只計數）；大於 0 而圖示表是空的，表示 Go 會有
-    /// 圖示而 Rust 沒有，HD 文字層的產生函式據此失敗即關閉。
-    pub(crate) ui_icons_declared: i64,
+    /// Go `uiEmbeddedIcons`：整備人數面板的內嵌圖示（鍵是 FDOTHER #5 的畫格索引 137）。
+    pub(crate) ui_embedded_icons: BTreeMap<i64, Arc<ModernUIEmbeddedIcon>>,
 }
 
 #[derive(Deserialize)]

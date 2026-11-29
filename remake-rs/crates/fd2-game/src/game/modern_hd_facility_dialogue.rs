@@ -147,8 +147,9 @@ impl Game {
 
     /// Go：`modern_hd_facility_dialogue.go:149`，`func (g *Game) appendModernHDFacilityDialogue(frame []byte)`
     ///
-    /// 畫格在框線位置的原生像素與固定框線完全相同才記下對話框面板（`gold` 是金框）。需要確認按鈕的模式
-    /// （`choices`）還要 `appendModernHDConfirmation`（HD 確認按鈕，#331 系統確認框那一組），沒有移植，`todo!`。
+    /// 畫格在框線位置的原生像素與固定框線完全相同才記下對話框面板（`gold` 是金框）。需要確認按鈕的模式（`choices`）
+    /// 還要核對兩顆按鈕的原生圖格逐像素落在畫格上，再 `appendModernHDConfirmation`（#330 第六片）；任何一步失敗就不放面板，
+    /// 原生對話框照畫。
     pub(crate) fn append_modern_hd_facility_dialogue(&mut self, frame: &[u8]) {
         if self.modern_hd_text.is_none() {
             return;
@@ -156,19 +157,51 @@ impl Game {
         let Some((gold, choices)) = self.facility_dialogue_policy() else {
             return;
         };
-        let chrome = match self.prepare_modern_hd_facility_dialogue() {
+        let (chrome, buttons) = match self.prepare_modern_hd_facility_dialogue() {
             Ok(Some(h)) => {
                 if !facility_dialogue_border_visible(frame, &h.borders[usize::from(gold)]) {
                     return;
                 }
-                h.chrome.clone()
+                (h.chrome.clone(), h.buttons.clone())
             }
             _ => return,
         };
         if choices {
-            todo!(
-                "r6:modern_hd_facility_dialogue.go:appendModernHDFacilityDialogue 的 choices 分支（appendModernHDConfirmation，#331）"
-            );
+            let (mut choice, mut pulse) = (self.church_sel, self.native_class_ui_pulse / 2);
+            if self.camp.as_ref().and_then(|camp| camp.node()).is_some_and(|node| node.r#type == "shop") {
+                pulse = self.native_shop_ui_pulse / 2;
+                choice = match self.native_shop_mode.as_str() {
+                    "confirm" => self.native_shop_confirm_sel,
+                    "equip_confirm" => self.native_shop_equip_sel,
+                    "sell_confirm" => self.native_shop_sell_confirm_sel,
+                    _ => return,
+                };
+            }
+            let Some(buttons) = buttons else {
+                return;
+            };
+            let Ok(placements) = buttons.placements(FULL_REWARD_CHOICE, 0, choice, pulse) else {
+                return;
+            };
+            let Some(class_ui) = self.native_class_ui.as_ref() else {
+                return;
+            };
+            for p in &placements {
+                let Some(cell) = class_ui.choices.get(p.source_index as usize) else {
+                    return;
+                };
+                for y in 0..cell.height {
+                    for x in 0..cell.width {
+                        let at = ((p.rect.min.y + y) * 320 + p.rect.min.x + x) as usize;
+                        if frame.get(at) != cell.pixels.get((y * cell.width + x) as usize) {
+                            return;
+                        }
+                    }
+                }
+            }
+            if self.append_modern_hd_confirmation(Some(&buttons), FULL_REWARD_CHOICE, 0, choice, pulse).is_err() {
+                return;
+            }
         }
         if let Some(text) = self.modern_hd_text.as_mut() {
             text.panels.push(ModernHDDialoguePanel {

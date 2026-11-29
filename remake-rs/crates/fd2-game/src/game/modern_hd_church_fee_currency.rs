@@ -1,7 +1,8 @@
 //! Go 來源：`remake/cmd/fd2/modern_hd_church_fee_currency.go`（88 行）。
 //!
-//! #330 第四片：教會復活清單的費用 `$` 圖示。圖示取自 `uiPanelIcons[15]`（與物品列共用）；主題載入器未移植，
-//! 見 `modern_hd_service_icons.rs`。
+//! #330 第四片：教會復活清單的費用 `$` 圖示的原生來源核對（`placements`、`prepareNativeChurchFeeCurrency`）。
+//! #330 第六片：`$` 的 HD 圖與放置（`modernHDChurchFeeCurrencyPlacements`、`appendModernHDChurchFeeCurrency`），圖與物品列共用
+//! （`prepareModernHDFacilityItemRows`，TTF 在原生圖格的底色上重畫）。
 
 use super::*;
 
@@ -75,27 +76,42 @@ impl Game {
         Some(source)
     }
 
-    /// Go：`modern_hd_church_fee_currency.go:70`，`func (g *Game) appendModernHDChurchFeeCurrency(frame []byte)`
+    /// Go：`modern_hd_church_fee_currency.go:48`，`func (g *Game) modernHDChurchFeeCurrencyPlacements(frame []byte, s *nativeChurchFeeCurrency, set *modernStoryPortraitSet) ([]modernHDServiceIconPlacement, bool)`
     ///
-    /// 未移植（blocked：同 `append_modern_hd_facility_item_rows`）。Go 在主題沒有 10 張面板圖示時
-    /// `prepareModernHDFacilityItemRows` 回 nil、不放任何圖示；Rust 的主題沒有 `ui_panel_icons`，與那種主題相同。
-    /// 清冊宣告了圖示而現在是教會復活清單時，失敗即關閉。
+    /// 簽名改寫：失敗回 `None`。Go 每次重讀 FDOTHER #5 的圖格（`LoadNativeItemPanelDataAssets`）；Rust 取遊戲層的快取
+    /// （[`Game::church_item_sources`]）。
+    pub(crate) fn modern_hd_church_fee_currency_placements(
+        &mut self,
+        frame: &[u8],
+        s: &NativeChurchFeeCurrency,
+    ) -> Option<Vec<ModernHDServiceIconPlacement>> {
+        let origins = s.placements(frame)?;
+        let sources = self.church_item_sources()?;
+        // Reuse the already verified R55 font, palette, source and cache contract.
+        let source =
+            FacilityItemRowSource { raw_cells: sources.raw_cells.clone(), price: s.cell.clone(), ..Default::default() };
+        let h = self.prepare_modern_hd_facility_item_rows(&source)?;
+        let icon = h.icons.get(&15)?;
+        Some(
+            origins
+                .into_iter()
+                .map(|origin| ModernHDServiceIconPlacement { icon: icon.clone(), origin, clip: Rectangle::default() })
+                .collect(),
+        )
+    }
+
+    /// Go：`modern_hd_church_fee_currency.go:70`，`func (g *Game) appendModernHDChurchFeeCurrency(frame []byte)`
     pub(crate) fn append_modern_hd_church_fee_currency(&mut self, frame: &[u8]) {
-        let _ = frame;
         if self.modern_hd_text.is_none() {
             return;
         }
-        let revive_list = self.camp.as_ref().and_then(|camp| camp.node()).is_some_and(|node| node.r#type == "church")
-            && self.church_mode == "revive";
-        if let Some(set) = self.interface_asset_theme()
-            && revive_list
+        let Some(source) = self.prepare_native_church_fee_currency(frame) else {
+            return;
+        };
+        if let Some(placements) = self.modern_hd_church_fee_currency_placements(frame, &source)
+            && let Some(text) = self.modern_hd_text.as_mut()
         {
-            self.guard_unloaded_ui_icons(set);
-            if set.ui_panel_icons.len() == 10 {
-                todo!(
-                    "r6:modern_hd_church_fee_currency.go:appendModernHDChurchFeeCurrency（面板圖示在主題裡，費用圖示放置尚未移植）"
-                );
-            }
+            text.service_icons.extend(placements);
         }
     }
 }

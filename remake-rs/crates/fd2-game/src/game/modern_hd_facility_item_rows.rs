@@ -1,12 +1,11 @@
 //! Go 來源：`remake/cmd/fd2/modern_hd_facility_item_rows.go`（316 行）。
 //!
-//! 骨架：Go 檔的 8 個函式中產生 0 個（階段 0 清單），其餘標 `r8`，見 `PORTING.json`。
-//! HD 檔：型別只保留第一章忠實模式執行到的欄位，其餘欄位與函式在 R6。
-//!
 //! #330 第五片：設施清單轉場的綁定（`bindModernFacilityList`）在 F2 與忠實模式都要核對物品列的原生來源，所以只讀原生狀態與
 //! 原生像素的部分先移植：`facilityItemRowSource`、`validSources`、`frozen`、`modernFacilityItemRowSource`、`placements`。
-//! 需要主題 HD 圖示的 `prepareModernHDFacilityItemRows`、`modernHDFacilityItemRowPlacements`（`uiPanelIcons` 載入器未移植）
-//! 仍是 blocked，見 `modern_hd_service_icons.rs`。
+//!
+//! #330 第六片：主題的面板圖示載入器（`modern_hd_item_panel_icons.rs`）移植後，`prepareModernHDFacilityItemRows`（類別圖示取自
+//! 主題、屬性標籤與 `$` 以 TTF 在原生底色上重畫）、`modernHDFacilityItemRowPlacements` 與 `appendModernHDFacilityItemRows`
+//! 一併移植。
 
 use super::*;
 
@@ -209,13 +208,8 @@ impl Game {
                 if self.church_mode != "transfer_item" || self.church_transfer_source < 0 {
                     return None;
                 }
-                s.raw_cells = battle::load_native_item_panel_data_assets(&separated_asset_path(""))
-                    .ok()?
-                    .raw_cells
-                    .unwrap_or_default();
-                s.rows =
-                    battle::load_native_item_effect_row_prefix(&asset_path("assets/data/native_item_effect_rows.json"))
-                        .ok()?;
+                let sources = self.church_item_sources()?;
+                (s.raw_cells, s.rows) = (sources.raw_cells.clone(), sources.rows.clone());
                 s.price = class_ui.price_cell.clone();
                 (slots, source_id) = (Some(self.church_transfer_items.clone()), self.church_transfer_source);
                 (selected, start) = (self.church_sel, self.church_item_start);
@@ -243,39 +237,203 @@ impl Game {
 
 /// Go：`modern_hd_facility_item_rows.go:36`
 ///
-/// HD 型別：只保留第一章忠實模式下執行到的函式用到的欄位（120「階段 1 骨架的對應規則」），其餘欄位在 R6 補上。
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub(crate) struct ModernHDFacilityItemRows {}
+/// `key` 是 Go 的 `json.Marshal` 後的 SHA-256；Rust 是自己的位元組序列（只與自己比對）。`font` 是 Go 的 `*Font` 指標，
+/// 以 [`FacilityFontId`] 取代。
+#[derive(Debug, Clone, Default)]
+pub(crate) struct ModernHDFacilityItemRows {
+    pub(crate) key: [u8; 32],
+    pub(crate) font: FacilityFontId,
+    pub(crate) icons: BTreeMap<i64, Arc<ModernHDServiceIcon>>,
+}
+
+/// 教會轉讓物品清單與復活費用的原生來源（Rust 新增）：FDOTHER #5 的圖格與物品效果列。Go 在每次繪製時重讀
+/// （`LoadNativeItemPanelDataAssets`、`LoadNativeItemEffectRowPrefix`）；這兩份資料在執行期不會變，Rust 每個遊戲只讀一次。
+#[derive(Debug, Default)]
+pub(crate) struct ChurchItemSources {
+    pub(crate) raw_cells: BTreeMap<i64, fdother::RawCell>,
+    pub(crate) rows: Vec<u8>,
+}
 
 impl Game {
+    /// Rust 新增：載入（並快取）教會物品列的原生來源；失敗回 `None`（Go：`LoadNativeItemPanelDataAssets` 或
+    /// `LoadNativeItemEffectRowPrefix` 回錯誤，呼叫端放棄 HD）。失敗不快取結果以外的狀態，下次繪製重試。
+    pub(crate) fn church_item_sources(&self) -> Option<Arc<ChurchItemSources>> {
+        if let Some(sources) = self.church_item_sources.get() {
+            return Some(sources.clone());
+        }
+        let raw_cells =
+            battle::load_native_item_panel_data_assets(&separated_asset_path("")).ok()?.raw_cells.unwrap_or_default();
+        let rows =
+            battle::load_native_item_effect_row_prefix(&asset_path("assets/data/native_item_effect_rows.json")).ok()?;
+        let sources = Arc::new(ChurchItemSources { raw_cells, rows });
+        Some(self.church_item_sources.get_or_init(|| sources).clone())
+    }
+
+    /// Go：`modern_hd_facility_item_rows.go:195`，`func (g *Game) prepareModernHDFacilityItemRows(s facilityItemRowSource, set *modernStoryPortraitSet) *modernHDFacilityItemRows`
+    ///
+    /// 簽名改寫：`set` 取自 `interfaceAssetTheme()`（Go 的呼叫端都傳它）；快取在 `facility_item_rows_hd`，鍵與字型身分都沒變就
+    /// 回同一份。三張類別圖示直接用主題的圖（與原生圖格對得上才用），`+AP`、`+DP`、`+HP`、`+MP`、`$` 以 TTF 在原生圖格的
+    /// 底色上重畫、墨色取原生圖格裡最亮的非底色。
+    pub(crate) fn prepare_modern_hd_facility_item_rows(
+        &mut self,
+        s: &FacilityItemRowSource,
+    ) -> Option<Arc<ModernHDFacilityItemRows>> {
+        let set = self.interface_asset_theme()?;
+        if set.ui_panel_icons.len() != 10 || self.font.as_ref()?.sf.is_none() || !s.valid_sources() {
+            return None;
+        }
+        let palette = preparation_cursor_palette(&self.native_class_ui.as_ref()?.palette);
+        if !palette.1 {
+            return None;
+        }
+        let palette = palette.0;
+        let mut cells: BTreeMap<i64, fdother::RawCell> = BTreeMap::new();
+        let mut art: Vec<(i64, Arc<ModernUIPanelIcon>)> = Vec::new();
+        for index in [59, 60, 61] {
+            let cell = s.cell(index);
+            let icon = set.ui_panel_icons.get(&index)?;
+            if cell.width != 24
+                || cell.height != 20
+                || cell.pixels.len() != 480
+                || icon.native != modern_ui_raw_description(index, &cell)
+                || icon.picture.bounds() != rect(0, 0, 144, 120)
+                || sha256_bytes(icon.picture.read_pixels()) != icon.digest
+            {
+                return None;
+            }
+            cells.insert(index, cell);
+            art.push((index, icon.clone()));
+        }
+        for (index, _, width, sha) in FACILITY_ITEM_ROW_LABELS {
+            let cell = s.cell(index);
+            if cell.width != width
+                || cell.height != 8
+                || cell.pixels.len() as i64 != width * 8
+                || sha256_hex(&cell.pixels) != sha
+            {
+                return None;
+            }
+            cells.insert(index, cell);
+        }
+        let font = self.font.as_ref()?;
+        let key = {
+            use sha2::{Digest as _, Sha256};
+            let mut h = Sha256::new();
+            for (index, cell) in &cells {
+                h.update(index.to_le_bytes());
+                h.update(cell.width.to_le_bytes());
+                h.update(cell.height.to_le_bytes());
+                h.update(&cell.pixels);
+            }
+            for (_, icon) in &art {
+                h.update(icon.digest);
+            }
+            for c in &palette {
+                h.update([c.r, c.g, c.b, c.a]);
+            }
+            h.update(font.effective_scale(48.0).to_bits().to_le_bytes());
+            let key: [u8; 32] = h.finalize().into();
+            key
+        };
+        if let Some(h) = self.facility_item_rows_hd.as_ref()
+            && h.key == key
+            && h.font.is(Some(font))
+        {
+            return Some(h.clone());
+        }
+        let mut h = ModernHDFacilityItemRows { key, font: FacilityFontId::of(Some(font)), icons: BTreeMap::new() };
+        for (index, icon) in &art {
+            h.icons.insert(
+                *index,
+                Arc::new(ModernHDServiceIcon {
+                    picture: icon.picture.clone(),
+                    digest: icon.digest,
+                    ..Default::default()
+                }),
+            );
+        }
+        let font = self.font.as_mut()?;
+        for (index, text, width, _) in FACILITY_ITEM_ROW_LABELS {
+            let glyphs_ok = font
+                .sf
+                .as_ref()
+                .zip(font.measure.0.as_ref())
+                .is_some_and(|(sf, measure)| text.chars().all(|ch| measure.has_glyph(sf, ch)));
+            if !glyphs_ok {
+                return None;
+            }
+            let cell = &cells[&index];
+            let background = cell.pixels[0];
+            let (mut ink, mut best) = (palette[usize::from(background)], -1i64);
+            for &pixel in &cell.pixels {
+                if pixel == background {
+                    continue;
+                }
+                let c = palette[usize::from(pixel)];
+                let light = i64::from(c.r) + i64::from(c.g) + i64::from(c.b);
+                if light > best {
+                    (ink, best) = (c, light);
+                }
+            }
+            if best < 0 {
+                return None;
+            }
+            let mut picture = Picture::new_image(width * 6, 48);
+            picture.fill(palette[usize::from(background)]);
+            let bounds = picture.bounds();
+            paint_modern_battle_panel_ink(&mut picture, font, text, bounds, 48, ink).ok()?;
+            let digest = sha256_bytes(picture.read_pixels());
+            h.icons.insert(
+                index,
+                Arc::new(ModernHDServiceIcon { picture: Arc::new(picture), digest, ..Default::default() }),
+            );
+        }
+        let h = Arc::new(h);
+        self.facility_item_rows_hd = Some(h.clone());
+        Some(h)
+    }
+
+    /// Go：`modern_hd_facility_item_rows.go:278`，`func (g *Game) modernHDFacilityItemRowPlacements(frame []byte, s facilityItemRowSource, set *modernStoryPortraitSet) ([]modernHDServiceIconPlacement, bool)`
+    ///
+    /// 簽名改寫：失敗回 `None`（Go 的 `ok=false`）。
+    pub(crate) fn modern_hd_facility_item_row_placements(
+        &mut self,
+        frame: &[u8],
+        s: &FacilityItemRowSource,
+    ) -> Option<Vec<ModernHDServiceIconPlacement>> {
+        let plan = s.placements(frame)?;
+        let h = self.prepare_modern_hd_facility_item_rows(s)?;
+        plan.iter()
+            .map(|p| {
+                Some(ModernHDServiceIconPlacement {
+                    icon: h.icons.get(&p.index)?.clone(),
+                    origin: p.origin,
+                    clip: Rectangle::default(),
+                })
+            })
+            .collect()
+    }
+
     /// The original ??? marker, names, numbers and transaction state remain owned
     /// by RenderNativeFacilityItemRows and its existing text/decimal adapters.
     ///
     /// Go：`modern_hd_facility_item_rows.go:300`，`func (g *Game) appendModernHDFacilityItemRows(frame []byte)`
-    ///
-    /// 未移植（blocked：`set.uiPanelIcons` 的主題載入器還沒有）。Go 在主題沒有 10 張面板圖示時，
-    /// `prepareModernHDFacilityItemRows` 回 nil，函式不放任何圖示；Rust 的主題沒有 `ui_panel_icons`，與那種主題相同，
-    /// 所以這裡什麼都不做。清冊宣告了圖示、目前又是物品列畫面（商店購買、販賣、轉讓物品，教會轉讓物品）時，
-    /// 失敗即關閉。
     pub(crate) fn append_modern_hd_facility_item_rows(&mut self, frame: &[u8]) {
-        let _ = frame;
         if self.modern_hd_text.is_none() {
             return;
         }
-        let item_row_screen = match self.camp.as_ref().and_then(|camp| camp.node()).map(|node| node.r#type.as_str()) {
-            Some("shop") => matches!(self.native_shop_mode.as_str(), "purchase" | "sell_items" | "transfer_items"),
-            Some("church") => self.church_mode == "transfer_item",
-            _ => false,
+        let Some(s) = self.modern_facility_item_row_source() else {
+            return;
         };
-        if let Some(set) = self.interface_asset_theme()
-            && item_row_screen
-        {
-            self.guard_unloaded_ui_icons(set);
-            if set.ui_panel_icons.len() == 10 {
-                todo!(
-                    "r6:modern_hd_facility_item_rows.go:appendModernHDFacilityItemRows（面板圖示在主題裡，物品列放置尚未移植）"
-                );
-            }
+        let Some(placements) = self.modern_hd_facility_item_row_placements(frame, &s) else {
+            return;
+        };
+        if let Some(text) = self.modern_hd_text.as_mut() {
+            text.service_icons.extend(placements);
         }
     }
 }
+
+#[cfg(test)]
+#[path = "modern_hd_facility_item_rows_test.rs"]
+mod tests;

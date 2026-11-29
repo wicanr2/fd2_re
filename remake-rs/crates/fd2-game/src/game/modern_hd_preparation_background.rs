@@ -1,7 +1,9 @@
 //! Go 來源：`remake/cmd/fd2/modern_hd_preparation_background.go`（189 行）。
 //!
-//! #330 第三片：整備畫面疊在城鎮 HD 場景上的背景（F2，`modernHDText` 為 nil 的部分）。`modernTownTextOutsideWrites`
-//! 與 `modernHDText` 非 nil 的文字分支（`writes` 遮罩）仍是 `todo!`；`capture` 在第四片改成共用把手。
+//! #330 第三片：整備畫面疊在城鎮 HD 場景上的背景（F2，`modernHDText` 為 nil 的部分）；`capture` 在第四片改成共用把手。
+//!
+//! #330 第六片：`modernHDText` 非 nil 的文字分支：城鎮字型換成寫入擷取的呈現器，整備面板兩次填色（0、255）的寫入遮罩
+//! `writes` 決定城鎮文字哪些部分被新面板蓋住（`modernTownTextOutsideWrites`），沒被蓋住的文字併進 `modernHDText.runs`。
 
 use super::*;
 
@@ -52,8 +54,8 @@ impl Game {
     ///
     /// 簽名改寫：`compose` 收 `&mut dyn FnMut(&mut Game, &[u8])`（Go 的 `compose` 是讀 `g` 的方法值）；`town` 與 `capture`
     /// 是 `Option`（Go 的 nil）。只開 F2（`modernHDText` 為 nil）時城鎮字型就是原字型（`modernHDFacilityFont` 在
-    /// `modernHDText` 為 nil 時回傳來源字型），不擷取文字，所以 `capture` 沒有內容可清。F11 的文字分支
-    /// （`writes` 遮罩、`modernTownTextOutsideWrites`、`modernHDText.runs`）屬 #330 下一片，`todo!`。
+    /// `modernHDText` 為 nil 時回傳來源字型），不擷取文字；有 HD 文字層時城鎮字型記錄文字列。Go 的 `defer` 在沒有發布時
+    /// 清掉兩份擷取的文字列，這裡由外層函式在回傳 `false` 時清。
     pub(crate) fn draw_modern_hd_preparation_background(
         &mut self,
         screen: &mut Picture,
@@ -73,43 +75,75 @@ impl Game {
         if scene.is_none() && self.modern_hd_text.is_none() {
             return false;
         }
+        let town_text = ModernHDIndexedText::new(self.native_class_ui.as_ref().unwrap().palette.clone());
+        let published =
+            self.draw_modern_hd_preparation_background_body(screen, town, source, compose, capture, &town_text, scene);
+        if !published {
+            town_text.lock().runs.clear();
+            if let Some(capture) = capture {
+                capture.lock().runs.clear();
+            }
+        }
+        published
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn draw_modern_hd_preparation_background_body(
+        &mut self,
+        screen: &mut Picture,
+        town: &NativeTownFrameSource,
+        _source: &[u8],
+        compose: &mut dyn FnMut(&mut Game, &[u8]) -> (Vec<u8>, bool),
+        capture: Option<&ModernHDIndexedText>,
+        town_text: &ModernHDIndexedText,
+        scene: Option<Arc<ModernFacilityScene>>,
+    ) -> bool {
+        let font = self.modern_hd_facility_font(town.font.as_ref(), Some(town_text));
+        let clear_runs = || {
+            town_text.lock().runs.clear();
+            if let Some(capture) = capture {
+                capture.lock().runs.clear();
+            }
+        };
+        let mut writes: Vec<u8> = Vec::new();
         if self.modern_hd_text.is_some() {
-            todo!(
-                "r6:modern_hd_preparation_background.go:drawModernHDPreparationBackground 的 HD 文字分支（#330 下一片）"
-            );
-        }
-        if let Some(capture) = capture {
-            capture.lock().runs.clear();
-        }
-        let Some(scene) = scene else {
-            return false;
-        };
-        let font = town.font.as_ref();
-        let Ok(cursor) = self.modern_town_cursor_for(town.variant, town.selection, town.pulse, town.group) else {
-            return false;
-        };
-        let mut layers: [Vec<u8>; 2] = Default::default();
-        for (layer, fill) in layers.iter_mut().zip([0u8, 255]) {
-            let (background, ok) = town.compose(Some(fill), false, font);
-            if !ok {
+            let (a, ok_a) = compose(self, &[0u8; 64000]);
+            let (b, ok_b) = compose(self, &[255u8; 64000]);
+            if !ok_a || !ok_b || a.len() != 64000 || b.len() != 64000 {
                 return false;
             }
-            let (composed, ok) = compose(self, &background);
-            if !ok || composed.len() != 64000 {
-                return false;
-            }
-            *layer = composed;
+            writes = a.iter().zip(&b).map(|(a, b)| if a == b { 255 } else { 0 }).collect();
         }
-        let mask: Vec<u8> = layers[0].iter().zip(&layers[1]).map(|(a, b)| if a == b { 255 } else { 0 }).collect();
-        let overlay = ModernFacilitySceneOverlay {
-            scene: Some(scene),
-            source: rect(0, 0, 312 * 6, 192 * 6),
-            dest: Point { x: 8, y: 8 },
-            cursor,
-            ..Default::default()
-        };
-        // `scene == nil` 才畫游標（`town.compose(nil, scene == nil, font)`），這裡場景一定在。
-        let (background, ok) = town.compose(None, false, font);
+        let mut overlay = None;
+        let mut mask: Vec<u8> = Vec::new();
+        if let Some(scene) = scene.as_ref() {
+            let Ok(cursor) = self.modern_town_cursor_for(town.variant, town.selection, town.pulse, town.group) else {
+                return false;
+            };
+            let mut layers: [Vec<u8>; 2] = Default::default();
+            for (layer, fill) in layers.iter_mut().zip([0u8, 255]) {
+                let (background, ok) = town.compose(Some(fill), false, font.as_ref());
+                if !ok {
+                    return false;
+                }
+                let (composed, ok) = compose(self, &background);
+                if !ok || composed.len() != 64000 {
+                    return false;
+                }
+                *layer = composed;
+            }
+            mask = layers[0].iter().zip(&layers[1]).map(|(a, b)| if a == b { 255 } else { 0 }).collect();
+            overlay = Some(ModernFacilitySceneOverlay {
+                scene: Some(scene.clone()),
+                source: rect(0, 0, 312 * 6, 192 * 6),
+                dest: Point { x: 8, y: 8 },
+                cursor,
+                ..Default::default()
+            });
+        }
+        clear_runs();
+        // `scene == nil` 才畫游標（`town.compose(nil, scene == nil, font)`）。
+        let (background, ok) = town.compose(None, scene.is_none(), font.as_ref());
         if !ok {
             return false;
         }
@@ -123,10 +157,89 @@ impl Game {
             .expect("drawModernHDPreparationBackground：nativeClassUI 為 nil")
             .palette
             .clone();
-        self.present_modern_facility_frame(screen, &frame, &mask, &palette, Some(overlay))
+        if let Some(overlay) = overlay {
+            if !self.present_modern_facility_frame(screen, &frame, &mask, &palette, Some(overlay)) {
+                return false;
+            }
+        } else {
+            self.present_native_class_frame(screen, &frame);
+        }
+        if self.modern_hd_text.is_some() {
+            let outside =
+                modern_town_text_outside_writes(modern_town_text_runs(town_text.lock().runs.clone()), &writes);
+            let captured = capture.map(|capture| capture.lock().runs.clone());
+            if let Some(text) = self.modern_hd_text.as_ref() {
+                text.runs.extend(outside);
+                if let Some(captured) = captured {
+                    text.runs.extend(captured);
+                }
+            }
+        }
+        true
     }
+}
+
+/// Clip frozen town text by actual writes made by the new preparation panel.
+/// Horizontal spans coalesce vertically, keeping partial opening/closing ink.
+///
+/// Go：`modern_hd_preparation_background.go:36`，`func modernTownTextOutsideWrites(runs []modernHDTextRun, mask []byte) []modernHDTextRun`
+///
+/// `mask` 是 320×200 的寫入遮罩（非 0 表示新面板寫過）；每個文字列的裁切框（640×400）依遮罩逐列切成沒被寫過的橫段，
+/// 相同範圍的橫段向下合併。同一個文字列切出的幾段依裁切框的（上、左、下、右）排序，輸出順序與 Go 相同。
+pub(crate) fn modern_town_text_outside_writes(runs: Vec<ModernHDTextRun>, mask: &[u8]) -> Vec<ModernHDTextRun> {
+    if mask.len() != 64000 {
+        return Vec::new();
+    }
+    let mut result: Vec<ModernHDTextRun> = Vec::new();
+    for run in runs {
+        let run = run.freeze_layout();
+        let start = result.len();
+        let clip = rect_intersect(run.clip, rect(0, 0, 640, 400));
+        let flush = |result: &mut Vec<ModernHDTextRun>, area: Rectangle| {
+            let mut copy = run.clone();
+            copy.clip = rect_intersect(area, clip);
+            if !rect_empty(&copy.clip) {
+                result.push(copy);
+            }
+        };
+        let mut spans: BTreeMap<(i64, i64), Rectangle> = BTreeMap::new();
+        let x_end = (clip.max.x + 1) / 2;
+        for y in clip.min.y / 2..(clip.max.y + 1) / 2 {
+            let mut next: BTreeMap<(i64, i64), Rectangle> = BTreeMap::new();
+            let mut x = clip.min.x / 2;
+            while x < x_end {
+                if mask[(y * 320 + x) as usize] != 0 {
+                    x += 1;
+                    continue;
+                }
+                let begin = x;
+                while x < x_end && mask[(y * 320 + x) as usize] == 0 {
+                    x += 1;
+                }
+                let key = (begin, x);
+                let mut area = rect(begin * 2, y * 2, x * 2, (y + 1) * 2);
+                if let Some(prior) = spans.remove(&key) {
+                    area.min.y = prior.min.y;
+                }
+                next.insert(key, area);
+            }
+            for area in spans.values() {
+                flush(&mut result, *area);
+            }
+            spans = next;
+        }
+        for area in spans.values() {
+            flush(&mut result, *area);
+        }
+        result[start..].sort_by_key(|part| (part.clip.min.y, part.clip.min.x, part.clip.max.y, part.clip.max.x));
+    }
+    result
 }
 
 #[cfg(test)]
 #[path = "modern_hd_preparation_test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "modern_hd_preparation_hd_test.rs"]
+mod hd_tests;

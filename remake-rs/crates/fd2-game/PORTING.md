@@ -3199,9 +3199,9 @@ HD 文字圖層與外殼需求：`render_modern_hd_text` 在 CPU 把 runs 畫進
 
 移植的 Go 測試：`TestModernHDTextRequiresCompleteHDAndKeepsLogicalMetrics`（含四個語系的區域字型）、`TestModernHDFacilityUnknownAndAmbiguousGlyphsKeepNativeInk`、`TestModernHDHotelSlotsCoverPromptAndRestoreSharedAssets`、`TestModernHDFacilityMoneySourceAndFallback`（商店三款與教會的 `menu`，固定來源逐像素與十種失效條件）、`TestModernHDGoldRollSnapshotsAndThemeSwitchKeepNativeSchedule` 與 `TestModernHDGoldRollRejectsBadRecipeWithoutBlockingNativeDraw` 的快照、compose、退路，以及 `modern_hd_service_icons_test.go` 中不需要 GPU 與正式圖包的來源綁定（以合成的 144×120 圖示）。Rust 新增：`modernHDTextFace` 的字級與基線、`freezeLayout`、文字面的裁切與顏色、區域字型、快取與圖層順序、DAC 與淡入規則、說明畫面、共用清單的呼叫順序、`modernHDDecimalSprite` 與 `begin_modern_hd_shop_digits`、離城文字、整備擷取接線、商店與教會經擷取的畫面。襯線版（`real_serif_*`，`#[ignore]`）由 `tools/rust_r6_hd_text.sh` 掛載主機的 `NotoSerifCJK-SemiBold.ttc`、`-Black.ttc`（先核對 SHA-256）。
 
-未移植的 Go 測試：全部 `*GPU*`、`*Prototype*` 與截圖收據（`modern_hd_facility_money_gpu_test.go`、`modern_hd_facility_money_prototype_test.go`、`TestModernHDFacilityItemRowsRuntimeGPU`）；`TestModernHDFacilityItemRowsSourceAndFallback`、`TestModernHDFacilityItemRowsFontMaterial`、`TestModernHDChurchFeeCurrencyPrototype` 與 `modern_hd_church_fee_currency_runtime_test.go`（物品列與教會費用圖示依 `uiPanelIcons`，載入器未移植）；`TestModernHDShopSaleQuestionReplacesCoveredGreeting`（販賣詢問對話，#331）。
+未移植的 Go 測試：全部 `*GPU*`、`*Prototype*` 與截圖收據（`modern_hd_facility_money_gpu_test.go`、`modern_hd_facility_money_prototype_test.go`、`TestModernHDFacilityItemRowsRuntimeGPU`）；`TestModernHDFacilityItemRowsSourceAndFallback`、`TestModernHDFacilityItemRowsFontMaterial`、`TestModernHDChurchFeeCurrencyPrototype` 與 `modern_hd_church_fee_currency_runtime_test.go`（已被取代：#330 第六片移植了載入器，物品列與教會費用的 CPU 測試已移植，見「R6 HD 圖示、物品列、整備介面（#330 第六片）」）；`TestModernHDShopSaleQuestionReplacesCoveredGreeting`（販賣詢問對話，#331）。
 
-未移植的函式（blocked）：`loadModernHDServiceIcon`、`validateModernHDServiceIconGroup`、`loadModernUIPanelIcon`（主題清冊的 `native_ui_icon_hd` 圖示載入）；依賴它們的 `appendModernHDFacilityItemRows`、`appendModernHDChurchFeeCurrency` 與物品列、教會費用的放置（`modern_hd_facility_item_rows.go`、`modern_hd_church_fee_currency.go` 其餘函式）。Rust 的主題沒有 `ui_service_icons`、`ui_panel_icons`，等於 Go 載入沒有這些圖示的主題（Go 函式在沒有圖示時什麼都不放）；清冊宣告了 `native_ui_icon_hd`（`ui_icons_declared > 0`）而目前畫面需要時，`todo!("r6:…")` 失敗即關閉，不畫成沒有圖示的近似畫面。
+（已被取代：#330 第六片移植了 `loadModernHDServiceIcon`、`validateModernHDServiceIconGroup`、`loadModernUIPanelIcon` 與依賴它們的物品列、教會費用放置。）當時：未移植的函式（blocked）：`loadModernHDServiceIcon`、`validateModernHDServiceIconGroup`、`loadModernUIPanelIcon`（主題清冊的 `native_ui_icon_hd` 圖示載入）；依賴它們的 `appendModernHDFacilityItemRows`、`appendModernHDChurchFeeCurrency` 與物品列、教會費用的放置（`modern_hd_facility_item_rows.go`、`modern_hd_church_fee_currency.go` 其餘函式）。Rust 的主題沒有 `ui_service_icons`、`ui_panel_icons`，等於 Go 載入沒有這些圖示的主題（Go 函式在沒有圖示時什麼都不放）；清冊宣告了 `native_ui_icon_hd`（`ui_icons_declared > 0`）而目前畫面需要時，`todo!("r6:…")` 失敗即關閉，不畫成沒有圖示的近似畫面。
 
 開關打開後仍走得到的 `todo!`（守門皆為 `modern_hd_text.is_some()` 或 `modern_hd_interface_enabled()`；#331 與後續的清單）：
 
@@ -3213,9 +3213,9 @@ HD 文字圖層與外殼需求：`render_modern_hd_text` 在 CPU 把 runs 畫進
 | `native_player_movement.rs` 191 | `modern_hd_interface_enabled()` | 移動面板 |
 | `main.rs` 10978、`native_field_event61.rs` 128 | `modern_hd_interface_enabled()` | 地圖 HUD 面板 |
 | `modern_hd_transient_expiry.rs` 41、`native_class_ui_lifecycle.rs` 178、183、186、208 | 描述存在（#330 第五片起 `church_confirmation`、`facility_list` 的繪製已移植，不再 `todo!`）、`expiry_text` 且 `facility_hd_draw_active()`、`status_text` | 到期框、狀態轉場（教會確認與設施清單已在第五片完成） |
-| `modern_hd_preparation_transition.rs` 212、`modern_hd_preparation_background.rs`（HD 文字分支）、`modern_hd_preparation_dialogue.rs` 115、170、`modern_hd_preparation_roster.rs` 50 | `modern_hd_text.is_some()`、`interface_mode == HD` | 整備轉場文字、背景的 `writes` 遮罩與 `modernTownTextOutsideWrites`、對話框外框與按鈕、HD 游標 |
-| `native_shop_ui.rs` 856 | `modern_hd_text.is_some()` 且 `recipient_equipment` | `appendModernHDShopComparison` |
-| `modern_hd_facility_dialogue.rs`（`choices` 分支）、`modern_hd_facility_item_rows.rs`、`modern_hd_church_fee_currency.rs`、`modern_hd_service_icons.rs`（`guard_unloaded_ui_icons`） | `modern_hd_text.is_some()` | 確認按鈕（`appendModernHDConfirmation`）、物品列、費用圖示、圖示載入器 |
+| `modern_hd_preparation_transition.rs` 212、`modern_hd_preparation_background.rs`（HD 文字分支）、`modern_hd_preparation_dialogue.rs` 115、170、`modern_hd_preparation_roster.rs` 50 | `modern_hd_text.is_some()`、`interface_mode == HD` | （已被取代：#330 第六片）整備轉場文字、背景的 `writes` 遮罩與 `modernTownTextOutsideWrites`、對話框外框與按鈕、HD 游標 |
+| `native_shop_ui.rs` 856 | `modern_hd_text.is_some()` 且 `recipient_equipment` | （已被取代：#330 第六片）`appendModernHDShopComparison` |
+| `modern_hd_facility_dialogue.rs`（`choices` 分支）、`modern_hd_facility_item_rows.rs`、`modern_hd_church_fee_currency.rs`、`modern_hd_service_icons.rs`（`guard_unloaded_ui_icons`） | `modern_hd_text.is_some()` | （已被取代：#330 第六片）確認按鈕（`appendModernHDConfirmation`）、物品列、費用圖示、圖示載入器 |
 | `title.rs` 802 | `modern_hd_text.is_some()` | `drawModernHDTitleMenuItem` |
 
 （已被取代：#330 第五片移植了設施轉場綁定與 HD 繪製。）當時另有一項不是 `todo!` 的缺口：Rust 在 F2 與 HD 介面都不建立設施轉場綁定（`bindModernFacilityServiceMenu`、`...List`、`...Confirmation`、`...Reply`、`...SuccessTimeline`，KNOWN_DIFFERENCES `facility-hd-precompute-faithful-skip`）。HD 文字層開著時，這些轉場的畫格（服務選單開收、清單、確認、成功演出）是原生畫格（原生字模、不是 HD 文字），與 Go 綁定成功時不同；打開開關前要決定是移植綁定（要 `captureModernFacilityConfirmationSource` 與清單文字擷取）還是在轉場期間 `todo!`。
@@ -3269,7 +3269,7 @@ Go 的綁定只看字型（`g.font.sf != nil`）與狀態，與 HD 開關無關�
 
 酒店在 Go 沒有轉場工作（`native_hotel*.go` 不建立 `nativeClassUIJob`），Rust 同；酒店只有穩定畫面（第一片、第四片）。教會狀態檢視轉場（`statusText`）屬 #331，仍不建立描述。
 
-#### 仍停在 `todo!` 的分支
+#### 仍停在 `todo!` 的分支（已被取代：#330 第六片全部移植，見下一節）
 
 | 位置 | 守門 | 可達性 | Go |
 |---|---|---|---|
@@ -3278,7 +3278,7 @@ Go 的綁定只看字型（`g.font.sf != nil`）與狀態，與 HD 開關無關�
 | `modern_hd_service_icons.rs` `guard_unloaded_ui_icons`（服務選單轉場呼叫） | HD 文字層、清冊宣告了 HD 圖示卻沒載入 | 只在 HD 介面 | `loadModernHDServiceIcon`、`loadModernUIPanelIcon` |
 | `native_class_ui_lifecycle.rs` `expiry_text`、`status_text` | 描述存在 | 描述 Rust 不建立（#331） | `drawModernHDTransientExpiryMessage`、`drawModernHDStatusTransition` |
 
-F2（只開 HD 美術）可達的範圍沒有 `todo!`。另有不是 `todo!` 的缺口：外殼還沒有 HD 文字層的對話外框（`modernHDText.panels`）、確認按鈕（`modernHDText.choices`，`drawModernHDConfirmation`）圖層，資料完整（位置、`owner`、`locale`、字型）但沒有圖層畫它，屬 #331；`window_layers` 的註解已列。
+F2（只開 HD 美術）可達的範圍沒有 `todo!`。（已被取代：#330 第六片補了對話外框與確認按鈕的圖層，上表前三列的 `todo!` 也已移植。）當時另有不是 `todo!` 的缺口：外殼還沒有 HD 文字層的對話外框（`modernHDText.panels`）、確認按鈕（`modernHDText.choices`，`drawModernHDConfirmation`）圖層，資料完整（位置、`owner`、`locale`、字型）但沒有圖層畫它。
 
 #### 測試
 
@@ -3293,3 +3293,105 @@ F2（只開 HD 美術）可達的範圍沒有 `todo!`。另有不是 `todo!` 的
 | `tools/rust_r6_hd_text.sh` | 1 passed（襯線字型） |
 
 `display_list_test.rs` 的 `direct_pix_sites_are_reviewed` 表新增 `modern_hd_service_menu_transition.rs`（2 處，複製出來的圖示，不是畫面目標）。第 2 到 30 章的受控重播沒有在這一輪跑（主迴圈執行）。
+
+### R6 HD 圖示、物品列、整備介面（#330 第六片）
+
+開關仍固定原版：`main.rs` 把 `interface_mode` 設成原版，工具列「介面」鈕只切標題選單，這一片都沒有動。HD 介面與 HD 文字層由測試設 `interface_mode = PLAYER_INTERFACE_HD`（`enable_hd_text`）驗證。只開 F2（HD 美術）時 `modern_hd_text` 與 HD 介面分支都不成立：新的圖層函式一開頭看 `modern_hd_text`，沒有就直接回傳；整備名冊的 HD 介面分支在 `interface_mode` 不是 HD 時不進入，原版與 F2 的畫格、狀態、延遲與 ACK 不變。
+
+移植的 Go：
+
+- `modern_hd_service_icons.go`：`loadModernHDServiceIcon`、`validateModernHDServiceIconGroup`；移除 `guard_unloaded_ui_icons`。
+- `modern_hd_item_panel_icons.go`、`modern_hd_ui_embedded_icon.go`：面板圖示與內嵌人頭圖載入器、`paintModernHDItemPanelUpperIcons`、`paintModernHDItemPanelIcon`、`prepareModernHDItemPanelIcons`、`modernHDItemPanelIconSources`。
+- `modern_hd_item_panel_values.go`、`modern_hd_item_panel_chrome.go`：單位面板上半部的標籤與血條、外框三張圖（整備的狀態面板與 #331 的單位狀態、道具面板共用）。
+- `modern_hd_facility_item_rows.go`、`modern_hd_church_fee_currency.go`：物品列與教會費用的放置與 HD 文字層追加（穩定畫面與清單轉場）。
+- `modern_hd_shop_comparison.go`：裝備比較標籤（穩定畫面與清單轉場）。
+- `modern_hd_preparation_counts.go`、`_status.go`、`_cursor.go`、`_dialogue.go`、`_roster.go`、`_background.go`（`writes` 遮罩分支與 `modernTownTextOutsideWrites`）、`_transition.go`（HD 文字分支）。
+- `modern_hd_facility_dialogue.go` 的 `choices` 分支（按鈕原生圖格逐像素核對後 `appendModernHDConfirmation`）。
+- 外殼圖層：`appendModernHDDialogueChrome`、`drawModernHDDialogueChrome`、`patch`／`patchFor`／`goldPatchFor`、`appendModernHDConfirmation`、`drawModernHDConfirmation`（`buttonImage`、`labelLayout`）。圖層加在 `window_layers` 的設施名冊圖層之後（對話外框，再確認按鈕，同一個亮度群組），Go `DrawFinalScreen` 的順序。
+
+#### 主題載入
+
+`ModernStoryPortraitSet::load_ui_icon_art(catalog, root)` 是第四個獨立的清冊掃描（接在 `load_facility_art` 之後，`player_theme_loader` 呼叫），角色 `native_ui_icon_hd`：
+
+- 契約字串、清冊雜湊、PNG 尺寸（格寬高乘 6）、索引化調色盤與全不透明（內嵌人頭圖例外，要有透明與不透明兩種）、原版圖格的描述（寬高、遮罩、`RawCell` 摘要）都照 Go 檢查；載入在一份暫存集合上做，面板圖示總數必須是 0 或 10、服務圖示 0 或 40，全部通過才併回主題，任何一項失敗都不改主題（`has_hd` 也不變）。
+- 原版來源（資源描述檔雜湊與 FDOTHER #5 圖格）以 `UiIconSources` 快取，每個來源只讀一次。Go 每張圖示各讀一次。
+
+#### 偏離 Go 的地方
+
+- `ItemPanelSource{record, base, item_rows, assets}` 借用素材，取代 Go 的 `*nativeUnitStatusData`（只讀的部分）；`prepare_modern_hd_item_panel_icons`、`_values`、`_chrome` 的 `d.itemIcons`／`itemValues`／`itemChrome` 凍結快取改以 `frozen` 參數傳入，呼叫端（整備狀態面板）把結果存在 `Game.prep_status_hd`。`ModernHDItemRowLabels` 只有型別，`prepareModernHDItemRowLabels` 屬 #331。
+- 教會物品列的原生來源（FDOTHER #5 圖格與效果列）改為 `Game::church_item_sources`（`OnceLock<Arc<..>>`）遊戲層快取；Go 每次呼叫重讀。
+- 快取鍵一律是 Rust 自己的位元組雜湊加 `FacilityFontId`（同一份 TTF 位址、基準尺寸、字級倍率）；物品列、比較標籤、人數面板、狀態面板、整備對話框的凍結材質都以它判定重用。Go 的字型身分是指標。
+- 對話外框與確認按鈕的貼圖以內容鍵快取在 `Game.modern_hd_panel_cache`（`ModernHDPanelCache`，兩個各 24 筆的 `Mutex` 表）：外框是（外框封印、尺寸、金框或薄框）；按鈕是（原生配色、語系、選項、位移、字級倍率位元、標籤、字型位址）。Go 把貼圖存在外框與按鈕擁有者上，依擁有者指標判斷是否重傳。
+- `ModernHDDialoguePanel` 補 `status`（玩家狀態窗開著時只留狀態面板）與 `values`（數值層，與外框同一個子範圍）。圖層可見範圍由 `rect×6` 與 `clip×6` 對畫面取交集；`physical_rect` 不是 3 的倍數時以 floor／ceil 近似，只有 #331 的故事對白會用到。
+- `paint_modern_battle_panel_ink` 是 `drawModernBattlePanelInk` 的畫字版（陰影 `RGBA{12,22,38,A}` 偏 (2,2)，再畫墨色，裁在矩形內）。戰鬥面板仍用只量字級的 `draw_modern_battle_panel_ink`（KNOWN_DIFFERENCES `panel-ink-measure-only` 保留），不改忠實模式的成本與行為。畫字走新增的 `TextMeasure::draw_ink` 與 `go_x_image_font::draw_string_over_rgba`，公式與 Go `drawGlyphOver` 相同（在 Go 的 `fd2-go-test-local` 映像讀過 `image/draw` 原始碼核對），字形覆蓋率用 zeno，與 Go `vector` 的差異同 KNOWN_DIFFERENCES `ttf-raster-coverage`。
+- 人數面板的標籤與內嵌人頭圖用 `go_draw_over` 重現 Go `drawCopyOver`。
+- 整備對話框的 `prepare_modern_hd_preparation_dialogue` 收各個欄位（素材、調色盤、字型、快取槽）而不是 `&mut self`：轉場的素材是工作快照，與可變借用的字型、快取欄位互不重疊。
+- 外殼 `Picture` 新增 `pixels_mut()`，`.pix` 的稽核表（`direct_pix_sites_are_reviewed`）不變：新增的讀取一律改走 `read_pixels()`，寫入走 `pixels_mut()`。
+- `modern_hd_ui_embedded_icon_test.rs` 沒有獨立測試（內嵌圖示的載入器契約測試在 `modern_hd_item_panel_icons_test.rs`）。
+
+#### 整備的 HD 介面
+
+| 畫面 | HD 介面（`interface_mode = HD`）下的行為 |
+|---|---|
+| 名冊階段 | 人數面板兩個（第一個帶 516×516 的標籤與人頭圖，第二個是原生畫面）、狀態面板（需要主題的十張面板圖示，缺了保留原生面板）；游標是 144×144 金框貼圖，沒有主題人物時選取的那一格以原生配色重畫（`native`）；有主題時游標加 HD 人物 |
+| 提示、確認、必要角色提示 | 金色外框（`gold`）加兩顆按鈕（必要角色提示只有外框）；語系不支援時外框與按鈕都不放，原生對話框照畫 |
+| 轉場每一格 | 外框隨位移，按鈕在開框第 6 格起、收框前四格出現；畫格是原生畫格的 HD 文字擷取，配方無效時畫原生畫格並照常確認 |
+| 疊在城鎮上 | 城鎮文字依整備面板的寫入遮罩（`writes`，compose(0) 與 compose(255) 相同的像素）切開後併進文字層，整備自己的擷取文字跟在後面；來源不符或合成失敗時兩份擷取都清空 |
+
+#### 每幀成本
+
+- 圖示、物品列、費用、比較標籤、人數面板、狀態面板、整備對話框的材質都在來源或字型改變時才重做，快取命中只剩雜湊核對。不深複製大型素材：`ItemPanelSource` 借用；面板與按鈕貼圖以 `Arc` 共用，外殼依位址決定是否重傳。
+- 實測（`real_art_preparation_hd_interface_uses_the_registered_icons`，測試映像的偵錯建置，真實圖包與原版素材）：`prepare_modern_hd_preparation_counts` 0.087 ms、`prepare_modern_hd_preparation_status` 0.677 ms、`prepare_modern_hd_preparation_roster` 0.010 ms、整個 `draw_native_preparation` 加 `window_layers` 11.4 ms。
+- 已知的每幀成本（沿 Go）：`NativeTownFrameSource::compose` 每次呼叫複製整份 `NativeTownAssets` 場景（第一片起就有）；HD 文字背景分支為了求 `writes` 遮罩，每幀多做兩次整備合成（compose(0)、compose(255)），Go 同。尚未優化。
+
+#### 載入量測
+
+正式 HD 圖包，優化建置（`tools/rust_hd_load_measure.sh`，`measure_theme_load_phases`，每項測試各一個程序）：
+
+| 階段 | 時間 | RSS（累計） |
+|---|---|---|
+| `story_portraits` | 0.172 s | 50 MiB |
+| `map_art` | 0.623 s | 166 MiB |
+| `facility_art` | 0.443 s | 257 MiB |
+| `ui_icon_art`（本片新增） | 0.026 s | 262 MiB（+5 MiB） |
+| `opening` | 0.637 s | 265 MiB |
+| 合計 | 1.901 s | 265 MiB（峰值 265 MiB） |
+
+`measure_theme_load_whole`（`load_theme_art`，載入後丟棄）：1.524 s，載入後 RSS 168 MiB，峰值 264 MiB。圖示階段只讀 FDOTHER #5 與十張面板圖、四十張服務圖、一張人頭圖，占整個主題載入的 1.4%；原版來源只讀一次。偵錯建置的 `real_art_ui_icons_load_from_the_private_pack` 量到 0.032 s。
+
+#### 仍停在 `todo!` 的分支（開關打開後仍走得到；#331 與後續）
+
+#330 範圍（設施與整備）沒有 `todo!`。下列的守門都是 `modern_hd_text.is_some()` 或 `modern_hd_interface_enabled()`，F2（只開 HD 美術）可達的範圍沒有；`native_class_ui_lifecycle.rs` 的 `expiry_text`、`status_text` 與 `native_item_panel_ui.rs`、`native_player_input.rs` 的狀態與道具面板是描述 Rust 還不建立。
+
+| 位置 | Go |
+|---|---|
+| `native_story_dialogue.rs` 888、990 | 故事對白文字層與對白框（`modernHDStoryTextFrame`、`presentNativeStoryDialogueFrame`），外框與確認按鈕的圖層已由本片提供 |
+| `action_overlay_runtime.rs` 882、885、888 | 系統確認框、獎勵訊息、完整獎勵（`drawModernHDSystemConfirmation`、`drawModernHDRewardMessage`、`drawModernHDFullReward`），按鈕圖層已提供 |
+| `native_item_panel_ui.rs` 229、`native_player_input.rs` 266 | 單位狀態與道具面板（`preflightModernHDItemPanel`、`drawModernBattlePlayerStatus`），圖示、數值、外框材質已提供 |
+| `native_class_ui_lifecycle.rs` 186、210 | 到期框、狀態轉場（`drawModernHDTransientExpiryMessage`、`drawModernHDStatusTransition`） |
+| `native_player_movement.rs` 191 | `prepareModernHDMovementPanel` |
+| `main.rs` 12153、12156、12204 | 指令環（`drawModernHDMapRing`、`drawModernNativeMapRing`、`drawModernActionIcon`） |
+| `native_command9_player_presentation.rs` 225、241、`native_ch28_post_present.rs` 276、378、`native_ch20_sky_key.rs` 304、430、`native_field_event61.rs` 125、267、`modern_hd_player9_map.rs`、`modern_hd_compound_map_source.rs` | HD 地圖人物與特殊幀（`drawPreparedModernHDMapFrame` 與各 `prepareModernHD*`） |
+| `modern_hd_battle_runtime.rs`、`native_physical_body.rs` 583、`native_palette_ramp.rs` 190、`present.rs` 195、327、413、421、455 | HD 戰鬥與物理演出、索引轉場 |
+| `title.rs` 802 | `drawModernHDTitleMenuItem` |
+
+#### 測試
+
+移植的 Go 測試（CPU 部分）：`TestModernHDPanelIconsAssetLoader`、`TestModernHDServiceIconsRejectCorruptAssets`、`TestModernHDServiceIconsSourceAndPublication` 的清冊發布、`TestModernHDUIEmbeddedIconLoaderContract`、`TestModernHDPanelIconsSourcesAndLayout`、`TestModernHDPanelIconsFreezeAndAtomicTheme`、`TestModernHDFacilityItemRowsSourceAndFallback`、`TestModernHDFacilityItemRowsFontMaterial`、`TestModernHDChurchFeeCurrencySourceAndFallback`、`TestModernHDShopComparisonSourceAndFallback`、`TestModernHDDialogueChromeSourceAndPatch` 的貼片比對、`TestModernHDPreparationStableFramesRestoreNativeAssets`、`TestModernHDPreparationCursorSourceAdapter` 與 `verifyPreparationCursorCPU`、`TestModernHDPreparationTownTextWriterMaskKeepsLayout`、`TestModernHDPreparationTransitionInvalidRecipeKeepsNativeJob`、`TestModernHDPreparationWholeJobMatchesNativeFrames` 與 `verifyPreparationDialogueCPU` 的 HD 文字部分，以及人數與狀態面板的來源核對。
+
+未移植：全部 `*GPU*`、`*Prototype*` 與截圖收據。
+
+Rust 新增：面板圖示、服務圖示、不完整的群組與內嵌圖示契約的各種壞清冊項目，載入失敗都不改主題（`has_hd` 也不變）；`paint_modern_battle_panel_ink` 的畫字；對話外框與確認按鈕的圖層（位置、`clip`、`status`、數值層、白光、快取重用、字級倍率改變重畫）；整備名冊計畫在「有無主題人物、有無 HD 介面」四種組合的圖層與原生選取格像素；游標材質與獨立規則逐點比對；原版與 F2 的穩定畫面沒有新圖層。
+
+正式 HD 圖包的 `#[ignore]` 測試（`tools/rust_r6_facility.sh`，過濾 `real_art_`）：`real_art_ui_icons_load_from_the_private_pack`（50 張圖示加內嵌人頭圖、描述與原版圖格對照，量載入時間與記憶體）、`real_art_item_rows_and_church_fee_use_the_registered_icons`、`real_art_preparation_hd_interface_uses_the_registered_icons`（含每幀成本）。
+
+驗證（2026-11-29，工作樹 `work/wt-icons`，建置目錄 `target-shop`）：
+
+| 命令 | 結果 |
+|---|---|
+| `tools/rust_game_test.sh` | `cargo fmt --check`、`cargo clippy --all-targets -D warnings` 通過；`cargo test` 805 passed、0 failed、29 ignored（相對第五片的 767 項新增 38 個、3 個 `#[ignore]` 的 `real_art_*`） |
+| `tools/rust_r6_facility.sh`（私人 HD 圖包） | 8 passed（原有 5 項加 `real_art_ui_icons_load_from_the_private_pack`、`real_art_item_rows_and_church_fee_use_the_registered_icons`、`real_art_preparation_hd_interface_uses_the_registered_icons`） |
+| `tools/rust_r6_hd_text.sh` | 1 passed（襯線字型） |
+| `tools/rust_hd_load_measure.sh` | 見「載入量測」 |
+
+第 2 到 30 章的受控重播沒有在這一輪跑（主迴圈執行）。原版與 F2 的畫面不變靠現有測試保證（原版與 F2 的整備、設施、商店、教會畫格測試全數通過，沒有新增可達的 `todo!`）。

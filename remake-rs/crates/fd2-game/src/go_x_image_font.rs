@@ -675,6 +675,55 @@ pub(crate) fn draw_string(
     dot
 }
 
+/// Go `font.Drawer{Dst: dst.SubImage(clip), Src: image.NewUniform(src), Face: face, Dot: dot}.DrawString(s)`，`dst` 是
+/// `*image.RGBA`（預乘，`width` 像素寬）。每個字走 `draw.DrawMask(..., draw.Over)` 的 `drawGlyphOver` 路徑：
+/// `a = (m - sa*ma/m) * 0x101`、`d = (d*a + s*ma) / m >> 8`（`m = 0xffff`，`ma` 是 8 位元覆蓋率擴成 16 位元）。
+/// `clip` 是 `(x0, y0, x1, y1)`，字形超出的部分裁掉。回傳最後的 dot。
+///
+/// 與 [`draw_string`] 的差別：Go 的 `Drawer.DrawString` 在 `Face.Glyph` 回 `!ok` 時 `continue`，不更新上一個字
+/// （`prevC`），所以下一個字不套字距；這裡照做。
+pub(crate) fn draw_string_over_rgba(
+    face: &XImageFace<'_>,
+    pix: &mut [u8],
+    width: i64,
+    clip: (i64, i64, i64, i64),
+    mut dot: (Int26_6, Int26_6),
+    s: &str,
+    src: [u8; 4],
+) -> (Int26_6, Int26_6) {
+    let ext = |v: u8| u32::from(v) | (u32::from(v) << 8);
+    let (sr, sg, sb, sa) = (ext(src[0]), ext(src[1]), ext(src[2]), ext(src[3]));
+    let m: u64 = 0xffff;
+    let mut prev: Option<char> = None;
+    for c in s.chars() {
+        if let Some(p) = prev {
+            dot.0 += face.kern(p, c);
+        }
+        let Some((glyph, advance)) = face.glyph(dot, c) else {
+            continue;
+        };
+        let (x0, y0, x1, y1) = glyph.dr;
+        let glyph_width = x1 - x0;
+        for y in y0.max(clip.1)..y1.min(clip.3) {
+            for x in x0.max(clip.0)..x1.min(clip.2) {
+                let mask = u64::from(glyph.mask[((y - y0) * glyph_width + (x - x0)) as usize]);
+                if mask == 0 {
+                    continue;
+                }
+                let ma = mask | (mask << 8);
+                let a = (m - (u64::from(sa) * ma / m)) * 0x101;
+                let at = ((y * width + x) * 4) as usize;
+                for (channel, s) in pix[at..at + 4].iter_mut().zip([sr, sg, sb, sa]) {
+                    *channel = (((u64::from(*channel) * a + u64::from(s) * ma) / m) >> 8) as u8;
+                }
+            }
+        }
+        dot.0 += advance;
+        prev = Some(c);
+    }
+    dot
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

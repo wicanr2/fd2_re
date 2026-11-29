@@ -220,10 +220,12 @@ pub struct Game {
     /// 0x1956b 前的 town 畫面或 0x2cc04 黑色來源
     pub(crate) prep_prompt_source: Vec<u8>,
     pub(crate) prep_town_source: Option<NativeTownFrameSource>,
-    pub(crate) prep_dialogue_hd: Option<ModernHDPreparationDialogue>,
+    pub(crate) prep_dialogue_hd: Option<Arc<ModernHDPreparationDialogue>>,
     pub(crate) facility_dialogue_hd: Option<ModernHDFacilityDialogue>,
-    pub(crate) shop_comparison_hd: Option<ModernHDShopComparison>,
-    pub(crate) facility_item_rows_hd: Option<ModernHDFacilityItemRows>,
+    pub(crate) shop_comparison_hd: Option<Arc<ModernHDShopComparison>>,
+    pub(crate) facility_item_rows_hd: Option<Arc<ModernHDFacilityItemRows>>,
+    /// Rust 新增：教會物品列的原生來源（FDOTHER #5 圖格與效果列），第一次用到時載入一次。
+    pub(crate) church_item_sources: std::sync::OnceLock<Arc<ChurchItemSources>>,
     pub(crate) facility_list_roster_hd: Option<ModernFacilityListRoster>,
     /// church service menu cursor (0..3)
     pub(crate) church_sel: i64,
@@ -886,10 +888,10 @@ pub struct Game {
     pub(crate) modern_hd_layer_cache: FacilityLayerCache,
     pub(crate) preparation_roster_hd: Option<ModernPreparationRoster>,
     pub(crate) facility_roster_hd: Option<ModernFacilityRoster>,
-    pub(crate) prep_status_hd: Option<ModernHDPreparationStatus>,
-    pub(crate) prep_counts_hd: Option<ModernHDPreparationCounts>,
-    pub(crate) prep_cursor_hd: Option<ModernPreparationCursor>,
-    pub(crate) prep_native_cursor_unit_hd: Option<ModernPreparationNativeCursorUnit>,
+    pub(crate) prep_status_hd: Option<Arc<ModernHDPreparationStatus>>,
+    pub(crate) prep_counts_hd: Option<Arc<ModernHDPreparationCounts>>,
+    pub(crate) prep_cursor_hd: Option<Arc<ModernPreparationCursor>>,
+    pub(crate) prep_native_cursor_unit_hd: Option<Arc<ModernPreparationNativeCursorUnit>>,
     pub(crate) modern_hd_panel_portraits: Vec<ModernHDOverlay>,
     pub(crate) player_theme_requested: bool,
     pub(crate) toolbar_ticks: i64,
@@ -922,6 +924,8 @@ pub struct Game {
     pub(crate) modern_hd_text: Option<ModernHDTextFrame>,
     /// Rust 新增：HD 文字面與金幣面板底圖的快取（`window_layers` 只有 `&self`）。
     pub(crate) modern_hd_text_cache: ModernHDTextCache,
+    /// Rust 新增：對話外框與確認按鈕貼圖的快取（`modern_hd_dialogue_chrome.rs`）。
+    pub(crate) modern_hd_panel_cache: ModernHDPanelCache,
     pub(crate) native_dialogue_arrow_ticks: i64,
     /// 四槽 LOAD 的已驗證戰間狀態；未知 raw bytes 僅保存、不猜接
     pub(crate) native_chapter_restore: Option<campaign::NativeChapterSlotRestorePlan>,

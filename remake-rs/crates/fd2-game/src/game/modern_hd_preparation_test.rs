@@ -9,22 +9,22 @@
 //! - Go `modern_hd_preparation_dialogue_test.go` 的 `TestNativePreparationPortraitLayoutUsesOriginalBlit` 與頭像疊層
 //!   （`verifyPreparationDialogueCPU` 的 HD75 頭像與裁切）。
 //!
-//! 未移植（HD 介面或 GPU）：`modernHDText` 的文字 run、人數與狀態面板（`*Counts*`、`*Status*`）、金框游標
-//! （`*Cursor*`）、`modernTownTextOutsideWrites`、全部 `*GPU` 測試與截圖收據。
+//! HD 文字層與 HD 介面（人數與狀態面板、金框游標、對話框外框與按鈕、`modernTownTextOutsideWrites`）的測試在
+//! `modern_hd_preparation_hd_test.rs`；全部 `*GPU` 測試與截圖收據未移植。
 //!
 //! 需要原版素材包（`FD2_ASSET_PACK`），缺檔時略過。
 
 use super::*;
 use crate::game::modern_hd_facility_test_support::*;
 
-fn art_set() -> ModernStoryPortraitSet {
+pub(super) fn art_set() -> ModernStoryPortraitSet {
     let mut set = facility_set([20, 60, 100]);
     set.map_sprites_hd.insert(50, (0..4).map(|_| Some(cursor_sprite())).collect());
     set
 }
 
 /// 能通過 `native_item_panel_record_for_unit` 的隊員（整備名冊要畫狀態面板）。
-fn prep_unit(key: i64) -> battle::Unit {
+pub(super) fn prep_unit(key: i64) -> battle::Unit {
     let mut unit = battle::Unit::default();
     (unit.map_selector_key, unit.has_map_selector_key) = (key, true);
     (unit.has_native_record_byte6, unit.has_native_record_race, unit.has_native_record_class) = (true, true, true);
@@ -34,11 +34,11 @@ fn prep_unit(key: i64) -> battle::Unit {
     unit
 }
 
-fn opaque_cells(screen: &Picture) -> Vec<bool> {
+pub(super) fn opaque_cells(screen: &Picture) -> Vec<bool> {
     (0..64000).map(|i| screen.pix[(((i / 320 * 2) * 640 + (i % 320) * 2) * 4 + 3) as usize] == 255).collect()
 }
 
-fn finish_job(game: &mut Game) {
+pub(super) fn finish_job(game: &mut Game) {
     for _ in 0..64 {
         let Some(job) = game.native_class_ui_job.as_mut() else {
             return;
@@ -50,7 +50,7 @@ fn finish_job(game: &mut Game) {
 }
 
 /// 來自城鎮的整備（選項 2、脈動 3、圖示組 50）：成員 7（隊首）、8、9；名冊是 8 與 9，8 已選為出戰。
-fn town_prep_game(variant: i64, set: Option<ModernStoryPortraitSet>) -> Option<Game> {
+pub(super) fn town_prep_game(variant: i64, set: Option<ModernStoryPortraitSet>) -> Option<Game> {
     let mut game = town_game(variant, set, 50)?;
     (game.camp_sel, game.native_town_ui_pulse) = (2, 3);
     game.capture_native_town_caller();
@@ -85,7 +85,7 @@ fn town_prep_game(variant: i64, set: Option<ModernStoryPortraitSet>) -> Option<G
 }
 
 /// 單獨的整備（黑底、沒有城鎮來源）：只畫確認對話框。
-fn standalone_prep_game(set: Option<ModernStoryPortraitSet>) -> Option<Game> {
+pub(super) fn standalone_prep_game(set: Option<ModernStoryPortraitSet>) -> Option<Game> {
     let mut game = town_prep_game(0, None)?;
     let nodes = BTreeMap::from([(
         "prep".to_string(),
@@ -100,7 +100,7 @@ fn standalone_prep_game(set: Option<ModernStoryPortraitSet>) -> Option<Game> {
     Some(game)
 }
 
-fn begin(game: &mut Game, kind: &str, closing: bool) {
+pub(super) fn begin(game: &mut Game, kind: &str, closing: bool) {
     let after: Option<Box<dyn FnOnce(&mut Game) + Send>> = closing.then(|| Box::new(|_: &mut Game| {}) as _);
     match (kind, closing) {
         ("required", _) => game.begin_native_preparation_required(after).unwrap(),
@@ -701,22 +701,4 @@ fn hd_text_standalone_preparation_captures_text_and_restores_the_assets() {
     assert!(none.is_none());
     restore.unwrap()(&mut game);
     game.native_preparation_ui = saved;
-}
-
-/// 整備畫面的整個繪圖在 HD 文字層下，擷取接上之後停在尚未移植的 HD 對話框外框與按鈕
-/// （`appendModernHDPreparationDialogue`，`modernHDText` 非 nil 的守門），不畫成沒有外框的近似畫面。
-#[test]
-#[should_panic(expected = "appendModernHDPreparationDialogue")]
-fn hd_text_preparation_draw_stops_at_the_unported_dialogue_chrome() {
-    if !crate::test_support::cjk_font_available() {
-        panic!("appendModernHDPreparationDialogue（沒有字型時略過：以預期的 panic 訊息通過）");
-    }
-    let Some(mut game) = standalone_prep_game(None) else {
-        panic!("appendModernHDPreparationDialogue（沒有素材包時略過：以預期的 panic 訊息通過）");
-    };
-    game.font = Some(load_font().expect("load_font"));
-    game.native_battle_glyphs = load_native_battle_name_assets().expect("glyphs").1;
-    game.modern_hd_text = Some(ModernHDTextFrame { font: game.modern_hd_run_font(), ..Default::default() });
-    let mut screen = Picture::new_image(640, 400);
-    game.draw_native_preparation(&mut screen);
 }

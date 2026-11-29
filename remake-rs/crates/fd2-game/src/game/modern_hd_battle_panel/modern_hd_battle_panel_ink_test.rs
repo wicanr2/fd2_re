@@ -66,3 +66,59 @@ fn panel_ink_reports_go_errors() {
     .unwrap_err();
     assert_eq!(err.message(), "modern HD panel: font unavailable");
 }
+
+/// `paint_modern_battle_panel_ink`（#330 第六片）：真 TTF 的字形先以 `RGBA{12,22,38,A}` 在 `pen + (2,2)` 畫陰影，再以墨色畫
+/// 前景，只寫入 `rect` 內；字級搜尋與錯誤同預檢版。
+#[test]
+fn painted_ink_draws_the_shadow_then_the_ink_inside_the_rectangle() {
+    if !crate::test_support::cjk_font_available() {
+        return;
+    }
+    let mut font = load_font().unwrap();
+    let ink = ColorRgba { r: 240, g: 200, b: 20, a: 255 };
+    let background = ColorRgba { r: 30, g: 40, b: 50, a: 255 };
+    let mut picture = Picture::new_image(126, 60);
+    picture.fill(background);
+    let before = picture.clone();
+    // 只有左半（寬 63）可寫：右半必須原封不動。
+    let area = rgba_rect(0, 6, 63, 54);
+    paint_modern_battle_panel_ink(&mut picture, &mut font, "+AP", area, 48, ink).unwrap();
+    let pixel = |p: &Picture, x: i64, y: i64| {
+        let at = ((y * p.width + x) * 4) as usize;
+        [p.read_pixels()[at], p.read_pixels()[at + 1], p.read_pixels()[at + 2], p.read_pixels()[at + 3]]
+    };
+    let (mut inked, mut shadowed, mut outside_changed) = (0, 0, 0);
+    for y in 0..60 {
+        for x in 0..126 {
+            let now = pixel(&picture, x, y);
+            let inside = x < 63 && (6..54).contains(&y);
+            if !inside && now != pixel(&before, x, y) {
+                outside_changed += 1;
+            }
+            inked += usize::from(now == [240, 200, 20, 255]);
+            shadowed += usize::from(now == [12, 22, 38, 255]);
+        }
+    }
+    assert_eq!(outside_changed, 0, "字形寫到 rect 之外");
+    assert!(inked > 20 && shadowed > 10, "應有完整覆蓋的墨色與陰影像素（{inked}、{shadowed}）");
+    // 與預檢版選同一個字級（最大且放得進 rect 的）。
+    let mut probe = load_font().unwrap();
+    let mut canvas = new_rgba_canvas(126, 60);
+    draw_modern_battle_panel_ink(&mut canvas, &mut probe, "+AP", area, 48, ink).unwrap();
+    assert_eq!(font.faces.keys().collect::<Vec<_>>(), probe.faces.keys().collect::<Vec<_>>());
+    // 放不下與沒有字型的錯誤同預檢版。
+    let err = paint_modern_battle_panel_ink(
+        &mut picture,
+        &mut font,
+        "很長的名字很長的名字",
+        rgba_rect(0, 0, 30, 20),
+        48,
+        ink,
+    )
+    .unwrap_err();
+    assert!(err.message().starts_with("modern HD panel: text exceeds safe rectangle"));
+    let mut no_ttf = Font { base: 18.0, ..Default::default() };
+    let err =
+        paint_modern_battle_panel_ink(&mut picture, &mut no_ttf, "HP", rgba_rect(0, 0, 126, 60), 48, ink).unwrap_err();
+    assert_eq!(err.message(), "modern HD panel: font unavailable");
+}

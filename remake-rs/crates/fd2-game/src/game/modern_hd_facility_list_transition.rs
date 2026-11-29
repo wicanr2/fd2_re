@@ -680,13 +680,22 @@ impl Game {
     ) {
         let cover = rect_mul(area, 2);
         let panel = rect(5, 112, 315, 198);
-        let comparison = if !rect_empty(&area) && d.mode == "recipient_equipment" && d.roster.is_some() {
-            // Go：`prepareModernHDShopComparison(d.comparison)` 與 `shopComparisonPlacements`（`modern_hd_shop_comparison.go`）。
-            // 比較圖示的 HD 圖在 `prepareModernHDShopComparison`（TTF 字面與圖格雜湊），尚未移植（#330 後續）。
-            todo!("r6:modern_hd_shop_comparison.go:prepareModernHDShopComparison（裝備比較圖示，轉場分支）")
-        } else {
-            Vec::new()
-        };
+        // Go：`prepareModernHDShopComparison(d.comparison)` 與 `shopComparisonPlacements`（`modern_hd_shop_comparison.go`）；
+        // 比較圖示的圖畫不出來（沒有字形、圖格雜湊不符）就不放圖示，清單照畫（Go `if h != nil`）。
+        let mut comparison: Vec<ModernHDServiceIconPlacement> = Vec::new();
+        if !rect_empty(&area)
+            && d.mode == "recipient_equipment"
+            && let Some(roster) = d.roster.as_ref()
+            && let Some(h) = self.prepare_modern_hd_shop_comparison(&d.comparison)
+        {
+            for p in shop_comparison_placements(roster.source.ids.len()) {
+                comparison.push(ModernHDServiceIconPlacement {
+                    icon: h.icons[p.cell].clone(),
+                    origin: Point { x: p.origin.x, y: p.origin.y + shift },
+                    clip: area,
+                });
+            }
+        }
         let text = self.modern_hd_text.as_mut().expect("ui 為真時文字框存在");
         for run in &d.source_runs {
             let run = run.clone().freeze_layout();
@@ -732,48 +741,6 @@ impl Game {
                 text.service_icons.push(placement);
             }
         }
-    }
-
-    /// Go `modernHDFacilityItemRowPlacements`（`modern_hd_facility_item_rows.go:278`）。
-    ///
-    /// 放置的原生核對（`placements`）已移植；放置要的 HD 圖示取自主題的 `uiPanelIcons`，載入器未移植
-    /// （見 `modern_hd_service_icons.rs`）。Rust 的主題沒有那十張圖示，等於 Go 載入沒有圖示的主題：
-    /// `prepareModernHDFacilityItemRows` 回 nil、整個清單轉場不畫 HD（回 `None`）。清冊宣告了圖示而 Rust 沒載入時
-    /// 失敗即關閉（`todo!`）。
-    fn modern_hd_facility_item_row_placements(
-        &self,
-        frame: &[u8],
-        items: &FacilityItemRowSource,
-    ) -> Option<Vec<ModernHDServiceIconPlacement>> {
-        items.placements(frame)?;
-        if let Some(set) = self.interface_asset_theme() {
-            self.guard_unloaded_ui_icons(set);
-            if set.ui_panel_icons.len() == 10 {
-                todo!(
-                    "r6:modern_hd_facility_item_rows.go:modernHDFacilityItemRowPlacements（面板圖示在主題裡，物品列放置尚未移植）"
-                );
-            }
-        }
-        None
-    }
-
-    /// Go `modernHDChurchFeeCurrencyPlacements`（`modern_hd_church_fee_currency.go:48`）。同上：費用圖示取自
-    /// `uiPanelIcons[15]`，Rust 的主題沒有圖示時回 `None`。
-    fn modern_hd_church_fee_currency_placements(
-        &self,
-        frame: &[u8],
-        fee: &NativeChurchFeeCurrency,
-    ) -> Option<Vec<ModernHDServiceIconPlacement>> {
-        fee.placements(frame)?;
-        if let Some(set) = self.interface_asset_theme() {
-            self.guard_unloaded_ui_icons(set);
-            if set.ui_panel_icons.len() == 10 {
-                todo!(
-                    "r6:modern_hd_church_fee_currency.go:modernHDChurchFeeCurrencyPlacements（面板圖示在主題裡，費用圖示放置尚未移植）"
-                );
-            }
-        }
-        None
     }
 }
 

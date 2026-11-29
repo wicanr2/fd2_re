@@ -24,7 +24,7 @@
 
 use super::*;
 use crate::go_x_image_font::{
-    AlphaImage, Rect26_6, XImageFace, XImageFont, ceil26_6, draw_string, floor26_6, round26_6,
+    AlphaImage, Rect26_6, XImageFace, XImageFont, ceil26_6, draw_string, draw_string_over_rgba, floor26_6, round26_6,
 };
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -50,6 +50,11 @@ pub(crate) trait TextMeasure: Send + Sync {
     /// Go `font.Drawer{Dst: mask, Src: image.White, Face: face, Dot: dot}.DrawString(s)`（R5 r5f；`dot` 是 26.6）。
     fn draw_alpha(&self, face: &FontFace, mask: &mut AlphaImage, dot: (i32, i32), s: &str) {
         panic!("這個 TextMeasure 只能量測，不能繪字（font.Drawer）");
+    }
+    /// Go `font.Drawer{Dst: dst.SubImage(clip).(*image.RGBA), Src: image.NewUniform(src), Face: face, Dot: dot}.DrawString(s)`
+    /// （#330 第六片，`drawModernBattlePanelInk` 的字形點陣化；`dot` 是 26.6）。`src` 是預乘的 `color.RGBA`。
+    fn draw_ink(&self, face: &FontFace, dst: &mut Picture, clip: Rectangle, dot: (i32, i32), s: &str, src: ColorRgba) {
+        panic!("這個 TextMeasure 只能量測，不能繪字（font.Drawer 到 RGBA）");
     }
 }
 
@@ -637,5 +642,22 @@ impl TextMeasure for XImageMeasure {
 
     fn draw_alpha(&self, face: &FontFace, mask: &mut AlphaImage, dot: (i32, i32), s: &str) {
         draw_string(&self.face(face), mask, dot, s);
+    }
+
+    fn draw_ink(&self, face: &FontFace, dst: &mut Picture, clip: Rectangle, dot: (i32, i32), s: &str, src: ColorRgba) {
+        let bounds = rect_intersect(clip, dst.bounds());
+        if rect_empty(&bounds) {
+            return;
+        }
+        let width = dst.width;
+        draw_string_over_rgba(
+            &self.face(face),
+            dst.pixels_mut(),
+            width,
+            (bounds.min.x, bounds.min.y, bounds.max.x, bounds.max.y),
+            dot,
+            s,
+            [src.r, src.g, src.b, src.a],
+        );
     }
 }

@@ -121,6 +121,26 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 
 ## 進度
 
+### R6 HD 圖示、物品列、整備介面（#330 第六片，RUNTIME-E1，2026-11-29）
+
+#330 範圍內的 `todo!` 全部移除（worklist verify 訊號消失）。剩下的驗收項只有遊戲內介面開關（`interface_mode`），它一打開就會走到 #331 的中止點，所以等 #331 補完再開，#330 保持開著。
+
+- 主題載入補 catalog 的 `native_ui_icon_hd`：服務圖示與面板圖示（`loadModernHDServiceIcon`、`loadModernUIPanelIcon`），契約與尺寸照 Go，失敗時主題不變。實際圖包多 0.026 秒、約 5 MiB。
+- 物品列與教會費用 `$` 圖示、商店裝備比較標籤：穩定畫面與第五片的清單轉場都接上。
+- 整備：人數、狀態面板、HD 游標、對話框，背景的 `writes` 遮罩分支與轉場的 HD 文字分支。
+- 外殼圖層：對話外框（`appendModernHDDialogueChrome`）與確認按鈕（`appendModernHDConfirmation`）加在設施名冊之後，故事對白（#331）也會用到。
+- 51 個 Go 函式改 `ported`。
+
+開開關前要再處理的兩點：
+- 整備背景的 HD 文字分支每幀照 Go 各合成一次填 0 與填 255 的畫面求 `writes` 遮罩，每次都複製整份 `NativeTownAssets`，成本還沒量。
+- 對話外框的實體範圍不是 3 的倍數時，外殼圖層（640×400 邏輯座標）以向外取整近似。只有故事對白用得到，#331 啟用時要核對版面，或改畫進 1920×1200 的文字層。
+
+驗證：
+- fd2-game 805 項（新增 38 項）、fd2-app Clippy 通過。
+- `tools/rust_r6_facility.sh` 實際私人圖包 8 項（新增 3 項）、`tools/rust_r6_hd_text.sh` 通過。
+- 原版模式 30 章重播（`work/rust-parity-all-icons`）與 0abad3d5 相同。
+- 視窗實跑截圖與幀時間尚未量測。
+
 ### R6 HD 設施轉場綁定（#330 第五片，RUNTIME-E1，2026-11-29）
 
 HD 美術下，商店與教會的轉場不再切回原版畫面。服務選單、清單、確認、回覆與成功演出都先綁定 HD 描述，再畫 HD 場景。

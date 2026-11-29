@@ -267,8 +267,9 @@ impl Game {
     /// #330 第三片（F2，HD 美術）：名冊以 HD 地圖人物呈現（`drawModernHDPreparationRoster`）、來自城鎮的整備畫面疊在
     /// 城鎮 HD 場景上（`drawModernHDPreparationBackground`）、確認與必要角色提示換 HD 頭像
     /// （`appendModernHDPreparationStableLayers`）。#330 第四片：`beginModernHDPreparationText` 的擷取接上；擷取的
-    /// 文字列在每條畫面路徑結尾併進 `modernHDText.runs`。人數與狀態面板、HD 游標與背景的 HD 文字分支（`writes` 遮罩）
-    /// 仍是 `todo!`（`modernHDText` 非 nil 時）。原版模式這些函式都回 false 或不做事（只清 `modernHDOverlay`），畫面與之前相同。
+    /// 文字列在每條畫面路徑結尾併進 `modernHDText.runs`。#330 第六片：人數與狀態面板、HD 游標、背景的 HD 文字分支
+    /// （`writes` 遮罩）與對話框外框與按鈕都已移植（`modern_hd_preparation_*.rs`）。原版模式這些函式都回 false 或不做事
+    /// （只清 `modernHDOverlay`），畫面與之前相同。
     pub(crate) fn draw_native_preparation(&mut self, screen: &mut Picture) -> bool {
         if self.draw_native_class_ui_job(screen) {
             return true;

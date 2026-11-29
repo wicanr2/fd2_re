@@ -6,6 +6,9 @@
 # 第三片的 `real_art_*` 測試（商店成功演出、教會、整備名冊與轉場、離城）用同一個圖包畫出每一格。
 # 第五片的 `real_art_transitions_draw_over_the_scenes`（服務選單、清單、確認、回覆與成功演出的每一格）要綁定 HD 文字擷取，
 # 所以另外掛 Go 黃金用的 Noto Sans CJK（先核對 SHA-256，缺檔即失敗），並設 `FD2_REMAKE_ASSETS`。
+# 第六片的 `real_art_ui_icons_load_from_the_private_pack`（50 張面板與服務圖示加內嵌人頭圖，量測載入時間與記憶體）、
+# `real_art_item_rows_and_church_fee_use_the_registered_icons` 與 `real_art_preparation_hd_interface_uses_the_registered_icons`
+# 也用 `real_art_` 前綴，由同一個過濾條件執行。
 # 用法：bash tools/rust_r6_facility.sh
 #   FD2_MODERN_THEME_PACK  HD 圖包（預設在工作區旁的 fd2-assets-private）
 #   FD2_ASSET_PACK         原版分離素材包（預設 remake/generated-assets/fd2-original-b97caf22）

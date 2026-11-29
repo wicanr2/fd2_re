@@ -67,19 +67,12 @@ impl Game {
         &'a self,
         art: Option<&'a ModernStoryPortraitSet>,
     ) -> Option<&'a ModernStoryPortraitSet> {
-        if self.interface_mode == PLAYER_INTERFACE_ORIGINAL {
-            return None;
-        }
-        if art.is_some() {
-            return art;
-        }
-        if self.interface_mode == PLAYER_INTERFACE_HD {
-            if self.modern_theme_cache.is_some() {
-                return self.modern_theme_cache.as_ref().map(|theme| &theme.set);
-            }
-            return self.modern_story_portraits.as_ref();
-        }
-        None
+        interface_theme(
+            &self.interface_mode,
+            art,
+            self.modern_theme_cache.as_ref(),
+            self.modern_story_portraits.as_ref(),
+        )
     }
 
     /// Go：`player_interface.go:52`，`func (g *Game) interfaceAssetTheme() *modernStoryPortraitSet`
@@ -87,4 +80,27 @@ impl Game {
     pub(crate) fn interface_asset_theme(&self) -> Option<&ModernStoryPortraitSet> {
         self.interface_theme_for_art(self.modern_story_portraits.as_ref())
     }
+}
+
+/// `interfaceThemeForArt` 的本體（Rust 新增）：只讀四個欄位，需要同時可變借用 `font` 等其他欄位的函式用它取主題，
+/// 不必借用整個 `Game`。
+pub(crate) fn interface_theme<'a>(
+    interface_mode: &str,
+    art: Option<&'a ModernStoryPortraitSet>,
+    cache: Option<&'a ModernThemeArt>,
+    story_portraits: Option<&'a ModernStoryPortraitSet>,
+) -> Option<&'a ModernStoryPortraitSet> {
+    if interface_mode == PLAYER_INTERFACE_ORIGINAL {
+        return None;
+    }
+    if art.is_some() {
+        return art;
+    }
+    if interface_mode == PLAYER_INTERFACE_HD {
+        if cache.is_some() {
+            return cache.map(|theme| &theme.set);
+        }
+        return story_portraits;
+    }
+    None
 }
