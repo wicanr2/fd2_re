@@ -121,6 +121,52 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 
 ## 進度
 
+### R6 HD 真缺口盤點（2026-11-29）
+
+R8 缺口收完後，盤點 R6 範圍的 Go 函式：`PORTING.json` 標 `r6` 的 59 個，加上標 `r8` 而屬 HD 的 469 個（Go 檔名以 `modern` 開頭或函式名含 `ModernHD`，截圖模式除外），共 528 個。分三組由 sonnet 子代理唯讀對讀 Go 與 Rust，主迴圈抽驗中止點與介面開關後採用。逐筆結果在當輪 scratchpad，以下是彙整。
+
+| 判定 | 數量 |
+|---|---:|
+| 已移植 | 35 |
+| 併入別的函式 | 51 |
+| Go 只有測試用到 | 10 |
+| 不需要（Ebiten 貼圖快取、Dispose 等） | 11 |
+| 有殼、本體 `todo!` | 53 |
+| 沒有 | 367 |
+| 待查 | 1 |
+
+已完成的是 HD 地圖世界的核心（地形、地圖人物、前景、單位計畫、合成）、HD 開場、劇情頭像與對白金框、標題選單與讀檔槽。
+
+兩個架構事實決定缺口的形狀：
+- 主題載入器（`player_theme_loader.rs`）只組頭像、地圖美術與開場。Go `loadModernStoryPortraitSet` 另載的戰鬥動畫、戰鬥場景、呈現設定、物理音效、介面圖示、地圖舞台、設施場景與成功演出、地圖覆蓋、指令環圖示、戰鬥 HUD 都沒有載入，`ModernStoryPortraitSet` 的對應欄位沒有寫入端。
+- 遊戲內 HD 介面沒有作用。`main.rs` 建構時把 `interface_mode` 固定成原版（Go `main.go:11706` 依設定與主題決定），F11 與工具列「介面」只切換標題選單。依賴 `modern_hd_text` 或 `modern_hd_interface_enabled()` 的 HD 文字層、面板、確認框、設施文字都走不到。Go 的設施與整備 HD 大多同時用到美術層與文字層，所以要先接上介面開關與文字層。
+
+開 HD 美術（工具列「影像」）後，下列 `todo!` 是玩家走得到的中止點：
+- 城鎮 `native_town_ui.rs:241`、設施畫面 `modern_hd_facility_text.rs:64`。
+- 檢視己方單位 `native_player_input.rs:266`；教會與整備的到期框 `native_class_ui_lifecycle.rs:186`。
+- 敵人死亡掉落 `native_death_reward_message.rs:147`、`native_death_reward_ui.rs:133`。
+- 索引轉場 `main.rs:8897`、`present.rs:182`。
+- 地圖事件 61 `native_field_event61.rs:125`、`:267`。
+- 第 20 章天空之鑰 `native_ch20_sky_key.rs:304`。
+- 戰鬥狀態欄 `main.rs:9896`。
+- 玩家指令 9 `native_command9_player_presentation.rs:225`，目前沒有玩家取得途徑。
+
+Go 在素材缺時多半退回原版畫法；Rust 的守門只看有沒有主題，所以較嚴。使用者 2026-11-29 決定不做退回原版的過渡，直接補真正的 HD。
+
+缺口依玩家可見功能分五組，各開一條 worklist，依序先做設施與整備：
+
+| 組 | 內容 | Go 檔（缺口函式數） |
+|---|---|---|
+| 設施與整備（[#330](https://github.com/wicanr2/fd2_re/issues/330)） | 介面開關與 HD 文字層基礎；城鎮、旅館、教會、商店的 HD 場景、頭像、成功演出、服務圖示、金幣滾動、比較框、離城轉場；整備名冊、游標、人數、狀態、背景、對白與轉場 | `modern_hd_facility_*`、`modern_hd_church_*`、`modern_hd_preparation_*`、`modern_hd_service_*`、`modern_hd_shop_comparison`、`modern_hd_gold_roll`、`modern_hd_town_transition`、`modern_hd_ui_embedded_icon`、`modern_hd_confirmation`、`modern_hd_text`（約 120） |
+| 遊戲內 HD 介面（[#331](https://github.com/wicanr2/fd2_re/issues/331)） | 系統確認框、戰場資訊、到期框、獎勵訊息、完整獎勵、單位狀態與道具、移動面板、對白外框、區域字型 | `modern_hd_system_*`、`modern_hd_transient_expiry`、`modern_hd_reward_message`、`modern_hd_full_reward`、`modern_hd_item_*`、`modern_hd_panel_*`、`modern_hd_status_text`、`modern_hd_movement_panel`、`modern_hd_dialogue_chrome`、`font.go`（約 75） |
+| HD 戰場地圖其餘層（[#332](https://github.com/wicanr2/fd2_re/issues/332)） | 索引轉場、地圖事件 61、治療、道具、修飾的地圖演出、左下 HUD、第 23 章舞台、地圖覆蓋、列震動、指令環金框圖示、材質品質 | `modern_hd_indexed_transition`、`modern_hd_field_event61`、`modern_hd_heal_*`、`modern_hd_item_map`、`modern_hd_modifier_map`、`modern_hd_map_*`、`modern_hd_row_shake`、`modern_hd_action_icon`、`modern_gold_action`（約 65） |
+| HD 戰鬥演出（[#333](https://github.com/wicanr2/fd2_re/issues/333)） | 戰鬥動畫、場景與 LUT、台座、打擊停格與 1.07 倍推近、戰鬥 HUD、火星、物理衝擊音效 | `modern_hd_battle_*`、`modern_hd_ordinary*`、`modern_hd_flame_embers`、`modern_hd_physical_sfx`（約 65） |
+| HD 指令演出（[#334](https://github.com/wicanr2/fd2_re/issues/334)） | 指令 0、1、5 與複合指令、分割打擊、傳送、packed 著色、指令 10～12 地圖幀、第 22、23 章、第 28 章死亡、天空之鑰世界、指令 9 | `modern_hd_command*`、`modern_hd_compound*`、`modern_hd_split_strike`、`modern_hd_unit_present`、`modern_hd_packed_colour`、`modern_hd_ch23`、`modern_hd_death_*`、`modern_hd_sky_key*`、`modern_hd_player9_map`（約 100） |
+
+另查到兩處不屬於 HD 但和 Go 不同：
+- Go 在原版模式也呼叫 `modernHDBattleScrollScenerySources`（`native_physical_scene.go:356`、`native_physical_body.go:252`），背景幾何或捲動資料不符就讓演出失敗；Rust 沒有這道檢查。第 23 張圖的 `deathStageDigest` 與 `validateModernHDDeathStageSource` 同類。歸入「HD 戰鬥演出」與「HD 指令演出」兩組。
+- 商店的工作在 Rust 用 `job.frame` 逐段推進、每段重設起點（`native_shop_ui.rs:474`），Go 用經過時間取位置、總時長到了才收尾。30 章重播通過，但沒有確認重播是否涵蓋這段時序，歸入「設施與整備」組一併查。
+
 ### R8 封包自我檢查（RUNTIME-E1，2026-11-29）
 
 使用者同意先做工具類 #329 的封包自我檢查。`fd2` 以 `FD2_PACKAGE_SELF_CHECK=1` 啟動時不開視窗，照 Go `packageSelfCheck`（`assets.go:135`）驗證封包帶的資料：編輯器 canonical bundle、四個官方語系的字串、全量內容與實體名稱、`assets/scenarios/campaign_full.json` 起點為 `story_ch00_handler`、法術表 36 筆且 ID 不重複、戰役引用的每個腳本存在且是有效 JSON。通過時印「FD2 <版本> 封裝自我檢查通過」並回 0，失敗時印原因並回 1。這是 R7 改用 Rust 版做三平台封包驗收的前提。

@@ -39,7 +39,7 @@ python3 -m unittest discover -s tools -p 'test_fd2_worklist.py'
 
 <!-- BEGIN fd2_worklist.py render；不要手改這一段 -->
 
-共 36 條未完成項。權威是 GitHub Issues（標籤 `worklist`），[`docs/data/fd2-worklist.json`](../data/fd2-worklist.json) 是拉下來的快照，本節由 [`tools/fd2_worklist.py`](../../tools/fd2_worklist.py) 產生。
+共 39 條未完成項。權威是 GitHub Issues（標籤 `worklist`），[`docs/data/fd2-worklist.json`](../data/fd2-worklist.json) 是拉下來的快照，本節由 [`tools/fd2_worklist.py`](../../tools/fd2_worklist.py) 產生。
 
 `要人判` 的條目沒有機器訊號，每一輪都會被列出來——沉默不等於通過。
 新增、修改、關閉條目都在 GitHub 上做（[`tools/fd2_worklist_issues.py`](../../tools/fd2_worklist_issues.py) 的 `new`／`close`），之後 `pull` 更新快照。
@@ -375,18 +375,57 @@ HD主題、F2／F11切換、畫質與速度設定、浮出工具列，沿用私�
 
 怎樣算做完：AI施法與物品使用依原版寫入端累加並由正確單位收下經驗；單元測試涵蓋兩條路徑，並以原版oracle抽驗至少一次AI施法與一次物品使用的經驗變化。
 
-### Rust：商店與教會的在地化面板與名冊譯名沒有移植
+### Rust R6：設施與整備 HD（含介面開關與 HD 文字層）
 
-`rust-r8-shop-roster-locale` · 缺陷 · [#325](https://github.com/wicanr2/fd2_re/issues/325) · **可能已完成，回去確認** · 已經出現在 remake-rs/crates/fd2-game/src/game/native_shop_locale.rs
+`rust-r6-hd-facility` · 工作 · [#330](https://github.com/wicanr2/fd2_re/issues/330) · 仍未完成 · 自承還在 remake-rs/crates/fd2-game/src/game/modern_hd_facility_list_transition.rs
 
-Rust 改寫 R8 缺口（119「R8 真缺口盤點」，提交 34e1f015）。
+Rust 改寫 R6 缺口（119「R6 HD 真缺口盤點」）。Go 對照：`remake/cmd/fd2/`。每個函式照 R8 的做法移植 Go 測試，30 章原版模式重播不得改變。
 
-切到簡中、日文、英文時：
-- 商店面板七個在地化合成函式沒有移植，購買清單、問句、訊息與收件人姓名仍畫原版繁中。
-- 商店與教會名冊的譯名（Go `composeLocalizedNativeRoster`）沒有移植。
-- 工具列的美術鈕與海報選單標籤固定繁中。
+先接上 `interface_mode`（Go `main.go:11706` 依設定與主題決定，Rust 建構時固定原版）與 HD 文字層（`modern_hd_text.go`），再補城鎮、旅館、教會、商店的 HD 場景、頭像、成功演出、服務圖示、金幣滾動、比較框、離城轉場，以及整備名冊、游標、人數、狀態、背景、對白與轉場；主題載入器補設施場景、成功演出與介面圖示。
 
-怎樣算做完：移植七個商店在地化合成函式與 `composeLocalizedNativeRoster`，工具列標籤隨語言；四語各有測試。
+開 HD 美術後的中止點：城鎮 `native_town_ui.rs:241`、設施畫面 `modern_hd_facility_text.rs:64`。
+
+同組另查：商店工作在 Rust 用 `job.frame` 逐段推進（`native_shop_ui.rs:474`），Go 用經過時間取位置。
+
+怎樣算做完：Go `modern_hd_facility_*`、`modern_hd_church_*`、`modern_hd_preparation_*`、`modern_hd_service_*`、`modern_hd_shop_comparison`、`modern_hd_gold_roll`、`modern_hd_town_transition`、`modern_hd_ui_embedded_icon`、`modern_hd_confirmation`、`modern_hd_text` 的正式函式移植；HD 美術與 HD 介面下進出城鎮、旅館、教會、商店與整備不中止，素材缺時照 Go 退回原版。
+
+### Rust R6：遊戲內 HD 介面（確認框、資訊、獎勵與面板）
+
+`rust-r6-hd-interface` · 工作 · [#331](https://github.com/wicanr2/fd2_re/issues/331) · 仍未完成 · 自承還在 remake-rs/crates/fd2-game/src/game/action_overlay_runtime.rs
+
+Rust 改寫 R6 缺口（119「R6 HD 真缺口盤點」）。Go 對照：`remake/cmd/fd2/`。每個函式照 R8 的做法移植 Go 測試，30 章原版模式重播不得改變。
+
+系統確認框、戰場資訊、到期框、獎勵訊息、完整獎勵、單位狀態與道具面板、移動面板、對白外框、區域字型。依賴「設施與整備」組先接上的介面開關與文字層。
+
+開 HD 美術後的中止點：檢視己方單位 `native_player_input.rs:266`、教會與整備的到期框 `native_class_ui_lifecycle.rs:186`、敵人死亡掉落 `native_death_reward_message.rs:147`、`native_death_reward_ui.rs:133`。
+
+怎樣算做完：Go `modern_hd_system_*`、`modern_hd_transient_expiry`、`modern_hd_reward_message`、`modern_hd_full_reward`、`modern_hd_item_*`、`modern_hd_panel_*`、`modern_hd_status_text`、`modern_hd_movement_panel`、`modern_hd_dialogue_chrome`、`font.go` HD 字型的正式函式移植；HD 美術與介面下上述畫面不中止。
+
+### Rust R6：HD 戰場地圖其餘層
+
+`rust-r6-hd-map-layers` · 工作 · [#332](https://github.com/wicanr2/fd2_re/issues/332) · 仍未完成 · 自承還在 remake-rs/crates/fd2-game/src/game/main.rs
+
+Rust 改寫 R6 缺口（119「R6 HD 真缺口盤點」）。Go 對照：`remake/cmd/fd2/`。每個函式照 R8 的做法移植 Go 測試，30 章原版模式重播不得改變。
+
+索引轉場、地圖事件 61、治療、道具、修飾的地圖演出、左下 HUD、第 23 章舞台、地圖覆蓋、列震動、指令環金框圖示、材質品質（Go 預設 balanced 以 4/6 密度繪製，Rust `quality` 欄位沒有讀取端）。
+
+開 HD 美術後的中止點：索引轉場 `main.rs:8897`、`present.rs:182`；地圖事件 61 `native_field_event61.rs:125`、`:267`。
+
+怎樣算做完：Go `modern_hd_indexed_transition`、`modern_hd_field_event61`、`modern_hd_heal_*`、`modern_hd_item_map`、`modern_hd_modifier_map`、`modern_hd_map_*`、`modern_hd_row_shake`、`modern_hd_action_icon`、`modern_gold_action` 的正式函式移植；HD 美術下上述演出不中止。
+
+### Rust R6：HD 戰鬥演出與鏡頭
+
+`rust-r6-hd-battle` · 工作 · [#333](https://github.com/wicanr2/fd2_re/issues/333) · 仍未完成 · 自承還在 remake-rs/crates/fd2-game/src/game/main.rs
+
+Rust 改寫 R6 缺口（119「R6 HD 真缺口盤點」）。Go 對照：`remake/cmd/fd2/`。每個函式照 R8 的做法移植 Go 測試，30 章原版模式重播不得改變。
+
+戰鬥動畫、場景與 LUT、台座、打擊停格與 1.07 倍推近、戰鬥 HUD 框、火星、物理衝擊音效；主題載入器補戰鬥動畫、場景、呈現設定、物理音效與戰鬥 HUD。
+
+開 HD 美術後的中止點：戰鬥狀態欄 `main.rs:9896`。
+
+同組另查：Go 在原版模式也呼叫 `modernHDBattleScrollScenerySources`（`native_physical_scene.go:356`、`native_physical_body.go:252`），背景幾何或捲動資料不符就讓演出失敗，Rust 沒有這道檢查。
+
+怎樣算做完：Go `modern_hd_battle_*`、`modern_hd_ordinary*`、`modern_hd_flame_embers`、`modern_hd_physical_sfx` 的正式函式移植；HD 美術下物理攻擊走 HD 動畫與場景。
 
 ## player — 缺未修改一般玩家路徑的驗收（PLAYER-E2）
 
@@ -692,7 +731,7 @@ Windows（mingw＋Wine自檢）、macOS（osxcross，只做靜態檢查）、Lin
 
 ### Rust：封包自我檢查、稽核、效能追蹤與截圖模式
 
-`rust-r8-tools` · 工作 · [#329](https://github.com/wicanr2/fd2_re/issues/329) · 仍未完成 · 還沒出現
+`rust-r8-tools` · 工作 · [#329](https://github.com/wicanr2/fd2_re/issues/329) · **可能已完成，回去確認** · 已經出現在 remake-rs/crates/fd2-app/src/bin/fd2.rs
 
 Rust 改寫 R8 缺口（119「R8 真缺口盤點」，提交 34e1f015）。
 

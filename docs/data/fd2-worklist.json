@@ -516,24 +516,6 @@
       "issue": 320
     },
     {
-      "id": "rust-r8-shop-roster-locale",
-      "layer": "runtime",
-      "category": "缺陷",
-      "title": "Rust：商店與教會的在地化面板與名冊譯名沒有移植",
-      "body": "Rust 改寫 R8 缺口（119「R8 真缺口盤點」，提交 34e1f015）。\n\n切到簡中、日文、英文時：\n- 商店面板七個在地化合成函式沒有移植，購買清單、問句、訊息與收件人姓名仍畫原版繁中。\n- 商店與教會名冊的譯名（Go `composeLocalizedNativeRoster`）沒有移植。\n- 工具列的美術鈕與海報選單標籤固定繁中。",
-      "acceptance": "移植七個商店在地化合成函式與 `composeLocalizedNativeRoster`，工具列標籤隨語言；四語各有測試。",
-      "verify": {
-        "kind": "absent",
-        "paths": [
-          "remake-rs/crates/fd2-game/src",
-          "remake-rs/crates/fd2-app/src"
-        ],
-        "pattern": "compose_localized_native_roster",
-        "note": "名冊譯名接上時這個函式會出現。"
-      },
-      "issue": 325
-    },
-    {
       "id": "rust-r8-tools",
       "layer": "tooling",
       "category": "工作",
@@ -549,6 +531,74 @@
         "note": "封包自我檢查接上時出現；其餘三項另看。"
       },
       "issue": 329
+    },
+    {
+      "id": "rust-r6-hd-facility",
+      "layer": "runtime",
+      "category": "工作",
+      "title": "Rust R6：設施與整備 HD（含介面開關與 HD 文字層）",
+      "body": "Rust 改寫 R6 缺口（119「R6 HD 真缺口盤點」）。Go 對照：`remake/cmd/fd2/`。每個函式照 R8 的做法移植 Go 測試，30 章原版模式重播不得改變。\n\n先接上 `interface_mode`（Go `main.go:11706` 依設定與主題決定，Rust 建構時固定原版）與 HD 文字層（`modern_hd_text.go`），再補城鎮、旅館、教會、商店的 HD 場景、頭像、成功演出、服務圖示、金幣滾動、比較框、離城轉場，以及整備名冊、游標、人數、狀態、背景、對白與轉場；主題載入器補設施場景、成功演出與介面圖示。\n\n開 HD 美術後的中止點：城鎮 `native_town_ui.rs:241`、設施畫面 `modern_hd_facility_text.rs:64`。\n\n同組另查：商店工作在 Rust 用 `job.frame` 逐段推進（`native_shop_ui.rs:474`），Go 用經過時間取位置。",
+      "acceptance": "Go `modern_hd_facility_*`、`modern_hd_church_*`、`modern_hd_preparation_*`、`modern_hd_service_*`、`modern_hd_shop_comparison`、`modern_hd_gold_roll`、`modern_hd_town_transition`、`modern_hd_ui_embedded_icon`、`modern_hd_confirmation`、`modern_hd_text` 的正式函式移植；HD 美術與 HD 介面下進出城鎮、旅館、教會、商店與整備不中止，素材缺時照 Go 退回原版。",
+      "verify": {
+        "kind": "present",
+        "paths": [
+          "remake-rs/crates/fd2-game/src"
+        ],
+        "pattern": "[Rr]6: ?(modern_hd_(facility|church|preparation|service|shop|gold_roll|town|text)|native_town)",
+        "note": "Rust 的 `todo!` 訊息還點名這組的 Go 檔，代表仍有中止點；全部移除後仍須對照 acceptance 人工確認。"
+      },
+      "issue": 330
+    },
+    {
+      "id": "rust-r6-hd-interface",
+      "layer": "runtime",
+      "category": "工作",
+      "title": "Rust R6：遊戲內 HD 介面（確認框、資訊、獎勵與面板）",
+      "body": "Rust 改寫 R6 缺口（119「R6 HD 真缺口盤點」）。Go 對照：`remake/cmd/fd2/`。每個函式照 R8 的做法移植 Go 測試，30 章原版模式重播不得改變。\n\n系統確認框、戰場資訊、到期框、獎勵訊息、完整獎勵、單位狀態與道具面板、移動面板、對白外框、區域字型。依賴「設施與整備」組先接上的介面開關與文字層。\n\n開 HD 美術後的中止點：檢視己方單位 `native_player_input.rs:266`、教會與整備的到期框 `native_class_ui_lifecycle.rs:186`、敵人死亡掉落 `native_death_reward_message.rs:147`、`native_death_reward_ui.rs:133`。",
+      "acceptance": "Go `modern_hd_system_*`、`modern_hd_transient_expiry`、`modern_hd_reward_message`、`modern_hd_full_reward`、`modern_hd_item_*`、`modern_hd_panel_*`、`modern_hd_status_text`、`modern_hd_movement_panel`、`modern_hd_dialogue_chrome`、`font.go` HD 字型的正式函式移植；HD 美術與介面下上述畫面不中止。",
+      "verify": {
+        "kind": "present",
+        "paths": [
+          "remake-rs/crates/fd2-game/src"
+        ],
+        "pattern": "[Rr]6: ?(modern_hd_(system|transient|reward|full_reward|item_panel|panel_transition|status_text|movement|dialogue_chrome|story_text|timed_dialogue|title_interface)|font\\.go|native_item_panel_ui|native_death_reward)",
+        "note": "Rust 的 `todo!` 訊息還點名這組的 Go 檔，代表仍有中止點；全部移除後仍須對照 acceptance 人工確認。"
+      },
+      "issue": 331
+    },
+    {
+      "id": "rust-r6-hd-map-layers",
+      "layer": "runtime",
+      "category": "工作",
+      "title": "Rust R6：HD 戰場地圖其餘層",
+      "body": "Rust 改寫 R6 缺口（119「R6 HD 真缺口盤點」）。Go 對照：`remake/cmd/fd2/`。每個函式照 R8 的做法移植 Go 測試，30 章原版模式重播不得改變。\n\n索引轉場、地圖事件 61、治療、道具、修飾的地圖演出、左下 HUD、第 23 章舞台、地圖覆蓋、列震動、指令環金框圖示、材質品質（Go 預設 balanced 以 4/6 密度繪製，Rust `quality` 欄位沒有讀取端）。\n\n開 HD 美術後的中止點：索引轉場 `main.rs:8897`、`present.rs:182`；地圖事件 61 `native_field_event61.rs:125`、`:267`。",
+      "acceptance": "Go `modern_hd_indexed_transition`、`modern_hd_field_event61`、`modern_hd_heal_*`、`modern_hd_item_map`、`modern_hd_modifier_map`、`modern_hd_map_*`、`modern_hd_row_shake`、`modern_hd_action_icon`、`modern_gold_action` 的正式函式移植；HD 美術下上述演出不中止。",
+      "verify": {
+        "kind": "present",
+        "paths": [
+          "remake-rs/crates/fd2-game/src"
+        ],
+        "pattern": "[Rr]6: ?(native_indexed_transition|modern_hd_indexed_transition|modern_hd_field_event61|native_field_event61|native_24b4d|modern_hd_map_gpu|modern_hd_action_icon|main\\.go:12731)",
+        "note": "Rust 的 `todo!` 訊息還點名這組的 Go 檔，代表仍有中止點；全部移除後仍須對照 acceptance 人工確認。"
+      },
+      "issue": 332
+    },
+    {
+      "id": "rust-r6-hd-battle",
+      "layer": "runtime",
+      "category": "工作",
+      "title": "Rust R6：HD 戰鬥演出與鏡頭",
+      "body": "Rust 改寫 R6 缺口（119「R6 HD 真缺口盤點」）。Go 對照：`remake/cmd/fd2/`。每個函式照 R8 的做法移植 Go 測試，30 章原版模式重播不得改變。\n\n戰鬥動畫、場景與 LUT、台座、打擊停格與 1.07 倍推近、戰鬥 HUD 框、火星、物理衝擊音效；主題載入器補戰鬥動畫、場景、呈現設定、物理音效與戰鬥 HUD。\n\n開 HD 美術後的中止點：戰鬥狀態欄 `main.rs:9896`。\n\n同組另查：Go 在原版模式也呼叫 `modernHDBattleScrollScenerySources`（`native_physical_scene.go:356`、`native_physical_body.go:252`），背景幾何或捲動資料不符就讓演出失敗，Rust 沒有這道檢查。",
+      "acceptance": "Go `modern_hd_battle_*`、`modern_hd_ordinary*`、`modern_hd_flame_embers`、`modern_hd_physical_sfx` 的正式函式移植；HD 美術下物理攻擊走 HD 動畫與場景。",
+      "verify": {
+        "kind": "present",
+        "paths": [
+          "remake-rs/crates/fd2-game/src"
+        ],
+        "pattern": "[Rr]6: ?(modern_hd_battle|native_physical|native_palette_ramp|main\\.go:11409)",
+        "note": "Rust 的 `todo!` 訊息還點名這組的 Go 檔，代表仍有中止點；全部移除後仍須對照 acceptance 人工確認。"
+      },
+      "issue": 333
     }
   ]
 }
