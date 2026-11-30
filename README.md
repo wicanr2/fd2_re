@@ -11,8 +11,8 @@
 ## 引言
 
 本專案以合法原版《炎龍騎士團 2：黃金城傳說》作為行為基準，保存它在 DOS
-年代的資料格式、介面、音訊與遊戲機制，並以 Go／Ebiten 建立可編輯、可擴充的
-潔淨室重製引擎。
+年代的資料格式、介面、音訊與遊戲機制，並以 Rust／Bevy 建立可編輯、可擴充的
+潔淨室重製引擎。先前的 Go／Ebiten 版已凍結，作為改寫的對照規格。
 
 我們要做的是重現經典，而不是把玩家困在永無止境的考古工作裡。原版戰役仍是
 忠實模式的基準；對話、事件、戰鬥、城鎮、商店、教會、整備、隊伍與存檔則逐步
@@ -21,13 +21,40 @@
 原版程式及美術、文字、音樂等受著作權保護的資產不包含在本倉庫中。玩家必須
 自備合法原版；本專案不代表原開發商或權利人。
 
-## 正式第一版下載
+## Rust 改寫版（開發主線）
+
+2026 年 11 月 13 日起，實作主線改為 Rust／Bevy 改寫（`remake-rs/`），目標涵蓋桌面、網頁與手機。Go／Ebiten 版凍結為對照規格，它產生的畫面集中在下一節。首頁截圖之後以 Rust 版為主。
+
+Rust 版在 R8 切換前不宣稱可玩，公開下載仍是下一節的 Go 版正式第一版。階段計畫、驗證方式與每輪紀錄見 [Rust／Bevy 改寫計畫](docs/goal/119-goal-rust-bevy-rewrite-20261113.md)。
+
+2026-11-30 的狀態：
+
+- 原版模式：30 章受控重播的檢查點、存檔與酒店存檔，和 Go 版的黃金資料逐位元組相同。
+- HD 呈現（R6）：設施、地圖、戰鬥與指令演出的 HD 畫面已移植。只開 HD 美術或 HD 介面，都不再走到未移植的中止點；演出中切換與換主題後重做也已接上。
+- 遊戲內的介面開關仍固定在原版，打開前還有幾項待辦，列在改寫計畫的進度段落。
+- 同日在目前主線重跑視窗測試，原版開場與標題正常；按 F2 後 HD 主題沒有在 80 秒內載入完成，原因待查。
+
+| 原版美術開場（2026-11-30） | HD 美術與 HD 介面的標題（2026-11-22） |
+|---|---|
+| ![Rust 版原版美術開場](docs/figures/rust-opening-original-20261130.png) | ![Rust 版 HD 標題](docs/figures/rust-title-hd-20261122.png) |
+| 序章對白，原版美術（2026-11-22） | 序章對白，HD 美術與古金色對話框（2026-11-23） |
+| ![Rust 版序章原版美術](docs/figures/rust-prologue-original-20261122.png) | ![Rust 版序章 HD 美術與古金色對話框](docs/figures/rust-prologue-hd-gold-20261123.png) |
+
+四張都是 Rust 版在 Linux Xvfb 下的 Bevy 視窗擷取，由 `tools/rust_r6_theme_window.sh` 操作與截圖。左上取自 2026-11-30 主線 `cf72996e`；其餘取自 2026-11-22、11-23 的視窗測試，當時 HD 主題可以正常載入。右下切到英文語系並開著工具列。四張只比較呈現方式，不是同狀態忠實度證據。
+
+## Go 版畫面紀錄（v.1.1.x，已凍結）
+
+本區塊的重製端截圖與推廣片畫面都由 Go／Ebiten 版（`remake/`）產生；對照圖裡的原版側仍是 dosgolem 原版擷取。Go 版凍結於 `v.1.1.17-20261127`，只再新增輸出黃金資料的工具，是 Rust 改寫版的對照規格，不取代原版證據。下文的發行、HD1、多語系、逐章對拍與里程碑敘述都是 Go 版當時的狀態，保留作為紀錄；Rust 版的現況見上一節。
+
+原版字模、對話解碼等研究圖與逆向發現的證據圖不屬於 Go 版畫面，留在「開發歷史」與「重要發現」原處。
+
+### 正式第一版下載
 
 [v.1.0.0-20261017](https://github.com/wicanr2/fd2_re/releases/tag/v.1.0.0-20261017) 提供 macOS 通用版 ZIP、Windows x86_64 ZIP 與 Linux x86_64 AppImage，附版本、來源提交、SHA-256 與原生封包自檢紀錄。
 
 公開包只含引擎與可散布資料，遊玩需自備完整合法分離素材。現有單一匯入工具尚不能產生完整可玩包；素材契約與工具範圍見[分離素材規格](docs/knowledge-base/60-editor-separated-assets-spec.md)。30章受控流程與保存例外見[驗收進度](docs/REMAKE-STATUS.md)。此下載版尚未包含目前開發主線的HD1。Windows／macOS未簽署，macOS尚未公證。
 
-## HD1開發版
+### HD1開發版
 
 每週進度整理與變更紀錄見[工作歷程](WORKLOG.md)。
 
@@ -558,7 +585,7 @@ HD1對話框採用古金色雙層框線，保留深藍底、原位置、頭像�
 
 音速刃已接上重製的像素與 HD 主題。四格為普通選目標、施放中的像素主題、HD斬擊與返回戰場，皆保留完整視窗並等比例縮小。同一次施放的不同相位，不是DOS原版對拍。章前來源以正式加入與升級程式建構，帶有明示強化政策；章內經普通鍵盤完成施放、F2與保存冷讀，不代表自然招募或整章通關。取得來源見[音速刃證據](docs/data/ida/fd2_command30_player_acquisition_20261025.json)，畫面與驗證範圍見[HD收據](docs/data/fd2-modern-hd-battlefield-20261019.json)的`command30_normal_gui_followup_20261026`。完整戰鬥HD與集中造型確認仍待。
 
-## HD2 設計基準
+### HD2 設計基準
 
 後續HD2戰場沿下列斜角站姿人物與手繪地形設計，保留既有HD及原版主題。操作介面與人物主題獨立，海報從單列浮出工具列選擇；海報邊緣可漸層銜接戰場，並調整淡入時間。
 
@@ -570,7 +597,7 @@ HD1對話框採用古金色雙層框線，保留深藍底、原位置、頭像�
 
 以上是已選定美術的瀏覽器概念原型，尚未接入正式遊戲。第二組依使用者提供的原稿重繪，並非原始掃描。下載儲存庫後，可用瀏覽器開啟[海報漸層預覽](docs/figures/hd2-posters-preview.html)，調整邊緣寬度與淡入時間。未修改原稿、提示詞及驗證範圍見[設計清冊](docs/data/fd2-hd2-concept-design-20261024.json)與[現代主題規格](docs/knowledge-base/61-modern-theme-runtime-spec.md)。
 
-## 忠實像素模式與多語系
+### 忠實像素模式與多語系
 
 | 繁體中文 | 简体中文 |
 |---|---|
@@ -917,7 +944,7 @@ HD 背景、敵方與面板仍含像素素材。來源與可重跑方式見
 取自第十一章索菲亞與凱麗普通近戰的實際視窗，未編修。豹斑、長尾、尖刃與兩種布料配色依原圖重繪，背景與戰鬥面板仍含像素素材。
 跳躍、出框、空白等待與俯衝保留原節奏；完整繪製及正常抽樣的不同範圍見[現況矩陣](docs/knowledge-base/58-fd2-exe-re-coverage.md)。抽樣使用明示的章前加血建構槽，章內無注入。
 
-### 普通法術的人物HD呈現
+#### 普通法術的人物HD呈現
 
 ![敵方第九類攻擊的HD幽影與光柱](docs/figures/hd-command9-ai-battle.png)
 
@@ -977,6 +1004,182 @@ HD 背景、敵方與面板仍含像素素材。來源與可重跑方式見
 ![特殊背景下的HD死亡動畫與返回](docs/figures/hd-death-stage.png)
 
 特殊背景下的死亡動畫已保留同次 HD 背景，人物消散期間不再提早疊入狀態人物。四格依序為普通擊殺的最後姿勢、煙霧累積、消散與返回，取自受控繪製測試的完整遊戲畫面半縮。事件與狀態致死也通過相同流程；城堡及部分介面仍含像素。這不取代上方正常章節抽樣。範圍見[現況矩陣](docs/knowledge-base/58-fd2-exe-re-coverage.md)與[HD收據](docs/data/fd2-modern-hd-battlefield-20261019.json)的`death_stage_hd_followup_20261025`。
+
+### 原版美術與目前重製畫面總覽
+
+![原版人物肖像、重製對話畫面與第一戰戰場圖示總覽](docs/figures/original-remake-portrait-battle-overview.png)
+
+*這張素材總攬圖由已審查的執行期截圖組成；本機完整分離包現有 40,127 個實體檔案、
+約 104 MB，並以清冊逐檔驗證。完整原版衍生素材只保存於私人庫，不在公開 README
+提供可重組原作的逐檔 atlas。上排用不同場景展示原版 DOS 對話與目前重製執行期的
+人物肖像系統，只比較呈現
+方式，不是同狀態忠實度證據；下排則是第一戰同一存檔、鏡頭與回合的原版／重製
+戰場圖示抽樣。忠實主題仍使用玩家自備原版資料所分離的美術；現代主題則已有
+已登錄角色的獨立閉嘴頭像候選，經尺寸、雜湊與原子載入契約驗證後，可由
+顯式主題入口載入。這仍是 `RUNTIME-E1-PARTIAL`，不是全角色或全介面完成。*
+
+![32位伙伴的平滑HD頭像總覽](docs/figures/hd1-party-portrait-review.png)
+
+32位伙伴的頭像依各自原版面容重繪。四份缺件已補齊，前七位的像素母稿也改為平滑畫風；
+姓名與初始圖源沿正式角色資料及JOIN建構表，不以圖組同號猜身份。完整母稿與80／480像素
+圖源保存在私人素材庫，公開僅列壓平總覽與來源雜湊。[逐人戰鬥動畫審閱入口](docs/knowledge-base/00-index.md#2026-11-05-戰鬥動畫逐人審閱)另列原版／HD全幀圖及未確認範圍。
+
+目前地圖人物圖源總覽依正式清冊的實際檔名及SHA-256重生，涵蓋125圖組。每組只展示第0拍，並列原版代表圖與144／72／48像素HD圖源；完整清冊的1455幀另由來源驗證核對。這是素材比較，造型批次複核與集中人工仍待。
+
+![圖組000至031原版及目前HD1圖源](docs/figures/hd1-map-sprites-000-031-20261101.png)
+
+![圖組032至067原版及目前HD1圖源](docs/figures/hd1-map-sprites-032-067-20261102.png)
+
+![圖組068至095原版及目前HD1圖源](docs/figures/hd1-map-sprites-068-095-20261102.png)
+
+![圖組096至139原版及目前HD1圖源](docs/figures/hd1-map-sprites-096-139-20261101-r8.png)
+
+原版欄依固定FDICON索引、原圖遮罩與FDOTHER0六位元VGA DAC代表性色盤合成；實際場景仍可能依原排程調色。正式包保留24×24父圖的二值透明契約及144×144HD圖的覆蓋透明契約。圖組編號只定位圖源，身份依各自證據；第66、67、74、75組依已確認例外使用原小圖三拍重繪，身份及頭像綁定仍未知。母稿與逐幀素材留在私人庫，公開僅保存壓平總覽。較早94組的[圖說及資料採樣記錄](docs/knowledge-base/31-map-unit-sprites-fdicon.md#較早94組人物總覽圖說存檔)保留原技術說明；現況依[58](docs/knowledge-base/58-fd2-exe-re-coverage.md)及[61](docs/knowledge-base/61-modern-theme-runtime-spec.md)。
+
+![依第一關概念稿統一色彩與材質的 33 張現代戰場總覽](docs/figures/modern-battlefields-overview.png)
+
+*現代戰場第一輪總覽：33 張地圖均由正式 `map.json` 重組，保留原版 tile ID、
+通行、事件與人物座標，圖集則依第一關概念稿與高解析手繪參考統一自然綠、土黃、
+水岸與柔化材質；現代戰鬥狀態面板也已有獨立無文字底板，由程式疊加即時數值。這是
+較早可玩的 `RUNTIME-E1` 現代主題基底，現行144人物路徑的地形覆蓋另依上方實際遊戲畫面與[現況矩陣](docs/knowledge-base/58-fd2-exe-re-coverage.md)。完整逐格PNG保存於私人素材庫。後續仍會抽測相鄰圖塊接縫、前景遮擋與各地區辨識度。*
+
+![原版金字浮雕操作按鈕的四組美術與介面切換](docs/figures/hd1-gold-command-current.png)
+
+*目前的HD操作按鈕保留原版金字輪廓，加入古金框、深藍底與朱紅選取。
+上圖來自同份首章進度的正常LOAD、走行及四組切換，僅裁切拼排。
+美術與介面可分別用F2／F11切換，選單維持在角色附近。[來源與驗證範圍](docs/knowledge-base/61-modern-theme-runtime-spec.md#推廣片操作按鈕與readme同步)另列。*
+
+| 33 張原版戰場低解析索引 |
+|---|
+| ![原版 33 張戰場低解析總覽](docs/figures/original-battlefields-atlas-public.png) |
+
+| 96 組戰場角色代表幀 | 96 組對話頭像代表幀 |
+|---|---|
+| ![原版戰場角色代表幀總覽](docs/figures/original-sprites-atlas-public.png) | ![原版對話頭像代表幀總覽](docs/figures/original-portraits-atlas-public.png) |
+
+*三張總覽由玩家自備原版的本機分離素材產生：戰場圖依 `map.json` 重組完整地圖，
+角色動畫與頭像則每組只取一個代表幀。公開版本經降解析並壓平，只供辨識研究覆蓋，
+不是可供遊戲回填的素材表；完整解析素材、全部動畫幀及可重組清冊只留在私人素材庫
+與標示 `public_distribution: false` 的本機完整版。*
+
+![ch01 同狀態原版、重製戰場與差異遮罩](docs/figures/battle-field-ch01-scoped-compare-20260810.png)
+
+*同一存檔、鏡頭與回合的戰場比較；此圖只證明標示狀態，不外推全戰役。*
+
+![物理攻擊前導的原版、重製合成與完整畫面差異](docs/figures/physical-attack-prelude-scoped-compare.png)
+
+*各排依序為原版擷取、重製同輸入合成、完整畫面差異。上排是玩家攻擊，下排是獨立
+敵方攻擊；只比較零旗標前導末格。這是合成診斷圖，正式 GPU 前導驗證另記於
+[場景契約](docs/data/ida/fd2_physical_background_selection_20261004.json)。完整攻擊、
+非零旗標捲動與戰後畫面恢復的現況見[覆蓋矩陣](docs/knowledge-base/58-fd2-exe-re-coverage.md)。*
+
+![物理攻擊首次捲動的原版、同輸入合成與完整差異](docs/figures/physical-scroll-scoped-compare.png)
+
+*各排依序為原版擷取、重製同輸入合成、完整未遮差異。上至下展示非零旗標的前導末格、
+捲動中段與目標末格。正式GPU已驗證這段首次轉場；完整攻擊、連擊、反擊與戰後
+工作緩衝的現況見[覆蓋矩陣](docs/knowledge-base/58-fd2-exe-re-coverage.md)。*
+
+![單次未命中物理尾段的原版、同輸入合成與完整差異](docs/figures/physical-tail-scoped-compare.png)
+
+*各排依序為原版擷取、重製同輸入合成、完整未遮差異，展示單次未命中的尾段。
+這個有限案例已核對完整畫面及正式GPU呈現。命中、連擊、反擊、音效與戰後工作
+緩衝的驗收範圍見[覆蓋矩陣](docs/knowledge-base/58-fd2-exe-re-coverage.md)。*
+
+![城鎮出發縮放與戰場淡入的原版來源、正式重製GPU及完整差異](docs/figures/town-departure-original-vs-remake.png)
+
+*上至下為縮放首步、末步與淡入完成的戰場。每排依序為原版索引畫面加同時點DAC重建、
+重製正式GPU、完整未遮差異。原版欄不冒稱三張寫後擷取；來源與限定驗收見
+[城鎮過場契約](docs/data/ida/fd2_town_departure_20261005.json)及[覆蓋矩陣](docs/knowledge-base/58-fd2-exe-re-coverage.md)。*
+
+![確認等待嘴型的原版與正式重製對照](docs/figures/confirmation-mouth-original-vs-remake.png)
+
+*左為dosgolem原版，右為正式GPU；上為DATO第0幀，下為第3幀。兩側使用同一建構槽與
+受控時鐘、原版亂數餘數，經正常LOAD及城鎮出發進入等待。完整章與精確硬體時間不由此圖驗收。
+來源與限制見[確認等待契約](docs/data/ida/fd2_confirmation_mouth_runtime_20261005.json)。*
+
+![重製端正式開場的漢堂發行商畫面](docs/figures/title-publisher-remake.png)
+
+*重製正常啟動路徑的執行期畫面；美術來自玩家自備原版資料。*
+
+### 逐章對拍進度
+
+重製每章以原版執行結果為基準，兩側載入相同存檔槽並重播等價鍵盤輸入。
+原版由dosgolem執行，驗收記錄行為、節點、交易與畫面。必驗項目、作弊政策與保存例外
+依[111](docs/goal/111-goal-original-parity-campaign-20260915.md)及各章收據；畫面作參考時，不宣稱逐幀或逐像素一致。
+
+30章均已通過各章規定的受控流程驗收，包含增援、戰後及保存邊界。作弊、未抽樣分支與第1、2章的限定保存差異均逐章揭露；HD與現代主題覆蓋仍在進行。
+
+目前分層現況與接續工作見[重製閉合矩陣](docs/knowledge-base/58-fd2-exe-re-coverage.md)。逐章驗收、章前作弊政策及保存限制見[章台帳](docs/data/parity-campaign-progress.json)與[進度頁](docs/REMAKE-STATUS.md)；各章以自己的收據為準，流程通過不代表逐像素一致。
+
+第十六章已通過同槽戰鬥抽樣、戰後交易與酒店存檔驗收，範圍與限制見[完整章收據](docs/data/ui-traces/parity-ch16.json)。
+下圖五個起手畫面逐像素相同；[整章總覽索引](docs/data/ui-traces/parity-ch16-samples.json)另保留所有非零差異。
+
+![第十六章有限起手：原版、重製與完整畫面差異](docs/figures/ch16-native-startup-samples.png)
+
+第十七章已通過四回合抽樣、增援、戰後交易與酒店存檔驗收，詳見[完整章收據](docs/data/ui-traces/parity-ch17.json)與[整章總覽索引](docs/data/ui-traces/parity-ch17-samples.json)。依111／114建構槽例外列PLAYER-E2，收據記錄第5回合清敵與受控亂數比較範圍。下圖仍是五個起手畫面的有限比較。
+
+![第十七章有限起手：原版、重製與完整畫面差異](docs/figures/ch17-native-startup-samples.png)
+
+第十八章的章內護援、兩次回合事件、戰後加入隊伍、買賣、酒店存檔與秘密商店入口已依111／114例外驗收。範圍與非零畫面差異見[完整章收據](docs/data/ui-traces/parity-ch18.json)及[本機總覽來源索引](docs/data/ui-traces/parity-ch18-samples.json)。
+
+讀這張表要知道的限制：建構槽是工具依政策值建出來的（每章固定升級數、強化基底
+攻防），不是原版實際遊玩累積的數值，所以收據只能談節點、畫面、介面與存檔閉環，
+不能拿來談傷害、命中或敵方選目標；抽樣尾端用修改路徑一次清空敵方 HP 進戰後節點，
+那一段不屬於一般玩家路徑。詳細規則見
+[`111` 全戰役原版一致目標](docs/goal/111-goal-original-parity-campaign-20260915.md)。
+
+
+### Remake 里程碑
+
+**`v.1.0.3-20260907` 已撤銷穩定版資格。** 實際玩家啟動揭露預設戰役未載入、
+標題素材錯誤會落入預載第一關，以及完整版素材來源選錯等阻斷問題；該版只保留為
+可追溯的失敗發行，不應下載作為可玩驗收。修正版必須重新通過「開頭動畫 → 標題
+選單 → 第 0 章完整對話／演出 → 第一關」正常輸入與音樂驗收，並以新版本發布，
+不得覆寫既有標籤。原附件、雜湊、問題與權利邊界見
+[`v.1.0.3-20260907 發行說明`](docs/releases/v.1.0.3-20260907.md)。
+[GitHub 歷史發行頁](https://github.com/wicanr2/fd2_re/releases/tag/v.1.0.3-20260907)
+保留當時六個附件與 SHA-256 清冊，等待下一個通過正常玩家路徑的修正版取代。
+
+玩家可隨時按 `F1` 查看操作說明；安裝現代素材包後，`F2` 可切換忠實原版／現代
+手繪主題；`F3` 切換
+Sound Blaster／MT-32 音源，`F4` 切換四種官方語言，`F5`／`F9` 快速存讀檔，
+`F6` 開關音樂，`F7` 切換字級（80%–125%）。戰場空白格的系統選單另保留音樂、音效、
+速度與狀態欄按鈕；
+秘密商店的章節指定修飾鍵＋功能鍵不會被無修飾快捷鍵攔截。公開引擎包不含私人
+現代逐幀素材，缺少素材時 `F2` 會保持原主題並顯示原因。
+現代手繪主題需另行安裝已驗證的私人素材包；序章頭像與正常操作範圍見
+[現代主題規格](docs/knowledge-base/61-modern-theme-runtime-spec.md)。
+現行非HD完整版的素材範圍依[封包契約](docs/knowledge-base/41-packaging.md)為準。
+
+先前的 [v0.1.1](https://github.com/wicanr2/fd2_re/releases/tag/v0.1.1) 與
+[v0.1.0](https://github.com/wicanr2/fd2_re/releases/tag/v0.1.0)保留為歷史快照；
+舊版推廣片規格見 [`docs/promo-v0.1.0-spec.md`](docs/promo-v0.1.0-spec.md)。
+
+第一輪重製的 60／60 個分層代表性抽樣已符合正式路徑資格；這是 95% 信心的
+第一輪里程碑，不代表 DOS 逐像素、逐音訊或逐週期一比一。詳細分級與限制以進度頁為準。
+
+- **資產保存**：主要容器、圖像、字型、文字、動畫、地圖與音樂格式已有可重生工具。
+- **可操作垂直切片**：標題、讀檔、戰場、玩家指令、敵方回合、城鎮、商店、教會、
+  整備、存讀檔與多個戰後節點已接入正式 runtime（多數為 `RUNTIME-E1`）。
+- **戰役後段**：第29／30戰、最終整備、終局文字、角色蒙太奇、20段尾段、定格與
+  隊伍回顧已有連續重製端路徑；一般玩家同狀態 `PLAYER-E2` 尚未全部抽驗。
+- **跨平台交付**：Linux AppImage、Windows ZIP、macOS universal ZIP 以同一完整版號
+  重建並執行封包自我檢查；Windows／macOS 實體操作仍待驗收。
+- **第一輪完成**：戰役／戰間、戰鬥／AI、介面、存檔／持續隊伍、終局／平台五層
+  共60格已達最低配額且零完整性錯誤；後續以玩家回報與發行驗收為主。
+
+里程碑的即時證據、分數與抽樣矩陣不在首頁重複維護，請看
+[`FD2 第一輪重製進度`](docs/REMAKE-STATUS.md)。
+
+![正常標題 LOAD、最終整備與戰前劇情後抵達第30戰](docs/figures/native-load-ch30-normal-input-remake-e1.png)
+
+*此圖由正式標題 `LOAD` 的普通鍵盤路徑產生；使用固定雜湊第三方存檔與 dummy
+音訊裝置，因此證明重製流程可達，不代表從第一戰完整通關或精確音訊 E2。*
+
+![來源約束的角色終局蒙太奇](docs/figures/ending-campaign-montage-remake-e1.png)
+
+*此圖由正式標題 `LOAD`、普通 Return／Space 與玩家自備原始資產產生；屬
+`RUNTIME-E1`，不冒稱未修改 DOS 長程通關或精確硬體音訊。*
 
 ## 遊戲介紹
 
@@ -1088,104 +1291,8 @@ DOS 本身不會替遊戲顯示中文。原版自帶點陣字型，文本也不�
 
 ![原版與重製正式Game.Draw的指令環局部總覽](docs/figures/ring-cursor-original-remake-overview.png)
 
-左側是dosgolem原版擷取，右側是正常載入後的重製正式Game.Draw。原版先貼四張圖示，再重繪游標上的角色；重製也保留這個順序，避免後續再貼圖示蓋住角色。
+左側是dosgolem原版擷取，右側是Go版正常載入後的重製正式Game.Draw。原版先貼四張圖示，再重繪游標上的角色；重製也保留這個順序，避免後續再貼圖示蓋住角色。
 完整畫面已在明示的有限顯示相位下核對，這張圖只展示局部。驗證範圍與來源見[現況矩陣](docs/knowledge-base/58-fd2-exe-re-coverage.md)及[指令環主契約](docs/data/ida/fd2_parity_ring_open_20261005.json)，不代表整章逐幀一致。
-
-### 原版美術與目前重製畫面總覽
-
-![原版人物肖像、重製對話畫面與第一戰戰場圖示總覽](docs/figures/original-remake-portrait-battle-overview.png)
-
-*這張素材總攬圖由已審查的執行期截圖組成；本機完整分離包現有 40,127 個實體檔案、
-約 104 MB，並以清冊逐檔驗證。完整原版衍生素材只保存於私人庫，不在公開 README
-提供可重組原作的逐檔 atlas。上排用不同場景展示原版 DOS 對話與目前重製執行期的
-人物肖像系統，只比較呈現
-方式，不是同狀態忠實度證據；下排則是第一戰同一存檔、鏡頭與回合的原版／重製
-戰場圖示抽樣。忠實主題仍使用玩家自備原版資料所分離的美術；現代主題則已有
-已登錄角色的獨立閉嘴頭像候選，經尺寸、雜湊與原子載入契約驗證後，可由
-顯式主題入口載入。這仍是 `RUNTIME-E1-PARTIAL`，不是全角色或全介面完成。*
-
-![32位伙伴的平滑HD頭像總覽](docs/figures/hd1-party-portrait-review.png)
-
-32位伙伴的頭像依各自原版面容重繪。四份缺件已補齊，前七位的像素母稿也改為平滑畫風；
-姓名與初始圖源沿正式角色資料及JOIN建構表，不以圖組同號猜身份。完整母稿與80／480像素
-圖源保存在私人素材庫，公開僅列壓平總覽與來源雜湊。[逐人戰鬥動畫審閱入口](docs/knowledge-base/00-index.md#2026-11-05-戰鬥動畫逐人審閱)另列原版／HD全幀圖及未確認範圍。
-
-目前地圖人物圖源總覽依正式清冊的實際檔名及SHA-256重生，涵蓋125圖組。每組只展示第0拍，並列原版代表圖與144／72／48像素HD圖源；完整清冊的1455幀另由來源驗證核對。這是素材比較，造型批次複核與集中人工仍待。
-
-![圖組000至031原版及目前HD1圖源](docs/figures/hd1-map-sprites-000-031-20261101.png)
-
-![圖組032至067原版及目前HD1圖源](docs/figures/hd1-map-sprites-032-067-20261102.png)
-
-![圖組068至095原版及目前HD1圖源](docs/figures/hd1-map-sprites-068-095-20261102.png)
-
-![圖組096至139原版及目前HD1圖源](docs/figures/hd1-map-sprites-096-139-20261101-r8.png)
-
-原版欄依固定FDICON索引、原圖遮罩與FDOTHER0六位元VGA DAC代表性色盤合成；實際場景仍可能依原排程調色。正式包保留24×24父圖的二值透明契約及144×144HD圖的覆蓋透明契約。圖組編號只定位圖源，身份依各自證據；第66、67、74、75組依已確認例外使用原小圖三拍重繪，身份及頭像綁定仍未知。母稿與逐幀素材留在私人庫，公開僅保存壓平總覽。較早94組的[圖說及資料採樣記錄](docs/knowledge-base/31-map-unit-sprites-fdicon.md#較早94組人物總覽圖說存檔)保留原技術說明；現況依[58](docs/knowledge-base/58-fd2-exe-re-coverage.md)及[61](docs/knowledge-base/61-modern-theme-runtime-spec.md)。
-
-![依第一關概念稿統一色彩與材質的 33 張現代戰場總覽](docs/figures/modern-battlefields-overview.png)
-
-*現代戰場第一輪總覽：33 張地圖均由正式 `map.json` 重組，保留原版 tile ID、
-通行、事件與人物座標，圖集則依第一關概念稿與高解析手繪參考統一自然綠、土黃、
-水岸與柔化材質；現代戰鬥狀態面板也已有獨立無文字底板，由程式疊加即時數值。這是
-較早可玩的 `RUNTIME-E1` 現代主題基底，現行144人物路徑的地形覆蓋另依上方實際遊戲畫面與[現況矩陣](docs/knowledge-base/58-fd2-exe-re-coverage.md)。完整逐格PNG保存於私人素材庫。後續仍會抽測相鄰圖塊接縫、前景遮擋與各地區辨識度。*
-
-![原版金字浮雕操作按鈕的四組美術與介面切換](docs/figures/hd1-gold-command-current.png)
-
-*目前的HD操作按鈕保留原版金字輪廓，加入古金框、深藍底與朱紅選取。
-上圖來自同份首章進度的正常LOAD、走行及四組切換，僅裁切拼排。
-美術與介面可分別用F2／F11切換，選單維持在角色附近。[來源與驗證範圍](docs/knowledge-base/61-modern-theme-runtime-spec.md#推廣片操作按鈕與readme同步)另列。*
-
-| 33 張原版戰場低解析索引 |
-|---|
-| ![原版 33 張戰場低解析總覽](docs/figures/original-battlefields-atlas-public.png) |
-
-| 96 組戰場角色代表幀 | 96 組對話頭像代表幀 |
-|---|---|
-| ![原版戰場角色代表幀總覽](docs/figures/original-sprites-atlas-public.png) | ![原版對話頭像代表幀總覽](docs/figures/original-portraits-atlas-public.png) |
-
-*三張總覽由玩家自備原版的本機分離素材產生：戰場圖依 `map.json` 重組完整地圖，
-角色動畫與頭像則每組只取一個代表幀。公開版本經降解析並壓平，只供辨識研究覆蓋，
-不是可供遊戲回填的素材表；完整解析素材、全部動畫幀及可重組清冊只留在私人素材庫
-與標示 `public_distribution: false` 的本機完整版。*
-
-![ch01 同狀態原版、重製戰場與差異遮罩](docs/figures/battle-field-ch01-scoped-compare-20260810.png)
-
-*同一存檔、鏡頭與回合的戰場比較；此圖只證明標示狀態，不外推全戰役。*
-
-![物理攻擊前導的原版、重製合成與完整畫面差異](docs/figures/physical-attack-prelude-scoped-compare.png)
-
-*各排依序為原版擷取、重製同輸入合成、完整畫面差異。上排是玩家攻擊，下排是獨立
-敵方攻擊；只比較零旗標前導末格。這是合成診斷圖，正式 GPU 前導驗證另記於
-[場景契約](docs/data/ida/fd2_physical_background_selection_20261004.json)。完整攻擊、
-非零旗標捲動與戰後畫面恢復的現況見[覆蓋矩陣](docs/knowledge-base/58-fd2-exe-re-coverage.md)。*
-
-![物理攻擊首次捲動的原版、同輸入合成與完整差異](docs/figures/physical-scroll-scoped-compare.png)
-
-*各排依序為原版擷取、重製同輸入合成、完整未遮差異。上至下展示非零旗標的前導末格、
-捲動中段與目標末格。正式GPU已驗證這段首次轉場；完整攻擊、連擊、反擊與戰後
-工作緩衝的現況見[覆蓋矩陣](docs/knowledge-base/58-fd2-exe-re-coverage.md)。*
-
-![單次未命中物理尾段的原版、同輸入合成與完整差異](docs/figures/physical-tail-scoped-compare.png)
-
-*各排依序為原版擷取、重製同輸入合成、完整未遮差異，展示單次未命中的尾段。
-這個有限案例已核對完整畫面及正式GPU呈現。命中、連擊、反擊、音效與戰後工作
-緩衝的驗收範圍見[覆蓋矩陣](docs/knowledge-base/58-fd2-exe-re-coverage.md)。*
-
-![城鎮出發縮放與戰場淡入的原版來源、正式重製GPU及完整差異](docs/figures/town-departure-original-vs-remake.png)
-
-*上至下為縮放首步、末步與淡入完成的戰場。每排依序為原版索引畫面加同時點DAC重建、
-重製正式GPU、完整未遮差異。原版欄不冒稱三張寫後擷取；來源與限定驗收見
-[城鎮過場契約](docs/data/ida/fd2_town_departure_20261005.json)及[覆蓋矩陣](docs/knowledge-base/58-fd2-exe-re-coverage.md)。*
-
-![確認等待嘴型的原版與正式重製對照](docs/figures/confirmation-mouth-original-vs-remake.png)
-
-*左為dosgolem原版，右為正式GPU；上為DATO第0幀，下為第3幀。兩側使用同一建構槽與
-受控時鐘、原版亂數餘數，經正常LOAD及城鎮出發進入等待。完整章與精確硬體時間不由此圖驗收。
-來源與限制見[確認等待契約](docs/data/ida/fd2_confirmation_mouth_runtime_20261005.json)。*
-
-![重製端正式開場的漢堂發行商畫面](docs/figures/title-publisher-remake.png)
-
-*重製正常啟動路徑的執行期畫面；美術來自玩家自備原版資料。*
 
 ## 重製技術創新
 
@@ -1223,86 +1330,6 @@ DOS 本身不會替遊戲顯示中文。原版自帶點陣字型，文本也不�
 
 第十二章敗北已依原版播放提示並返回完整標題；同狀態驗證範圍與限制見
 [敗北流程收據](docs/data/ui-traces/ch12-defeat-return-title.json)。
-
-## 逐章對拍進度
-
-重製每章以原版執行結果為基準，兩側載入相同存檔槽並重播等價鍵盤輸入。
-原版由dosgolem執行，驗收記錄行為、節點、交易與畫面。必驗項目、作弊政策與保存例外
-依[111](docs/goal/111-goal-original-parity-campaign-20260915.md)及各章收據；畫面作參考時，不宣稱逐幀或逐像素一致。
-
-30章均已通過各章規定的受控流程驗收，包含增援、戰後及保存邊界。作弊、未抽樣分支與第1、2章的限定保存差異均逐章揭露；HD與現代主題覆蓋仍在進行。
-
-目前分層現況與接續工作見[重製閉合矩陣](docs/knowledge-base/58-fd2-exe-re-coverage.md)。逐章驗收、章前作弊政策及保存限制見[章台帳](docs/data/parity-campaign-progress.json)與[進度頁](docs/REMAKE-STATUS.md)；各章以自己的收據為準，流程通過不代表逐像素一致。
-
-第十六章已通過同槽戰鬥抽樣、戰後交易與酒店存檔驗收，範圍與限制見[完整章收據](docs/data/ui-traces/parity-ch16.json)。
-下圖五個起手畫面逐像素相同；[整章總覽索引](docs/data/ui-traces/parity-ch16-samples.json)另保留所有非零差異。
-
-![第十六章有限起手：原版、重製與完整畫面差異](docs/figures/ch16-native-startup-samples.png)
-
-第十七章已通過四回合抽樣、增援、戰後交易與酒店存檔驗收，詳見[完整章收據](docs/data/ui-traces/parity-ch17.json)與[整章總覽索引](docs/data/ui-traces/parity-ch17-samples.json)。依111／114建構槽例外列PLAYER-E2，收據記錄第5回合清敵與受控亂數比較範圍。下圖仍是五個起手畫面的有限比較。
-
-![第十七章有限起手：原版、重製與完整畫面差異](docs/figures/ch17-native-startup-samples.png)
-
-第十八章的章內護援、兩次回合事件、戰後加入隊伍、買賣、酒店存檔與秘密商店入口已依111／114例外驗收。範圍與非零畫面差異見[完整章收據](docs/data/ui-traces/parity-ch18.json)及[本機總覽來源索引](docs/data/ui-traces/parity-ch18-samples.json)。
-
-讀這張表要知道的限制：建構槽是工具依政策值建出來的（每章固定升級數、強化基底
-攻防），不是原版實際遊玩累積的數值，所以收據只能談節點、畫面、介面與存檔閉環，
-不能拿來談傷害、命中或敵方選目標；抽樣尾端用修改路徑一次清空敵方 HP 進戰後節點，
-那一段不屬於一般玩家路徑。詳細規則見
-[`111` 全戰役原版一致目標](docs/goal/111-goal-original-parity-campaign-20260915.md)。
-
-
-## Remake 里程碑
-
-**`v.1.0.3-20260907` 已撤銷穩定版資格。** 實際玩家啟動揭露預設戰役未載入、
-標題素材錯誤會落入預載第一關，以及完整版素材來源選錯等阻斷問題；該版只保留為
-可追溯的失敗發行，不應下載作為可玩驗收。修正版必須重新通過「開頭動畫 → 標題
-選單 → 第 0 章完整對話／演出 → 第一關」正常輸入與音樂驗收，並以新版本發布，
-不得覆寫既有標籤。原附件、雜湊、問題與權利邊界見
-[`v.1.0.3-20260907 發行說明`](docs/releases/v.1.0.3-20260907.md)。
-[GitHub 歷史發行頁](https://github.com/wicanr2/fd2_re/releases/tag/v.1.0.3-20260907)
-保留當時六個附件與 SHA-256 清冊，等待下一個通過正常玩家路徑的修正版取代。
-
-玩家可隨時按 `F1` 查看操作說明；安裝現代素材包後，`F2` 可切換忠實原版／現代
-手繪主題；`F3` 切換
-Sound Blaster／MT-32 音源，`F4` 切換四種官方語言，`F5`／`F9` 快速存讀檔，
-`F6` 開關音樂，`F7` 切換字級（80%–125%）。戰場空白格的系統選單另保留音樂、音效、
-速度與狀態欄按鈕；
-秘密商店的章節指定修飾鍵＋功能鍵不會被無修飾快捷鍵攔截。公開引擎包不含私人
-現代逐幀素材，缺少素材時 `F2` 會保持原主題並顯示原因。
-現代手繪主題需另行安裝已驗證的私人素材包；序章頭像與正常操作範圍見
-[現代主題規格](docs/knowledge-base/61-modern-theme-runtime-spec.md)。
-現行非HD完整版的素材範圍依[封包契約](docs/knowledge-base/41-packaging.md)為準。
-
-先前的 [v0.1.1](https://github.com/wicanr2/fd2_re/releases/tag/v0.1.1) 與
-[v0.1.0](https://github.com/wicanr2/fd2_re/releases/tag/v0.1.0)保留為歷史快照；
-舊版推廣片規格見 [`docs/promo-v0.1.0-spec.md`](docs/promo-v0.1.0-spec.md)。
-
-第一輪重製的 60／60 個分層代表性抽樣已符合正式路徑資格；這是 95% 信心的
-第一輪里程碑，不代表 DOS 逐像素、逐音訊或逐週期一比一。詳細分級與限制以進度頁為準。
-
-- **資產保存**：主要容器、圖像、字型、文字、動畫、地圖與音樂格式已有可重生工具。
-- **可操作垂直切片**：標題、讀檔、戰場、玩家指令、敵方回合、城鎮、商店、教會、
-  整備、存讀檔與多個戰後節點已接入正式 runtime（多數為 `RUNTIME-E1`）。
-- **戰役後段**：第29／30戰、最終整備、終局文字、角色蒙太奇、20段尾段、定格與
-  隊伍回顧已有連續重製端路徑；一般玩家同狀態 `PLAYER-E2` 尚未全部抽驗。
-- **跨平台交付**：Linux AppImage、Windows ZIP、macOS universal ZIP 以同一完整版號
-  重建並執行封包自我檢查；Windows／macOS 實體操作仍待驗收。
-- **第一輪完成**：戰役／戰間、戰鬥／AI、介面、存檔／持續隊伍、終局／平台五層
-  共60格已達最低配額且零完整性錯誤；後續以玩家回報與發行驗收為主。
-
-里程碑的即時證據、分數與抽樣矩陣不在首頁重複維護，請看
-[`FD2 第一輪重製進度`](docs/REMAKE-STATUS.md)。
-
-![正常標題 LOAD、最終整備與戰前劇情後抵達第30戰](docs/figures/native-load-ch30-normal-input-remake-e1.png)
-
-*此圖由正式標題 `LOAD` 的普通鍵盤路徑產生；使用固定雜湊第三方存檔與 dummy
-音訊裝置，因此證明重製流程可達，不代表從第一戰完整通關或精確音訊 E2。*
-
-![來源約束的角色終局蒙太奇](docs/figures/ending-campaign-montage-remake-e1.png)
-
-*此圖由正式標題 `LOAD`、普通 Return／Space 與玩家自備原始資產產生；屬
-`RUNTIME-E1`，不冒稱未修改 DOS 長程通關或精確硬體音訊。*
 
 ## 致謝
 
