@@ -6185,6 +6185,21 @@
         ],
         "pattern": "set\\.load_map_tilesets\\(catalog,\\ root\\)"
       }
+    },
+    {
+      "id": "shot-compare-no-mid-animation-ring",
+      "date": "2026-12-06",
+      "area": "對拍",
+      "rule": "Go／Rust 截圖比對的案例不要讓指令環停在開合動畫中。截圖設定在 `FD2_SHOT_FRAME` 的前一幀才開環，擷取時動畫走了幾步取決於中間有沒有 Draw；Go（Ebiten）在負載下會連跑兩次 Update 才 Draw，同一組設定重跑，擷取幀與環的步數都會變。要比指令環用 `FD2_SHOT_RING`，它直接設成穩態並鎖住相位。`FD2_SHOT_SPELL` 在原生地圖不會開法術選單（戰場單位沒有 `Spells`，法術走原生指令），只會留下開到一半的環。",
+      "why": "2026-12-06 想用 `FD2_SHOT_SPELL` 做現代美術地圖圖集的視窗比對。第一章悠妮（10,15）的案例兩版 `spell_open` 都是 false，環停在開環動畫；要求第 91 幀，Rust 4 次都在 91 擷取、畫面相同，Go 4 次有 2 次在 94 擷取，在 91 擷取的那 2 次環少走一步，在 94 擷取的與 Rust 只差 40 個地圖動畫像素。",
+      "evidence": "work/rust-shot-modern-spell-2、work/ring-sweep-1、work/ring-sweep-2a..2c；119「R6 主題地圖圖集」未完成一節",
+      "guard": {
+        "kind": "absent",
+        "paths": [
+          "tools/rust_shot_compare.sh"
+        ],
+        "pattern": "FD2_SHOT_SPELL"
+      }
     }
   ]
 }

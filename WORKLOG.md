@@ -6359,3 +6359,10 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 - R7 Linux AppImage 在 `7e85f95f` 重建，排除弱符號的 glibc 核對端對端通過（執行檔 2.35，加內附共享庫 2.38，與 README 相同），自檢與三個反例都照預期。但建置期間主線已開始改這一片，收據記 `source_dirty=true`，提交後再重建一次。收據 `work/r7-linux-clean-7e85f95f`。
 - 已合併的工作樹 `wt-perf`、`wt-r7`、`wt-segv` 移除前把差異存到 `work/wt-archive-20261205/`；R7 工作樹的三平台包（`source_dirty`）移到 `work/r7-desktop-wt-r7/dist-source-dirty/`。
 - 三平台在 `04fe80aa` 乾淨重建：收據 `source_dirty` 都是 false，`collect` 不加 `--allow-dirty` 收下；Linux、Windows 自檢通過，macOS 靜態檢查通過。收據 `work/r7-desktop-clean-04fe80aa`。
+- 想用截圖模式的 `FD2_SHOT_SPELL` 做「現代美術、法術選單開著」的地圖圖集比對，行不通：原生地圖的戰場單位沒有 `Spells`，兩版都沒開選單，只留下開到一半的指令環。要求第 91 幀，Rust 4 次畫面相同，Go 有 2 次延到第 94 幀才擷取；Go 在 91 擷取時環少走一步，在 94 擷取的與 Rust 只差 40 個地圖動畫像素。差異來自 Go 連跑兩次 Update 才 Draw，不是 Rust 的邏輯。截圖比對腳本不加這個案例，教訓 `shot-compare-no-mid-animation-ring`；收據 `work/rust-shot-modern-spell-2`、`work/ring-sweep-1`、`work/ring-sweep-2a`～`2c`。
+
+## 2026-12-06 Rust R7：網頁版併入主線
+
+- 子代理在工作樹 `wt-web`（基底 `ac5a1b9f`）做的虛擬檔案系統與 wasm32 入口，重定基底到 `a9168d99`。衝突在 `bin/fd2.rs`、`shell.rs`、`player_theme_loader.rs` 與 `PORTING.md`；主線新加的效能觀測（`performance_trace.rs`）仍直接用 `std::time::Instant` 與 `std::fs::OpenOptions`，wasm32 會編不過，改走 `platform` 與 `vfs`。合併前的差異存在 `work/wt-archive-20261206/`。
+- 主線驗證（`f9ca1826`，驗證時的暫存提交 `8ffd9662` 是同一份樹）：三個 crate 438／656／530、fd2-game 1172 passed，設施 40 項，30 章重播與 `0abad3d5` 相同，截圖比對 13 案相同，視窗測試六段 PASS；wasm 重建後瀏覽器標題選單與桌面參考 0 個像素不同，設定檔經 `localStorage` 存讀相同位元組。細節見 119「R7 網頁版」與 `PORTING.md`「R7 網頁版：虛擬檔案系統」。
+- 子代理回報「F7 沒接線」不是缺口：使用者 2026-11-22 把設定移到工具列，`b330e787` 一併拿掉 F2、F3、F4、F6、F7、F8、F11 的鍵盤來源。

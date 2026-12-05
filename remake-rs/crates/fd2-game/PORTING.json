@@ -27888,5 +27888,41 @@
         "note": "安裝後補切圖塊：Go 先設主題再 loadMap，Rust 在戰役載入之後才安裝（startup-theme-after-campaign）"
       }
     ]
+  },
+  "r7_web_vfs": {
+    "rule": "R7 網頁版（wasm32-unknown-unknown）：正式程式碼的檔案讀寫走 fd2_formats::vfs，時間與行程編號走 fd2_formats::platform；桌面重新匯出 std，wasm32 用資產包加 localStorage 可寫層（Go remake/web/index.html 的 assetPak、writableFS）。excluded_go_files 仍列兩個 _js.go，它們在 wasm32 已有對應，見下列。細節見 PORTING.md「R7 網頁版：虛擬檔案系統」。",
+    "functions": [
+      {
+        "go": "assets_glob_js.go",
+        "func": "assetGlob（js/wasm）",
+        "rust": "fd2_game::game::assets_glob_js",
+        "todo_branches": [],
+        "note": "用資產包檔案清單比對，不讀 assets-manifest.json（KNOWN_DIFFERENCES web-asset-glob-from-pak）"
+      },
+      {
+        "go": "separated_asset_path_js.go",
+        "func": "separatedAssetPath（js/wasm）",
+        "rust": "fd2_game::game::separated_asset_path_js",
+        "todo_branches": [],
+        "note": "wasm32 專用，非 wasm32 仍用 separated_asset_path_native"
+      },
+      {
+        "go": "remake/web/index.html",
+        "func": "writableFS／assetPak（JavaScript 轉接層）",
+        "rust": "fd2_formats::vfs::web",
+        "todo_branches": [],
+        "note": "localStorage 鍵名 fd2fs:<路徑>、base64 值與 Go 互通"
+      }
+    ],
+    "rust_only": [
+      {
+        "rust": "fd2_formats::platform",
+        "note": "wasm32 的 Instant::now、SystemTime::now、process::id 會 panic，改用 web-time"
+      },
+      {
+        "rust": "fd2_app::web",
+        "note": "網頁版入口、fd2Progress／fd2Error 全域變數與讀取探針"
+      }
+    ]
   }
 }

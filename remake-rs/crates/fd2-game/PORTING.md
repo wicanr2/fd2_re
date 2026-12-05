@@ -4880,13 +4880,37 @@ wasm32 沒有 `std::thread`。四處在 wasm32 改成同步執行，非 wasm32 �
 | `web-time-source` | wasm32 的時間來自 `web-time`（`performance.now()`、`Date.now()`） | 解析度由瀏覽器決定 |
 | `web-audio-resume-glue` | 網頁需要 `index.html` 包 `AudioContext` 建構子並在第一次輸入時 `resume()` | 第一次輸入之前沒有聲音；Chromium 會在 console 記幾則「AudioContext was not allowed to start」警告 |
 | `web-ttf-in-pak` | Rust 的 HD 介面與工具列文字用 TTF 字型，瀏覽器沒有系統字型路徑，所以放在包內 `assets/fonts/cjk.ttc`（`FONT_PATHS` 第一項） | 與桌面同一個字型檔（SHA-256 記在 `BUILD.json` 的 `ttf_sha256`，來源 `tools/rust_ttf_font.sh`） |
-| `web-porting-json` | `PORTING.json` 的 `excluded_go_files` 仍列 `assets_glob_js.go`、`separated_asset_path_js.go` | 兩個檔案已在 wasm32 以 `assets_glob_js.rs`、`separated_asset_path_js.rs` 移植；`PORTING.json` 由工具產生，這一輪沒有重產 |
+| `web-porting-json` | `PORTING.json` 的 `excluded_go_files` 仍列 `assets_glob_js.go`、`separated_asset_path_js.go` | 兩個檔案已在 wasm32 以 `assets_glob_js.rs`、`separated_asset_path_js.rs` 移植，對應記在 `PORTING.json` 的 `r7_web_vfs`；`excluded_go_files` 由工具產生，沒有重產 |
 | `web-no-wasm-opt` | wasm 沒有經 `wasm-opt` 縮小 | 141 MB |
 | `web-software-gl` | 見「wasm 限制」的繪製一列 | 驗證在 SwiftShader 下的速度很慢，每次驗證要等 1 到 2 分鐘才到標題選單 |
 
+### 併入主線
+
+工作樹的基底是 `ac5a1b9f`，2026-12-06 重定基底到 `a9168d99` 之上。主線在這段期間新增的程式也改走同一層：
+
+- `performance_trace.rs`（效能觀測）：`Instant` 改用 `fd2_formats::platform`，輸出檔的 `OpenOptions` 改用 `fd2_formats::vfs`。
+- `bin/fd2.rs`：`BUILD_VERSION` 的 `use` 只在非 wasm32 編譯（網頁版的 `main` 不用它）。
+- `shell.rs`：保留主線的同步管線編譯與視窗標題，視窗的其餘欄位改用 `platform_window()`；效能觀測的 `Update` 錯誤也改用 `report_error`。
+- `player_theme_loader.rs`：背景載入的閉包本體用主線的 `prewarm_current_terrain`，外面照網頁版的 `cfg` 分支。地形暖機（`warm_modern_theme_terrain`）的執行緒在 wasm32 起不來時，照原本的處理當作不必等；主題閉包已同步暖過目前地圖的地形。
+
 ### 驗證
 
-2026-12-05，工作樹 `work/wt-web`（`ac5a1b9f` 之上），建置目錄 `target-wt-web`，收據在 `work/rust-web-wt-web/`。
+**主線合併驗證**：2026-12-06，主線 `f9ca1826`（驗證時是同一份樹的暫存提交 `8ffd9662`，收據的 `head` 欄記的是它；`remake-rs` 沒有未提交的變更），桌面建置目錄 `target-wt-perf`，wasm 建置目錄 `target-wt-web`。
+
+| 命令 | 結果 |
+|---|---|
+| `cargo fmt --all --check`、桌面 `cargo clippy --workspace --all-targets -D warnings`、`cargo clippy --target wasm32-unknown-unknown -p fd2-app -D warnings` | 通過 |
+| `tools/rust_formats_test.sh`、`rust_rules_test.sh`、`rust_campaign_test.sh` | 438、656、530 passed，0 failed |
+| `tools/rust_game_test.sh` | 1172 passed、0 failed、62 ignored（與 `04fe80aa` 相同） |
+| fd2-app 的 Clippy 與測試 | 通過；53 passed、1 ignored |
+| `tools/rust_r6_facility.sh`（私人 HD 圖包） | 40 passed |
+| `tools/rust_parity_all.sh`（`work/rust-parity-all-main-web`） | `summary.tsv` 第 1、2、3、5 欄與 `rust-parity-all-0abad3d5` 相同 |
+| `tools/rust_shot_compare.sh`（`work/rust-shot-main-web`） | 13 個案例與 Go 相同，結束碼相同 |
+| `tools/rust_r6_theme_window.sh`（`work/r6-window-main-web`，`FD2_WINDOW_KEY_HOLD=1.5`、`CLICK_HOLD=4`、`HOVER=6`、`WAIT_SCALE=3`） | 六段 PASS |
+| `tools/build_rust_wasm.sh work/rust-web-main-web` | 成功：`fd2_bg.wasm` 141,183,072 B、`assets.pak` 210,534,461 B |
+| `tools/rust_web_title.sh work/rust-web-main-web work/rust-web-title-main-web --persist` | 通過。桌面參考的無畫面驅動端與 Bevy 外殼 710 幀相同；瀏覽器約 4 秒開始播開場，按鍵略過後約 50 秒到標題選單；1280x800 標題截圖與桌面參考 0 個像素不同；`AudioContext` 為 running、`currentTime` 前進、取樣峰值 0.891；設定檔 121 位元組寫進 `localStorage`，重新載入後讀回相同位元組；console 32 則，沒有錯誤，警告是第一次輸入前的 `AudioContext` 政策與 SwiftShader 不支援的 Bevy 外掛 |
+
+**工作樹驗證**：2026-12-05，工作樹 `work/wt-web`（`ac5a1b9f` 之上），建置目錄 `target-wt-web`，收據在 `work/rust-web-wt-web/`。
 
 | 命令 | 結果 |
 |---|---|
@@ -4923,4 +4947,4 @@ wasm32 沒有 `std::thread`。四處在 wasm32 改成同步執行，非 wasm32 �
 - 第 2 章以後在瀏覽器遊玩（戰鬥、城鎮、存檔槽、讀檔）沒有驗證；本次只驗證到標題選單與設定檔存讀。
 - 手機與觸控、全螢幕、手把在瀏覽器的行為沒有驗證。
 - 沒有跑 `wasm-opt`，wasm 141 MB。
-- `PORTING.json` 沒有重產（`web-porting-json`）。
+- `PORTING.json` 的 `excluded_go_files` 沒有重產（`web-porting-json`）。

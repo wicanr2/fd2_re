@@ -121,6 +121,33 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 
 ## 進度
 
+### R7 網頁版：虛擬檔案系統與標題選單（RUNTIME-E1，2026-12-06）
+
+使用者 2026-12-05 定案：網頁版的檔案讀寫全部改走虛擬檔案系統。Rust 版現在可以建成 `wasm32-unknown-unknown`，在瀏覽器啟動到標題選單。設計、已知差異與驗證細節見 `remake-rs/crates/fd2-game/PORTING.md`「R7 網頁版：虛擬檔案系統」。
+
+- 檔案：正式程式碼的讀寫走 `fd2_formats::vfs`。桌面直接重新匯出 `std::fs`；wasm32 從資產包讀，寫入進可寫層並同步存進 `localStorage`，鍵名與 base64 格式與 Go 網頁版（`remake/web/index.html`）相同，同一個瀏覽器來源的存檔互通。
+- 時間與行程編號走 `fd2_formats::platform`，wasm32 用 `web-time`。
+- 執行緒：HD 主題載入、開場預取與 HD 地形、戰鬥主題解碼在 wasm32 改成同步執行，載入期間畫面不動；桌面路徑不變。
+- 工具：`tools/build_rust_wasm.sh`（映像 `fd2-rust-web:1.99.1-r1`）建 wasm、跑 wasm-bindgen、打資產包；`tools/rust_web_title.sh` 用 headless Chromium 檢查標題選單、音訊與存讀檔。
+
+**驗證**
+主線 `f9ca1826`：三個 crate 與 fd2-game 測試、設施、30 章重播、截圖比對與視窗測試都與 `04fe80aa` 相同。網頁版（SwiftShader 軟體繪製）：
+
+| 項目 | 結果 |
+|---|---|
+| 標題選單 | 1280x800 截圖與桌面外殼的視窗截圖 0 個像素不同 |
+| 時間 | 約 4 秒開始播開場，按鍵略過後約 50 秒到標題選單 |
+| 音訊 | `AudioContext` 為 running、`currentTime` 前進、送進瀏覽器的取樣峰值 0.891；沒有人耳聽過 |
+| 存讀檔 | 工具列「字級」寫出的設定檔（121 位元組）進 `localStorage`，重新載入頁面後讀回相同位元組 |
+| console | 32 則，沒有錯誤 |
+
+**未完成**
+- 有 GPU 的瀏覽器沒有量幀率。軟體繪製下 1280x800 約每秒 1.5 個遊戲幀，只能證明流程。
+- 只驗證到標題選單與設定檔存讀；第 2 章以後的戰鬥、城鎮與存檔槽沒有在瀏覽器跑過。
+- 手機、觸控、全螢幕與手把在瀏覽器沒有驗證。
+- wasm 141 MB，沒有跑 `wasm-opt`；資產包 210 MB 要整包下載完才啟動。
+- 沒有接進 CI 與發行包（改 CI 要使用者同意）。
+
 ### R6 主題地圖圖集（RUNTIME-E1，2026-12-05）
 
 主線合併後核對清冊的每一個 role 是否都有 Rust 載入器，發現 `map_tileset_set`（33 張戰場各自的 24×24 圖集）沒有。Rust 有 `map_tilesets` 欄位，`load_map` 也讀它，但沒有人寫入，主題切換也不重切圖塊。Go 在現代主題開著、HD 世界圖不採用的畫面用這組圖塊畫地圖，例如法術或道具選單開著、施法中，以及沒有 HD 人物的主題包；這些畫面在 Rust 仍是原版圖塊。其餘 21 個 role 都在 Rust 非測試碼的載入程式裡出現。Go 對照、拒收條件與測試見 `remake-rs/crates/fd2-game/PORTING.md`「R6 主題地圖圖集」。
@@ -145,7 +172,10 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 重播、截圖比對都用原版美術，只證明原版模式沒變；視窗測試的 F2 段會切到現代美術。
 
 **未完成**
-- 現代美術、法術選單開著的地圖畫面沒有在視窗比對 Go。
+- 現代美術、法術選單開著的地圖畫面沒有在視窗比對 Go。2026-12-06 試過用截圖模式的 `FD2_SHOT_SPELL` 做這個案例，行不通：
+  - 原生地圖的戰場單位沒有 `Spells`，兩版的旁車 `spell_open` 都是 false，選單沒開，HD 世界圖照樣採用；Rust 依 Go 拒絕輸出 HD 世界圖截圖（`shot-hd-world-linear`）。
+  - 同一畫面在原版美術下，指令環停在開環動畫中。要求第 91 幀，Rust 4 次都在 91 擷取、畫面相同；Go 4 次有 2 次延到 94 擷取。Go 在 91 擷取時環少走一步，在 94 擷取的與 Rust 只差 40 個地圖動畫像素。差異來自 Go 連跑兩次 Update 才 Draw，不是 Rust 的邏輯。收據 `work/rust-shot-modern-spell-2`、`work/ring-sweep-1`、`work/ring-sweep-2a`～`2c`，教訓 `shot-compare-no-mid-animation-ring`。
+  - 截圖比對腳本沒有加這個案例。
 
 ### 主線合併驗證（2026-12-05）
 
