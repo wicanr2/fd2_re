@@ -3321,7 +3321,7 @@ F2（只開 HD 美術）可達的範圍沒有 `todo!`。（已被取代：#330 �
 - 教會物品列的原生來源（FDOTHER #5 圖格與效果列）改為 `Game::church_item_sources`（`OnceLock<Arc<..>>`）遊戲層快取；Go 每次呼叫重讀。
 - 快取鍵一律是 Rust 自己的位元組雜湊加 `FacilityFontId`（同一份 TTF 位址、基準尺寸、字級倍率）；物品列、比較標籤、人數面板、狀態面板、整備對話框的凍結材質都以它判定重用。Go 的字型身分是指標。
 - 對話外框與確認按鈕的貼圖以內容鍵快取在 `Game.modern_hd_panel_cache`（`ModernHDPanelCache`，兩個各 24 筆的 `Mutex` 表）：外框是（外框封印、尺寸、金框或薄框）；按鈕是（原生配色、語系、選項、位移、字級倍率位元、標籤、字型位址）。Go 把貼圖存在外框與按鈕擁有者上，依擁有者指標判斷是否重傳。
-- `ModernHDDialoguePanel` 補 `status`（玩家狀態窗開著時只留狀態面板）與 `values`（數值層，與外框同一個子範圍）。圖層可見範圍由 `rect×6` 與 `clip×6` 對畫面取交集；`physical_rect` 不是 3 的倍數時以 floor／ceil 近似，只有 #331 的故事對白會用到。
+- `ModernHDDialoguePanel` 補 `status`（玩家狀態窗開著時只留狀態面板）與 `values`（數值層，與外框同一個子範圍）。圖層可見範圍由 `rect×6` 與 `clip×6` 對畫面取交集；`physical_rect` 不是 3 的倍數時改畫進 1920×1200 的離屏面，與 Go 在實體像素上貼的位置一致（#331 第二片，見「故事對白」一節的外框範圍核對）。
 - `paint_modern_battle_panel_ink` 是 `drawModernBattlePanelInk` 的畫字版（陰影 `RGBA{12,22,38,A}` 偏 (2,2)，再畫墨色，裁在矩形內）。戰鬥面板仍用只量字級的 `draw_modern_battle_panel_ink`（KNOWN_DIFFERENCES `panel-ink-measure-only` 保留），不改忠實模式的成本與行為。畫字走新增的 `TextMeasure::draw_ink` 與 `go_x_image_font::draw_string_over_rgba`，公式與 Go `drawGlyphOver` 相同（在 Go 的 `fd2-go-test-local` 映像讀過 `image/draw` 原始碼核對），字形覆蓋率用 zeno，與 Go `vector` 的差異同 KNOWN_DIFFERENCES `ttf-raster-coverage`。
 - 人數面板的標籤與內嵌人頭圖用 `go_draw_over` 重現 Go `drawCopyOver`。
 - 整備對話框的 `prepare_modern_hd_preparation_dialogue` 收各個欄位（素材、調色盤、字型、快取槽）而不是 `&mut self`：轉場的素材是工作快照，與可變借用的字型、快取欄位互不重疊。
@@ -4132,7 +4132,7 @@ Go 在第 23 章（map 23）的死亡演出建立時，原版模式也凍結每�
 | 第 23 章舞台底圖 | `prepareModernHDMapStage`（`modern_hd_map_stage.go`）、`scene.stage` | 已在整合時接上（A 片的移植），見「A、B 整合」。 |
 | 換主題時重做幀 | `stageModernHDSkyKey`、死亡與指令 9 的 `applyTheme` | 見「偏離 Go 的地方」。已在「R6 開關前：單位登場、切換重新準備與 restage」移植。 |
 | 複合場景 | `newModernHDCompoundMapScene`、`modernHDCompoundMapScene.digest`、`freezeCompoundMapInput` | 指令 9 已在整合時改用 A 片的實作。死亡以自己的摘要與狀態快照重組比對取代（`hdInputs` 是 26 份狀態快照，不是凍結輸入）。 |
-| 稽核列的 `unit_death_presented_hd`、`unit_death_targets` | `native_death_audit.go` | Go 在原版模式也寫，Rust 沒有（沿用先前的列），補上會改變原版模式的稽核輸出。 |
+| 稽核列的 `unit_death_presented_hd`、`unit_death_targets` | `native_death_audit.go` | 已在「R6 開關前：效能觀測、稽核欄位與啟動降級」移植。 |
 
 #### KNOWN_DIFFERENCES
 
@@ -4143,7 +4143,6 @@ Go 在第 23 章（map 23）的死亡演出建立時，原版模式也凍結每�
 | `death-no-restage` | （已解除：R6 開關前）死亡演出建立之後換了主題，該次演出畫原生幀 | Go 換主題時重做 26 幀 |
 | `player9-no-restage` | （已解除：R6 開關前）指令 9 建立之後換了主題，該次演出畫原生幀 | 同上 |
 | `steady-input-frozen-copy` | 穩定合成的輸入存成擁有資料的凍結輸入（A 片的 `FrozenCompoundMapInput`），素材庫的 bank 在使用時借用（取代 B 片原本的 `steady-recipe-rebuild`，輸入食譜已刪除） | 天空之鑰的簽章與指令 9 的 VGA 比對照 Go；建立後換了地圖素材會被 `validate` 拒收（見 A 片的 `compound-frozen-input-owned`） |
-| `death-audit-no-targets` | 稽核列沒有 `unit_death_presented_hd`、`unit_death_targets` | 見上表 |
 
 #332 第二片的 KNOWN_DIFFERENCES `heal-lmi-bank-not-loaded` 在這一片解除：載入器載入 `map_effects` 與 `map_overlays` 之後，治療的圖層走宣告了 HD 圖格組的分支。
 
@@ -4381,7 +4380,7 @@ Go 的 `applyTheme(set)` 先對每一種進行中的工作做階段式準備，�
 
 | Go | Rust | 內容 |
 |---|---|---|
-| `main.go:11683`～`11731` `loadGame` 的主題與介面決定 | `plan_startup_theme`（`main.rs`，純函式，表格式單元測試） | 介面模式取 `FD2_INTERFACE_MODE`，沒有就取設定；兩者皆空：美術同步載入就是 HD，美術延後則記 `InterfaceAuto`；一般啟動（延後載入）時 HD 介面先以原版進入、記下補做的 `Interface`；工具路徑且只要 HD 介面時同步把主題包載進快取 |
+| `main.go:11683`～`11731` `loadGame` 的主題與介面決定 | `plan_startup_theme`（`main.rs`，純函式，表格式單元測試） | 介面模式取 `FD2_INTERFACE_MODE`，沒有就取設定；兩者皆空：美術同步載入且主題有 HD 素材才是 HD（沒有 HD 素材的主題包介面維持原版），美術延後則記 `InterfaceAuto`；一般啟動（延後載入）時 HD 介面先以原版進入、記下補做的 `Interface`；工具路徑且只要 HD 介面時同步把主題包載進快取 |
 | `player_theme_loader.go:111` `deferStartupModernTheme`、`:201` `startupThemeSettings` | `Game::defer_startup_modern_theme`、`Game::startup_theme_settings`（`player_theme_loader.rs`） | 美術與介面兩個補做旗標登記在同一次背景載入，載入期間 `save_display_settings` 寫回啟動時的設定值（`player_interface.go:161`） |
 | `player_theme_loader.go:138` `pollModernThemeLoad` | `Game::poll_modern_theme_load` | 載入完成先換美術，介面切換留到相鄰的下一次 Update（不在同一幀做兩次完整的主題準備）；兩次的訊息合併成「主題：…　介面：HD」；`InterfaceAuto` 只在主題包有 HD 素材時才切 |
 | `settings.go:202` `cycleFontScale` | `Game::cycle_font_scale` | HD 介面開著時走 `set_interface_mode` 重新準備整個介面，失敗還原字級並顯示失敗訊息 |
@@ -4437,9 +4436,7 @@ Go `DrawFinalScreen`（`modern_hd_presentation.go:182`）的順序是：HUD 與�
 |---|---|---|
 | `settings-no-startup-defer` | 解除 | 見上 |
 | `startup-theme-after-campaign` | Rust 的主題與介面決定在 `load_game` 最後（進入起始節點之後）才套用；Go 在載入主題後立刻設 `interfaceMode`。原因：`install_modern_theme_art` 需要地圖與單位，這個順序在這一片之前就有 | 沒有實測有差；起始節點的對白在 `update` 之後才啟動，介面模式此時已設。工具路徑（非延後）設 HD 介面時，若 `enter_node` 內就準備了依介面模式決定的素材，會差一步 |
-| `startup-hd-assumed` | 介面模式與設定皆空且美術同步載入時，Rust 一律視為 HD；Go 看 `hasHD`，沒有 HD 素材的主題包照樣載入、介面預設原版。Rust 的 `load_theme_art` 在沒有 HD 素材時整個失敗（失敗即關閉） | 缺 HD 素材的圖包在 Rust 啟動失敗而非降級 |
 | `keyboard-f2-f11-retired` | Go 的 `keyJustPressed(KeyF2/F11)` 在 Rust 沒有對應（`b330e787`） | 只能由工具列切換 |
-| `town-source-prompt-copy` | `prep_prompt_source.clone()`（64000 位元組）每幀仍複製；Go 傳切片 | 沒有量測，沒有處理 |
 
 #### 驗證
 
@@ -4460,10 +4457,135 @@ Go `DrawFinalScreen`（`modern_hd_presentation.go:182`）的順序是：HUD 與�
 #### 仍未完成
 
 - 鍵盤 F2、F11 仍退役（`b330e787`），Go 的 `keyJustPressed(F2/F11)`（`main.go:8445`～`8450`）沒有對應。
-- 啟動決定的兩處差異見上節 `startup-theme-after-campaign`、`startup-hd-assumed`。
+- 啟動決定的差異見上節 `startup-theme-after-campaign`。
 - HD 介面下的地圖、戰鬥、對白、設施與整備畫面沒有經真實視窗逐章操作，只有單元測試與 `real_art_*`。
 - 整備畫面每幀 20 到 26 ms（優化加除錯資訊建置）沒有處理；Go 的對應數字沒有量。
-- `prep_prompt_source.clone()` 每幀複製仍在。
+
+### R6 開關前：效能觀測、稽核欄位與啟動降級
+
+2026-12-05，工作樹 `work/wt-perf`（`af384f85` 之上），建置目錄 `target-wt-perf`。補上 Go 已有而 Rust 缺的觀測與啟動行為。Go 版是行為規格（`remake/` 凍結）；Go 沒有的一律失敗即關閉，不新增行為。
+
+#### 效能觀測
+
+Go：`performance_trace.go`（164 行）與 `main.go:13529` 的 `FD2_PERFORMANCE_REPORT`。設了 `FD2_PERFORMANCE_REPORT=<路徑>` 時，每累積滿 1 秒（牆鐘）在報告檔追加一行 JSON，結束時補寫最後一段（`final: true`）。既有的 `FD2_FRAME_TIMING` 不變。
+
+| Go | Rust |
+|---|---|
+| `performanceTrace`、`openPerformanceTrace`、`sample`、`Update`、`Draw`、`DrawFinalScreen`、`Close` | `fd2-game` 的 `performance_trace.rs`：`PerformanceTrace::{open, pre_update, after_update, record_draw, record_final_screen, sample, close}`，時間由呼叫端傳入，測試用固定時間點 |
+| `main` 讀的環境變數 | `performance_report_path`：回報告路徑；報告路徑與 `FD2_PERFORMANCE_CPU_PROFILE` 都設了才回錯誤。外殼在 `PlayerRunner::load` 之後開檔，同 Go 在 `loadGame` 之後 |
+| `Draw` 的場景分類 | `Game::performance_scene`：實體戰鬥、分割指令（24、29）、複合指令（32 到 35）、其餘 `world-or-ui` |
+| `sample` 讀 `modernHDPresentation` 與 `Game` 的計數 | `Game::performance_probe` 回 `PerformanceProbe`（`ModernHDMapGPU`、`ModernHDBattleGPU`、`player_poster_controls` 補上沿用與重畫計數） |
+| `ebiten.ActualFPS`、`ActualTPS` | `fd2-app` 的 `clock.rs`：照 Ebiten v2.6.6 每秒以 `UpdateFrame` 次數（不含第一幀補償）重算 |
+| 接線 | `fd2-app/src/shell.rs`：每幀 `pre_update`、`after_update`、`record_draw`，`Last` 排程的 `close_performance_trace` 在 `AppExit::Success` 時關閉 |
+
+JSON 的欄位順序、型別與 Go `encoding/json` 的結構輸出相同（整數值的浮點數寫 `2`、省略值為假的 `cpu_profile_finished`、HTML 跳脫、非有限浮點數是編碼錯誤）。報告檔以 `O_WRONLY|O_CREATE|O_EXCL`、權限 `0600` 開啟，已存在就失敗。寫入失敗記下並停止觀測，下一次 `Update` 把錯誤交給外殼（Go 的 `p.err` 檢查）。
+
+#### 稽核欄位
+
+Go：`input_audit_trace.go`（`recordInputAuditState`、`physicalBattleAuditSources`、`modernBattleAuditLayers`）、`native_death_audit.go`。逐欄位對過，Rust 補上的 HD 欄位如下，鍵名、型別與順序照 Go 的 `encoding/json`（map 鍵依位元組排序，結構依宣告順序，nil 切片 `null`、空切片 `[]`）。
+
+| 類別 | 欄位 |
+|---|---|
+| 主題與品質 | `hd_theme`、`hd_texture_quality`（零值是 `full`）、`hd_map_texture_quality`、`hd_opening` |
+| 對白與開場 | `hd_timed_dialogue`、`hd_timed_phase`、`hd_timed_index`（`modernOpeningEnabled` 的六個條件逐一對過） |
+| 指令演出 | `command_phase`、`command_source_layers`（指令 0、1、5、24、29 與一般、複合指令的 `modernFrame()`） |
+| 戰鬥 | `hd_battle`、`battle_hd_camera_active`、`battle_hd_impact_extra_ms`、`battle_body_job`、`battle_phase`、`battle_source_layers` |
+| HD 世界 | `hd_world`、`hd_world_frame`、`hd_world_units`、`hd_world_terrain`、`hd_world_terrain_foreground`、`hd_world_terrain_foreground_draws`、`hd_heal_overlays`（畫面雜湊用 SHA-256） |
+| 面板與文字 | `facility_money_presented`、`gold_roll_job`、`gold_roll_index`、`gold_roll_rows`、`gold_roll_credit`、`panel_transition`（物品、教會狀態、戰場狀態三個來源依序覆蓋）、`hd_text_runs`、`hd_gold_dialogue_rects`（用 `physical_rect`，沒有就取 `rect×6`）、`hd_overlay_rect`、`hd_overlay_mirrored`、`movement_panel_presented` |
+| 系統資訊 | `system_info_hd`、`system_info_picture_sha256`、`system_info_captions`、`system_info_lines` |
+| 死亡 | `unit_death_presented_hd`、`unit_death_targets`（Go 在原版模式也寫，Rust 同；KNOWN_DIFFERENCES `death-audit-no-targets` 解除） |
+
+Rust 仍缺或不同的地方列在下面的 KNOWN_DIFFERENCES。平衡編輯器的稽核 `balance_editor`（`balanceAuditState` 的 `open`、`ack`、`tab`、`person_index`、`ids`、`identity`、`command_id`、`field`、`values`、`message`）Go 與 Rust 逐欄位相同，沒有缺項。
+
+#### 沒有 HD 素材的主題包
+
+Go `loadGame`（`main.go:11683`～`11731`）與 `loadModernStoryPortraitSetWithProgress`：每一種 HD 素材都是選配，只有某個群組只有一部分才失敗，故事頭像至少要有一張；`hasHD` 看有沒有任何 HD 素材（HD 頭像、圖示、地圖覆蓋層、戰鬥場景、舞台、設施、開場）。沒有 HD 素材的主題包照樣載入，介面預設原版。Rust 之前整個失敗（`load_theme_art` 回 "HD story portraits unavailable"，也要求開場）。
+
+| 項目 | 作法 |
+|---|---|
+| 載入 | `load_theme_art` 拆出 `load_theme_art_from(catalog, root, original)`（可測）；拿掉 `has_hd` 檢查；`ModernThemeArt::opening` 改 `Option<ModernOpening>`，`has_hd` 併入「有 HD 開場」（Go `loadModernOpeningHD` 設 `hasHD`） |
+| 地圖人物 | `load_map_art` 只在有 HD 小人物時檢查父層與 HD 層涵蓋每一個有像素的來源組（Go `validateModernHDMapSpriteParents` 的 `len(mapSpritesHD) == 0` 提前返回）；24 像素父層可以是任何子集 |
+| 啟動決定 | `plan_startup_theme` 多一個參數 `sync_has_hd`：沒有指定介面、美術同步載入時，有 HD 素材才是 HD。`load_game` 改成先載入、決定介面模式、最後才安裝（`install_startup_modern_theme`；安裝要用地圖與單位，見 `startup-theme-after-campaign`） |
+| 換回忠實美術 | `cycle_theme_art_inner` 一律把舊主題連同它的開場（可能沒有）放進快取並重新準備進行中的演出；之前只在有 HD 開場時才做，沒有開場的主題包會把整個主題丟掉 |
+| 開場相關 | `modern_opening` 是 `None` 時 `modern_opening_enabled` 為假，天空之鑰圖庫也要開場才存在（見 `skykey-requires-opening`） |
+
+#### 整備提示底圖的共用
+
+`Game::prep_prompt_source` 由 `Vec<u8>` 改 `Arc<Vec<u8>>`（64000 位元組）。每幀整備名冊與背景繪製各取一份參照傳給合成函式；`compose_native_preparation_on_parts` 暫時換底圖，結束後放回的是同一份（`Arc::ptr_eq`）。行為不變。轉場工作的 `restore` 仍是複製（每個工作一次）。KNOWN_DIFFERENCES `town-source-prompt-copy` 解除。
+
+#### 地形暖機
+
+Go `warmModernThemeTerrain`（`player_theme_loader.go:180`）與 `terrainHDMapReady`（`modern_hd_terrain.go:107`）。
+
+| 項目 | 作法 |
+|---|---|
+| 載入執行緒的預先解碼 | `prewarm_current_terrain`：解好要求載入當下那張地圖的地形，錯誤吞掉（Go `_, _ = terrainHDMap(currentMap)`）。之前 Rust 用 `?`，地形檔有問題會讓整個載入失敗 |
+| 發布前暖機 | `warm_modern_theme_terrain`：背景載入完成、快取還沒有主題時，若目前這張地圖的地形還沒解碼，起背景執行緒解完才發布，期間每次更新只等待。`ModernThemeLoad` 增加 `arrived`（收回的結果，Rust 的通道取出就沒有了）與 `warming` |
+| 就緒判斷 | `ModernTerrainArt::ready(id, bank)`：沒有登錄、已退回原版，或已解碼且遮罩核對過同一個原生圖庫。Go 沒有圖庫參數，Rust 的快取命中也要同一個圖庫。鎖被別的執行緒持有（正在解碼）時回「還沒好」而不等待（`terrain-ready-nonblocking`） |
+| 不暖機的情形 | 目前地圖沒有 HD 地形、已經解碼、沒有原生地形圖庫（無從核對遮罩），或起不了執行緒 |
+
+#### 故事對白外框的座標系
+
+119 第六片的待核對點已經在 #331 第二片處理：Go 的 `drawModernHDDialogueChrome` 以 `physicalRect`（沒有就取 `rect×6`）決定範圍，貼法是 `Scale(1/3)` 加 `Translate(visible.Min/3)`，即實體 1920×1200 的座標。只有舊式對白框用 `physicalRect`，開收動畫的 `round(y×3)` 不是 3 的倍數。Rust 的 `append_modern_hd_dialogue_chrome_layers` 在任何一邊不是 3 的倍數時改畫進 1920×1200 的離屏面，整張當一個全畫面圖層（見「故事對白」一節）。測試 `legacy_box_chrome_uses_physical_pixels` 核對外框四個角落在實體像素上。這一輪逐行重讀 Go 與 Rust，兩邊一致，沒有改動；`input_audit_trace.rs` 的 `hd_gold_dialogue_rects` 也用同一個規則。
+
+#### 新增的測試
+
+| 檔 | 內容 |
+|---|---|
+| `performance_trace/performance_trace_test.rs` | 窗口與獨佔輸出、`0600` 與已存在失敗、一行 JSON 的位元組、沒有播放器的零值、戰鬥沿用計數、品質與海報與地圖尺寸、場景分類優先序、寫入失敗停止觀測、非有限數字、結束補寫最後一段、環境變數與 pprof 失敗 |
+| `modern_hd_map_gpu_test.rs` | 新增計數：重建、沿用、地形上傳與保留 |
+| `fd2-app` 的 `clock.rs`、`shell.rs` | 每秒重算 FPS 與 TPS、繪圖庫名稱取 wgpu 後端 |
+| `input_audit_trace_test.rs` | 忠實模式的零值、主題與品質與限時對白與戰鬥條件、戰鬥圖層 JSON、指令畫格與階段、物理戰鬥來源條件、開場來源對照腳本、HD 世界列的雜湊、金框矩形與覆蓋層與移動面板與金幣面板、面板轉場的覆蓋順序、金幣滾動、`hd_opening` 六個條件、整列鍵序 |
+| `native_death_audit_test.rs` | `unit_death_presented_hd`、`unit_death_targets` |
+| `player_theme_loader_test.rs` | 沒有 HD 素材載入成功、沒有頭像仍失敗、HD 頭像無開場、父層子集、HD 集合不完整仍失敗、啟動決定 |
+| `player_interface_test.rs` | 沒有 HD 素材的主題安裝與來回切換、暖機等待與就緒與不暖機、暖機錯誤留給正式路徑 |
+| `modern_hd_preparation_test.rs` | 提示底圖以參照共用、暫時換底圖後放回同一份 |
+| `modern_hd_map_sprite_assets_test.rs` | 空清冊現在載入成功（原本斷言失敗，改成斷言不完整的 HD 集合才失敗） |
+
+#### KNOWN_DIFFERENCES
+
+| 名稱 | 差異 | 影響 |
+|---|---|---|
+| `perf-cpu-profile` | `FD2_PERFORMANCE_CPU_PROFILE` 是 Go `runtime/pprof`，Rust 沒有對應（`Cargo.lock` 不能新增套件）。Go 在設了報告路徑時，第一次進入剖析場景才開始剖析；Rust 在報告路徑與這個變數都設了時，啟動就失敗即關閉（結束碼 1，同 `log.Fatal`）。沒設報告路徑時兩邊都不讀；只設 `FD2_PERFORMANCE_CPU_PROFILE_SCENE` 不剖析。報告的 `cpu_profile_finished` 只會省略 | 要 CPU 剖析改用外部工具 |
+| `perf-terrain-counters` | `map_terrain_texture_uploads_total`、`map_terrain_texture_retained_total` 在 Go 數 GPU 貼圖的建立與保留；Rust 的世界圖在 CPU 合成，改數背景與地形層重建與沿用時涉及的不重複地形圖數。`map_gpu_reused_total` 是 `compose` 輸入逐項相同的沿用次數，與 Go 的 `cacheable` 條件不同 | 兩邊的計數不能逐項對照，只能看趨勢 |
+| `perf-graphics-library` | `graphics_library` 在 Go 是 `ebiten.ReadDebugInfo` 的名稱。Rust 的 CPU 繪製模式讀不到渲染世界的轉接器，寫 `Unknown`；GPU 模式取 wgpu 後端名稱 | 值不同，欄位在 |
+| `perf-close-error` | Go `file.Close()` 的錯誤會記錄；Rust 以 `Drop` 關閉，看不到關閉錯誤。寫入每次一個 `write_all`，寫入錯誤照 Go 記下 | 只影響關閉時的錯誤訊息 |
+| `perf-open-error-text` | 開檔失敗的訊息沿用作業系統錯誤文字（`File exists (os error 17)`），不是 Go `*PathError` 的 `file exists`；前綴 `效能觀測輸出：` 相同 | 文字不同 |
+| `perf-final-draw` | Rust 沒有 `DrawFinalScreen` 的掛鉤，`finals` 在這一幀的畫面交給渲染世界之後計數 | 同一秒的取樣邊界可能差一幀 |
+| `audit-money-presented` | Go 只在 `DrawFinalScreen` 真的畫了金幣面板後才寫 `facility_money_presented`（`presented` 旗標）；Rust 的圖層建構只有 `&self`，不回寫旗標，`money` 有值就寫 | 金幣面板建立但沒有被畫到的幀，Rust 多寫一個欄位 |
+| `audit-hd-world-gate` | Go 的 `hd_world` 比對合成器的主題與目前主題；Rust 的 HD 地圖合成器在換主題時一併丟棄，只看合成器是否存在。戰鬥合成器改比主題序號 | 等價 |
+| `audit-lines-nil` | `system_info_lines` 的內層切片在 Go 可以是 nil（`null`），Rust 的 `Vec` 分不出 nil 與空，空的寫 `[]` | 空列的寫法不同 |
+| `audit-cmd29-clone` | 指令 24、29 的 `modernFrame()` 在 Rust 回傳新建的畫格（Go 是指標），稽核每次呼叫重建一份 | 只有成本 |
+| `audit-overlay-no-image` | Go 對沒有圖的治療覆蓋層取 `Image.Pix` 會 panic；Rust 的 `rgba_sha256` 寫 `null`，不捏造雜湊 | Go 在這種情形會當機 |
+| `terrain-ready-nonblocking` | Go 的 `terrainHDMapReady` 等鎖、等到別的執行緒解完才回 `true`；Rust 的 `ModernTerrainArt::ready` 用 `try_lock`，鎖被持有時回 `false`，呼叫端起暖機執行緒排在後面，解完後同樣往下切換 | 結果相同，更新執行緒不會被卡住 |
+| `skykey-requires-opening` | Rust 的天空之鑰圖庫放在 `ModernOpening` 內，清冊有天空之鑰但沒有任何開場圖庫時 `ModernOpening::load` 回 `None`，天空之鑰一併不載入；Go 的天空之鑰在主題集合，不依賴開場 | 只影響「有天空之鑰、沒有開場」的圖包，正式圖包兩者都有 |
+
+#### 驗證
+
+2026-12-05，工作樹 `work/wt-perf`（`af384f85` 之上），建置目錄 `target-wt-perf`（release 與 debug 放在同一個目錄）。
+
+| 命令 | 結果 |
+|---|---|
+| `tools/rust_game_test.sh`（fd2-game） | `cargo fmt --check`、`cargo clippy --all-targets -D warnings` 通過；`cargo test` 1119 passed、0 failed、61 ignored（基線 1082 加 37 項，ignored 不變） |
+| `cargo clippy --offline --locked -p fd2-app --all-targets -- -D warnings`、`cargo test --offline --locked -p fd2-app` | 通過；53 passed、0 failed、1 ignored |
+| `tools/rust_r6_facility.sh`（私人 HD 圖包） | 39 passed |
+| `tools/rust_parity_all.sh`（30 章重播，收據 `work/rust-parity-all-wt-perf`） | 失敗 0 章；`summary.tsv` 取第 1、2、3、5 欄與基線 `rust-parity-all-0abad3d5` 比對，無差異 |
+| `tools/rust_r6_theme_window.sh`，`FD2_R6_PERFORMANCE=1`（收據 `work/r6-window-wt-perf-r4`：f2、cold、missing；`work/r6-window-wt-perf-r6`：toggle、interface-cold、no-font，以 r4 為基準目錄；同一個 release 執行檔） | 六段 PASS |
+
+- `Cargo.lock` 沒有變動，沒有新增套件。
+- 30 章重播以預設設定（原版介面）跑，只證明原版模式沒有改變；效能觀測、稽核欄位與沒有 HD 素材的啟動降級不在這條路徑上，由單元測試與視窗測試承擔。
+- 效能報告：視窗測試每一段各寫一份 `<模式>-performance.jsonl`（`O_EXCL`、權限 `0600`），欄位與型別如「效能觀測」一節。畫面在軟體繪製（llvmpipe）下，`graphics_library` 是 `Unknown`、`map_raster_size` 是 `[0,0]`，場景只有 `world-or-ui`（標題與序幕）。視窗測試以 `docker stop` 結束行程，外殼不是以 `AppExit::Success` 離開，所以報告沒有 `final: true` 的最後一行，與 Go 被信號終止時相同。
+- `tools/rust_r6_theme_window.sh` 的改動：新增 `FD2_R6_PERFORMANCE`（每段各設一份 `FD2_PERFORMANCE_REPORT`）；新增時間旋鈕 `FD2_WINDOW_KEY_HOLD`（按鍵按住秒數，預設 0.45）、`FD2_WINDOW_HOVER`（工具列懸停秒數，預設 0.6）、`FD2_WINDOW_WAIT_SCALE`（各種等待上限的倍率，預設 1），並把原本沒有傳進驅動容器的 `FD2_WINDOW_CLICK_HOLD` 傳進去。預設值全部不變。
+- 旋鈕的用途：腳本的預設時間是照幀間隔 0.12 到 1.8 秒訂的。驗證時主機一分鐘平均負載 20 到 55（14 核，同時有其他工作），軟體繪製的幀間隔 0.2 到 2.7 秒，預設時間下按鍵、工具列點擊與等待上限會不足（標題選單沒有抵達、工具列點擊落在標題畫面上、序幕對白等不到）。收據用 `FD2_WINDOW_KEY_HOLD=1.5`、`FD2_WINDOW_CLICK_HOLD=4` 跑 f2、cold、missing，再加 `FD2_WINDOW_HOVER=6`、`FD2_WINDOW_WAIT_SCALE=3` 跑 toggle、interface-cold、no-font。主機安靜時預設值即可，沒有以預設值在安靜主機上重跑。
+
+#### 仍未完成
+
+- 鍵盤 F2、F11 仍退役（`b330e787`），Go 的 `keyJustPressed(F2/F11)`（`main.go:8445`～`8450`）沒有對應。
+- `FD2_PERFORMANCE_CPU_PROFILE` 沒有對應（`perf-cpu-profile`）。
+- HD 介面下的地圖、戰鬥、對白、設施與整備畫面沒有經真實視窗逐章操作，只有單元測試與 `real_art_*`。
+- 整備畫面每幀 20 到 26 ms（優化加除錯資訊建置）沒有處理；Go 的對應數字沒有量。
+- 視窗測試在軟體繪製的幀間隔超過約 2 秒時，工具列收起（90 個 Update）的 180 秒上限不夠，要空一點的主機或加大 `FD2_WINDOW_WAIT_SCALE`。
+- 沒有 HD 素材的主題包只用合成的最小圖包測試，沒有用真實的非 HD 圖包驗證；介面、地圖與戰鬥在這種圖包下的畫面沒有逐章操作。
 
 ## fd2-tools 截圖模式
 

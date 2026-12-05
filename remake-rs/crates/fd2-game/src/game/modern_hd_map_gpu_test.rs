@@ -215,3 +215,44 @@ fn hud_changes_invalidate_the_reused_world() {
     let pixel = gpu.world.as_ref().unwrap().read_pixels()[((710 * 1920 + 910) * 4) as usize..][..4].to_vec();
     assert_eq!(pixel, [40, 50, 60, 255]);
 }
+
+/// 效能觀測計數（`performance_trace.go` 讀的 `rendered`、`reused`、`terrainUploaded`、`terrainRetained`）：
+/// 整張世界圖重畫與沿用各數一次；背景＋地形層重建數不重複的地形圖，沿用時計入保留。
+#[test]
+fn performance_counters_count_renders_reuse_and_terrain_images() {
+    let theme = ModernStoryPortraitSet {
+        has_hd: true,
+        map_sprites_hd: [(3, vec![Some(gradient(144, 144, 1)), Some(gradient(144, 144, 2))])].into(),
+        ..Default::default()
+    };
+    let counters = |gpu: &ModernHDMapGPU| (gpu.rendered, gpu.reused, gpu.terrain_uploaded, gpu.terrain_retained);
+    let mut gpu = ModernHDMapGPU::default();
+    assert_eq!(counters(&gpu), (0, 0, 0, 0));
+    let ground = terrain(10);
+    gpu.compose(&frame(ground.clone(), 0, 120), &theme, None).unwrap();
+    assert_eq!(counters(&gpu), (1, 0, 6, 0), "第一張：重畫、六張地形圖都是新的");
+    gpu.compose(&frame(ground.clone(), 0, 120), &theme, None).unwrap();
+    assert_eq!(counters(&gpu), (1, 1, 6, 0), "輸入相同：整張沿用，地形計數不動");
+    gpu.compose(&frame(ground.clone(), 1, 120), &theme, None).unwrap();
+    assert_eq!(counters(&gpu), (2, 1, 6, 6), "只有單位變：重畫世界，背景地形層沿用");
+    gpu.compose(&frame(terrain(30), 1, 120), &theme, None).unwrap();
+    assert_eq!(counters(&gpu), (3, 1, 12, 6), "地形換了：背景地形層重建");
+    // 同一張圖畫在多個位置只算一張。
+    let shared = gradient(144, 144, 5);
+    let repeated: Vec<ModernHDTerrainDraw> = (0..6)
+        .map(|i| ModernHDTerrainDraw {
+            image: if i % 2 == 0 { shared.clone() } else { gradient(144, 144, 60 + i as u8) },
+            rect: rect(24 + i * 144, 24, 24 + (i + 1) * 144, 168),
+            frame: i,
+            work_offset: 0,
+            scale_to_rect: false,
+        })
+        .collect();
+    let repeated = frame(repeated, 1, 120);
+    gpu.compose(&repeated, &theme, None).unwrap();
+    assert_eq!(counters(&gpu), (4, 1, 12 + 4, 6), "共用的圖只算一次（1 張共用加 3 張各自的）");
+    // 指令環畫在世界圖上之後作廢（Go `frameValid = false`）：同樣的輸入也要重畫，背景地形層沿用。
+    gpu.last = None;
+    gpu.compose(&repeated, &theme, None).unwrap();
+    assert_eq!(counters(&gpu), (5, 1, 16, 6 + 4));
+}

@@ -363,6 +363,8 @@ fn direct_pix_sites_are_reviewed() {
         // 結局合成器輸出的 `go_image::Rgba.pix` 交給 `write_pixels`，不是畫面目標。
         ("game/ending_preview.rs", 2),
         ("game/font.rs", 2),
+        // 稽核列對 HD 世界的地形、前景與治療覆蓋層算 SHA-256，只讀主題載入的圖，不是畫面目標。
+        ("game/input_audit_trace.rs", 3),
         ("game/main.rs", 3),
         // 設施場景圖層的 CPU 預先合成：讀載入的圖，寫新建的離屏面、裁切複本與整備名冊變暗的複本，都不是
         // `Game::draw` 的畫面目標。

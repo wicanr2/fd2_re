@@ -1174,7 +1174,7 @@ impl ParityReplay {
         let g = &mut self.d.g;
         let (source, ok) = g.compose_native_town_frame();
         if ok {
-            g.prep_prompt_source = source;
+            g.prep_prompt_source = Arc::new(source);
         }
         g.camp.as_mut().expect("campaign").advance(&format!("opt{selection}"));
         g.enter_node();

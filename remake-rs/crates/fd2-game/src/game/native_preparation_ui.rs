@@ -220,7 +220,7 @@ impl Game {
         let preparation_text = self.snapshot_native_preparation_transition(&self.prep_prompt_source, false, 0, true);
         self.native_class_ui_job = Some(NativeClassUIJob {
             frames,
-            restore: self.prep_prompt_source.clone(),
+            restore: self.prep_prompt_source.to_vec(),
             after,
             preparation_text,
             ..Default::default()
@@ -457,7 +457,7 @@ impl Game {
                     &question,
                     &ui.choices,
                 )?,
-                restore: source.clone(),
+                restore: source.to_vec(),
                 after,
                 preparation_text: self.snapshot_native_preparation_transition(source, true, 0, true),
                 ..Default::default()
@@ -492,7 +492,7 @@ impl Game {
         let job = if after.is_some() {
             NativeClassUIJob {
                 frames: campaign::native_class_list_closing_frames(source, &dialogue)?,
-                restore: source.clone(),
+                restore: source.to_vec(),
                 after,
                 preparation_text: self.snapshot_native_preparation_transition(source, false, 0, true),
                 ..Default::default()

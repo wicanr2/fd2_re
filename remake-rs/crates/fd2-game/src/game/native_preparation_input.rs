@@ -133,7 +133,7 @@ impl Game {
                 if town_backed {
                     self.close_preparation_prompt_then(|| {
                         Box::new(|g: &mut Game| {
-                            g.prep_prompt_source = Vec::new();
+                            g.prep_prompt_source = Arc::default();
                             leave_preparation(g, "cancel");
                         })
                     });
@@ -161,7 +161,7 @@ impl Game {
                 } else if self.prep_confirm_sel != 0 {
                     self.close_preparation_prompt_then(|| {
                         Box::new(|g: &mut Game| {
-                            g.prep_prompt_source = Vec::new();
+                            g.prep_prompt_source = Arc::default();
                             leave_preparation(g, "cancel");
                         })
                     });
@@ -172,7 +172,7 @@ impl Game {
                                 game.restart_preparation_selection();
                             } else {
                                 game.finish_native_preparation_departure(Box::new(|game| {
-                                    game.prep_prompt_source.clear();
+                                    game.prep_prompt_source = Arc::default();
                                     leave_preparation(game, "confirm");
                                 }));
                             }

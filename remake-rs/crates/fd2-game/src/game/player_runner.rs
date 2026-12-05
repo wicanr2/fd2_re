@@ -250,6 +250,16 @@ impl PlayerRunner {
         std::mem::take(&mut self.game.fullscreen_toggle_requested)
     }
 
+    /// 效能觀測（`FD2_PERFORMANCE_REPORT`）：Go `performanceTrace.sample` 讀的計數。
+    pub fn performance_probe(&self) -> PerformanceProbe {
+        self.game.performance_probe()
+    }
+
+    /// 效能觀測：這個顯示幀畫完之後的場景（Go `performanceTrace.Draw`）。
+    pub fn performance_scene(&self) -> PerformanceScene {
+        self.game.performance_scene()
+    }
+
     /// 診斷用：Go `g.frame`（每次 `Update` 加 1）。
     pub fn game_frame(&self) -> i64 {
         self.game.frame

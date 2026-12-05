@@ -61,7 +61,7 @@ impl Game {
             .prep_town_source
             .as_ref()
             .filter(|source| {
-                source.variant == variant && source.selection == 2 && source.indexed == self.prep_prompt_source
+                source.variant == variant && source.selection == 2 && source.indexed == *self.prep_prompt_source
             })
             .cloned();
         let mut frames = Vec::with_capacity(11);

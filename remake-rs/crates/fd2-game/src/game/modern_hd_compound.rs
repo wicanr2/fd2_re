@@ -29,6 +29,9 @@ pub(crate) trait ModernHDCommandBank {
     /// 群組的畫格表；這個庫沒有該群組時回 `None`。
     fn group_mut(&mut self, group: ModernHDGroup) -> Option<&mut Vec<NativeCompoundPresentedFrame>>;
 
+    /// [`ModernHDCommandBank::group_mut`] 的唯讀版（輸入稽核用，稽核只有 `&self`）。
+    fn group(&self, group: ModernHDGroup) -> Option<&Vec<NativeCompoundPresentedFrame>>;
+
     /// Go `sourceFrames()` 的順序：prelude、actor、pulse、handler、tail。
     fn source_frames(&self) -> Vec<&NativeCompoundPresentedFrame>;
 
@@ -47,8 +50,17 @@ pub(crate) trait ModernHDFrameJob {
 
     fn hd_bank_mut(&mut self) -> Option<&mut Self::Bank>;
 
+    /// [`ModernHDFrameJob::hd_bank_mut`] 的唯讀版。
+    fn hd_bank(&self) -> Option<&Self::Bank>;
+
     /// Go `modernFrame()`：目前階段與畫格序號對應的畫格；沒有或越界回 `None`。
     fn modern_frame_slot(&self) -> Option<(ModernHDGroup, usize)>;
+
+    /// Go `modernFrame()` 的唯讀結果（輸入稽核讀 `hdPhase` 與 `hdSources`）。
+    fn modern_frame_ref(&self) -> Option<&NativeCompoundPresentedFrame> {
+        let (group, index) = self.modern_frame_slot()?;
+        self.hd_bank()?.group(group)?.get(index)
+    }
 }
 
 // `modern_hd_command_frame`／`modern_hd_command_figure`（Go `modern_hd_command0.go:35`、`38`）在 `native_command28_presentation.rs`。

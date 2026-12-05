@@ -513,7 +513,7 @@ fn town_background_text_is_clipped_outside_the_preparation_writes() {
     // 來源不符：沒有發布，兩份擷取都清空，文字層不變。
     fresh_text(&mut game);
     capture.lock().runs.push(ModernHDTextRun::default());
-    let mut wrong = source.clone();
+    let mut wrong = source.to_vec();
     wrong[0] ^= 255;
     assert!(!game.draw_modern_hd_preparation_background(
         &mut screen,
@@ -751,7 +751,7 @@ fn status_panel_paints_the_icons_and_follows_the_selection() {
             "unselecting" => g.prep_selecting = false,
             "selection" => g.prep_sel = -1,
             "no-text" => g.modern_hd_text = None,
-            "source" => g.prep_prompt_source.truncate(10),
+            "source" => Arc::make_mut(&mut g.prep_prompt_source).truncate(10),
             "panel" => g.native_preparation_ui.as_mut().unwrap().roster.as_mut().unwrap().upper_right.pixels[0] ^= 1,
             "prompt" => g.prep_ids.clear(),
             _ => g.font = None,

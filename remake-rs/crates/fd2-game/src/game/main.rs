@@ -228,7 +228,9 @@ pub struct Game {
     /// 固定雜湊截圖專用；一般玩家路徑永不設定
     pub(crate) prep_shot_cycle_frozen: bool,
     /// 0x1956b 前的 town 畫面或 0x2cc04 黑色來源
-    pub(crate) prep_prompt_source: Vec<u8>,
+    /// 整備出口提示與城鎮傳送的底圖（320×200 索引色）。以 `Arc` 共用：Go 把同一片切片傳給各繪圖函式，Rust 的繪圖函式要同時
+    /// 借用 `&mut self`，改成複製參照而不是複製 64000 位元組（KNOWN_DIFFERENCES `town-source-prompt-copy` 已消除）。
+    pub(crate) prep_prompt_source: Arc<Vec<u8>>,
     pub(crate) prep_town_source: Option<Arc<NativeTownFrameSource>>,
     pub(crate) prep_dialogue_hd: Option<Arc<ModernHDPreparationDialogue>>,
     pub(crate) facility_dialogue_hd: Option<ModernHDFacilityDialogue>,
@@ -5207,12 +5209,12 @@ impl Game {
         if n.is_none_or(|n| n.cancel.is_empty()) {
             // 0x2cc04 clears the complete VGA target before the standalone
             // FDTXT 0x19a record prompt.
-            self.prep_prompt_source = vec![0u8; 320 * 200];
+            self.prep_prompt_source = Arc::new(vec![0u8; 320 * 200]);
             self.prep_town_source = None;
         } else if self.prep_prompt_source.len() != 320 * 200 {
             // A town-backed prompt must retain its actual town frame; never
             // substitute a black or modern background for missing provenance.
-            self.prep_prompt_source = Vec::new();
+            self.prep_prompt_source = Arc::default();
         }
         self.begin_native_preparation_prompt_opening();
     }
@@ -10549,10 +10551,21 @@ pub(crate) fn load_game() -> Option<Game> {
         }
     }
     if g.load_err.is_empty() {
-        let plan = plan_startup_theme(modern_theme_startup_deferred(), modern_art, &mode, &configured.interface_mode);
+        let deferred = modern_theme_startup_deferred();
+        // Go 先載入主題包（錯誤直接結束）再決定介面模式；Rust 先載入、決定模式，最後才安裝（安裝要用到地圖與單位）。
+        let mut startup_art = None;
+        if modern_art && !deferred {
+            match load_theme_art() {
+                Ok(art) => startup_art = Some(art),
+                Err(err) => g.load_err = format!("modern theme: {err}"),
+            }
+        }
+        let has_hd = startup_art.as_ref().is_some_and(|art| art.set.has_hd);
+        let plan = plan_startup_theme(deferred, modern_art, has_hd, &mode, &configured.interface_mode);
         g.interface_mode = plan.interface_mode.clone();
-        if plan.sync_art
-            && let Err(err) = g.load_startup_modern_theme()
+        if g.load_err.is_empty()
+            && let Some(art) = startup_art
+            && let Err(err) = g.install_startup_modern_theme(art)
         {
             g.load_err = format!("modern theme: {err}");
         }
@@ -10589,18 +10602,20 @@ pub(crate) struct StartupThemePlan {
     pub(crate) sync_cache: bool,
 }
 
-/// `deferred` 是 [`modern_theme_startup_deferred`]；`modern_art` 是 `FD2_THEME` 或設定指定現代手繪；`env_mode` 是
-/// `FD2_INTERFACE_MODE`；`configured_mode` 是設定檔的 `interface_mode`（空字串表示沒有指定）。
+/// `deferred` 是 [`modern_theme_startup_deferred`]；`modern_art` 是 `FD2_THEME` 或設定指定現代手繪；`sync_has_hd` 是同步
+/// 載入的主題有沒有 HD 素材（Go `modernStoryPortraits.hasHD`，只在同步載入時有意義，延後或沒有載入時傳 `false`）；
+/// `env_mode` 是 `FD2_INTERFACE_MODE`；`configured_mode` 是設定檔的 `interface_mode`（空字串表示沒有指定）。
 ///
 /// Go：`main.go:11683`，`loadGame`。照 Go 的順序：
 /// 1. 一般啟動（`deferred`）時，設定指定 HD 美術改成背景載入，這時不安裝主題。
-/// 2. 介面模式取環境變數，沒有就取設定。兩者都沒有指定時，預設原版；美術同步載入成功（`load_theme_art` 保證有 HD 素材，
-///    Go 看 `hasHD`）就是 HD；美術延後時改記 `InterfaceAuto`，主題載入完成後看有沒有 HD 素材。
+/// 2. 介面模式取環境變數，沒有就取設定。兩者都沒有指定時，預設原版；美術同步載入且主題有 HD 素材（Go 看 `hasHD`）才是
+///    HD，沒有 HD 素材的主題包照樣載入、介面維持原版；美術延後時改記 `InterfaceAuto`，主題載入完成後看有沒有 HD 素材。
 /// 3. 一般啟動時，介面是 HD 但主題還沒載入（延後時快取一定是空的）：以原版進入，記下補做介面切換。
 /// 4. 介面是 HD、不換美術、也不是延後時：同步把主題包載進快取。
 pub(crate) fn plan_startup_theme(
     deferred: bool,
     modern_art: bool,
+    sync_has_hd: bool,
     env_mode: &str,
     configured_mode: &str,
 ) -> StartupThemePlan {
@@ -10609,7 +10624,8 @@ pub(crate) fn plan_startup_theme(
     let mut interface_mode = if env_mode.is_empty() { configured_mode } else { env_mode }.to_string();
     let mut defer_interface = None;
     if interface_mode.is_empty() {
-        interface_mode = if sync_art { PLAYER_INTERFACE_HD } else { PLAYER_INTERFACE_ORIGINAL }.to_string();
+        interface_mode =
+            if sync_art && sync_has_hd { PLAYER_INTERFACE_HD } else { PLAYER_INTERFACE_ORIGINAL }.to_string();
         if defer_art {
             defer_interface = Some(ModernThemePending::InterfaceAuto);
         }

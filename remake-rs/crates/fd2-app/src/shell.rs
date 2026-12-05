@@ -36,8 +36,9 @@ use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured, save_to_dis
 use bevy::window::{MonitorSelection, PresentMode, PrimaryWindow, WindowMode, WindowResolution};
 use bevy::winit::{UpdateMode, WinitSettings};
 use fd2_game::game::{
-    AudioVoice, Key as GameKey, Picture, RawDevices, VoiceSlot, WINDOW_PANEL_DEPTH, WINDOW_PORTRAIT_DEPTH, WindowLayer,
-    WindowLayerBand, WindowPortrait, display_list, window_layer_depths,
+    AudioVoice, EngineStats, Key as GameKey, PerformanceSnapshot, PerformanceTrace, Picture, RawDevices, VoiceSlot,
+    WINDOW_PANEL_DEPTH, WINDOW_PORTRAIT_DEPTH, WindowLayer, WindowLayerBand, WindowPortrait, display_list,
+    performance_report_path, window_layer_depths,
 };
 use fd2_game::{PlayerRunner, RunnerStep};
 use serde_json::json;
@@ -88,6 +89,8 @@ struct Shell {
     last_drive: Option<Instant>,
     /// `FD2_FRAME_TIMING=1` 時的每幀耗時統計（只觀測，不影響繪製）。
     frame_timing: Option<FrameTiming>,
+    /// `FD2_PERFORMANCE_REPORT=<路徑>` 時的效能觀測（Go `performanceTrace`，`performance_trace.go`）。
+    performance: Option<PerformanceTrace>,
 }
 
 struct PosterSprite {
@@ -163,6 +166,22 @@ pub fn run() -> AppExit {
     if !runner.load_error().is_empty() {
         eprintln!("loadGame：{}", runner.load_error());
     }
+    // Go `main.go:13529`：`loadGame` 與海報、`SetTPS` 之後、開視窗（`RunGame`）之前開 `FD2_PERFORMANCE_REPORT`，
+    // 失敗就結束（`log.Fatal`，結束碼 1）。起點時間因此不含載入。CPU 剖析失敗即關閉（`perf-cpu-profile`）。
+    let performance = match performance_report_path(&|key| std::env::var(key).ok()) {
+        Ok(None) => None,
+        Ok(Some(path)) => match PerformanceTrace::open(std::path::Path::new(&path), Instant::now()) {
+            Ok(trace) => Some(trace),
+            Err(err) => {
+                eprintln!("{err}");
+                return AppExit::from_code(1);
+            }
+        },
+        Err(err) => {
+            eprintln!("{err}");
+            return AppExit::from_code(1);
+        }
+    };
     let (w, h) = script.as_ref().map_or(((runner.layout().0 as u32) * 2, LOGICAL_H * 2), |(s, _)| s.window);
     let started = Instant::now();
     let script = script.map(|(script, out)| ScriptRun {
@@ -207,6 +226,7 @@ pub fn run() -> AppExit {
         gpu: None,
         last_drive: None,
         frame_timing: std::env::var_os("FD2_FRAME_TIMING").is_some_and(|v| v == "1").then(FrameTiming::default),
+        performance,
     };
     // 腳本模式不等垂直同步、視窗沒有焦點也連續更新：顯示幀與牆鐘無關（每幀的 Update 次數由腳本決定），
     // 只影響跑完腳本要多久。一般模式照 Bevy 預設（垂直同步，同 Ebiten 預設）。
@@ -242,7 +262,44 @@ pub fn run() -> AppExit {
         .add_systems(Startup, setup)
         .add_systems(First, inject_script_input)
         .add_systems(Update, (raw_gamepad_axes, drive).chain())
+        .add_systems(Last, close_performance_trace)
         .run()
+}
+
+/// Go `performanceTrace.Close`（`main.go:13536` 的 `defer`）：正常結束（`ebiten.Termination`、視窗關閉）時補寫最後一段並關檔。
+/// 錯誤結束（Go 的 `log.Fatal`）不執行 `defer`，所以只在 `AppExit::Success` 時關閉。
+fn close_performance_trace(mut shell: NonSendMut<Shell>, mut exits: MessageReader<AppExit>) {
+    if !exits.read().any(|exit| exit.is_success()) {
+        return;
+    }
+    let shell = &mut *shell;
+    if let Some(mut trace) = shell.performance.take() {
+        let snapshot = || performance_snapshot(&shell.runner, &shell.clock, shell.gpu.as_ref());
+        if let Err(err) = trace.close(Instant::now(), snapshot) {
+            eprintln!("效能觀測結束：{err}");
+        }
+    }
+}
+
+/// Go `sample` 取的引擎統計與遊戲計數。
+fn performance_snapshot(runner: &PlayerRunner, clock: &EbitenClock, gpu: Option<&ShellGpu>) -> PerformanceSnapshot {
+    PerformanceSnapshot {
+        engine: EngineStats {
+            actual_fps: clock.actual_fps(),
+            actual_tps: clock.actual_tps(),
+            graphics_library: graphics_library(gpu.and_then(|gpu| gpu.adapter.as_deref())),
+        },
+        probe: runner.performance_probe(),
+    }
+}
+
+/// Go `ebiten.ReadDebugInfo(...).GraphicsLibrary.String()` 的對應：GPU 模式取轉接器 JSON 的 `backend`
+/// （wgpu 的後端名稱，例如 `Vulkan`），其餘寫 `Unknown`（KNOWN_DIFFERENCES `perf-graphics-library`）。
+fn graphics_library(adapter: Option<&str>) -> String {
+    adapter
+        .and_then(|json| serde_json::from_str::<serde_json::Value>(json).ok())
+        .and_then(|value| value.get("backend").and_then(|backend| backend.as_str().map(str::to_owned)))
+        .unwrap_or_else(|| "Unknown".to_string())
 }
 
 fn setup(mut commands: Commands, mut images: ResMut<Assets<Image>>, mut shell: NonSendMut<Shell>) {
@@ -496,7 +553,18 @@ fn drive(
         if i == 1 {
             raw.devices.wheel_y = 0.0;
         }
-        match runner.update(&raw) {
+        // Go `performanceTrace.Update`：之前的寫入失敗就先回報，不再執行遊戲的 Update。
+        if let Some(Err(err)) = shell.performance.as_ref().map(PerformanceTrace::pre_update) {
+            eprintln!("Update：{err}");
+            exit.write(AppExit::from_code(1));
+            return;
+        }
+        let step = runner.update(&raw);
+        // 遊戲 Update 回錯誤或要求結束時，Go 同樣先計數、取樣才回傳。
+        if let Some(trace) = shell.performance.as_mut() {
+            trace.after_update(Instant::now(), || performance_snapshot(runner, &shell.clock, shell.gpu.as_ref()));
+        }
+        match step {
             Ok(RunnerStep::Continue) => {}
             Ok(RunnerStep::Terminated) => {
                 exit.write(AppExit::Success);
@@ -582,6 +650,12 @@ fn drive(
             t_draw.elapsed().as_secs_f64() * 1e3,
             hd_world.is_some(),
         );
+    }
+    // Go `performanceTrace.Draw` 與 `DrawFinalScreen`：畫完計一次場景，交出畫面計一次最終繪製。Bevy 沒有
+    // `DrawFinalScreen` 的掛鉤，改在這一幀的畫面交給渲染世界之後計數（KNOWN_DIFFERENCES `perf-final-draw`）。
+    if let Some(trace) = shell.performance.as_mut() {
+        trace.record_draw(shell.runner.performance_scene());
+        trace.record_final_screen();
     }
     if let Some(pix) = pix {
         shell.last_frame = pix;
@@ -1096,5 +1170,21 @@ fn place_sprite(
     let t = Vec3::new(cx / sf, -cy / sf, 0.0);
     if transform.translation != t {
         transform.translation = t;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 繪圖庫名稱：GPU 模式取轉接器 JSON 的 `backend`，其餘（CPU 模式、轉接器還沒就緒、格式不符）寫 `Unknown`。
+    #[test]
+    fn graphics_library_reads_the_wgpu_backend_name() {
+        let adapter = r#"{"name":"llvmpipe","backend":"Vulkan","device_type":"Cpu"}"#;
+        assert_eq!(graphics_library(Some(adapter)), "Vulkan");
+        assert_eq!(graphics_library(None), "Unknown");
+        assert_eq!(graphics_library(Some("not json")), "Unknown");
+        assert_eq!(graphics_library(Some(r#"{"name":"x"}"#)), "Unknown");
+        assert_eq!(graphics_library(Some(r#"{"backend":3}"#)), "Unknown");
     }
 }

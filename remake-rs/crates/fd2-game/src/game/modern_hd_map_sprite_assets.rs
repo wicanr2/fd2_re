@@ -159,8 +159,12 @@ impl ModernStoryPortraitSet {
                 return Err(game_err!("modern map sprite {group}: duplicate catalog group"));
             }
         }
+        // Go `validateModernHDMapSpriteParents`：沒有任何 HD 小人物就不檢查集合完整與腳底對齊（24 像素的父層可以是任何
+        // 子集，包含沒有）；有 HD 的話，父層與 HD 兩邊都要涵蓋每一個有像素的來源組。
         let expected = (0..fdicon::NATIVE_SOURCE_GROUP_COUNT).filter(|&id| fdicon::native_source_group_has_pixels(id));
-        if !parents.keys().copied().eq(expected.clone()) || !children.keys().copied().eq(expected) {
+        if !children.is_empty()
+            && (!parents.keys().copied().eq(expected.clone()) || !children.keys().copied().eq(expected))
+        {
             return Err(game_err!("modern map sprite: incomplete parent or HD collection"));
         }
         let base = read_sprites(&parents, root)?;

@@ -96,7 +96,7 @@ pub(super) fn standalone_prep_game(set: Option<ModernStoryPortraitSet>) -> Optio
     let node = game.camp.as_ref().unwrap().node().cloned();
     game.setup_preparation(node.as_ref());
     finish_job(&mut game);
-    assert!(game.prep_town_source.is_none() && game.prep_prompt_source == vec![0u8; 64000]);
+    assert!(game.prep_town_source.is_none() && *game.prep_prompt_source == vec![0u8; 64000]);
     Some(game)
 }
 
@@ -200,7 +200,7 @@ fn transition_recipes_match_native_frames() {
             // live 狀態改動不影響已建立的配方。
             let before: Vec<_> =
                 (0..job.frames.len() as i64).map(|i| d.compose_frame(i, &d.source, font.as_ref())).collect();
-            game.prep_prompt_source[0] ^= 255;
+            Arc::make_mut(&mut game.prep_prompt_source)[0] ^= 255;
             game.prep_required_missing = None;
             let after: Vec<_> =
                 (0..job.frames.len() as i64).map(|i| d.compose_frame(i, &d.source, font.as_ref())).collect();
@@ -385,7 +385,7 @@ fn faults_fail_closed_to_the_native_preparation_frame() {
         let Some(mut game) = town_prep_game(2, Some(art_set())) else { return };
         match fault {
             "missing-descriptor" => game.prep_town_source = None,
-            "source-mismatch" => game.prep_prompt_source[0] ^= 255,
+            "source-mismatch" => Arc::make_mut(&mut game.prep_prompt_source)[0] ^= 255,
             "missing-hd" => {
                 game.modern_story_portraits.as_mut().unwrap().map_sprites_hd.remove(&50);
             }
@@ -701,4 +701,22 @@ fn hd_text_standalone_preparation_captures_text_and_restores_the_assets() {
     assert!(none.is_none());
     restore.unwrap()(&mut game);
     game.native_preparation_ui = saved;
+}
+
+/// 整備提示底圖以 `Arc` 共用（`town-source-prompt-copy`）：每幀取一份參照給繪圖函式，不複製 64000 位元組；暫時換底圖
+/// （Go `composeNativePreparationOnParts` 的 `defer` 還原）結束後放回的是同一份。
+#[test]
+fn prompt_source_is_shared_by_reference_and_restored_by_identity() {
+    let mut game = Game { prep_prompt_source: Arc::new(vec![3u8; 64000]), ..Default::default() };
+    let shared = game.prep_prompt_source.clone();
+    assert!(Arc::ptr_eq(&shared, &game.prep_prompt_source), "複製參照而不是複製內容");
+    assert_eq!(Arc::strong_count(&shared), 2);
+    // 沒有整備素材時合成失敗，但換入與還原照樣發生。
+    let (frame, ok) = game.compose_native_preparation_on_parts(&[9u8; 64000], true, true);
+    assert!(!ok && frame.is_empty());
+    assert!(Arc::ptr_eq(&shared, &game.prep_prompt_source), "還原的不是原來那一份");
+    assert_eq!(Arc::strong_count(&shared), 2, "換入的暫存底圖沒有釋放");
+    // 長度不對（Go `len(source) != 320*200`）直接失敗，不碰底圖。
+    let (frame, ok) = game.compose_native_preparation_on_parts(&[9u8; 10], true, true);
+    assert!(!ok && frame.is_empty() && Arc::ptr_eq(&shared, &game.prep_prompt_source));
 }

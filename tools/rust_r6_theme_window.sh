@@ -58,11 +58,13 @@ window() {
     "${fonts[@]}" \
     --mount "type=bind,source=$out,target=/out" \
     --mount "type=bind,source=$out/socket,target=/tmp/.X11-unix" \
-    -e "PROFILE=$profile" -e "MODE=$mode" -e "FD2_MODERN_THEME_PACK=$pack" \
+    -e "PROFILE=$profile" -e "MODE=$mode" -e "FD2_MODERN_THEME_PACK=$pack" -e "PERFORMANCE=${FD2_R6_PERFORMANCE:-}" \
     -e DISPLAY=:96 -e FD2_CAMPAIGN=canonical -e FD2_REQUIRE_ORIGINAL=1 -e FD2_MUTE=1 -e FD2_SEED=4 \
     -e FD2_CUTSCENE_LOG=1 -e "FD2_FRAME_TIMING=${FD2_FRAME_TIMING:-}" -e WGPU_BACKEND=vulkan -e LIBGL_ALWAYS_SOFTWARE=1 -e LP_NUM_THREADS=2 -e RUST_LOG=warn \
     -w / fd2-rust:1.99.1-r3 bash -euc '
       export XDG_DATA_HOME="/out/$PROFILE" XDG_CACHE_HOME=/tmp/fd2-cache FD2_ASSET_PACK=/tmp/pack
+      # FD2_R6_PERFORMANCE=1：每個模式各寫一份效能觀測（FD2_PERFORMANCE_REPORT，O_EXCL，檔名含模式，不會重複）。
+      if test -n "$PERFORMANCE"; then export FD2_PERFORMANCE_REPORT="/out/$MODE-performance.jsonl"; fi
       if [[ "$MODE" == native-save ]]; then export FD2_NATIVE_SAVE=/out/profile/FD2.SAV; fi
       mkdir -p "$FD2_ASSET_PACK"
       for path in /original/*; do ln -s "$path" "$FD2_ASSET_PACK/"; done
@@ -82,11 +84,11 @@ window() {
 }
 
 drive() {
-  timeout 1440s docker run "${common[@]}" --name "$name-driver" --memory 512m --cpus 1 \
+  timeout "$((1440 * ${FD2_WINDOW_WAIT_SCALE:-1}))s" docker run "${common[@]}" --name "$name-driver" --memory 512m --cpus 1 \
     --mount "type=bind,source=$out,target=/out" \
     --mount "type=bind,source=$out/socket,target=/tmp/.X11-unix,readonly" \
     "${native_reference[@]}" \
-    -e DISPLAY=:96 -e "MODE=$1" -e "CHECK_SHOP_PURCHASE=${FD2_R6_SHOP_PURCHASE:-0}" \
+    -e DISPLAY=:96 -e "MODE=$1" -e "FD2_WINDOW_KEY_HOLD=${FD2_WINDOW_KEY_HOLD:-}" -e "FD2_WINDOW_CLICK_HOLD=${FD2_WINDOW_CLICK_HOLD:-}" -e "FD2_WINDOW_HOVER=${FD2_WINDOW_HOVER:-}" -e "FD2_WINDOW_WAIT_SCALE=${FD2_WINDOW_WAIT_SCALE:-}" -e "CHECK_SHOP_PURCHASE=${FD2_R6_SHOP_PURCHASE:-0}" \
     -e "CHECK_SHOP_SELL=${FD2_R6_SHOP_SELL:-0}" -w /out fd2-promo-local:latest bash -euc '
       set -E
       trap "echo \"視窗測試 $MODE 失敗，腳本第 \$LINENO 行\" >&2" ERR
@@ -101,10 +103,14 @@ drive() {
       # 實測平均 120 到 840 ms、最長 1.8 秒（work/r6-window-20261205-dbg，FD2_FRAME_TIMING=1），所以按住 2.5 秒。
       # 這些點擊目標都在按下時動作，按久不會重複觸發。
       click_hold="${FD2_WINDOW_CLICK_HOLD:-2.5}"
+      # 各種「等到某事發生」的上限（次數或秒數）乘上這個倍率，預設 1；主機負載高、軟體繪製的幀間隔拉長時加大。
+      scale="${FD2_WINDOW_WAIT_SCALE:-1}"
       key() {
         xdotool windowfocus --sync "$wid"
         xdotool keydown "$1"
-        sleep 0.45
+        # 預設 0.45 秒。主機負載高、軟體繪製的幀間隔拉到 1.4 秒以上時，0.45 秒的按鍵會落在兩次取樣之間而遺失，
+        # 可用 FD2_WINDOW_KEY_HOLD 加長（與 FD2_WINDOW_CLICK_HOLD 同理）。
+        sleep "${FD2_WINDOW_KEY_HOLD:-0.45}"
         xdotool keyup "$1"
       }
       # 參數是工具列的邏輯 x 座標，對應 `player_toolbar.rs` 的 `BUTTONS`。2026-11-29 加入「能力」鈕後，
@@ -115,14 +121,15 @@ drive() {
         if [[ "$MODE" == loadslots* || "$MODE" == native-save ]]; then rest_x=30; rest_y=70; fi
         xdotool windowfocus --sync "$wid"
         xdotool mousemove --window "$wid" "$x" 2
-        sleep 0.6
+        # 工具列要幾個 Update 才滑出來；幀間隔拉長時 0.6 秒內還沒出現，按下去會落在標題畫面上。FD2_WINDOW_HOVER 可加長。
+        sleep "${FD2_WINDOW_HOVER:-0.6}"
         xdotool mousemove --window "$wid" "$x" 24 mousedown 1
         sleep "$click_hold"
         xdotool mouseup 1 mousemove --window "$wid" "$rest_x" "$rest_y"
         # 工具列在游標離開 90 個 Update 後收起。幀間隔超過 5/60 秒時時鐘每幀只跑一次 Update
         # （`fd2-app/src/clock.rs`，同 Ebiten），軟體繪製下要 10 到 75 秒，所以以時間為限等它收起。
         # 收起要連續兩次擷取都看到，兩次相隔超過一個幀間隔；只看一次會拿到還沒畫完的幀。
-        local collapsed=0 deadline=$((SECONDS + 180))
+        local collapsed=0 deadline=$((SECONDS + 180 * scale))
         while test "$SECONDS" -lt "$deadline"; do
           capture /tmp/fd2-toolbar.png
           if test "$(convert /tmp/fd2-toolbar.png -format "%[pixel:p{0,0}]" info:)" != "srgb(17,24,37)"; then
@@ -145,7 +152,7 @@ drive() {
         test "$status" -eq 1
       }
       first_visible_frame() {
-        for _ in $(seq 1 60); do
+        for _ in $(seq 1 $((60 * scale))); do
           capture "$1"
           if test "$(identify -format "%k" "$1")" -gt 1; then return; fi
           sleep 0.3
@@ -153,7 +160,7 @@ drive() {
         return 1
       }
       wait_for_change() {
-        for _ in $(seq 1 35); do
+        for _ in $(seq 1 $((35 * scale))); do
           sleep 0.6
           capture "$2"
           if different "$1" "$2"; then return; fi
@@ -162,7 +169,7 @@ drive() {
         return 1
       }
       wait_for_event() {
-        for _ in $(seq 1 "${2:-220}"); do
+        for _ in $(seq 1 "${2:-$((220 * scale))}"); do
           if grep -Fq "$1" "$MODE.log"; then return; fi
           sleep 0.5
         done
@@ -171,7 +178,7 @@ drive() {
       }
       wait_for_menu() {
         # 走正常開場的按鍵略過路徑。軟體 GPU 下完整播映可能大幅慢於 BIOS 節拍。
-        for _ in $(seq 1 90); do
+        for _ in $(seq 1 $((90 * scale))); do
           if grep -Fq "[cutscene] title menu ready" "$MODE.log"; then break; fi
           key Escape
           sleep 0.3
@@ -193,7 +200,7 @@ drive() {
         local field="$1" value="$2"
         local settings=profile/fd2_re/fd2_settings.json
         if [[ "$MODE" == loadslots-native ]]; then settings=empty/fd2_re/fd2_settings.json; fi
-        for _ in $(seq 1 160); do
+        for _ in $(seq 1 $((160 * scale))); do
           if test -f "$settings" && grep -q "\"$field\": $value" "$settings"; then
             echo "設定已寫入 $field=$value"
             return
@@ -212,7 +219,7 @@ drive() {
         same /tmp/title-actual.png /tmp/title-expected.png
       }
       wait_for_picture() {
-        for _ in $(seq 1 100); do
+        for _ in $(seq 1 $((100 * scale))); do
           sleep 0.6
           capture "$1"
           if same "$1" "$2"; then return; fi
@@ -585,7 +592,7 @@ drive() {
           # 按下速度鈕後游標直接移進選單，選單內的游標讓工具列保持展開。
           xdotool windowfocus --sync "$wid"
           xdotool mousemove --window "$wid" 746 2
-          sleep 0.6
+          sleep "${FD2_WINDOW_HOVER:-0.6}"
           xdotool mousemove --window "$wid" 746 24 mousedown 1
           sleep "$click_hold"
           xdotool mouseup 1 mousemove --window "$wid" 934 128

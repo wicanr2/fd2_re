@@ -7,21 +7,30 @@
 //! 結構（沒有 json 標籤）依宣告順序、nil 切片寫 `null`、空切片寫 `[]`、`float64` 用最短寫法。這裡的
 //! 型別把這幾點固定下來，輸出的位元組與 Go 同形（`BTreeMap` 保證鍵序，不依賴 serde_json 的 feature）。
 //!
-//! # 不移植的 HD 欄位
+//! # HD 欄位
 //!
-//! Rust 的 HD 狀態屬 R6，多半不存在，下列 Go 欄位不寫：`hd_theme`、`hd_texture_quality`、
-//! `hd_map_texture_quality`、`command_phase`、`command_source_layers`、`hd_timed_dialogue`、
-//! `hd_timed_phase`、`hd_timed_index`、`hd_battle`、`battle_hd_camera_active`、`battle_hd_impact_extra_ms`、
-//! `battle_body_job`、`battle_phase`、`battle_source_layers`、`hd_world*`、`hd_heal_overlays`、
-//! `facility_money_presented`、`gold_roll_*`（`modern_hd_gold_roll.go`）、
-//! `panel_transition`（三個來源都是 HD 面板文字快照）、`hd_text_runs`、`hd_gold_dialogue_rects`、
-//! `hd_overlay_*`、`movement_panel_presented`、`system_info_hd`、`system_info_picture_sha256`、
-//! `system_info_captions`、`system_info_lines`、`hd_opening`（Rust 沒有 `modernOpeningEnabled` 的對應）。
+//! Go 的 HD 欄位全部寫出（[`Game::insert_hd_audit`] 與各指令區塊後的 `audit_hd_frame`）：`hd_theme`、`hd_texture_quality`、
+//! `hd_map_texture_quality`、`command_phase`、`command_source_layers`、`hd_timed_dialogue`、`hd_timed_phase`、`hd_timed_index`、
+//! `hd_battle`、`battle_hd_camera_active`、`battle_hd_impact_extra_ms`、`battle_body_job`、`battle_phase`、
+//! `battle_source_layers`、`hd_world*`、`hd_heal_overlays`、`facility_money_presented`、`gold_roll_*`、`panel_transition`、
+//! `hd_text_runs`、`hd_gold_dialogue_rects`、`hd_overlay_*`、`movement_panel_presented`、`system_info_hd`、
+//! `system_info_picture_sha256`、`system_info_captions`、`system_info_lines`、`hd_opening`。
 //! 設施轉場的 `facility_success_presented`、`facility_service_menu_presented`、`facility_confirmation_presented`、
 //! `facility_reply_presented`、`church_confirmation_presented`、`facility_list_presented`（#330 第五片）由
 //! [`Game::insert_facility_transition_audit`] 寫入；它們只在 HD 繪製成功（`last_draw` 有值）時才出現，忠實模式沒有這些欄位。
-//! 對應的 Go 輔助函式 `physicalBattleAuditSources`、`modernBattleAuditLayers` 只服務這些欄位，不移植。
+//! 對應的 Go 輔助函式 `physicalBattleAuditSources` 與 `modernBattleAuditLayers` 是 `physical_battle_audit_sources`、
+//! `audit_battle_layers`。
+//!
+//! # 與 Go 不同的地方（KNOWN_DIFFERENCES）
+//!
+//! - `audit-money-presented`：Go 只在 `DrawFinalScreen` 真的畫了金幣面板之後才寫 `facility_money_presented`
+//!   （`presented` 旗標）。Rust 的圖層建構只有 `&self`，不回寫旗標，`money` 有值就寫（外殼每幀都消費圖層）。
+//! - `audit-hd-world-gate`：Go 的 `hd_world` 比對 `modernHDMapGPU.Theme == modernStoryPortraits`；Rust 的 HD 地圖合成器
+//!   在換主題時一併丟棄（`clear_modern_theme_view`），所以只看合成器是否存在。戰鬥合成器改比主題序號（`modern_theme_token`）。
+//! - `audit-lines-nil`：`system_info_lines` 的內層切片在 Go 可以是 nil（寫 `null`），Rust 的 `Vec` 分不出 nil 與空，空的寫 `[]`。
+//! - `audit-cmd29-clone`：指令 24、29 的 `modernFrame()` 在 Rust 回傳新建的畫格（Go 是指標），稽核每次呼叫重建一份。
 
+use super::modern_opening::{OpeningArchive, OpeningSource};
 use super::*;
 use crate::go_ebiten_keys::EbitenKey;
 use crate::go_json_float::go_json_float64;
@@ -129,7 +138,7 @@ impl AuditValue {
     }
 
     /// 寫成 Go `encoding/json` 的文字。非有限浮點數在 Go 是編碼錯誤、整列不寫，這裡回傳 `false`。
-    fn write_json(&self, out: &mut String) -> bool {
+    pub(crate) fn write_json(&self, out: &mut String) -> bool {
         match self {
             AuditValue::Null => out.push_str("null"),
             AuditValue::Bool(v) => out.push_str(if *v { "true" } else { "false" }),
@@ -343,24 +352,31 @@ impl Game {
             r.insert("command_target_fig", self.audit_battle_fig(j.target));
             r.insert("command_frame", j.frame.into());
             r.insert("command_pulse_black", j.pulse_black.into());
+            audit_hd_frame(&mut r, j.modern_frame_ref());
         }
         if let Some(j) = &self.native_cmd1_presentation {
             self.audit_damage_command(&mut r, 1, format!("{j:p}"), j.actor, j.plan.as_ref(), j.frame, j.pulse_black);
+            audit_hd_frame(&mut r, j.modern_frame_ref());
         }
         if let Some(j) = &self.native_cmd2_presentation {
             self.audit_damage_command(&mut r, 2, format!("{j:p}"), j.actor, j.plan.as_ref(), j.frame, j.pulse_black);
+            audit_hd_frame(&mut r, j.modern_frame_ref());
         }
         if let Some(j) = &self.native_cmd3_presentation {
             self.audit_damage_command(&mut r, 3, format!("{j:p}"), j.actor, j.plan.as_ref(), j.frame, j.pulse_black);
+            audit_hd_frame(&mut r, j.modern_frame_ref());
         }
         if let Some(j) = &self.native_cmd6_presentation {
             self.audit_damage_command(&mut r, 6, format!("{j:p}"), j.actor, j.plan.as_ref(), j.frame, j.pulse_black);
+            audit_hd_frame(&mut r, j.modern_frame_ref());
         }
         if let Some(j) = &self.native_cmd7_presentation {
             self.audit_damage_command(&mut r, 7, format!("{j:p}"), j.actor, j.plan.as_ref(), j.frame, j.pulse_black);
+            audit_hd_frame(&mut r, j.modern_frame_ref());
         }
         if let Some(j) = &self.native_cmd8_presentation {
             self.audit_damage_command(&mut r, 8, format!("{j:p}"), j.actor, j.plan.as_ref(), j.frame, j.pulse_black);
+            audit_hd_frame(&mut r, j.modern_frame_ref());
         }
         if let Some(j) = &self.native_cmd24_presentation {
             r.insert("command_id", 24.into());
@@ -368,6 +384,7 @@ impl Game {
             r.insert("command_actor_fig", self.audit_battle_fig(j.actor));
             r.insert("command_target_fig", self.audit_battle_fig(j.target));
             r.insert("command_frame", j.frame.into());
+            audit_hd_frame(&mut r, j.modern_frame().as_ref());
         }
         if let Some(j) = &self.native_cmd29_presentation {
             r.insert("command_id", j.schedule.command_id.into());
@@ -382,6 +399,14 @@ impl Game {
                 r.insert("command_target_fig", self.audit_battle_fig(target.unit));
             }
             r.insert("command_frame", j.frame.into());
+            // Go `modernFrame()`：指令 28 的序列先於分割打擊。
+            match &j.command28 {
+                Some(sequence) => {
+                    let frame = usize::try_from(sequence.index).ok().and_then(|index| sequence.frames.get(index));
+                    audit_hd_frame(&mut r, frame);
+                }
+                None => audit_hd_frame(&mut r, j.modern_frame().as_ref()),
+            }
         }
         r.insert("battle_event", self.battle_event.is_some().into());
         if let Some(j) = &self.native_cmd5_presentation {
@@ -394,6 +419,7 @@ impl Game {
                 j.frame,
                 j.pulse_black,
             );
+            audit_hd_frame(&mut r, j.modern_frame_ref());
         }
         r.insert("level_up_dialogue", self.native_level_up_dialogue.is_some().into());
         if let Some(s) = &self.native_level_up_dialogue {
@@ -430,9 +456,17 @@ impl Game {
         if let Some(scene) = self.atk.as_ref().and_then(|atk| atk.native_scene.as_ref())
             && self.native_palette_ramp.is_none()
         {
+            if let Some(body) = &scene.body {
+                r.insert("battle_hd_impact_extra_ms", body.hd_extra_millis.into());
+            }
             r.insert("battle_owner", format!("{scene:p}").into());
             r.insert("battle_actor_fig", scene.actor_battle_fig.into());
             r.insert("battle_target_fig", scene.target_battle_fig.into());
+            if let Some((job, phase, layers)) = physical_battle_audit_sources(scene) {
+                r.insert("battle_body_job", job.into());
+                r.insert("battle_phase", phase.into());
+                r.insert("battle_source_layers", layers);
+            }
         }
         r.insert("locale", self.locale_id.as_str().into());
         r.insert("gold", self.gold.into());
@@ -536,6 +570,7 @@ impl Game {
             r.insert("preparation_transition_closing", text.closing.into());
         }
         self.insert_facility_transition_audit(&mut r);
+        self.insert_hd_audit(&mut r);
         r.insert("help_visible", self.help_visible.into());
         if let Some(line) = self.dialog.last() {
             r.insert("dialogue_speaker", line.speaker.into());
@@ -605,6 +640,7 @@ impl Game {
             r.insert("system_info_phase", s.phase.as_str().into());
             r.insert("system_info_frame", s.frame.into());
             r.insert("system_info_owner", format!("{s:p}").into());
+            r.insert("system_info_hd", s.hd_presented.into());
             r.insert("system_info_values", audit_system_info_input(&s.input));
             if let Ok(regions) = fdother::native_system_info_regions(&s.phase, s.frame) {
                 let regions = regions
@@ -624,6 +660,16 @@ impl Game {
                     })
                     .collect();
                 r.insert("system_info_regions", AuditValue::Array(regions));
+            }
+            if let Some(hd) = &s.hd {
+                r.insert("system_info_picture_sha256", audit_hex(&hd.digest).into());
+                r.insert(
+                    "system_info_captions",
+                    AuditValue::Array(hd.captions.iter().map(|c| c.as_str().into()).collect()),
+                );
+                let lines =
+                    hd.lines.iter().map(|line| AuditValue::Array(line.iter().map(|l| l.as_str().into()).collect()));
+                r.insert("system_info_lines", AuditValue::Array(lines.collect()));
             }
             r.insert("system_info_text_index", s.text_index.into());
         }
@@ -685,6 +731,303 @@ impl Game {
         }
         r.insert("command_frame", frame.into());
         r.insert("command_pulse_black", pulse_black.into());
+    }
+}
+
+/// Go `modernBattleAuditLayers`（`input_audit_trace.go:552`）：沒有來源（nil 指標）寫 `null`，有來源逐層寫一列
+/// （鍵依位元組排序），`clip` 是 `*image.Rectangle`（nil 寫 `null`），打包著色層另有 `packed_shader`、`packed_colours`。
+fn audit_battle_layers(sources: Option<&ModernHDBattleSources>) -> AuditValue {
+    let Some(sources) = sources else {
+        return AuditValue::Null;
+    };
+    let layers = sources.layers.iter().map(|layer| {
+        let mut entry = AuditRow::from([
+            ("archive", layer.archive.as_str().into()),
+            ("resource", layer.resource.into()),
+            ("frame", layer.index.into()),
+            ("x", (layer.frame.x + layer.dx).into()),
+            ("y", (layer.frame.y + layer.dy).into()),
+            ("width", layer.frame.width.into()),
+            ("height", layer.frame.height.into()),
+            ("fill", layer.fill.into()),
+            ("clip", layer.clip.map_or(AuditValue::Null, audit_rectangle)),
+        ]);
+        if layer.packed_shader != 0 {
+            entry.insert("packed_shader", layer.packed_shader.into());
+            entry.insert("packed_colours", AuditValue::ints(layer.packed_colours.iter().map(|&v| i64::from(v))));
+        }
+        AuditValue::Map(entry)
+    });
+    AuditValue::Array(layers.collect())
+}
+
+/// Go `image.Rectangle`（沒有 json 標籤）：`{"Min":{"X":…,"Y":…},"Max":{…}}`。
+fn audit_rectangle(r: Rectangle) -> AuditValue {
+    AuditValue::Struct(vec![
+        ("Min", AuditValue::image_point(r.min.x, r.min.y)),
+        ("Max", AuditValue::image_point(r.max.x, r.max.y)),
+    ])
+}
+
+/// Go `[4]int{Min.X, Min.Y, Max.X, Max.Y}`。
+fn audit_corners(r: Rectangle) -> AuditValue {
+    AuditValue::ints([r.min.x, r.min.y, r.max.x, r.max.y])
+}
+
+/// Go 的 `fmt.Sprintf("%x", ...)`：小寫十六進位。
+fn audit_hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// Go `fmt.Sprintf("%x", sha256.Sum256(pix))`。
+fn audit_sha256(pix: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    audit_hex(&Sha256::digest(pix))
+}
+
+/// 各指令區塊的 `if frame := j.modernFrame(); frame != nil { r["command_phase"], r["command_source_layers"] = … }`。
+fn audit_hd_frame(r: &mut AuditRow, frame: Option<&NativeCompoundPresentedFrame>) {
+    if let Some(frame) = frame {
+        r.insert("command_phase", frame.hd_phase.as_str().into());
+        r.insert("command_source_layers", audit_battle_layers(frame.hd_sources.as_ref()));
+    }
+}
+
+/// Go `physicalBattleAuditSources`（`input_audit_trace.go:537`）：只讀目前的工作，不表示 GPU 已呈現，也不推進時鐘或預載圖源。
+/// 回傳 `(工作序號, 階段, 來源層)`；Go 的 `-1` 對應 `None`。工作沒有 HD 來源時來源層是 `null`。
+fn physical_battle_audit_sources(scene: &NativePhysicalScene) -> Option<(i64, String, AuditValue)> {
+    let body = scene.body.as_ref()?;
+    if scene.prelude_frame < scene.prelude_images.len() as i64 || body.index < 0 {
+        return None;
+    }
+    let job = body.jobs.get(usize::try_from(body.index).ok()?)?;
+    Some((body.index, job.hd_phase.clone(), audit_battle_layers(job.hd_sources.as_ref())))
+}
+
+impl Game {
+    /// Go `modernOpeningSource`（`modern_hd_opening.go:267`）：目前開場畫面要用的 HD 圖組。
+    fn modern_opening_source(&self) -> OpeningSource {
+        let source = |source_archive, source_resource| OpeningSource { source_archive, source_resource };
+        let default = source(OpeningArchive::Fdother, 7);
+        if self.title_phase != "cutscene" {
+            return default;
+        }
+        let Some(step) = usize::try_from(self.cut_idx).ok().and_then(|index| CUT_SCRIPT.get(index)) else {
+            return default;
+        };
+        match step.kind.as_str() {
+            "publisher" => source(OpeningArchive::Fdother, 74),
+            "static" => source(OpeningArchive::Fdother, [100, 75].get(step.res as usize).copied().unwrap_or(7)),
+            "scroll" | "hold" | "redfade" => source(OpeningArchive::Fdother, 69),
+            "afm" => source(OpeningArchive::Ani, step.res as u16),
+            _ => default,
+        }
+    }
+
+    /// Go `modernOpeningEnabled`（`modern_hd_opening.go:303`）。`modern_opening` 是主題的 `openingHD`。
+    pub(crate) fn modern_opening_enabled(&self) -> bool {
+        let Some(opening) = &self.modern_opening else {
+            return false;
+        };
+        self.modern_story_portraits.is_some()
+            && self.title_assets.is_some()
+            && !self.help_visible
+            && !self.startup_blocked
+            && matches!(self.title_phase.as_str(), "cutscene" | "menu")
+            && !opening.rejected(self.modern_opening_source())
+    }
+
+    /// Go `recordInputAuditState` 裡不屬於指令區塊的 HD 欄位（`input_audit_trace.go:61`..`:418`）。各欄位只讀目前的
+    /// 呈現狀態；Go 在 `Update` 之前的最後一次 `Draw` 留下的 `modernHDText`、`modernHDMapPresented` 等，Rust 同樣留在 `Game`。
+    fn insert_hd_audit(&self, r: &mut AuditRow) {
+        r.insert("hd_theme", self.modern_story_portraits.as_ref().is_some_and(|set| set.has_hd).into());
+        r.insert("hd_texture_quality", self.player_hd_quality.name().into());
+        if let Some(gpu) = &self.modern_hd_map_gpu {
+            r.insert("hd_map_texture_quality", gpu.quality.name().into());
+        }
+        r.insert("hd_timed_dialogue", self.modern_hd_timed_dialogue_visible.into());
+        if self.modern_hd_timed_dialogue_visible {
+            r.insert("hd_timed_phase", i64::from(self.modern_hd_timed_dialogue_phase.0).into());
+            r.insert("hd_timed_index", self.modern_hd_timed_dialogue_index.into());
+        }
+        let hd_battle = self.modern_hd_battle_visible
+            && self.modern_hd_battle_gpu.as_ref().is_some_and(|gpu| gpu.theme == self.modern_theme_token());
+        r.insert("hd_battle", hd_battle.into());
+        if hd_battle && let Some(gpu) = &self.modern_hd_battle_gpu {
+            r.insert("battle_hd_camera_active", gpu.camera_active.into());
+        }
+        let hd_world = self.modern_hd_world_visible && self.modern_hd_map_gpu.is_some();
+        r.insert("hd_world", hd_world.into());
+        if hd_world && let Some(frame) = &self.modern_hd_map_presented {
+            self.insert_hd_world_audit(r, frame);
+        }
+        if let Some(text) = &self.modern_hd_text
+            && let Some(d) = &text.money
+        {
+            r.insert(
+                "facility_money_presented",
+                AuditValue::Map(AuditRow::from([
+                    ("owner", d.owner.as_str().into()),
+                    ("variant", d.variant.into()),
+                    ("resource", d.resource.into()),
+                    ("rect", audit_corners(FACILITY_MONEY_RECT)),
+                    ("digit_window", audit_corners(FACILITY_MONEY_DIGITS)),
+                    ("interface_hd", true.into()),
+                    ("art_hd", d.art_hd.into()),
+                    ("rolling", d.rolling.into()),
+                ])),
+            );
+        }
+        if let Some(job) = &self.native_shop_ui_job
+            && let Some(gold) = &job.gold_text
+            && !job.timeline.is_empty()
+        {
+            let (index, _) = job.timeline_position();
+            r.insert("gold_roll_job", format!("{job:p}").into());
+            r.insert("gold_roll_index", index.into());
+            if let Some(window) = gold.windows.get(index) {
+                r.insert("gold_roll_rows", AuditValue::ints(window.rows));
+            }
+            r.insert("gold_roll_credit", gold.credit.into());
+        }
+        // Go 依序檢查三個來源，後面的覆蓋前面的。
+        if let Some(text) = &self.native_item_panel_text
+            && (self.item_closing || self.item_anim_step < 11)
+        {
+            let index = if self.item_closing { self.item_anim_step } else { 11 - self.item_anim_step };
+            r.insert(
+                "panel_transition",
+                AuditValue::Map(AuditRow::from([
+                    ("domain", "item".into()),
+                    ("job", format!("{text:p}").into()),
+                    ("kind", "item".into()),
+                    ("index", index.into()),
+                    ("closing", self.item_closing.into()),
+                ])),
+            );
+        }
+        if let Some(job) = &self.native_class_ui_job
+            && let Some(text) = &job.status_text
+            && job.frame < job.frames.len() as i64
+        {
+            r.insert(
+                "panel_transition",
+                AuditValue::Map(AuditRow::from([
+                    ("domain", "church".into()),
+                    ("job", format!("{job:p}").into()),
+                    ("kind", i64::from(text.kind.0).into()),
+                    ("index", job.frame.into()),
+                    ("identity", self.church_status_id.into()),
+                ])),
+            );
+        }
+        if let Some(s) = &self.native_player_status
+            && let Some(text) = &s.text
+            && !s.frames.is_empty()
+        {
+            r.insert(
+                "panel_transition",
+                AuditValue::Map(AuditRow::from([
+                    ("domain", "battle".into()),
+                    ("job", format!("{text:p}").into()),
+                    ("kind", i64::from(text.kind.0).into()),
+                    ("index", s.frame.into()),
+                ])),
+            );
+        }
+        if let Some(text) = &self.modern_hd_text {
+            r.insert("hd_text_runs", text.runs.len().into());
+            // Go `var frames [][4]int`：沒有金框時是 nil，寫 `null`。
+            let frames: Vec<AuditValue> = text
+                .panels
+                .iter()
+                .filter(|panel| panel.gold)
+                .map(|panel| {
+                    let physical = if rect_empty(&panel.physical_rect) {
+                        let (min, max) = (panel.rect.min, panel.rect.max);
+                        rect(min.x * 6, min.y * 6, max.x * 6, max.y * 6)
+                    } else {
+                        panel.physical_rect
+                    };
+                    audit_corners(physical)
+                })
+                .collect();
+            r.insert(
+                "hd_gold_dialogue_rects",
+                if frames.is_empty() { AuditValue::Null } else { AuditValue::Array(frames) },
+            );
+        }
+        if let Some(overlay) = &self.modern_hd_overlay {
+            let area = overlay.rect;
+            r.insert(
+                "hd_overlay_rect",
+                AuditValue::ints([area.min.x, area.min.y, area.max.x - area.min.x, area.max.y - area.min.y]),
+            );
+            r.insert("hd_overlay_mirrored", overlay.mirror_x.into());
+        }
+        if let Some(drawn) = &self.movement_panel_draw {
+            r.insert(
+                "movement_panel_presented",
+                AuditValue::Map(AuditRow::from([
+                    ("interface_hd", drawn.hd.into()),
+                    ("art_hd", drawn.art_hd.into()),
+                    ("rect", audit_rectangle(drawn.rect)),
+                    ("source_key", drawn.key.as_str().into()),
+                ])),
+            );
+        }
+        r.insert("hd_opening", self.modern_opening_enabled().into());
+    }
+
+    /// `hd_world` 為真且有最近呈現的世界畫格時的欄位（`input_audit_trace.go:243`..`:281`）。
+    fn insert_hd_world_audit(&self, r: &mut AuditRow, frame: &ModernHDMapFrame) {
+        r.insert("hd_world_frame", self.modern_hd_map_presented_frame.into());
+        let units = frame
+            .units
+            .iter()
+            .map(|unit| {
+                AuditValue::Map(AuditRow::from([
+                    ("group", unit.group.into()),
+                    ("frame", unit.frame.into()),
+                    ("rect", audit_corners(unit.rect)),
+                    ("work_offset", unit.work_offset.into()),
+                    ("palette_band", unit.palette_band.into()),
+                ]))
+            })
+            .collect();
+        r.insert("hd_world_units", AuditValue::Array(units));
+        let drawn = |frame: i64, area: Rectangle, pix: &[u8]| {
+            AuditValue::Map(AuditRow::from([
+                ("frame", frame.into()),
+                ("rect", audit_corners(area)),
+                ("rgba_sha256", audit_sha256(pix).into()),
+            ]))
+        };
+        let terrain = frame.terrain.iter().map(|tile| drawn(tile.frame, tile.rect, &tile.image.pix)).collect();
+        r.insert("hd_world_terrain", AuditValue::Array(terrain));
+        let foreground: Vec<AuditValue> = frame
+            .foreground
+            .iter()
+            .filter_map(|layer| layer.hd_image.as_ref().map(|image| drawn(layer.source_frame, layer.rect, &image.pix)))
+            .collect();
+        r.insert("hd_world_terrain_foreground", foreground.len().into());
+        r.insert("hd_world_terrain_foreground_draws", AuditValue::Array(foreground));
+        if self.native_heal_presentation.is_some() {
+            let overlays = frame
+                .overlays
+                .iter()
+                .map(|layer| {
+                    // Go 對 `layer.Image.Pix` 取值，沒有圖會 panic；Rust 寫 `null` 而不捏造雜湊。
+                    let hash = layer.image.as_ref().map_or(AuditValue::Null, |image| audit_sha256(&image.pix).into());
+                    AuditValue::Map(AuditRow::from([
+                        ("entry", layer.entry.into()),
+                        ("rect", audit_corners(layer.rect)),
+                        ("rgba_sha256", hash),
+                    ]))
+                })
+                .collect();
+            r.insert("hd_heal_overlays", AuditValue::Array(overlays));
+        }
     }
 }
 

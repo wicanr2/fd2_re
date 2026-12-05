@@ -8,9 +8,10 @@ use super::*;
 impl Game {
     /// Go：`native_death_audit.go:7`，`func (g *Game) recordNativeDeathAuditState(result map[string]any)`
     ///
-    /// 沒有移植的欄位：`unit_death_presented_hd`、`unit_death_targets`（Go 在忠實模式也寫，Rust 沒有，輸出沿用
-    /// 之前的列，KNOWN_DIFFERENCES `death-audit-no-targets`）。#334 B 片補上 HD 呈現時的 `unit_death_viewport`、
-    /// `unit_death_layers`：Go 在 `presentedHD` 為假或尚未呈現時本來就不寫，所以忠實模式的輸出與 Go 相同。
+    /// 欄位與 Go 一一對應，含忠實模式也寫的 `unit_death_presented_hd`、`unit_death_targets`。
+    /// `unit_death_targets` 是 Go `[]battle.NativeCh28PostOverlayTarget`（沒有 json 標籤，鍵為 `Slot`、`Origin`）：
+    /// 計畫沒有目標時 Go 的 `append([]T(nil), plan.Targets...)` 仍是 nil，寫 `null`。`unit_death_viewport`、
+    /// `unit_death_layers` 在 `presentedHD` 為假或尚未呈現時 Go 不寫，Rust 相同。
     pub(crate) fn record_native_death_audit_state(&self, result: &mut AuditRow) {
         result.insert("unit_death_scene", self.native_ch28_post_present.is_some().into());
         let Some(job) = &self.native_ch28_post_present else {
@@ -21,6 +22,7 @@ impl Game {
         result.insert("unit_death_frame", job.frame.into());
         result.insert("unit_death_drawn", job.drawn.into());
         result.insert("unit_death_presented_frame", job.presented_frame.into());
+        result.insert("unit_death_presented_hd", job.presented_hd.into());
         let phase = match job.presented_frame {
             0..13 => "pose",
             13..19 => "overlay_a",
@@ -29,6 +31,19 @@ impl Game {
             _ => "pending",
         };
         result.insert("unit_death_phase", phase.into());
+        result.insert(
+            "unit_death_targets",
+            if job.hd_targets.is_empty() {
+                AuditValue::Null
+            } else {
+                AuditValue::Array(
+                    job.hd_targets
+                        .iter()
+                        .map(|t| AuditValue::Struct(vec![("Slot", t.slot.into()), ("Origin", t.origin.into())]))
+                        .collect(),
+                )
+            },
+        );
         if !job.presented_hd || job.presented_frame < 0 {
             return;
         }

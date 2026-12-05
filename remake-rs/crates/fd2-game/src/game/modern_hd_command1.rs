@@ -79,6 +79,16 @@ pub(crate) fn bind_modern_hd_command1_sources(
 }
 
 impl ModernHDCommandBank for ModernHDCommand1Frames {
+    fn group(&self, group: ModernHDGroup) -> Option<&Vec<NativeCompoundPresentedFrame>> {
+        Some(match group {
+            ModernHDGroup::Prelude => &self.opening.as_ref()?.prelude,
+            ModernHDGroup::Actor => &self.opening.as_ref()?.actor,
+            ModernHDGroup::Pulse => &self.opening.as_ref()?.pulse,
+            ModernHDGroup::Handler => &self.targets,
+            ModernHDGroup::Tail => &self.tail,
+        })
+    }
+
     fn group_mut(&mut self, group: ModernHDGroup) -> Option<&mut Vec<NativeCompoundPresentedFrame>> {
         Some(match group {
             ModernHDGroup::Prelude => &mut self.opening.as_mut()?.prelude,
@@ -113,6 +123,10 @@ impl ModernHDFrameJob for NativeCommand1PresentationJob {
 
     fn hd_bank_mut(&mut self) -> Option<&mut Self::Bank> {
         self.hd.as_mut()
+    }
+
+    fn hd_bank(&self) -> Option<&Self::Bank> {
+        self.hd.as_ref()
     }
 
     /// Go：`modern_hd_command1.go:77`，`func (j *nativeCommand1PresentationJob) modernFrame() *nativeCompoundPresentedFrame`

@@ -349,3 +349,518 @@ fn facility_transition_rows_appear_only_after_an_hd_draw() {
     assert_eq!(field(&r, "facility_success_presented", "animation_entry"), AuditValue::Int(0));
     assert_eq!(field(&r, "facility_success_presented", "rolling"), AuditValue::Bool(false));
 }
+
+fn json_of(value: &AuditValue) -> String {
+    let mut out = String::new();
+    assert!(value.write_json(&mut out), "{value:?}");
+    out
+}
+
+fn hd_row(g: &Game) -> AuditRow {
+    let mut r = AuditRow::new();
+    g.insert_hd_audit(&mut r);
+    r
+}
+
+/// 忠實模式（沒有主題、沒有 HD 呈現）：欄位寫 Go 的零值，只有條件成立才出現的欄位不出現。
+#[test]
+fn hd_fields_have_go_zero_values_in_faithful_mode() {
+    let r = hd_row(&Game::default());
+    assert_eq!(r["hd_theme"], AuditValue::Bool(false));
+    assert_eq!(r["hd_texture_quality"], AuditValue::from("full"), "Go 的 hdTextureQuality 零值是 full");
+    assert_eq!(r["hd_timed_dialogue"], AuditValue::Bool(false));
+    assert_eq!(r["hd_battle"], AuditValue::Bool(false));
+    assert_eq!(r["hd_world"], AuditValue::Bool(false));
+    assert_eq!(r["hd_opening"], AuditValue::Bool(false));
+    for key in [
+        "hd_map_texture_quality",
+        "hd_timed_phase",
+        "hd_timed_index",
+        "battle_hd_camera_active",
+        "hd_world_frame",
+        "hd_world_units",
+        "hd_world_terrain",
+        "hd_world_terrain_foreground",
+        "hd_world_terrain_foreground_draws",
+        "hd_heal_overlays",
+        "facility_money_presented",
+        "gold_roll_job",
+        "panel_transition",
+        "hd_text_runs",
+        "hd_gold_dialogue_rects",
+        "hd_overlay_rect",
+        "hd_overlay_mirrored",
+        "movement_panel_presented",
+    ] {
+        assert!(!r.contains_key(key), "忠實模式不該寫 {key}");
+    }
+}
+
+#[test]
+fn hd_theme_quality_timed_dialogue_and_battle_gate() {
+    let mut g = Game {
+        modern_story_portraits: Some(ModernStoryPortraitSet { has_hd: true, ..Default::default() }),
+        player_hd_quality: HD_TEXTURE_LIGHT,
+        modern_hd_timed_dialogue_visible: true,
+        modern_hd_timed_dialogue_phase: campaign::NativeDialogueFramePhase(2),
+        modern_hd_timed_dialogue_index: 9,
+        modern_hd_battle_visible: true,
+        ..Default::default()
+    };
+    g.modern_theme_epoch = 5;
+    let mut gpu = ModernHDBattleGPU::default();
+    (gpu.theme, gpu.camera_active) = (5, true);
+    g.modern_hd_battle_gpu = Some(gpu);
+    let mut map = ModernHDMapGPU::default();
+    map.quality = HD_TEXTURE_FULL;
+    g.modern_hd_map_gpu = Some(map);
+    let r = hd_row(&g);
+    assert_eq!(r["hd_theme"], AuditValue::Bool(true));
+    assert_eq!(r["hd_texture_quality"], AuditValue::from("light"));
+    assert_eq!(r["hd_map_texture_quality"], AuditValue::from("full"));
+    assert_eq!(
+        (&r["hd_timed_dialogue"], &r["hd_timed_phase"], &r["hd_timed_index"]),
+        (&AuditValue::Bool(true), &AuditValue::Int(2), &AuditValue::Int(9))
+    );
+    assert_eq!((&r["hd_battle"], &r["battle_hd_camera_active"]), (&AuditValue::Bool(true), &AuditValue::Bool(true)));
+    // 主題換了（序號不同）：Go 的 `theme == modernStoryPortraits` 為假，不寫鏡頭欄位。
+    g.modern_theme_epoch = 6;
+    let r = hd_row(&g);
+    assert_eq!(r["hd_battle"], AuditValue::Bool(false));
+    assert!(!r.contains_key("battle_hd_camera_active"));
+}
+
+/// Go `modernBattleAuditLayers`：鍵依位元組排序；`clip` 是指標（nil 寫 `null`、有值寫 `image.Rectangle`）；
+/// 打包著色層才有 `packed_shader`、`packed_colours`；沒有來源寫 `null`。
+#[test]
+fn battle_audit_layers_follow_go_entry_shape() {
+    assert_eq!(json_of(&audit_battle_layers(None)), "null");
+    assert_eq!(json_of(&audit_battle_layers(Some(&ModernHDBattleSources::default()))), "[]");
+    let plain = ModernHDBattleSource {
+        archive: "FIGANI.DAT".into(),
+        frame: figani::Frame { x: 10, y: 20, width: 9, height: 8, ..Default::default() },
+        resource: 6,
+        index: 2,
+        dx: 3,
+        dy: 4,
+        fill: -1,
+        ..Default::default()
+    };
+    let packed = ModernHDBattleSource {
+        archive: "BG.DAT".into(),
+        clip: Some(rect(1, 2, 3, 4)),
+        packed_shader: 7,
+        packed_colours: vec![0, 255],
+        ..Default::default()
+    };
+    let sources = ModernHDBattleSources { layers: vec![plain, packed], ..Default::default() };
+    assert_eq!(
+        json_of(&audit_battle_layers(Some(&sources))),
+        concat!(
+            r#"[{"archive":"FIGANI.DAT","clip":null,"fill":-1,"frame":2,"height":8,"resource":6,"width":9,"x":13,"y":24},"#,
+            r#"{"archive":"BG.DAT","clip":{"Min":{"X":1,"Y":2},"Max":{"X":3,"Y":4}},"fill":0,"frame":0,"height":0,"#,
+            r#""packed_colours":[0,255],"packed_shader":7,"resource":0,"width":0,"x":0,"y":0}]"#
+        )
+    );
+}
+
+#[test]
+fn command_hd_frame_writes_phase_and_layers_only_for_a_frame() {
+    let mut r = AuditRow::new();
+    audit_hd_frame(&mut r, None);
+    assert!(r.is_empty());
+    let frame = NativeCompoundPresentedFrame { hd_phase: "actor".into(), ..Default::default() };
+    audit_hd_frame(&mut r, Some(&frame));
+    assert_eq!(r["command_phase"], AuditValue::from("actor"));
+    assert_eq!(r["command_source_layers"], AuditValue::Null, "畫格沒有 HD 來源時 Go 的 nil 切片寫 null");
+    let frame = NativeCompoundPresentedFrame {
+        hd_phase: "target".into(),
+        hd_sources: Some(ModernHDBattleSources::default()),
+        ..Default::default()
+    };
+    audit_hd_frame(&mut r, Some(&frame));
+    assert_eq!(r["command_phase"], AuditValue::from("target"));
+    assert_eq!(r["command_source_layers"], AuditValue::Array(Vec::new()));
+}
+
+/// 指令 0 的畫格庫取目前階段與序號的畫格（Go `modernFrame()`）；稽核讀到的是同一格。
+#[test]
+fn command_audit_reads_the_current_bank_frame() {
+    let frames = |phase: &str| {
+        vec![
+            NativeCompoundPresentedFrame { hd_phase: format!("{phase}0"), ..Default::default() },
+            NativeCompoundPresentedFrame { hd_phase: format!("{phase}1"), ..Default::default() },
+        ]
+    };
+    let hd = ModernHDCommand0Frames {
+        prelude: frames("prelude"),
+        actor: frames("actor"),
+        pulse: frames("pulse"),
+        target: frames("target"),
+        tail: frames("tail"),
+    };
+    let job = |phase, frame, pulse_black| NativeCommand0PresentationJob {
+        hd: Some(hd.clone()),
+        phase,
+        frame,
+        pulse_black,
+        ..Default::default()
+    };
+    let phase_of = |job: &NativeCommand0PresentationJob| {
+        let mut r = AuditRow::new();
+        audit_hd_frame(&mut r, job.modern_frame_ref());
+        r.get("command_phase").cloned()
+    };
+    assert_eq!(phase_of(&job(NATIVE_COMMAND0_PRELUDE, 1, false)), Some("prelude1".into()));
+    assert_eq!(phase_of(&job(NATIVE_COMMAND0_TARGET, 0, false)), Some("target0".into()));
+    assert_eq!(phase_of(&job(NATIVE_COMMAND0_TAIL, 1, false)), Some("tail1".into()));
+    assert_eq!(phase_of(&job(NATIVE_COMMAND0_TAIL, 2, false)), None, "序號越界回 nil");
+    assert_eq!(phase_of(&job(NATIVE_COMMAND0_TAIL, -1, false)), None);
+    assert_eq!(phase_of(&NativeCommand0PresentationJob::default()), None, "沒有畫格庫回 nil");
+}
+
+#[test]
+fn physical_battle_sources_follow_go_conditions() {
+    let job = |phase: &str, sources: Option<ModernHDBattleSources>| NativePhysicalBodyJob {
+        hd_phase: phase.into(),
+        hd_sources: sources,
+        ..Default::default()
+    };
+    let scene = |index: i64, prelude_frame: i64, prelude_images: usize| NativePhysicalScene {
+        prelude_images: vec![Default::default(); prelude_images],
+        prelude_frame,
+        body: Some(NativePhysicalBodyPlayback {
+            jobs: vec![job("idle", None), job("hit", Some(ModernHDBattleSources::default()))],
+            index,
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    let json = |r: Option<(i64, String, AuditValue)>| r.map(|(i, p, l)| (i, p, json_of(&l)));
+    assert_eq!(json(physical_battle_audit_sources(&scene(0, 0, 0))), Some((0, "idle".into(), "null".into())));
+    assert_eq!(json(physical_battle_audit_sources(&scene(1, 3, 3))), Some((1, "hit".into(), "[]".into())));
+    assert_eq!(physical_battle_audit_sources(&scene(1, 2, 3)), None, "前奏還沒播完");
+    assert_eq!(physical_battle_audit_sources(&scene(2, 0, 0)), None, "序號越界");
+    assert_eq!(physical_battle_audit_sources(&scene(-1, 0, 0)), None);
+    assert_eq!(physical_battle_audit_sources(&NativePhysicalScene::default()), None, "沒有 body");
+}
+
+/// Go `modernOpeningSource`：非過場停在 FDOTHER 7；過場依腳本步驟選圖組。
+#[test]
+fn opening_source_follows_the_cut_script() {
+    let mut g = Game { title_phase: "menu".into(), ..Default::default() };
+    let fdother = |resource| OpeningSource { source_archive: OpeningArchive::Fdother, source_resource: resource };
+    assert_eq!(g.modern_opening_source(), fdother(7));
+    g.title_phase = "cutscene".into();
+    for (index, step) in CUT_SCRIPT.iter().enumerate() {
+        g.cut_idx = index as i64;
+        let want = match step.kind.as_str() {
+            "publisher" => fdother(74),
+            "static" => fdother([100, 75][step.res as usize]),
+            "scroll" | "hold" | "redfade" => fdother(69),
+            "afm" => OpeningSource { source_archive: OpeningArchive::Ani, source_resource: step.res as u16 },
+            _ => fdother(7),
+        };
+        assert_eq!(g.modern_opening_source(), want, "步驟 {index} {}", step.kind);
+    }
+    g.cut_idx = CUT_SCRIPT.len() as i64;
+    assert_eq!(g.modern_opening_source(), fdother(7), "步驟越界");
+    g.cut_idx = -1;
+    assert_eq!(g.modern_opening_source(), fdother(7));
+}
+
+#[test]
+fn hd_world_rows_hash_the_presented_images() {
+    let abcd = Arc::new(Picture { width: 1, height: 1, pix: b"abcd".to_vec() });
+    let abcd_hash = "88d4266fd4e6338d13b845fcf289579d209c897823b9217da3e161936f031589";
+    let frame = ModernHDMapFrame {
+        units: vec![ModernHDMapUnitDraw {
+            group: 3,
+            frame: 1,
+            rect: rect(10, 20, 154, 164),
+            work_offset: 5,
+            palette_band: true,
+            ..Default::default()
+        }],
+        terrain: vec![ModernHDTerrainDraw {
+            image: abcd.clone(),
+            rect: rect(0, 0, 144, 144),
+            frame: 4,
+            work_offset: 0,
+            scale_to_rect: false,
+        }],
+        foreground: vec![
+            ModernHDMapForegroundDraw {
+                image: abcd.clone(),
+                rect: rect(1, 2, 3, 4),
+                source_frame: 8,
+                work_offset: 0,
+                blit_mode: 0,
+                hd_image: None,
+            },
+            ModernHDMapForegroundDraw {
+                image: abcd.clone(),
+                rect: rect(5, 6, 7, 8),
+                source_frame: 9,
+                work_offset: 0,
+                blit_mode: 0,
+                hd_image: Some(abcd.clone()),
+            },
+        ],
+        overlays: vec![ModernHDMapOverlayDraw {
+            entry: 70,
+            image: Some(abcd.clone()),
+            rect: rect(300, 400, 546, 640),
+            scale_to_rect: false,
+        }],
+        ..Default::default()
+    };
+    let mut g = Game {
+        modern_hd_world_visible: true,
+        modern_hd_map_presented: Some(frame),
+        modern_hd_map_presented_frame: 42,
+        modern_hd_map_gpu: Some(ModernHDMapGPU::default()),
+        ..Default::default()
+    };
+    let r = hd_row(&g);
+    assert_eq!(r["hd_world"], AuditValue::Bool(true));
+    assert_eq!(r["hd_world_frame"], AuditValue::Int(42));
+    assert_eq!(
+        json_of(&r["hd_world_units"]),
+        r#"[{"frame":1,"group":3,"palette_band":true,"rect":[10,20,154,164],"work_offset":5}]"#
+    );
+    assert_eq!(
+        json_of(&r["hd_world_terrain"]),
+        format!(r#"[{{"frame":4,"rect":[0,0,144,144],"rgba_sha256":"{abcd_hash}"}}]"#)
+    );
+    assert_eq!(r["hd_world_terrain_foreground"], AuditValue::Int(1), "只數有 HD 圖的前景層");
+    assert_eq!(
+        json_of(&r["hd_world_terrain_foreground_draws"]),
+        format!(r#"[{{"frame":9,"rect":[5,6,7,8],"rgba_sha256":"{abcd_hash}"}}]"#)
+    );
+    assert!(!r.contains_key("hd_heal_overlays"), "沒有治療演出不寫");
+    g.native_heal_presentation = Some(Default::default());
+    let r = hd_row(&g);
+    assert_eq!(
+        json_of(&r["hd_heal_overlays"]),
+        format!(r#"[{{"entry":70,"rect":[300,400,546,640],"rgba_sha256":"{abcd_hash}"}}]"#)
+    );
+    // 世界不可見、合成器不存在：只寫 `hd_world: false`。
+    g.modern_hd_world_visible = false;
+    let r = hd_row(&g);
+    assert_eq!(r["hd_world"], AuditValue::Bool(false));
+    assert!(!r.contains_key("hd_world_units"));
+    g.modern_hd_world_visible = true;
+    g.modern_hd_map_gpu = None;
+    assert_eq!(hd_row(&g)["hd_world"], AuditValue::Bool(false));
+}
+
+#[test]
+fn text_overlay_and_panel_fields() {
+    let panel = |gold: bool, physical: Rectangle, area: Rectangle| ModernHDDialoguePanel {
+        gold,
+        physical_rect: physical,
+        rect: area,
+        ..Default::default()
+    };
+    let text = ModernHDTextFrame {
+        panels: vec![
+            panel(true, rect(60, 1020, 1860, 1170), rect(0, 0, 0, 0)),
+            panel(false, rect(1, 1, 2, 2), rect(0, 0, 0, 0)),
+            // 沒有實體矩形：取原生座標的 6 倍。
+            panel(true, Rectangle::default(), rect(10, 150, 310, 195)),
+        ],
+        money: Some(ModernHDFacilityMoneyPanel {
+            owner: "shop".into(),
+            variant: 2,
+            resource: 14,
+            art_hd: true,
+            rolling: true,
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    text.runs.push(Default::default());
+    text.runs.push(Default::default());
+    let mut g = Game {
+        modern_hd_text: Some(text),
+        modern_hd_overlay: Some(ModernHDOverlay { rect: rect(40, 80, 200, 240), mirror_x: true, ..Default::default() }),
+        movement_panel_draw: Some(ModernHDMovementPanelDraw {
+            hd: true,
+            art_hd: false,
+            rect: rect(2, 3, 4, 5),
+            key: "k".into(),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    let r = hd_row(&g);
+    assert_eq!(r["hd_text_runs"], AuditValue::Int(2));
+    assert_eq!(json_of(&r["hd_gold_dialogue_rects"]), "[[60,1020,1860,1170],[60,900,1860,1170]]");
+    assert_eq!(json_of(&r["hd_overlay_rect"]), "[40,80,160,160]");
+    assert_eq!(r["hd_overlay_mirrored"], AuditValue::Bool(true));
+    assert_eq!(
+        json_of(&r["movement_panel_presented"]),
+        r#"{"art_hd":false,"interface_hd":true,"rect":{"Min":{"X":2,"Y":3},"Max":{"X":4,"Y":5}},"source_key":"k"}"#
+    );
+    assert_eq!(
+        json_of(&r["facility_money_presented"]),
+        concat!(
+            r#"{"art_hd":true,"digit_window":[16,98,64,107],"interface_hd":true,"owner":"shop","#,
+            r#""rect":[5,95,68,110],"resource":14,"rolling":true,"variant":2}"#
+        )
+    );
+    // 沒有金框：Go 的 nil 切片寫 null。
+    g.modern_hd_text.as_mut().unwrap().panels.clear();
+    assert_eq!(hd_row(&g)["hd_gold_dialogue_rects"], AuditValue::Null);
+}
+
+/// Go 依序檢查三個面板轉場來源，後面的覆蓋前面的：物品、教會狀態、戰場狀態。
+#[test]
+fn panel_transition_sources_override_in_go_order() {
+    let mut g = Game { item_anim_step: 4, native_item_panel_text: Some(Default::default()), ..Default::default() };
+    let transition = |g: &Game| match hd_row(g).remove("panel_transition") {
+        Some(AuditValue::Map(m)) => Some(m),
+        other => {
+            assert!(other.is_none(), "{other:?}");
+            None
+        }
+    };
+    let item = transition(&g).unwrap();
+    assert_eq!(item["domain"], AuditValue::from("item"));
+    assert_eq!(item["kind"], AuditValue::from("item"));
+    assert_eq!(
+        (&item["index"], &item["closing"]),
+        (&AuditValue::Int(7), &AuditValue::Bool(false)),
+        "開啟中：11 減步數"
+    );
+    g.item_closing = true;
+    let item = transition(&g).unwrap();
+    assert_eq!((&item["index"], &item["closing"]), (&AuditValue::Int(4), &AuditValue::Bool(true)), "收起中：步數本身");
+    g.item_closing = false;
+    g.item_anim_step = 11;
+    assert!(transition(&g).is_none(), "動畫走完且沒有收起：不寫");
+    // 教會狀態
+    g.church_status_id = 9;
+    g.native_class_ui_job = Some(NativeClassUIJob {
+        status_text: Some(NativeStatusTransitionText { kind: NATIVE_STATUS_CLOSING, ..Default::default() }),
+        frames: vec![vec![1], vec![2]],
+        frame: 1,
+        ..Default::default()
+    });
+    let church = transition(&g).unwrap();
+    assert_eq!(church["domain"], AuditValue::from("church"));
+    assert_eq!(
+        (&church["kind"], &church["index"], &church["identity"]),
+        (&AuditValue::Int(1), &AuditValue::Int(1), &AuditValue::Int(9))
+    );
+    assert!(!church.contains_key("closing"));
+    g.native_class_ui_job.as_mut().unwrap().frame = 2;
+    assert!(transition(&g).is_none(), "畫格序號超出：不寫");
+    // 戰場狀態蓋過其餘來源。
+    g.item_anim_step = 0;
+    g.native_player_status = Some(NativePlayerStatusState {
+        text: Some(NativeStatusTransitionText { kind: NATIVE_STATUS_TO_COMMANDS, ..Default::default() }),
+        frames: vec![vec![1]],
+        frame: 3,
+        ..Default::default()
+    });
+    let battle = transition(&g).unwrap();
+    assert_eq!(battle["domain"], AuditValue::from("battle"));
+    assert_eq!((&battle["kind"], &battle["index"]), (&AuditValue::Int(2), &AuditValue::Int(3)));
+    assert!(!battle.contains_key("identity"));
+}
+
+#[test]
+fn gold_roll_fields_follow_the_timeline_position() {
+    let window = |base: i64| campaign::NativeGoldRollWindow { rows: [base; 8], active: [false; 8] };
+    let step = |ms: i64| NativeClassUITimelineStep { duration: GoDuration(ms * 1_000_000), ..Default::default() };
+    let mut g = Game {
+        native_shop_ui_job: Some(NativeClassUIJob {
+            gold_text: Some(NativeGoldRollText {
+                windows: vec![window(1), window(2), window(3)],
+                credit: true,
+                ..Default::default()
+            }),
+            timeline: vec![step(10), step(10), step(10)],
+            elapsed: GoDuration(15 * 1_000_000),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    let r = hd_row(&g);
+    assert_eq!(r["gold_roll_index"], AuditValue::Int(1));
+    assert_eq!(json_of(&r["gold_roll_rows"]), "[2,2,2,2,2,2,2,2]");
+    assert_eq!(r["gold_roll_credit"], AuditValue::Bool(true));
+    assert!(matches!(&r["gold_roll_job"], AuditValue::Str(s) if s.starts_with("0x")));
+    // 時間超過整條時間軸：停在最後一步。
+    g.native_shop_ui_job.as_mut().unwrap().elapsed = GoDuration(99 * 1_000_000);
+    assert_eq!(json_of(&hd_row(&g)["gold_roll_rows"]), "[3,3,3,3,3,3,3,3]");
+    // 沒有時間軸或沒有金幣滾動：不寫。
+    g.native_shop_ui_job.as_mut().unwrap().timeline.clear();
+    assert!(!hd_row(&g).contains_key("gold_roll_job"));
+}
+
+/// `hd_opening`（Go `modernOpeningEnabled`）要同時滿足：有主題、有 HD 開場、有標題素材、說明沒開、啟動沒被擋、
+/// 標題階段是過場或選單。
+#[test]
+fn hd_opening_needs_every_condition() {
+    let ready = || Game {
+        modern_story_portraits: Some(Default::default()),
+        modern_opening: Some(Default::default()),
+        title_assets: Some(Default::default()),
+        title_phase: "menu".into(),
+        ..Default::default()
+    };
+    assert_eq!(hd_row(&ready())["hd_opening"], AuditValue::Bool(true));
+    let broken: [(&str, fn(&mut Game)); 6] = [
+        ("沒有主題", |g| g.modern_story_portraits = None),
+        ("沒有 HD 開場", |g| g.modern_opening = None),
+        ("沒有標題素材", |g| g.title_assets = None),
+        ("說明開著", |g| g.help_visible = true),
+        ("啟動被擋", |g| g.startup_blocked = true),
+        ("標題階段不是過場或選單", |g| g.title_phase = "game".into()),
+    ];
+    for (name, change) in broken {
+        let mut g = ready();
+        change(&mut g);
+        assert_eq!(hd_row(&g)["hd_opening"], AuditValue::Bool(false), "{name}");
+    }
+}
+
+/// 整列寫檔：HD 欄位與非 HD 欄位同列，鍵依位元組排序（Go `encoding/json` 寫 map 的順序）。
+#[test]
+fn input_audit_row_contains_hd_fields_in_sorted_order() {
+    let Some(dir) = f_child_env(module_path!(), "input_audit_row_contains_hd_fields_in_sorted_order", |dir| {
+        vec![("FD2_INPUT_AUDIT_LOG", dir.join("audit.jsonl").into()), ("FD2_INPUT_AUDIT_INTERVAL", "1".into())]
+    }) else {
+        return;
+    };
+    let digest = [0xabu8; 32];
+    let mut g = Game {
+        native_system_info_ui: Some(NativeSystemInfoUIState {
+            hd_presented: true,
+            hd: Some(ModernHDSystemInfo {
+                digest,
+                captions: std::array::from_fn(|i| format!("c{i}")),
+                lines: [vec!["a".into(), "b".into()], Vec::new()],
+                ..Default::default()
+            }),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    g.record_input_audit_state();
+    let text = std::fs::read_to_string(dir.join("audit.jsonl")).unwrap();
+    let row = read_rows(&dir.join("audit.jsonl")).remove(0);
+    let row = row.as_object().unwrap();
+    for key in ["hd_theme", "hd_texture_quality", "hd_battle", "hd_world", "hd_opening", "hd_timed_dialogue"] {
+        assert!(row.contains_key(key), "缺 {key}");
+    }
+    assert_eq!(row["system_info_hd"], true);
+    assert_eq!(row["system_info_picture_sha256"], "ab".repeat(32));
+    assert_eq!(row["system_info_captions"], serde_json::json!(["c0", "c1", "c2", "c3", "c4", "c5", "c6", "c7"]));
+    assert_eq!(row["system_info_lines"], serde_json::json!([["a", "b"], []]));
+    assert!(text.find("\"hd_battle\"").unwrap() < text.find("\"hd_theme\"").unwrap(), "鍵要依位元組排序");
+    assert!(text.find("\"hd_battle\"").unwrap() > text.find("\"gold\"").unwrap());
+}

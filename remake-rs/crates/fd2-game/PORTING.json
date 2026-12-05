@@ -11,7 +11,7 @@
   "rust_module": "fd2_game::game",
   "totals": {
     "consts": 143,
-    "functions": 1922,
+    "functions": 1926,
     "functions_r8": 1357,
     "functions_todo": 565,
     "game_fields": 538,
@@ -25,11 +25,11 @@
     "types_hd": 87,
     "vars": 19,
     "functions_by_status": {
-      "ported": 1653,
-      "r8": 268,
+      "ported": 1663,
+      "r8": 260,
       "r6": 3
     },
-    "status_updated": "2026-11-15 階段 2 整合：本體不是單一 todo!() 的標 ported，整個本體是 todo!(\"R5/R6/R8: …\") 的依標記標 r5／r6／r8；R5 階段 1：開場與第一章執行到的非 HD 繪圖函式標 r5、HD 檔的 r8 改 r6（tools/rust_r5_skeleton.sh）；R5 階段 2：移植完成的 r5 函式改 ported（tools/rust_r5_mark_ported.py）；R5 階段 4：外殼移植的函式改 ported（tools/rust_r5_mark_ported.py --stage4）；R8 逐章重播：章重播用到的函式移植後改 ported，統計重算（2026-11-26）；#330 第一片：HD 設施場景美術層 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第二片：HD 設施名冊 5 個函式移植後改 ported，統計重算（2026-11-29）；#330 第三片：商店、教會、整備與離城轉場的 HD 美術層 27 個函式移植後改 ported，統計重算（2026-11-29）；#330 第四片：HD 文字層核心、設施文字、金幣面板、HD 數字、金幣滾動、服務圖示圖層共 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第五片：設施轉場綁定（服務選單、清單、回覆、確認、成功演出）與 HD 繪製共 29 個函式移植後改 ported，統計重算（2026-11-29）；#330 第六片：HD 圖示載入器、物品列、教會費用、商店比較標籤、整備的人數／狀態／游標／對話框／文字分支，以及對話外框與確認按鈕圖層共 51 個函式移植後改 ported，統計重算（2026-11-29）；#331 第一片：單位狀態與道具面板、狀態到期框、獎勵訊息與完整獎勵的 HD 呈現共 41 個函式移植後改 ported，統計重算（2026-11-29）；#331 第二片：系統確認框、戰場資訊、移動面板、故事對白文字與外框、標題選單與讀檔槽的 HD 介面共 33 個函式移植（含 5 個早已存在、本片補登）後改 ported，統計重算（2026-11-29）；#332 第一片：HD 地圖的金框指令圖示、指令環（原生世界與 HD 世界）、左下 HUD 面板與單位補丁、獨立介面 HUD 圖層、列震動的 HD 幀共 24 個函式移植後改 ported，統計重算（2026-11-30）；#332 第二片：索引轉場、事件 61 與治療演出的 HD 幀（放射狀重新著色、指令穩定世界、事件幀、凍結與驗證）共 24 個函式移植後改 ported，統計重算（2026-11-30）；#333 第一片：主題載入器補戰鬥素材（動畫、效果、場景圖、撞擊音效、呈現設定、狀態欄面板、指令圖示）、HD 戰鬥狀態欄、場景預檢、捲動與出發的 HD 來源、離線候選共 37 個函式移植後改 ported，統計重算（2026-11-30）；#333 第二片：HD 戰鬥世界合成（GPU 合成、鏡頭、打包著色、場景 LUT、火星）、計畫與發布、前奏與本體繪製，以及一般指令、複合指令與分割打擊的 HD 畫格綁定共 73 個函式移植後改 ported，統計重算（2026-11-30）；#334 A 片：複合地圖尾段（場景、凍結輸入、綁定、準備與繪製）、道具與修飾的地圖演出、指令 10 到 12 的 HD 幀與取樣地形、0x2189A 前奏、第 23 章舞台底圖共 38 個函式移植後改 ported，統計重算（2026-11-30）；#334 B 片：地圖覆蓋層載入器、第 28 章死亡、第 20 章天空之鑰、玩家指令 9 的 HD 幀共 20 個函式移植後改 ported（含 7 個早已移植、補上 HD 分支的函式不另計狀態），統計重算（2026-11-30）；#334 A、B 整合：兩片同名移植（modernMapOverlayHDIndices、shadeModernHDImage、shadeModernHDMapFigure、colourModernHDStageFigures）各只留一份，輸入食譜與凍結輸入合成一套，第 23 章死亡與玩家指令 9 接上舞台底圖，統計重算（2026-11-30）；R6 開關前：單位登場的 HD 幀（9 個函式）、換主題與換介面時進行中演出的重新準備（stage* 與 validate*、resources、applyTheme、setInterfaceMode 等 29 個函式）移植後改 ported，統計重算（2026-11-30）；fd2-tools 截圖模式：FD2_SHOT_* 狀態設定、captureShot、旁車、整備路徑與商店、教會、城鎮、讀檔位置的 shot 解析與設定共 35 個函式移植後改 ported，統計重算（2026-12-05）"
+    "status_updated": "2026-11-15 階段 2 整合：本體不是單一 todo!() 的標 ported，整個本體是 todo!(\"R5/R6/R8: …\") 的依標記標 r5／r6／r8；R5 階段 1：開場與第一章執行到的非 HD 繪圖函式標 r5、HD 檔的 r8 改 r6（tools/rust_r5_skeleton.sh）；R5 階段 2：移植完成的 r5 函式改 ported（tools/rust_r5_mark_ported.py）；R5 階段 4：外殼移植的函式改 ported（tools/rust_r5_mark_ported.py --stage4）；R8 逐章重播：章重播用到的函式移植後改 ported，統計重算（2026-11-26）；#330 第一片：HD 設施場景美術層 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第二片：HD 設施名冊 5 個函式移植後改 ported，統計重算（2026-11-29）；#330 第三片：商店、教會、整備與離城轉場的 HD 美術層 27 個函式移植後改 ported，統計重算（2026-11-29）；#330 第四片：HD 文字層核心、設施文字、金幣面板、HD 數字、金幣滾動、服務圖示圖層共 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第五片：設施轉場綁定（服務選單、清單、回覆、確認、成功演出）與 HD 繪製共 29 個函式移植後改 ported，統計重算（2026-11-29）；#330 第六片：HD 圖示載入器、物品列、教會費用、商店比較標籤、整備的人數／狀態／游標／對話框／文字分支，以及對話外框與確認按鈕圖層共 51 個函式移植後改 ported，統計重算（2026-11-29）；#331 第一片：單位狀態與道具面板、狀態到期框、獎勵訊息與完整獎勵的 HD 呈現共 41 個函式移植後改 ported，統計重算（2026-11-29）；#331 第二片：系統確認框、戰場資訊、移動面板、故事對白文字與外框、標題選單與讀檔槽的 HD 介面共 33 個函式移植（含 5 個早已存在、本片補登）後改 ported，統計重算（2026-11-29）；#332 第一片：HD 地圖的金框指令圖示、指令環（原生世界與 HD 世界）、左下 HUD 面板與單位補丁、獨立介面 HUD 圖層、列震動的 HD 幀共 24 個函式移植後改 ported，統計重算（2026-11-30）；#332 第二片：索引轉場、事件 61 與治療演出的 HD 幀（放射狀重新著色、指令穩定世界、事件幀、凍結與驗證）共 24 個函式移植後改 ported，統計重算（2026-11-30）；#333 第一片：主題載入器補戰鬥素材（動畫、效果、場景圖、撞擊音效、呈現設定、狀態欄面板、指令圖示）、HD 戰鬥狀態欄、場景預檢、捲動與出發的 HD 來源、離線候選共 37 個函式移植後改 ported，統計重算（2026-11-30）；#333 第二片：HD 戰鬥世界合成（GPU 合成、鏡頭、打包著色、場景 LUT、火星）、計畫與發布、前奏與本體繪製，以及一般指令、複合指令與分割打擊的 HD 畫格綁定共 73 個函式移植後改 ported，統計重算（2026-11-30）；#334 A 片：複合地圖尾段（場景、凍結輸入、綁定、準備與繪製）、道具與修飾的地圖演出、指令 10 到 12 的 HD 幀與取樣地形、0x2189A 前奏、第 23 章舞台底圖共 38 個函式移植後改 ported，統計重算（2026-11-30）；#334 B 片：地圖覆蓋層載入器、第 28 章死亡、第 20 章天空之鑰、玩家指令 9 的 HD 幀共 20 個函式移植後改 ported（含 7 個早已移植、補上 HD 分支的函式不另計狀態），統計重算（2026-11-30）；#334 A、B 整合：兩片同名移植（modernMapOverlayHDIndices、shadeModernHDImage、shadeModernHDMapFigure、colourModernHDStageFigures）各只留一份，輸入食譜與凍結輸入合成一套，第 23 章死亡與玩家指令 9 接上舞台底圖，統計重算（2026-11-30）；R6 開關前：單位登場的 HD 幀（9 個函式）、換主題與換介面時進行中演出的重新準備（stage* 與 validate*、resources、applyTheme、setInterfaceMode 等 29 個函式）移植後改 ported，統計重算（2026-11-30）；fd2-tools 截圖模式：FD2_SHOT_* 狀態設定、captureShot、旁車、整備路徑與商店、教會、城鎮、讀檔位置的 shot 解析與設定共 35 個函式移植後改 ported，統計重算（2026-12-05）；R6 開關前（效能觀測、稽核欄位與啟動降級）：效能觀測 6 個函式、稽核輔助 2 個函式、loadPlayerModernTheme、validateModernHDMapSpriteParents 改 ported，補登 warmModernThemeTerrain、terrainHDMapReady，統計重算（2026-12-05）"
   },
   "excluded_go_files": [
     "assets_glob_js.go",
@@ -1848,13 +1848,13 @@
         {
           "name": "physicalBattleAuditSources",
           "rust": "fd2_game::game::physical_battle_audit_sources",
-          "status": "r8",
+          "status": "ported",
           "go_line": 536
         },
         {
           "name": "modernBattleAuditLayers",
-          "rust": "fd2_game::game::modern_battle_audit_layers",
-          "status": "r8",
+          "rust": "fd2_game::game::audit_battle_layers",
+          "status": "ported",
           "go_line": 548
         }
       ],
@@ -8836,9 +8836,10 @@
         },
         {
           "name": "validateModernHDMapSpriteParents",
-          "rust": "fd2_game::game::validate_modern_hd_map_sprite_parents",
-          "status": "r8",
-          "go_line": 70
+          "rust": "fd2_game::game::ModernStoryPortraitSet::load_map_art",
+          "status": "ported",
+          "go_line": 70,
+          "note": "沒有 HD 小人物時不檢查集合完整"
         },
         {
           "name": "modernMapSpriteInk",
@@ -10801,6 +10802,13 @@
           "rust": "fd2_game::game::modern_hd_identity_lut",
           "status": "r8",
           "go_line": 294
+        },
+        {
+          "name": "terrainHDMapReady",
+          "recv": "modernStoryPortraitSet",
+          "rust": "fd2_game::game::ModernTerrainArt::ready",
+          "status": "ported",
+          "go_line": 107
         }
       ],
       "depends_on": []
@@ -20827,56 +20835,6 @@
       "depends_on": []
     },
     {
-      "go": "remake/cmd/fd2/performance_trace.go",
-      "rust": null,
-      "go_lines": 164,
-      "items": [],
-      "functions": [
-        {
-          "name": "openPerformanceTrace",
-          "rust": "fd2_game::game::open_performance_trace",
-          "status": "r8",
-          "go_line": 29
-        },
-        {
-          "name": "sample",
-          "recv": "performanceTrace",
-          "rust": "fd2_game::game::PerformanceTrace::sample",
-          "status": "r8",
-          "go_line": 39
-        },
-        {
-          "name": "Update",
-          "recv": "performanceTrace",
-          "rust": "fd2_game::game::PerformanceTrace::update",
-          "status": "ported",
-          "go_line": 106
-        },
-        {
-          "name": "Draw",
-          "recv": "performanceTrace",
-          "rust": "fd2_game::game::PerformanceTrace::draw",
-          "status": "ported",
-          "go_line": 116
-        },
-        {
-          "name": "DrawFinalScreen",
-          "recv": "performanceTrace",
-          "rust": "fd2_game::game::PerformanceTrace::draw_final_screen",
-          "status": "r8",
-          "go_line": 145
-        },
-        {
-          "name": "Close",
-          "recv": "performanceTrace",
-          "rust": "fd2_game::game::PerformanceTrace::close",
-          "status": "r8",
-          "go_line": 150
-        }
-      ],
-      "depends_on": []
-    },
-    {
       "go": "remake/cmd/fd2/player_balance.go",
       "rust": "remake-rs/crates/fd2-game/src/game/player_balance.rs",
       "go_lines": 629,
@@ -21292,9 +21250,10 @@
         },
         {
           "name": "loadPlayerModernTheme",
-          "rust": "fd2_game::game::load_player_modern_theme",
-          "status": "r8",
-          "go_line": 56
+          "rust": "fd2_game::game::load_theme_art",
+          "status": "ported",
+          "go_line": 56,
+          "note": "沒有 HD 素材的主題包照 Go 載入成功（load_theme_art_from）"
         },
         {
           "name": "setInterfaceMode",
@@ -21677,6 +21636,13 @@
           "rust": "fd2_game::game::Game::startup_theme_settings",
           "status": "ported",
           "go_line": 201
+        },
+        {
+          "name": "warmModernThemeTerrain",
+          "recv": "Game",
+          "rust": "fd2_game::game::warm_modern_theme_terrain",
+          "status": "ported",
+          "go_line": 180
         }
       ],
       "depends_on": [
@@ -22618,6 +22584,62 @@
           "rust": "fd2_game::game::TitleSlotState::step",
           "status": "ported",
           "go_line": 74
+        }
+      ],
+      "depends_on": []
+    },
+    {
+      "go": "remake/cmd/fd2/performance_trace.go",
+      "rust": "remake-rs/crates/fd2-game/src/game/performance_trace.rs",
+      "go_lines": 164,
+      "items": [],
+      "functions": [
+        {
+          "name": "openPerformanceTrace",
+          "rust": "fd2_game::game::PerformanceTrace::open",
+          "status": "ported",
+          "go_line": 29,
+          "note": "O_EXCL、0600；路徑與 pprof 變數檢查在 performance_report_path"
+        },
+        {
+          "name": "sample",
+          "recv": "performanceTrace",
+          "rust": "fd2_game::game::PerformanceTrace::sample",
+          "status": "ported",
+          "go_line": 39,
+          "note": "欄位順序、型別與 Go encoding/json 相同；GPU 計數見 KNOWN_DIFFERENCES perf-terrain-counters"
+        },
+        {
+          "name": "Update",
+          "recv": "performanceTrace",
+          "rust": "fd2_game::game::PerformanceTrace::after_update",
+          "status": "ported",
+          "go_line": 106,
+          "note": "Update 開頭的錯誤檢查是 pre_update"
+        },
+        {
+          "name": "Draw",
+          "recv": "performanceTrace",
+          "rust": "fd2_game::game::PerformanceTrace::record_draw",
+          "status": "ported",
+          "go_line": 116,
+          "note": "場景分類是 Game::performance_scene"
+        },
+        {
+          "name": "DrawFinalScreen",
+          "recv": "performanceTrace",
+          "rust": "fd2_game::game::PerformanceTrace::record_final_screen",
+          "status": "ported",
+          "go_line": 145,
+          "note": "沒有 DrawFinalScreen 掛鉤，外殼在交出畫面後計數（perf-final-draw）"
+        },
+        {
+          "name": "Close",
+          "recv": "performanceTrace",
+          "rust": "fd2_game::game::PerformanceTrace::close",
+          "status": "ported",
+          "go_line": 150,
+          "note": "只在 AppExit::Success 時執行（Go log.Fatal 不執行 defer）"
         }
       ],
       "depends_on": []
@@ -27745,6 +27767,93 @@
       {
         "rust": "fd2_game::game::shot_state_trace::go_json_marshal_indent_two",
         "note": "Go json.MarshalIndent(v, \"\", \"  \")：以 GoJsonFormatter 寫出同版面位元組"
+      }
+    ]
+  },
+  "r6_perf_audit": {
+    "rule": "R6 開關前（效能觀測、稽核欄位與啟動降級）：只動 Go 已有而 Rust 缺的行為；Go 沒有的一律失敗即關閉。細節見 PORTING.md「R6 開關前：效能觀測、稽核欄位與啟動降級」。",
+    "functions": [
+      {
+        "go": "performance_trace.go:29",
+        "func": "openPerformanceTrace",
+        "rust": "fd2_game::game::PerformanceTrace::open",
+        "todo_branches": [],
+        "note": "O_EXCL、0600、已存在就失敗"
+      },
+      {
+        "go": "performance_trace.go:39",
+        "func": "sample",
+        "rust": "fd2_game::game::PerformanceTrace::sample",
+        "todo_branches": [],
+        "note": "1 秒牆鐘取樣；ActualFPS/TPS 由 fd2-app 的 clock 以 Ebiten v2.6.6 的算法重算"
+      },
+      {
+        "go": "main.go:13529",
+        "func": "FD2_PERFORMANCE_REPORT",
+        "rust": "fd2_game::game::performance_report_path",
+        "todo_branches": [],
+        "note": "FD2_PERFORMANCE_CPU_PROFILE、_SCENE 設了就失敗即關閉（perf-cpu-profile）"
+      },
+      {
+        "go": "input_audit_trace.go:44",
+        "func": "recordInputAuditState（HD 欄位）",
+        "rust": "fd2_game::game::Game::insert_hd_audit",
+        "todo_branches": [],
+        "note": "hd_*、command_*、battle_*、gold_roll_*、panel_transition、system_info_*、hd_opening 等"
+      },
+      {
+        "go": "native_death_audit.go",
+        "func": "recordNativeDeathAuditState（unit_death_presented_hd、unit_death_targets）",
+        "rust": "fd2_game::game::Game::record_native_death_audit_state",
+        "todo_branches": [],
+        "note": "原版模式也寫，與 Go 相同"
+      },
+      {
+        "go": "main.go:11683",
+        "func": "loadGame（沒有 HD 素材的主題包）",
+        "rust": "fd2_game::game::load_theme_art_from",
+        "todo_branches": [],
+        "note": "has_hd 假時載入成功，介面預設原版（plan_startup_theme 的 sync_has_hd）"
+      },
+      {
+        "go": "player_theme_loader.go:180",
+        "func": "warmModernThemeTerrain",
+        "rust": "fd2_game::game::warm_modern_theme_terrain",
+        "todo_branches": [],
+        "note": "載入執行緒的預先解碼與發布前暖機的錯誤都留給正式路徑"
+      },
+      {
+        "go": "modern_hd_terrain.go:107",
+        "func": "terrainHDMapReady",
+        "rust": "fd2_game::game::ModernTerrainArt::ready",
+        "todo_branches": [],
+        "note": "多收原生圖庫（Rust 的快取命中也要同一個圖庫）"
+      }
+    ],
+    "rust_only": [
+      {
+        "rust": "fd2_game::game::PerformanceProbe",
+        "note": "sample 讀的 Game 計數（Go 直接讀欄位）"
+      },
+      {
+        "rust": "fd2_game::game::Game::performance_probe",
+        "note": "組出 PerformanceProbe"
+      },
+      {
+        "rust": "fd2_game::game::Game::performance_scene",
+        "note": "Go Draw 的場景分類（physical、split-command、compound-command、world-or-ui）"
+      },
+      {
+        "rust": "fd2_game::game::prewarm_current_terrain",
+        "note": "Go request 背景 goroutine 內的 `_, _ = terrainHDMap(currentMap)`"
+      },
+      {
+        "rust": "fd2_game::game::Game::install_startup_modern_theme",
+        "note": "啟動同步載入的主題在決定介面模式之後才安裝（startup-theme-after-campaign）"
+      },
+      {
+        "rust": "fd2_game::game::Game::prep_prompt_source",
+        "note": "Vec<u8> 改 Arc<Vec<u8>>：每幀共用，不複製 64000 位元組"
       }
     ]
   }

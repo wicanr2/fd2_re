@@ -13,17 +13,59 @@ pub struct EbitenClock {
     last_system_time: i64,
     prev_tps: i64,
     update_called: bool,
+    /// Ebiten `clock.go` 的 `actualFPS`、`actualTPS`、`lastUpdated`、`fpsCount`、`tpsCount`：每滿一秒重算一次。
+    actual_fps: f64,
+    actual_tps: f64,
+    last_updated: i64,
+    fps_count: i64,
+    tps_count: i64,
 }
 
 impl EbitenClock {
     /// `now` 是起點（Ebiten `clock.init` 的 `lastSystemTime = now()`）。
     pub fn new(now: i64) -> EbitenClock {
-        EbitenClock { last_system_time: now, prev_tps: 0, update_called: false }
+        EbitenClock {
+            last_system_time: now,
+            prev_tps: 0,
+            update_called: false,
+            actual_fps: 0.0,
+            actual_tps: 0.0,
+            last_updated: now,
+            fps_count: 0,
+            tps_count: 0,
+        }
+    }
+
+    /// Ebiten `ActualFPS()`：最近一個滿一秒的區間內的顯示幀數（尚未滿一秒時是 0）。
+    pub fn actual_fps(&self) -> f64 {
+        self.actual_fps
+    }
+
+    /// Ebiten `ActualTPS()`：最近一個滿一秒的區間內的 `Update` 次數（尚未滿一秒時是 0）。
+    pub fn actual_tps(&self) -> f64 {
+        self.actual_tps
+    }
+
+    /// Ebiten `updateFPSAndTPS`（`internal/clock/clock.go`）：每個顯示幀呼叫一次，`count` 是 `UpdateFrame` 算出的
+    /// 次數（不含第一幀至少 Update 一次的補償）。滿一秒才更新 `actualFPS`、`actualTPS` 並歸零計數。
+    fn update_fps_and_tps(&mut self, now: i64, count: u32) {
+        self.fps_count += 1;
+        self.tps_count += i64::from(count);
+        let elapsed = now - self.last_updated;
+        if elapsed < SECOND {
+            return;
+        }
+        self.actual_fps = self.fps_count as f64 * SECOND as f64 / elapsed as f64;
+        self.actual_tps = self.tps_count as f64 * SECOND as f64 / elapsed as f64;
+        self.last_updated = now;
+        self.fps_count = 0;
+        self.tps_count = 0;
     }
 
     /// 本顯示幀的 `Update` 次數（`clock.UpdateFrame` 加上 `updateFrameImpl` 第一幀至少一次）。
     pub fn update_count(&mut self, tps: i64, now: i64) -> u32 {
         let mut count = self.calc_count_from_tps(tps, now);
+        self.update_fps_and_tps(now, count);
         if !self.update_called && count == 0 {
             count = 1;
             self.update_called = true;
@@ -77,6 +119,29 @@ mod tests {
             total += c.update_count(60, i * 16_666_667);
         }
         assert!((59..=61).contains(&total), "{total}");
+    }
+
+    #[test]
+    fn actual_fps_and_tps_update_once_per_second() {
+        let mut c = EbitenClock::new(0);
+        assert_eq!((c.actual_fps(), c.actual_tps()), (0.0, 0.0));
+        // 60 個顯示幀、各 1 次 Update：滿一秒（第 60 幀剛好 1 秒）才寫入。
+        for i in 1..60 {
+            c.update_count(60, i * 16_666_667);
+        }
+        assert_eq!(c.actual_fps(), 0.0, "未滿一秒不更新");
+        c.update_count(60, SECOND);
+        // 計數取 `UpdateFrame` 的結果，不含第一幀「Draw 之前至少 Update 一次」的補償。
+        assert_eq!(c.actual_fps(), 60.0);
+        assert!((58.0..=60.0).contains(&c.actual_tps()), "{}", c.actual_tps());
+        // 下一個區間的計數重新累積：一秒內 30 個顯示幀、每幀約 4 次 Update（TPS 120）。
+        for i in 1..30 {
+            c.update_count(120, SECOND + i * 33_333_334);
+        }
+        assert_eq!(c.actual_fps(), 60.0, "區間尚未結束");
+        c.update_count(120, 2 * SECOND + 1);
+        assert!((29.0..=31.0).contains(&c.actual_fps()), "{}", c.actual_fps());
+        assert!(c.actual_tps() > 100.0, "{}", c.actual_tps());
     }
 
     #[test]

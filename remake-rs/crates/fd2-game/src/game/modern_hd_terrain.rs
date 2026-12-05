@@ -117,6 +117,25 @@ impl ModernTerrainArt {
     pub(crate) fn map(&self, id: u8, bank: &Arc<fdicon::Bank>) -> Result<Option<Arc<TerrainMap>>> {
         self.0.lock().map_err(|_| game_err!("modern HD terrain: map cache poisoned"))?.map(id, bank)
     }
+
+    /// 測試用：取得快取的鎖，模擬解碼卡住。
+    #[cfg(test)]
+    pub(crate) fn lock_for_test(&self) -> std::sync::MutexGuard<'_, ModernTerrain> {
+        self.0.lock().unwrap()
+    }
+
+    /// Go：`modern_hd_terrain.go:107`，`func (s *modernStoryPortraitSet) terrainHDMapReady(mapID int) bool`
+    ///
+    /// 簽名改寫：多收原生圖庫（Rust 的快取命中也要同一個圖庫）。鎖被別的執行緒持有（正在解碼）時回 `false` 而不等待：
+    /// Go 在這裡等鎖、等到解完回 `true`，更新執行緒會被卡住；Rust 回「還沒好」，呼叫端起暖機執行緒排在後面，結果相同
+    /// （KNOWN_DIFFERENCES `terrain-ready-nonblocking`）。鎖中毒時回 `true`：沒有東西可等，正式路徑會回報錯誤。
+    pub(crate) fn ready(&self, id: u8, bank: &Arc<fdicon::Bank>) -> bool {
+        match self.0.try_lock() {
+            Ok(terrain) => terrain.ready(id, bank),
+            Err(std::sync::TryLockError::WouldBlock) => false,
+            Err(std::sync::TryLockError::Poisoned(_)) => true,
+        }
+    }
 }
 
 impl ModernTerrain {
@@ -217,6 +236,14 @@ impl ModernTerrain {
         }
         self.recent.push_back((map_id, prepared.clone()));
         Ok(Some(prepared))
+    }
+
+    /// `map(map_id, bank)` 是否不必再解碼：沒有登錄、已退回原版，或已解碼且遮罩核對過同一個圖庫（Go `terrainHDMapReady`）。
+    pub(crate) fn ready(&self, map_id: u8, bank: &Arc<fdicon::Bank>) -> bool {
+        let Some(source) = self.maps.get(&map_id) else { return true };
+        source.rejected
+            || (source.native.as_ref().is_some_and(|native| native.bank.as_ptr() == Arc::as_ptr(bank))
+                && self.recent.iter().any(|(id, _)| *id == map_id))
     }
 
     pub(crate) fn take_notices(&mut self) -> Vec<String> {

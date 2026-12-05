@@ -96,6 +96,9 @@ pub(crate) struct PlayerPosters {
     pub(crate) native_scenery: Option<Arc<Picture>>,
     pub(crate) native_dialogue_visible: bool,
     hd_scenery: Option<PosterScenery>,
+    /// 效能觀測計數（Go `cleanRendered`、`cleanReused`）：HD 世界可見時海報背景景色重畫與沿用的次數。
+    pub(crate) clean_rendered: u64,
+    pub(crate) clean_reused: u64,
 }
 
 struct PosterScenery {
@@ -118,6 +121,8 @@ impl Default for PlayerPosters {
             native_scenery: None,
             native_dialogue_visible: false,
             hd_scenery: None,
+            clean_rendered: 0,
+            clean_reused: 0,
         }
     }
 }
@@ -198,6 +203,9 @@ impl PlayerPosters {
                     clip,
                     image: Arc::new(compose_poster_terrain(base, &frame.terrain, clip)),
                 });
+                self.clean_rendered += 1;
+            } else {
+                self.clean_reused += 1;
             }
             return Some((self.hd_scenery.as_ref()?.image.clone(), clip));
         }

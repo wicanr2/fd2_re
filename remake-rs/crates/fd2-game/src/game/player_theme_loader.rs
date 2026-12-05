@@ -8,7 +8,9 @@ use super::*;
 
 pub(crate) struct ModernThemeArt {
     pub(crate) set: ModernStoryPortraitSet,
-    pub(crate) opening: ModernOpening,
+    /// HD 開場（Go `modernStoryPortraitSet.openingHD`）。主題包沒有開場素材時是 `None`，主題照樣載入（Go `hasHD` 看有沒有
+    /// 任何 HD 素材）。
+    pub(crate) opening: Option<ModernOpening>,
 }
 
 pub(crate) struct ModernThemeLoad {
@@ -26,6 +28,11 @@ pub(crate) struct ModernThemeLoad {
     /// 美術切換已補做完、下一次 Update 才補做介面切換時的上一幀訊息（Go 以 `done` 已關閉的 `modernThemeLoad` 加
     /// `artMessage` 表示）。`Some` 時 `done` 不再使用。
     pub(super) art_message: Option<String>,
+    /// 背景載入已完成、但發布前還在背景解碼目前地圖地形時，暫存收回的結果（Go `load.set`、`load.err`；Rust 的結果
+    /// 從通道取出就沒有了，要跨幀等待就得自己留著）。
+    arrived: Option<Result<ModernThemeArt>>,
+    /// 發布前在背景解碼目前地圖的地形（Go `warming`）：執行緒結束（送出或丟掉傳送端）表示完成。
+    warming: Option<Receiver<()>>,
 }
 
 #[cfg(test)]
@@ -47,6 +54,8 @@ impl ModernThemeLoad {
             pending_interface_auto: pending.2,
             startup: startup.map(|(theme, interface)| (theme.to_string(), interface.to_string())),
             art_message: None,
+            arrived: None,
+            warming: None,
         }
     }
 }
@@ -64,26 +73,75 @@ pub(crate) const THEME_LOADING_ERROR: &str = "現代主題載入中";
 
 const THEME_LOADING: &str = "HD 主題素材載入中，完成後自動切換……";
 
+/// Go：`player_interface.go:63`，`loadPlayerModernTheme`（路徑取 `FD2_MODERN_THEME_PACK` 或 `assets/themes/modern`）。
 pub(crate) fn load_theme_art() -> Result<ModernThemeArt> {
     let directory = asset_path("assets/themes/modern");
     let catalog = asset_path("assets/themes/modern/catalog.json");
     let root = std::env::var_os("FD2_MODERN_THEME_PACK")
         .filter(|root| !root.is_empty())
         .map_or_else(|| PathBuf::from(directory), PathBuf::from);
-    let catalog = Path::new(&catalog);
+    load_theme_art_from(Path::new(&catalog), &root, Path::new(&separated_asset_path("")))
+}
+
+/// Go：`modern_story_portrait.go:118`，`loadModernStoryPortraitSetWithProgress`（載入各角色的素材群組）。
+///
+/// 照 Go：每一種 HD 素材都是選配，清冊沒有就沒有，只有「某群組有一部分」才算不完整而失敗。主題包完全沒有 HD 素材時
+/// `has_hd` 為假、`opening` 為 `None`，主題照樣載入（介面預設原版，見 [`plan_startup_theme`]）。故事頭像至少要有一張。
+/// `has_hd` 也算 HD 開場：Go 的 `loadModernOpeningHD` 設 `hasHD`。
+pub(crate) fn load_theme_art_from(catalog: &Path, root: &Path, original: &Path) -> Result<ModernThemeArt> {
     let mut set = ModernStoryPortraitSet::default();
-    set.load_story_portraits(catalog, &root)?;
-    if !set.has_hd {
-        return Err(game_err!("modern theme: HD story portraits unavailable"));
-    }
-    set.load_map_art(catalog, &root)?;
-    set.load_facility_art(catalog, &root)?;
-    set.load_ui_icon_art(catalog, &root)?;
-    set.load_battle_art(catalog, &root)?;
-    set.load_map_overlay_art(catalog, &root)?;
-    let opening = ModernOpening::load(catalog, &root, Path::new(&separated_asset_path("")))?
-        .ok_or_else(|| game_err!("modern theme: HD opening unavailable"))?;
+    set.load_story_portraits(catalog, root)?;
+    set.load_map_art(catalog, root)?;
+    set.load_facility_art(catalog, root)?;
+    set.load_ui_icon_art(catalog, root)?;
+    set.load_battle_art(catalog, root)?;
+    set.load_map_overlay_art(catalog, root)?;
+    let opening = ModernOpening::load(catalog, root, original)?;
+    set.has_hd |= opening.is_some();
     Ok(ModernThemeArt { set, opening })
+}
+
+/// 載入執行緒在送出結果前先解好目前這張地圖的地形：地形圖按需解碼，補做切換的那一幀就不用等（#317 後續）。錯誤留給切換
+/// 時的正式路徑回報，不讓整個載入失敗（Go `_, _ = load.set.terrainHDMap(currentMap)`）。
+pub(crate) fn prewarm_current_terrain(art: &ModernThemeArt, current: Option<&(u8, Arc<fdicon::Bank>)>) {
+    if let Some((id, bank)) = current
+        && let Some(terrain) = &art.set.terrain_hd
+    {
+        let _ = terrain.map(*id, bank);
+    }
+}
+
+/// 在主題集合發布前，於背景解碼目前這張地圖的地形（地形按需解碼）；回傳 `true` 表示還在解碼，這次更新先不切換。
+/// 集合尚未發布，背景執行緒是唯一的使用者；解碼錯誤留給切換時的正式路徑回報（Go `_, _ = set.terrainHDMap(mapID)`）。
+///
+/// Go：`player_theme_loader.go:180`，`func (g *Game) warmModernThemeTerrain(load *modernThemeLoad) bool`
+///
+/// 簽名改寫：Rust 的結果在 `load.arrived`，目前地圖來自呼叫端借出的 `native_map_assets`（Go 讀 `g.nativeMapAssets`）；
+/// 地形圖需要原生圖庫核對遮罩，所以只在目前地圖有原生地形圖庫時才暖機。起不了執行緒時當作不必等。
+fn warm_modern_theme_terrain(load: &mut ModernThemeLoad, assets: Option<&NativeMapAssets>) -> bool {
+    if load.warming.is_none() {
+        let Some(Ok(art)) = load.arrived.as_ref() else { return false };
+        let Some(assets) = assets else { return false };
+        let (Ok(id), Some(bank), Some(terrain)) =
+            (u8::try_from(assets.map_index), assets.terrain.clone(), art.set.terrain_hd.clone())
+        else {
+            return false;
+        };
+        if terrain.ready(id, &bank) {
+            return false;
+        }
+        let (send, warming) = channel();
+        let spawned = std::thread::Builder::new().name("fd2-theme-terrain".into()).spawn(move || {
+            let _ = terrain.map(id, &bank);
+            let _ = send.send(());
+        });
+        if spawned.is_err() {
+            return false;
+        }
+        load.warming = Some(warming);
+    }
+    // 完成（送出或執行緒結束而斷線）才往下切換。
+    matches!(load.warming.as_ref().map(Receiver::try_recv), Some(Err(TryRecvError::Empty)))
 }
 
 pub(crate) fn modern_theme_startup_deferred() -> bool {
@@ -152,14 +210,8 @@ impl Game {
             .and_then(|assets| Some((u8::try_from(assets.map_index).ok()?, assets.terrain.clone()?)));
         let (send, done) = channel();
         match std::thread::Builder::new().name("fd2-theme".into()).spawn(move || {
-            let candidate = load_theme_art().and_then(|candidate| {
-                if let Some((id, bank)) = current_terrain
-                    && let Some(terrain) = &candidate.set.terrain_hd
-                {
-                    terrain.map(id, &bank)?;
-                }
-                Ok(candidate)
-            });
+            let candidate =
+                load_theme_art().inspect(|candidate| prewarm_current_terrain(candidate, current_terrain.as_ref()));
             let _ = send.send(candidate);
         }) {
             Ok(_) => {
@@ -172,6 +224,8 @@ impl Game {
                     pending_interface_auto: pending == ModernThemePending::InterfaceAuto,
                     startup: None,
                     art_message: None,
+                    arrived: None,
+                    warming: None,
                 });
                 self.msg = THEME_LOADING.into();
                 if self.cutscene_log {
@@ -182,8 +236,8 @@ impl Game {
         }
     }
 
-    pub(crate) fn load_startup_modern_theme(&mut self) -> Result<()> {
-        let art = load_theme_art()?;
+    /// 啟動時同步載入的主題（Go `loadGame` 的 `loadModernStoryPortraitSet`，已在 `plan_startup_theme` 之前載好）。
+    pub(crate) fn install_startup_modern_theme(&mut self, art: ModernThemeArt) -> Result<()> {
         self.install_modern_theme_art(art)
     }
 
@@ -203,11 +257,24 @@ impl Game {
             }
             return;
         }
-        let candidate = match load.done.try_recv() {
-            Err(TryRecvError::Empty) => return,
-            Err(TryRecvError::Disconnected) => Err(game_err!("modern theme: background worker exited")),
-            Ok(candidate) => candidate,
-        };
+        if load.arrived.is_none() {
+            let candidate = match load.done.try_recv() {
+                Err(TryRecvError::Empty) => return,
+                Err(TryRecvError::Disconnected) => Err(game_err!("modern theme: background worker exited")),
+                Ok(candidate) => candidate,
+            };
+            self.modern_theme_loading.as_mut().expect("上面取過").arrived = Some(candidate);
+        }
+        // Go：`load.err == nil && g.modernThemeCache == nil && g.warmModernThemeTerrain(load)`。目前這張地圖的地形還在背景
+        // 解碼就先不切換，解完才切換，切換那一幀不必等。
+        let load = self.modern_theme_loading.as_mut().expect("上面取過");
+        if load.arrived.as_ref().is_some_and(Result::is_ok)
+            && self.modern_theme_cache.is_none()
+            && warm_modern_theme_terrain(load, self.native_map_assets.as_ref())
+        {
+            return;
+        }
+        let candidate = load.arrived.take().expect("上面放進去的");
         let (persist, pending_art, pending_interface, pending_auto) =
             (load.persist, load.pending_art, load.pending_interface, load.pending_interface_auto);
         let background = load.started.elapsed();
@@ -235,6 +302,8 @@ impl Game {
                                 pending_interface_auto: false,
                                 startup: None,
                                 art_message: Some(self.msg.clone()),
+                                arrived: None,
+                                warming: None,
                             });
                         }
                     }
@@ -308,30 +377,24 @@ impl Game {
             // Go `applyTheme(nil)`：暫時裝上「沒有主題」（舊主題進快取，介面 HD 時介面素材仍取它）讓準備函式讀到，
             // 進行中的工作全部以沒有 HD 美術重新準備；失敗時還原（見 `modern_hd_restage.rs`）。
             self.modern_theme_epoch += 1;
-            let restaged = match self.modern_opening.take() {
-                Some(opening) => {
-                    self.modern_theme_cache = Some(ModernThemeArt { set, opening });
-                    match self.stage_modern_hd_jobs() {
-                        Ok(restaged) => Some(restaged),
-                        Err(err) => {
-                            let ModernThemeArt { set, opening } = self.modern_theme_cache.take().expect("上面放進去的");
-                            self.modern_story_portraits = Some(set);
-                            self.modern_opening = Some(opening);
-                            self.modern_theme_epoch -= 1;
-                            self.msg = format!("主題切換失敗：{err}");
-                            return;
-                        }
-                    }
+            // 舊主題連同它的 HD 開場（沒有開場素材的主題包是 `None`）一起進快取。
+            self.modern_theme_cache = Some(ModernThemeArt { set, opening: self.modern_opening.take() });
+            let restaged = match self.stage_modern_hd_jobs() {
+                Ok(restaged) => restaged,
+                Err(err) => {
+                    let ModernThemeArt { set, opening } = self.modern_theme_cache.take().expect("上面放進去的");
+                    self.modern_story_portraits = Some(set);
+                    self.modern_opening = opening;
+                    self.modern_theme_epoch -= 1;
+                    self.msg = format!("主題切換失敗：{err}");
+                    return;
                 }
-                None => None,
             };
             self.native_dialogue_modern_portrait = None;
             self.clear_modern_theme_view();
             staged.publish(self);
             self.publish_staged_system_info(system_info);
-            if let Some(restaged) = restaged {
-                restaged(self);
-            }
+            restaged(self);
             self.finish_modern_theme_art_switch(true);
         } else if let Some(art) = self.modern_theme_cache.take() {
             match self.install_modern_theme_art(art) {
@@ -392,12 +455,12 @@ impl Game {
         self.modern_theme_epoch += 1;
         let ModernThemeArt { set, opening } = art;
         self.modern_story_portraits = Some(set);
-        let previous_opening = self.modern_opening.replace(opening);
+        let previous_opening = std::mem::replace(&mut self.modern_opening, opening);
         let restaged = match self.stage_modern_hd_jobs() {
             Ok(restaged) => restaged,
             Err(err) => {
                 let set = self.modern_story_portraits.take().expect("上面裝上的");
-                let opening = std::mem::replace(&mut self.modern_opening, previous_opening).expect("上面裝上的");
+                let opening = std::mem::replace(&mut self.modern_opening, previous_opening);
                 self.modern_theme_epoch = previous_epoch;
                 self.modern_theme_cache = Some(ModernThemeArt { set, opening });
                 return Err(err);
@@ -448,3 +511,7 @@ impl Game {
 #[cfg(test)]
 #[path = "player_theme_loader_measure_test.rs"]
 mod measure_tests;
+
+#[cfg(test)]
+#[path = "player_theme_loader_test.rs"]
+mod tests;

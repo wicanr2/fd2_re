@@ -33,15 +33,30 @@ fn map_sprite_checks_true_sixteen_bit_alpha() {
 }
 
 #[test]
-fn incomplete_map_art_does_not_replace_existing_images() {
+fn map_art_without_hd_loads_and_incomplete_hd_keeps_existing_images() {
     let root = temp_dir("hd-map-art");
     let catalog = root.join("catalog.json");
     let picture = Arc::new(Picture::new_image(144, 144));
     let mut set =
         ModernStoryPortraitSet { map_sprites_hd: BTreeMap::from([(0, vec![Some(picture)])]), ..Default::default() };
     let original = set.clone();
+    // 清冊沒有任何 HD 小人物時不檢查集合完整（Go `validateModernHDMapSpriteParents`），載入成功並以空集合取代。
     std::fs::write(&catalog, r#"{"schema_version":1,"theme_id":"modern-handpainted-a","assets":[]}"#).unwrap();
-    assert!(set.load_map_art(&catalog, &root).is_err());
+    set.load_map_art(&catalog, &root).unwrap();
+    assert!(set.map_sprites.is_empty() && set.map_sprites_hd.is_empty());
+    // 只有一組 HD 子層（沒有父層，也沒有涵蓋每一個有像素的來源組）：失敗，已載入的圖不被取代。
+    let mut set = original.clone();
+    let group = (0..fdicon::NATIVE_SOURCE_GROUP_COUNT).find(|&id| fdicon::native_source_group_has_pixels(id)).unwrap();
+    let child = format!(
+        r#"{{"role":"map_sprite_hd_set","source_group":{group},"status":"runtime_ready",
+        "consumer_contract":"fdicon_hd_static_sprite_3x144_v1","frame_count":3,"width":144,"height":144,
+        "alpha_contract":"coverage","layout_policy":"contain_22px_cell_feet_v1","cycle_policy":"static_three_phase",
+        "files":["a.png","b.png","c.png"],"frame_sha256":["a","b","c"]}}"#
+    );
+    std::fs::write(&catalog, format!(r#"{{"schema_version":1,"theme_id":"modern-handpainted-a","assets":[{child}]}}"#))
+        .unwrap();
+    let err = set.load_map_art(&catalog, &root).unwrap_err();
+    assert!(err.message().contains("incomplete parent or HD collection"), "{}", err.message());
     assert_eq!(set, original);
 }
 

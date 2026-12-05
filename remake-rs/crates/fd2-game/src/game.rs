@@ -284,6 +284,7 @@ mod native_unit_present;
 mod packaged_startup;
 #[cfg(test)]
 mod parity_replay;
+mod performance_trace;
 mod player_balance;
 mod player_battle_speed;
 mod player_controls_locale;
@@ -558,6 +559,9 @@ pub use main::Game;
 pub use modern_hd_presentation::{
     WINDOW_GAME_DEPTH, WINDOW_PANEL_DEPTH, WINDOW_PORTRAIT_DEPTH, WindowLayer, WindowLayerBand, WindowPortrait,
     window_layer_depths,
+};
+pub use performance_trace::{
+    EngineStats, PerformanceProbe, PerformanceScene, PerformanceSnapshot, PerformanceTrace, performance_report_path,
 };
 pub use player_input::{GamepadSnapshot, InputDeviceSnapshot, RawDevices};
 pub use player_runner::{PlayerRunner, RunnerStep};

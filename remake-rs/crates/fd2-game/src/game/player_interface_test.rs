@@ -7,6 +7,7 @@
 use super::*;
 use crate::game::modern_hd_indexed_transition::tests::{game as transition_game, hd_theme, spec};
 use crate::game::native_map_frame_input::native_map_frame_input_test::complete_native_map_frame_fixture;
+use crate::game::player_theme_loader::prewarm_current_terrain;
 use crate::game::player_toolbar::{BUTTONS, ToolbarAction};
 use crate::test_support::cjk_font_available;
 
@@ -130,7 +131,7 @@ fn finished_loading(
 #[test]
 fn startup_plan_follows_the_go_table() {
     use ModernThemePending::{Interface, InterfaceAuto};
-    let plan = |deferred, art, env: &str, configured: &str| plan_startup_theme(deferred, art, env, configured);
+    let plan = |deferred, art, env: &str, configured: &str| plan_startup_theme(deferred, art, true, env, configured);
     let expect =
         |interface_mode: &str, sync_art, defer_art, defer_interface: Option<ModernThemePending>, sync_cache| {
             StartupThemePlan { interface_mode: interface_mode.into(), sync_art, defer_art, defer_interface, sync_cache }
@@ -245,6 +246,167 @@ fn interface_only_pending_fills_the_cache_without_installing_the_art() {
     failed.poll_modern_theme_load();
     assert_eq!(failed.interface_mode, PLAYER_INTERFACE_ORIGINAL);
     assert!(failed.msg.starts_with("現代主題不可用：") && failed.msg.contains("pack missing"), "{}", failed.msg);
+}
+
+/// 沒有 HD 素材的主題包（沒有 HD 頭像、也沒有 HD 開場）：背景載入完成後照常安裝，沒有指定介面時維持原版；F2 換回忠實
+/// 美術時舊主題連同空的開場進快取，再換回現代時從快取安裝（Go `applyTheme`、`modernThemeCache`）。
+/// Rust 之前連載入都失敗，換回忠實美術時也只在有 HD 開場才重新準備進行中的演出。
+#[test]
+fn a_theme_without_hd_assets_installs_and_toggles() {
+    let name = "a_theme_without_hd_assets_installs_and_toggles";
+    let Some(_) = f_child_env(module_path!(), name, |d| vec![("XDG_DATA_HOME", d.into())]) else { return };
+    let Some(mut g) = game(None) else { return };
+    g.interface_mode = PLAYER_INTERFACE_ORIGINAL.into();
+    let set = ModernStoryPortraitSet::default();
+    assert!(!set.has_hd);
+    g.modern_theme_loading = Some(finished_loading((true, false, true), None, Ok(theme_art(set))));
+    g.poll_modern_theme_load();
+    assert!(g.modern_story_portraits.is_some(), "沒有裝上主題：{}", g.msg);
+    assert!(g.modern_opening.is_none());
+    assert_eq!(g.interface_mode, PLAYER_INTERFACE_ORIGINAL, "沒有 HD 素材不該補做 HD 介面切換：{}", g.msg);
+    assert!(g.modern_theme_loading.is_none(), "沒有 HD 素材不該排介面切換");
+    assert_eq!(g.msg, "主題：現代手繪");
+    // F2 換回忠實美術：舊主題進快取，沒有開場。
+    g.cycle_theme_art();
+    assert!(g.modern_story_portraits.is_none(), "沒有換回忠實美術：{}", g.msg);
+    assert!(g.modern_theme_cache.as_ref().is_some_and(|art| art.opening.is_none()), "舊主題沒有進快取");
+    assert_eq!(g.msg, "主題：忠實原版");
+    // 再換回現代：從快取安裝，不重新載入。
+    g.cycle_theme_art();
+    assert!(g.modern_story_portraits.is_some() && g.modern_theme_cache.is_none(), "{}", g.msg);
+    assert!(g.modern_theme_loading.is_none() && g.modern_opening.is_none());
+}
+
+/// 一張 HD 地形（單一畫格、全不透明）的主題包與對應的原生圖庫：地形圖按需解碼，解碼前 `ready` 為假。
+fn terrain_theme(map_id: u8, break_file: bool) -> (ModernThemeArt, Arc<fdicon::Bank>, std::path::PathBuf) {
+    let root = crate::test_support::temp_dir("theme-warm-terrain");
+    let side = 144usize;
+    let mut bytes = Vec::new();
+    let mut encoder = png::Encoder::new(&mut bytes, side as u32, side as u32);
+    encoder.set_color(png::ColorType::Rgba);
+    encoder.write_header().unwrap().write_image_data(&[30, 40, 50, 255].repeat(side * side)).unwrap();
+    let sha = format!("{:x}", <sha2::Sha256 as sha2::Digest>::digest(&bytes));
+    std::fs::write(root.join("t.png"), &bytes).unwrap();
+    let catalog = root.join("catalog.json");
+    let asset = serde_json::json!({
+        "role":"native_terrain_hd_set", "map_id":map_id, "status":"runtime_ready",
+        "consumer_contract":"fdshap_native_hd_sparse_v1", "alpha_contract":"native_mask_nearest_6",
+        "cycle_policy":"native_selector", "width":side, "height":side, "frame_count":1, "frame_ids":[0],
+        "files":["t.png"], "frame_sha256":[sha], "semantics":["both"]
+    });
+    std::fs::write(
+        &catalog,
+        serde_json::json!({"schema_version":1,"theme_id":MODERN_HANDPAINTED_THEME_ID,"assets":[asset]}).to_string(),
+    )
+    .unwrap();
+    let terrain = crate::game::modern_hd_terrain::ModernTerrainArt::load(&catalog, &root).unwrap();
+    if break_file {
+        std::fs::write(root.join("t.png"), b"changed").unwrap();
+    }
+    let cells = 24 * 24;
+    let sprite = fdicon::Sprite { pixels: vec![42; cells], mask: vec![1; cells], remap_mask: vec![0; cells] };
+    let bank = Arc::new(fdicon::Bank { sprites: vec![sprite; 2] });
+    let set = ModernStoryPortraitSet { terrain_hd: Some(terrain), ..Default::default() };
+    (theme_art(set), bank, root)
+}
+
+/// Go `warmModernThemeTerrain`：背景載入完成時目前這張地圖的地形還沒解碼，先在背景解完才切換（切換那一幀不必等）；
+/// 解碼卡住時連續更新都只等待、不切換也不失敗，解完才補做切換。
+#[test]
+fn the_switch_waits_for_the_current_maps_terrain_to_decode() {
+    let name = "the_switch_waits_for_the_current_maps_terrain_to_decode";
+    let Some(_) = f_child_env(module_path!(), name, |d| vec![("XDG_DATA_HOME", d.into())]) else { return };
+    let Some(mut g) = game(None) else { return };
+    g.interface_mode = PLAYER_INTERFACE_ORIGINAL.into();
+    let (art, bank, _root) = terrain_theme(0, false);
+    let terrain = art.set.terrain_hd.clone().unwrap();
+    let assets = g.native_map_assets.as_mut().unwrap();
+    (assets.map_index, assets.terrain) = (0, Some(bank.clone()));
+    assert!(!terrain.ready(0, &bank), "還沒解碼就該是未就緒");
+    g.modern_theme_loading = Some(finished_loading((true, false, false), None, Ok(art)));
+    // 解碼被卡住：再多次更新也只等待。
+    let hold = terrain.lock_for_test();
+    for _ in 0..5 {
+        g.poll_modern_theme_load();
+        assert!(g.modern_story_portraits.is_none(), "地形還沒解完就切換了：{}", g.msg);
+        assert!(g.modern_theme_loading.is_some() && g.modern_theme_cache.is_none());
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    drop(hold);
+    let started = std::time::Instant::now();
+    while g.modern_theme_loading.is_some() {
+        assert!(started.elapsed() < std::time::Duration::from_secs(30), "地形一直沒有解完");
+        g.poll_modern_theme_load();
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    assert!(g.modern_story_portraits.is_some(), "解完沒有切換：{}", g.msg);
+    assert!(terrain.ready(0, &bank), "切換時地形應已解好");
+}
+
+/// 地形已經就緒或目前地圖沒有 HD 地形：不等待，同一次更新就切換。
+#[test]
+fn a_ready_or_unlisted_terrain_does_not_delay_the_switch() {
+    let name = "a_ready_or_unlisted_terrain_does_not_delay_the_switch";
+    let Some(_) = f_child_env(module_path!(), name, |d| vec![("XDG_DATA_HOME", d.into())]) else { return };
+    // 目前地圖沒有登錄 HD 地形。
+    let Some(mut g) = game(None) else { return };
+    g.interface_mode = PLAYER_INTERFACE_ORIGINAL.into();
+    let (art, bank, _root) = terrain_theme(5, false);
+    let assets = g.native_map_assets.as_mut().unwrap();
+    (assets.map_index, assets.terrain) = (0, Some(bank));
+    g.modern_theme_loading = Some(finished_loading((true, false, false), None, Ok(art)));
+    g.poll_modern_theme_load();
+    assert!(g.modern_story_portraits.is_some() && g.modern_theme_loading.is_none(), "{}", g.msg);
+    // 已經解碼過。
+    let Some(mut ready) = game(None) else { return };
+    ready.interface_mode = PLAYER_INTERFACE_ORIGINAL.into();
+    let (art, bank, _root) = terrain_theme(0, false);
+    let assets = ready.native_map_assets.as_mut().unwrap();
+    (assets.map_index, assets.terrain) = (0, Some(bank.clone()));
+    art.set.terrain_hd.as_ref().unwrap().map(0, &bank).unwrap().expect("解碼");
+    ready.modern_theme_loading = Some(finished_loading((true, false, false), None, Ok(art)));
+    ready.poll_modern_theme_load();
+    assert!(ready.modern_story_portraits.is_some() && ready.modern_theme_loading.is_none(), "{}", ready.msg);
+    // 沒有原生地形圖庫（無從核對遮罩）：不暖機。
+    let Some(mut bare) = game(None) else { return };
+    bare.interface_mode = PLAYER_INTERFACE_ORIGINAL.into();
+    let (art, _bank, _root) = terrain_theme(0, false);
+    bare.native_map_assets.as_mut().unwrap().terrain = None;
+    bare.modern_theme_loading = Some(finished_loading((true, false, false), None, Ok(art)));
+    bare.poll_modern_theme_load();
+    assert!(bare.modern_story_portraits.is_some() && bare.modern_theme_loading.is_none(), "{}", bare.msg);
+}
+
+/// 背景解碼的錯誤留給切換時的正式路徑回報：暖機執行緒吞掉錯誤、不卡住切換（Go `_, _ = set.terrainHDMap(mapID)`）；
+/// 載入執行緒的預先解碼也一樣，不讓整個載入失敗。
+#[test]
+fn terrain_warming_errors_are_left_to_the_formal_path() {
+    let name = "terrain_warming_errors_are_left_to_the_formal_path";
+    let Some(_) = f_child_env(module_path!(), name, |d| vec![("XDG_DATA_HOME", d.into())]) else { return };
+    let Some(mut g) = game(None) else { return };
+    g.interface_mode = PLAYER_INTERFACE_ORIGINAL.into();
+    let (art, bank, _root) = terrain_theme(0, true);
+    let terrain = art.set.terrain_hd.clone().unwrap();
+    let assets = g.native_map_assets.as_mut().unwrap();
+    (assets.map_index, assets.terrain) = (0, Some(bank.clone()));
+    g.modern_theme_loading = Some(finished_loading((true, false, false), None, Ok(art)));
+    let started = std::time::Instant::now();
+    while g.modern_theme_loading.is_some() {
+        assert!(started.elapsed() < std::time::Duration::from_secs(30), "暖機失敗後切換被卡住");
+        g.poll_modern_theme_load();
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    assert!(g.modern_story_portraits.is_some(), "暖機失敗不該擋住切換：{}", g.msg);
+    assert!(!terrain.ready(0, &bank), "檔案壞了，地形不會變成就緒；正式路徑在用到時回報");
+    assert!(terrain.map(0, &bank).is_err(), "正式路徑要回報錯誤");
+    // 載入執行緒的預先解碼：錯誤被吞掉，不 panic、不改變結果。
+    let (art, bank, _root) = terrain_theme(0, true);
+    prewarm_current_terrain(&art, Some(&(0, bank.clone())));
+    assert!(!art.set.terrain_hd.as_ref().unwrap().ready(0, &bank));
+    let (art, bank, _root) = terrain_theme(0, false);
+    prewarm_current_terrain(&art, Some(&(0, bank.clone())));
+    assert!(art.set.terrain_hd.as_ref().unwrap().ready(0, &bank), "預先解碼要把目前地圖解好");
+    prewarm_current_terrain(&art, None);
 }
 
 /// 設定沒有指定介面（`InterfaceAuto`）：主題包有 HD 素材才切到 HD 介面。

@@ -41,7 +41,7 @@ impl Game {
         if source.len() != 64000 {
             return (Vec::new(), false);
         }
-        let original = std::mem::replace(&mut self.prep_prompt_source, source.to_vec());
+        let original = std::mem::replace(&mut self.prep_prompt_source, Arc::new(source.to_vec()));
         let result = self.compose_native_preparation_stable_frame_parts(draw_units, draw_cursor);
         self.prep_prompt_source = original;
         result

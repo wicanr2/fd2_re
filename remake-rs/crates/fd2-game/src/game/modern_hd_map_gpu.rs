@@ -15,10 +15,17 @@ pub(crate) struct ModernHDMapGPU {
     pub(crate) quality: HdTextureQuality,
     pub(crate) world: Option<Arc<Picture>>,
     banner: Option<Arc<Picture>>,
-    /// 背景＋地形層與它的輸入。輸入逐像素相同時沿用，每幀只疊其餘圖層。
-    base: Option<(ModernHDMapBaseKey, Arc<Picture>)>,
+    /// 背景＋地形層與它的輸入，另記這一層涉及的不重複地形圖數。輸入逐像素相同時沿用，每幀只疊其餘圖層。
+    base: Option<(ModernHDMapBaseKey, Arc<Picture>, u64)>,
     /// 上一張完整世界圖的全部輸入。相同時沿用同一個 `world`，外殼也就不重傳貼圖。
     last: Option<ModernHDMapFrameKey>,
+    /// 效能觀測計數（Go `rendered`、`reused`、`terrainUploaded`、`terrainRetained`，`performance_trace.go` 讀）。
+    /// `rendered`、`reused` 數 [`ModernHDMapGPU::compose`] 重畫與沿用整張世界圖的次數。地形的兩項數的是
+    /// 背景＋地形層重建與沿用時涉及的不重複地形圖數（Go 數 GPU 貼圖的建立與保留，KNOWN_DIFFERENCES `perf-terrain-counters`）。
+    pub(crate) rendered: u64,
+    pub(crate) reused: u64,
+    pub(crate) terrain_uploaded: u64,
+    pub(crate) terrain_retained: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -97,18 +104,27 @@ impl ModernHDMapGPU {
             banner: banner.map(|(name, step)| (name.to_owned(), step)),
         };
         if self.world.is_some() && self.last.as_ref() == Some(&key) {
+            self.reused += 1;
             return Ok(logical_ui);
         }
         self.last = None;
+        self.rendered += 1;
         let base_key = ModernHDMapBaseKey { background: background.clone(), terrain: frame.terrain.clone(), clip };
         let mut world = match &self.base {
-            Some((cached, base)) if *cached == base_key => (**base).clone(),
+            Some((cached, base, images)) if *cached == base_key => {
+                self.terrain_retained += *images;
+                (**base).clone()
+            }
             _ => {
                 let mut base = Picture::new_image(HD_MAP_WIDTH, HD_MAP_HEIGHT);
                 draw_layer(&mut base, background, world_rect(), world_rect(), false);
                 draw_terrain(&mut base, &frame.terrain, clip);
                 let world = base.clone();
-                self.base = Some((base_key, Arc::new(base)));
+                let images =
+                    frame.terrain.iter().map(|terrain| Arc::as_ptr(&terrain.image)).collect::<BTreeSet<_>>().len()
+                        as u64;
+                self.terrain_uploaded += images;
+                self.base = Some((base_key, Arc::new(base), images));
                 world
             }
         };

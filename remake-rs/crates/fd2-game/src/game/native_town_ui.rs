@@ -114,7 +114,7 @@ impl NativeTownFrameSource {
 impl Game {
     /// Go：`native_town_ui.go:78`，`func (g *Game) captureNativeTownCaller()`（`r8`，E 組隨 `campInput` 補移植）
     pub(crate) fn capture_native_town_caller(&mut self) {
-        self.prep_prompt_source = Vec::new();
+        self.prep_prompt_source = Arc::default();
         self.prep_town_source = None;
         let Some(mut d) = self.snapshot_native_town_source() else {
             return;
@@ -124,7 +124,7 @@ impl Game {
             return;
         }
         d.indexed = frame.clone();
-        self.prep_prompt_source = frame;
+        self.prep_prompt_source = Arc::new(frame);
         self.prep_town_source = Some(Arc::new(d));
     }
 }

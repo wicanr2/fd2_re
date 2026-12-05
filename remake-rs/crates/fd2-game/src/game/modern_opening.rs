@@ -356,7 +356,7 @@ impl ModernOpening {
         notices
     }
 
-    fn rejected(&self, source: OpeningSource) -> bool {
+    pub(crate) fn rejected(&self, source: OpeningSource) -> bool {
         if source.source_archive == OpeningArchive::Ani && source.source_resource == 0 {
             self.sky_key.ani0.as_ref().is_some_and(|bank| bank.is_rejected())
         } else {

@@ -133,7 +133,7 @@ fn town_exit_prompt_escape_returns_to_same_town_selector() {
     assert!(g.native_preparation_prompt_active());
     press(&mut g, Key::Escape);
     let job = g.native_class_ui_job.as_ref().expect("出口提示的收框工作");
-    assert!(job.frames.len() == 9 && job.restore == g.prep_prompt_source);
+    assert!(job.frames.len() == 9 && job.restore == *g.prep_prompt_source);
     // 九格收框加一格還原畫面之後才回城鎮。
     assert_eq!(present_until_done(&mut g, 20), 10);
     let camp = g.camp.as_ref().unwrap();
@@ -147,7 +147,7 @@ fn town_exit_prompt_escape_returns_to_same_town_selector() {
 /// 中段的 `restartPreparationSelection`（`r8`，選人開始時保留城鎮畫面）不移植；前後兩段只經 `setup_preparation`。
 #[test]
 fn test_preparation_prompt_source_preserves_town_and_clears_standalone() {
-    let mut g = Game { prep_prompt_source: vec![7u8; 320 * 200], ..Default::default() };
+    let mut g = Game { prep_prompt_source: Arc::new(vec![7u8; 320 * 200]), ..Default::default() };
     let town_backed = campaign::Node {
         r#type: String::from("preparation"),
         cancel: String::from("town"),
