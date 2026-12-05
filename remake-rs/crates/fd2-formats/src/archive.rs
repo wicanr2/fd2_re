@@ -76,7 +76,7 @@ pub fn archive_entry(data: &[u8], resource: usize) -> Result<&[u8]> {
 }
 
 fn read(path: &Path) -> Result<Vec<u8>> {
-    std::fs::read(path).map_err(|source| ArchiveError::Io { path: path.to_path_buf(), source })
+    crate::vfs::read(path).map_err(|source| ArchiveError::Io { path: path.to_path_buf(), source })
 }
 
 /// 回傳 .DAT 容器的資源數量。

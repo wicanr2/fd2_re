@@ -32,7 +32,7 @@ pub(crate) fn load_native_system_info_assets() -> Result<Option<campaign::Native
 /// Go：`native_system_info_ui.go:43`，`func nativeCurrentRuntimeSaveExists() bool`
 pub(crate) fn native_current_runtime_save_exists() -> bool {
     let path = native_current_save_path();
-    !path.is_empty() && std::fs::metadata(&path).is_ok_and(|info| !info.is_dir())
+    !path.is_empty() && fd2_formats::vfs::metadata(&path).is_ok_and(|info| !info.is_dir())
 }
 
 impl Game {

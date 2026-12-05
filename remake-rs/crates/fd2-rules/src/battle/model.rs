@@ -1758,7 +1758,7 @@ pub(crate) fn load_native_turn_event_controls(
         return (out, 0, false);
     };
     let catalog_path = go_join(&go_dir(&map_dir), "native_turn_event_controls.json");
-    let Ok(raw) = std::fs::read(&catalog_path) else {
+    let Ok(raw) = fd2_formats::vfs::read(&catalog_path) else {
         return (out, 0, false);
     };
     if sha256_hex(&raw) != NATIVE_TURN_EVENT_CATALOG_SHA256 {
@@ -1850,7 +1850,7 @@ pub(crate) fn load_treasures(
     chests: &[UnitsFileChest],
 ) -> BTreeMap<Cell, Treasure> {
     let mut out = BTreeMap::new();
-    let Ok(raw) = std::fs::read(map_json_path) else {
+    let Ok(raw) = fd2_formats::vfs::read(map_json_path) else {
         return out;
     };
     let Ok(m) = serde_json::from_slice::<MapCostFile>(&raw) else {
@@ -1893,7 +1893,7 @@ pub(crate) fn load_treasures(
 ///
 /// Go：`model.go:1422`，`func loadTerrainCost(mapJSONPath string, w, h int) []int`
 pub(crate) fn load_terrain_cost(map_json_path: &str, w: i64, h: i64) -> Vec<i64> {
-    let Ok(raw) = std::fs::read(map_json_path) else {
+    let Ok(raw) = fd2_formats::vfs::read(map_json_path) else {
         return Vec::new();
     };
     let Ok(m) = serde_json::from_slice::<MapCostFile>(&raw) else {
@@ -1912,7 +1912,7 @@ pub(crate) fn load_terrain_cost(map_json_path: &str, w: i64, h: i64) -> Vec<i64>
 ///
 /// Go：`model.go:1441`，`func loadNativeCompositionEventBytes(mapJSONPath string, w, h int) []byte`
 pub(crate) fn load_native_composition_event_bytes(map_json_path: &str, w: i64, h: i64) -> Vec<u8> {
-    let Ok(raw) = std::fs::read(map_json_path) else {
+    let Ok(raw) = fd2_formats::vfs::read(map_json_path) else {
         return Vec::new();
     };
     match serde_json::from_slice::<MapCostFile>(&raw) {
@@ -1934,7 +1934,7 @@ pub(crate) fn load_native_map_event_grid(map_json_path: &str, w: i64, h: i64) ->
     if w <= 0 || h <= 0 || w > 0xff || h > 0xff {
         return (Vec::new(), false);
     }
-    let Ok(raw) = std::fs::read(map_json_path) else {
+    let Ok(raw) = fd2_formats::vfs::read(map_json_path) else {
         return (Vec::new(), false);
     };
     let Ok(m) = serde_json::from_slice::<MapCostFile>(&raw) else {
@@ -2016,7 +2016,7 @@ pub(crate) fn load_native_field_events(
     h: i64,
 ) -> (Vec<i64>, Vec<NativeFieldEvent>, Vec<NativeFieldEventRule>) {
     let empty = || (Vec::new(), Vec::new(), Vec::new());
-    let Ok(raw) = std::fs::read(map_json_path) else {
+    let Ok(raw) = fd2_formats::vfs::read(map_json_path) else {
         return empty();
     };
     let Ok(m) = serde_json::from_slice::<MapCostFile>(&raw) else {
@@ -2071,7 +2071,7 @@ pub(crate) fn load_native_field_events(
 /// Go：`model.go:1581`，`func loadNativeTerrainRendererInputs(mapJSONPath string, w, h int) ([]byte, []byte, []byte)`
 pub(crate) fn load_native_terrain_renderer_inputs(map_json_path: &str, w: i64, h: i64) -> (Vec<u8>, Vec<u8>, Vec<u8>) {
     let empty = || (Vec::new(), Vec::new(), Vec::new());
-    let Ok(raw) = std::fs::read(map_json_path) else {
+    let Ok(raw) = fd2_formats::vfs::read(map_json_path) else {
         return empty();
     };
     let Ok(m) = serde_json::from_slice::<MapCostFile>(&raw) else {

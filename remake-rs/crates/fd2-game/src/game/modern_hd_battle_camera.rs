@@ -45,7 +45,7 @@ pub(crate) fn load_modern_battle_presentation(
     {
         return Err(game_err!("modern battle presentation: invalid asset contract"));
     }
-    let raw = std::fs::read(root.join(&asset.file)).ok().filter(|raw| raw.len() <= 4096);
+    let raw = fd2_formats::vfs::read(root.join(&asset.file)).ok().filter(|raw| raw.len() <= 4096);
     let Some(raw) = raw.filter(|raw| modern_physical_sfx_digest(raw, &asset.sha256)) else {
         return Err(game_err!("modern battle presentation: digest mismatch"));
     };

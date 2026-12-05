@@ -54,7 +54,7 @@ pub(crate) fn native_load_slot_metadata() -> ([campaign::NativeLoadSlot; 4], boo
     }
     let mut slots = [campaign::NativeLoadSlot::default(); 4];
     for (slot, entry) in slots.iter_mut().enumerate() {
-        let raw = match std::fs::read(save_slot_path(slot as i64)) {
+        let raw = match fd2_formats::vfs::read(save_slot_path(slot as i64)) {
             Ok(raw) => raw,
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
                 entry.empty = true;
@@ -76,7 +76,7 @@ pub(crate) fn native_load_slot_metadata() -> ([campaign::NativeLoadSlot; 4], boo
 /// Go：`native_load_slots_ui.go:90`，`func nativeLoadSlotMetadataFromFD2SAV( path string, ) ([4]campaign.NativeLoadSlot, bool)`
 pub(crate) fn native_load_slot_metadata_from_fd2_sav(path: &str) -> ([campaign::NativeLoadSlot; 4], bool) {
     let slots = [campaign::NativeLoadSlot::default(); 4];
-    let Ok(stored) = std::fs::read(path) else {
+    let Ok(stored) = fd2_formats::vfs::read(path) else {
         return (slots, false);
     };
     let Ok(plain) = fdsave::decode(&stored) else {
@@ -147,8 +147,11 @@ impl Game {
             if !ok {
                 return;
             }
-            let status =
-                if std::fs::metadata(save_slot_path(slot)).is_ok() { "save.slot.present" } else { "save.slot.empty" };
+            let status = if fd2_formats::vfs::metadata(save_slot_path(slot)).is_ok() {
+                "save.slot.present"
+            } else {
+                "save.slot.empty"
+            };
             let (status, ok) = self.locale_message(status, &[]);
             if !ok {
                 return;
@@ -316,7 +319,7 @@ impl Game {
             return Err(game_err!("原版四槽讀檔：戰役圖尚未載入"));
         }
         let wrap = |err: GameError| err.wrap("原版四槽讀檔：");
-        let stored = std::fs::read(path).map_err(|err| wrap(GameError::new(err.to_string())))?;
+        let stored = fd2_formats::vfs::read(path).map_err(|err| wrap(GameError::new(err.to_string())))?;
         let plain = fdsave::decode(&stored).map_err(|err| wrap(err.into()))?;
         let snapshot = fdsave_slot(slot)
             .and_then(|s| fdsave::inspect_chapter_slot(&plain, s).map_err(GameError::from))

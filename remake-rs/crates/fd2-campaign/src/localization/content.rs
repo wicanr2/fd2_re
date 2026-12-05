@@ -79,7 +79,8 @@ pub fn load_official_content(root: &str, locale: &str) -> Result<ContentCatalog>
         return Err(err(format!("invalid locale {}", go_quote(locale))));
     }
     let path = go_filepath::join(&[root, locale, "content.json"]);
-    let raw = std::fs::read(&path).map_err(|e| err(format!("read locale content {}: {e}", go_quote(&path))))?;
+    let raw =
+        fd2_formats::vfs::read(&path).map_err(|e| err(format!("read locale content {}: {e}", go_quote(&path))))?;
     let pack: ContentPack = decode_strict(&raw)
         .map_err(|e| strict_decode_error(&format!("decode locale content {}", go_quote(&path)), e))?;
     validate_content_pack(&pack, locale)

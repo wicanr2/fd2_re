@@ -71,7 +71,7 @@ pub struct Catalog {
 ///
 /// Go：`locale.go:55`。讀檔錯誤的內層文字是 Rust `std::io` 的（見模組文件）。
 pub fn load(path: &str) -> Result<Catalog> {
-    let raw = std::fs::read(path).map_err(|e| err(format!("read locale pack {}: {e}", go_quote(path))))?;
+    let raw = fd2_formats::vfs::read(path).map_err(|e| err(format!("read locale pack {}: {e}", go_quote(path))))?;
     let pack: Pack =
         decode_strict(&raw).map_err(|e| strict_decode_error(&format!("decode locale pack {}", go_quote(path)), e))?;
     validate_pack(&pack).map_err(|e| e.wrap(format!("validate locale pack {}: ", go_quote(path))))?;

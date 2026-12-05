@@ -71,7 +71,7 @@ impl fmt::Display for IoError {
 /// Go `os.ReadFile` 的對應：開檔失敗標 `open`，讀取失敗（例如目錄）標 `read`。
 fn read_file(path: &Path) -> std::result::Result<Vec<u8>, IoError> {
     use std::io::Read;
-    let mut file = std::fs::File::open(path).map_err(|e| IoError::new("open", path, &e))?;
+    let mut file = crate::vfs::File::open(path).map_err(|e| IoError::new("open", path, &e))?;
     let mut out = Vec::new();
     file.read_to_end(&mut out).map_err(|e| IoError::new("read", path, &e))?;
     Ok(out)

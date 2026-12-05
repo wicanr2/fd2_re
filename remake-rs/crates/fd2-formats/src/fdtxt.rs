@@ -476,7 +476,7 @@ pub fn load_separated_resource(root: impl AsRef<Path>, resource: i64) -> Result<
         return Err(FdtxtError::InvalidSeparatedRequest);
     }
     let path = root.join(format!("FDTXT_{resource:03}")).join("resource.json");
-    let raw = std::fs::read(path).map_err(|source| FdtxtError::SeparatedIo { resource, source })?;
+    let raw = crate::vfs::read(path).map_err(|source| FdtxtError::SeparatedIo { resource, source })?;
     let document: SeparatedResource =
         serde_json::from_slice(&raw).map_err(|source| FdtxtError::SeparatedJson { resource, source })?;
     let src = &document.source;
@@ -641,7 +641,7 @@ pub fn load_separated_font(root: impl AsRef<Path>) -> Result<Font> {
         return Err(FdtxtError::FontRootEmpty);
     }
     let directory = root.join("fdother_004");
-    let raw = std::fs::read(directory.join("font.json")).map_err(FdtxtError::FontMetadataIo)?;
+    let raw = crate::vfs::read(directory.join("font.json")).map_err(FdtxtError::FontMetadataIo)?;
     let document: SeparatedFontDocument = serde_json::from_slice(&raw).map_err(FdtxtError::FontJson)?;
     let want_rows = (SEPARATED_FONT_GLYPHS + SEPARATED_FONT_COLUMNS - 1) / SEPARATED_FONT_COLUMNS;
     let src = &document.source;
@@ -665,7 +665,7 @@ pub fn load_separated_font(root: impl AsRef<Path>) -> Result<Font> {
     {
         return Err(FdtxtError::FontMetadata);
     }
-    let mut file = std::fs::File::open(directory.join(&document.atlas)).map_err(FdtxtError::AtlasOpen)?;
+    let mut file = crate::vfs::File::open(directory.join(&document.atlas)).map_err(FdtxtError::AtlasOpen)?;
     let mut bytes = Vec::new();
     file.read_to_end(&mut bytes).map_err(FdtxtError::AtlasRead)?;
     let atlas = decode_png_rgba(&bytes).map_err(FdtxtError::AtlasDecode)?;

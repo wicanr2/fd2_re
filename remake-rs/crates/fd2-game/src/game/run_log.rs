@@ -39,9 +39,9 @@ pub fn open_run_log(version: &str) {
     }
     let path = user_data_path(RUN_LOG_NAME);
     if file_exists(&path) {
-        let _ = std::fs::rename(&path, user_data_path(RUN_LOG_PREV_NAME));
+        let _ = fd2_formats::vfs::rename(&path, user_data_path(RUN_LOG_PREV_NAME));
     }
-    let Ok(mut file) = std::fs::OpenOptions::new().create(true).write(true).truncate(true).open(&path) else {
+    let Ok(mut file) = fd2_formats::vfs::OpenOptions::new().create(true).write(true).truncate(true).open(&path) else {
         return;
     };
     let _ = writeln!(file, "FD2 {version} {}/{} rust start", std::env::consts::OS, std::env::consts::ARCH);
@@ -62,7 +62,7 @@ pub fn open_run_log(version: &str) {
 /// Go：`run_log.go:22`
 ///
 /// Go 會在執行期改寫這個套件層變數，Rust 以 `RwLock` 包住。
-pub(crate) static RUN_LOG_FILE: LazyLock<RwLock<Option<std::fs::File>>> =
+pub(crate) static RUN_LOG_FILE: LazyLock<RwLock<Option<fd2_formats::vfs::File>>> =
     LazyLock::new(|| RwLock::new(Default::default()));
 
 /// runLogTrace 記錄玩家看得到的錯誤與狀態訊息轉換；同一訊息不重複寫。

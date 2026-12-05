@@ -69,7 +69,7 @@ pub(crate) fn exe_dir() -> String {
     let Ok(mut p) = std::env::current_exe() else {
         return String::new();
     };
-    if let Ok(rp) = std::fs::canonicalize(&p) {
+    if let Ok(rp) = fd2_formats::vfs::canonicalize(&p) {
         p = rp;
         // Windows 的 `canonicalize` 回傳 `\\?\` 開頭的 verbatim 路徑，這種路徑不做分隔字元正規化；後面接
         // `assets/locales` 這類以 `/` 分隔的相對路徑，開檔會得到 ERROR_INVALID_NAME（os error 123）。
@@ -107,7 +107,7 @@ pub(crate) fn user_data_dir() -> String {
         base = join_path(&[&home, ".local", "share"]);
     }
     let dir = join_path(&[&base, "fd2_re"]);
-    let _ = std::fs::create_dir_all(&dir);
+    let _ = fd2_formats::vfs::create_dir_all(&dir);
     *USER_DATA_DIR_CACHED.write().unwrap() = dir.clone();
     dir
 }
@@ -121,7 +121,7 @@ pub(crate) fn user_data_path(name: &str) -> String {
 
 /// Go：`assets.go:75`，`func fileExists(p string) bool`
 pub(crate) fn file_exists(p: &str) -> bool {
-    std::fs::metadata(p).is_ok()
+    fd2_formats::vfs::metadata(p).is_ok()
 }
 
 /// macBundleResourceDir 回傳標準 .app bundle 的 Resources 目錄候選。
@@ -442,7 +442,7 @@ pub fn package_self_check() -> Result<()> {
         .filter(|rel| !rel.is_empty())
         .collect();
     for rel in scripts {
-        let raw = std::fs::read(asset_path(rel)).map_err(|err| game_err!("讀取戰役引用 {rel}: {err}"))?;
+        let raw = fd2_formats::vfs::read(asset_path(rel)).map_err(|err| game_err!("讀取戰役引用 {rel}: {err}"))?;
         if serde_json::from_slice::<serde_json::Value>(&raw).is_err() {
             return Err(game_err!("戰役引用 {rel} 不是有效 JSON"));
         }

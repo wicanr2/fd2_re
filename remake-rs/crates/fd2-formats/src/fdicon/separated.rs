@@ -32,7 +32,7 @@ pub fn load_separated_bank(root: impl AsRef<Path>) -> Result<Bank> {
     if root.as_os_str().is_empty() {
         return fixed("fdicon: separated bank root is empty");
     }
-    let raw = std::fs::read(root.join("bank.json")).map_err(|e| FdiconError::BankMetadata(e.to_string()))?;
+    let raw = crate::vfs::read(root.join("bank.json")).map_err(|e| FdiconError::BankMetadata(e.to_string()))?;
     let document = metadata::parse(&raw).map_err(FdiconError::BankMetadata)?;
     let sprites = &document.sprites;
     if document.schema_version != 1
@@ -97,7 +97,7 @@ enum Image {
 /// 的關鍵區塊、容忍 zlib 串流後的多餘位元組等；這些格式錯誤檔案的接受與否可能不同，錯誤文字
 /// 也是 `png` crate 的。
 fn decode_png(path: &Path) -> std::result::Result<Image, String> {
-    let data = std::fs::read(path).map_err(|e| e.to_string())?;
+    let data = crate::vfs::read(path).map_err(|e| e.to_string())?;
     let mut decoder = png::Decoder::new(std::io::Cursor::new(&data[..]));
     decoder.ignore_checksums(false);
     let mut reader = decoder.read_info().map_err(|e| e.to_string())?;

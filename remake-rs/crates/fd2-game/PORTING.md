@@ -4782,3 +4782,145 @@ Rust 之前 `map_tilesets` 一直是空的：`load_map` 會讀它，但沒有載
 ### 仍未完成
 
 - 現代美術、法術或道具選單開著的地圖畫面沒有在視窗比對 Go。
+
+- Rust `fd2` 在存圖後的結束階段偶發 SIGSEGV（上述），沒有追查。
+
+## R7 網頁版：虛擬檔案系統
+
+使用者 2026-12-05 定案：Rust 改寫版要能在瀏覽器（`wasm32-unknown-unknown`）啟動。所有檔案讀寫改走 `fd2_formats::vfs`，桌面行為不變，網頁版從資產包讀、寫入走 `localStorage`。Go 網頁版（`remake/web/index.html` 的 `assetPak`、`writableFS`）是行為規格。
+
+### 設計
+
+| 項目 | 內容 |
+|---|---|
+| 桌面（非 wasm32） | `vfs` 直接 `pub use std::fs::{…}`（`read`、`read_to_string`、`write`、`create_dir_all`、`rename`、`remove_file`、`metadata`、`canonicalize`、`read_dir`、`File`、`OpenOptions`、`Metadata`、`ReadDir`、`DirEntry`）。型別與函式就是標準函式庫本身，`std::io::Error` 的種類與訊息文字不可能不同 |
+| wasm32 | `vfs::web`：全域 `MemVfs`。讀取先查可寫層再查資產包；寫入進可寫層並同步存進 `localStorage` |
+| 可攜核心 | `vfs::mem`（`MemVfs`、`MemFile`）與 `vfs::pak`（`FD2PAK01` 解析）所有目標都編譯，桌面單元測試直接測（14 項） |
+| 資產包 | `tools/build_asset_pak.py` 的格式，路徑前綴 `assets/`（`remake/assets`）與 `pack/`（`FD2_ASSET_PACK`）。位元組留在 JavaScript 端的全域 `fd2Pak`（`Uint8Array`），讀到某個檔案才複製那一段進 wasm 記憶體。解析時檢查魔術字、索引與每一段的範圍，任何一項不符就拒收整個包 |
+| 可寫層 | 與 Go 相同：`localStorage` 的 key 是 `fd2fs:` 加去掉開頭斜線的路徑，值是 base64（`btoa` 標準，含補位）。與 Go 網頁版同一個瀏覽器來源的存檔互通。第一次用到檔案系統時把所有 `fd2fs:` 項目讀進記憶體，無法解碼的項目忽略 |
+| 路徑 | 去掉開頭斜線並消去 `.`、`..`、空段：`./.local/share/fd2_re/x` 與 `/.local/share/fd2_re/x` 都是 `.local/share/fd2_re/x` |
+| 目錄與 glob | 目錄由檔案路徑推得（資產包與可寫層）；`read_dir` 與 `asset_glob` 用資產包的檔案清單。Go 的 `assets_glob_js.go`、`separated_asset_path_js.go` 在 wasm32 以 `assets_glob_js.rs`、`separated_asset_path_js.rs` 移植（非 wasm32 仍用 `assets_glob_native.rs` 與 `separated_asset_path_native`） |
+| 時間與行程編號 | `fd2_formats::platform`：桌面重新匯出 `std::time`，wasm32 用 `web-time`。`Instant::now()`、`SystemTime::now()`、`std::process::id()` 在 wasm32 上會 panic |
+
+### 執行緒
+
+wasm32 沒有 `std::thread`。四處在 wasm32 改成同步執行，非 wasm32 的路徑行為不變：
+
+| 位置 | wasm32 的做法 | 非 wasm32 |
+|---|---|---|
+| `player_theme_loader.rs` 背景載入主題 | 同一個閉包直接在呼叫端執行，結果已放進通道，下一次 `Update` 的 `poll_modern_theme_load` 照原流程取用 | 同一個閉包交給同一個 `std::thread::Builder::spawn` |
+| `modern_opening.rs` 預取下一格 | 不預取，要用時才同步解碼 | `OpeningPrefetch` 包住同一個 `JoinHandle`，新增的 `join` 方法呼叫同一個 `JoinHandle::join` |
+| `modern_hd_terrain.rs`、`modern_hd_battle_theme.rs` 的 `thread::scope` 解碼 | 工作者數固定為 1，同一執行緒依序解碼（原本就有 `workers > 1` 才開執行緒的分支） | 工作者數公式不變 |
+
+### 改動範圍
+
+| crate | 改成 `fd2_formats::vfs` 的呼叫點（行） | 檔案 |
+|---|---|---|
+| fd2-formats | 14 | 10 |
+| fd2-rules | 8 | 2 |
+| fd2-campaign | 7 | 5 |
+| fd2-game | 73 | 29 |
+| fd2-app | 11 | 1 |
+| 合計 | 113 | 47 |
+
+正式程式碼（`src` 底下，不含 `#[cfg(test)]` 模組與 `src/bin`）已沒有 `std::fs` 呼叫；測試與 `src/bin` 的診斷工具維持 `std::fs`。`save.rs` 的 `Permissions::from_mode` 留在 `cfg(unix)` 內。`std::time::Instant`、`SystemTime`、`std::process::id()` 的正式呼叫改走 `fd2_formats::platform`。
+
+`fd2-app` 新增 `web.rs`（網頁版入口 `start`、全域 `fd2Progress`／`fd2Error`、讀取探針）與 `bin/fd2.rs` 的 wasm32 `main`。`Cargo.lock` 只多出 fd2-formats 與 fd2-app 對既有套件（`js-sys`、`wasm-bindgen`、`web-sys`、`web-time`、`base64`）的依賴邊，沒有新增套件或改版本。`Cargo.toml` 的 wasm32 專用依賴：fd2-formats 的 `js-sys`、`wasm-bindgen`、`web-sys`（`Window`、`Storage`）、`web-time`；fd2-app 的 `bevy`（`web` 功能）、`js-sys`、`wasm-bindgen`、`web-sys`（`console`）。
+
+### 網頁版建置與驗證工具
+
+| 檔案 | 用途 |
+|---|---|
+| `tools/docker/fd2-rust-web.Dockerfile` | 映像 `fd2-rust-web:1.99.1-r1`（3.15 GB），以 `fd2-rust:1.99.1-r3` 為底，`cargo install --locked` 裝 `wasm-bindgen-cli` 0.2.130（等於 `Cargo.lock` 的 `wasm-bindgen`）。建置要網路 |
+| `tools/build_rust_wasm.sh` | 在映像內建 `fd2-app` 的 wasm32 release、跑 `wasm-bindgen --target web`、打資產包（`tools/build_asset_pak.py --with-music`，含 TTF 字型 `assets/fonts/cjk.ttc`），輸出 `index.html`、`fd2.js`、`fd2_bg.wasm`、`assets.pak` 與 `BUILD.json`（各檔大小與 SHA-256）到 `work/` 底下。指令列工具版本與 `Cargo.lock` 不同時失敗 |
+| `tools/rust_web/index.html` | 載入頁：抓資產包放進 `fd2Pak`、載入 wasm、包 `AudioContext` 建構子並在第一次輸入時 `resume()` |
+| `tools/rust_web_title.sh`、`tools/rust_web/title_check.mjs` | Playwright 映像的 headless Chromium（直接用 DevTools 協定，映像沒有 playwright 的 npm 套件）載入產物，等標題選單，截圖與桌面外殼的視窗截圖逐像素比較，收集 console 訊息；`--persist` 做存檔讀檔驗證 |
+| `tools/rust_web/title-menu-1280x800.json` | 桌面參考用的 `fd2-app-script/1` 腳本（`tools/rust_r5_app_frames.sh` 執行） |
+| `tools/build_asset_pak.py` | 新增 `--with-music`（連 `music`、`music_fm`、`music_mt32` 一起打包）；沒有旗標時行為不變，Go 的 `tools/build_wasm.sh` 不受影響 |
+| `tools/rust_formats_test.sh` | 補上與其他三個測試腳本相同的環境變數（`FD2_RUST_BUILD`、`FD2_RUST_TARGET`、`FD2_*` 輸入路徑）；都沒設時行為不變 |
+
+### 桌面行為不變的證據
+
+| 項目 | 內容 |
+|---|---|
+| 型別與錯誤 | 桌面的 `vfs` 是 `pub use std::fs::{…}`，沒有包一層，傳回的就是標準函式庫的型別與 `std::io::Error` |
+| 呼叫點 | 113 行只改了名稱前綴（`std::fs::` 改成 `fd2_formats::vfs::`）；`save.rs`、`native_current_save.rs` 的檔案與中繼資料型別名稱同樣只換前綴 |
+| 執行緒 | 四處都是 `cfg(target_arch = "wasm32")` 分支，見上表 |
+| 測試 | 見「驗證」：fd2-game 1130 passed、61 ignored，與基線相同；30 章重播的狀態、檢查點數與存檔雜湊與基線逐欄相同；設施測試 39 項與基線相同 |
+
+### wasm 限制
+
+| 項目 | 說明 |
+|---|---|
+| 沒有環境變數 | 瀏覽器沒有 `FD2_*`。`FD2_CAMPAIGN` 在 `load_game` 的 `env()` 固定回 `canonical`（Go `applyPackagedPlayerDefaults` 的結果），其餘變數都是未設定：截圖模式、播放腳本、`FD2_RENDERER=gpu`、`FD2_MUTE`、`FD2_SEED` 等都不能用 |
+| 單執行緒 | HD 主題載入、開場預取、HD 地形與戰鬥主題解碼都同步在主執行緒執行，載入期間畫面不更新 |
+| 啟動 | 先抓完整個資產包（210 MB）才載入 wasm。wasm 本體 141 MB（Rust release，沒有跑 `wasm-opt`，映像沒有 binaryen） |
+| 儲存 | 存檔與設定走 `localStorage`，上限約 5 MB（依瀏覽器）。寫入失敗回 `StorageFull` 並回復成寫入前的內容 |
+| 沒有逐檔回退 | Go 的轉接層在檔案不在資產包時退回同步 XHR 逐檔取用（Go 的包不含音樂目錄）。Rust 沒有這一層，資產包是唯一來源，所以包含音樂目錄與 TTF 字型 |
+| 音訊 | Bevy 的音訊（cpal 的 WebAudio 後端），沒有略過。瀏覽器在第一次使用者操作之前不讓 `AudioContext` 出聲，`index.html` 在第一次按鍵、點擊或觸控時 `resume()`。出聲只以送進瀏覽器的取樣峰值與 `currentTime` 前進驗證，沒有人耳聽過 |
+| 繪製 | Bevy 外殼走 WebGL2（`webgl2` 在 `bevy` 預設功能內）。headless Chromium 沒有 GPU，走 SwiftShader 軟體繪製，每個遊戲幀的時間與視窗像素數成正比：同一段開場，320x200 每秒 30 個遊戲幀、640x400 每秒 7.5 個、1280x800 約 1.5 個。有 GPU 的瀏覽器沒有量 |
+| 視窗 | 畫布選擇器 `#fd2-canvas`，`fit_canvas_to_parent`。放大與置中與桌面外殼是同一份程式碼 |
+| 沒有 wasm-bindgen 匯出 | 工作區 `unsafe_code = "forbid"` 與 `#[wasm_bindgen]` 巨集衝突。JavaScript 與 Rust 之間用全域變數交換：`fd2Pak`（`index.html` 設資產包位元組）、`fd2Progress`、`fd2Error`、`fd2Probe`／`fd2ProbeResult`（`web.rs` 設） |
+
+### KNOWN_DIFFERENCES
+
+| 名稱 | 差異 | 影響 |
+|---|---|---|
+| `web-dirs-derived` | Go 的 `mkdir` 一律成功、`stat` 一律回「不是目錄」。Rust 的目錄由檔案路徑推得（資產包與可寫層），`create_dir_all` 建立的目錄也算（只存在於本次執行，不寫進 `localStorage`） | `read_dir`、`metadata().is_dir()` 在網頁版可用。Go 沒有列目錄的呼叫端 |
+| `web-pak-readonly` | Go 的 `unlink` 對資產包內的檔案靜默成功卻沒有效果。Rust 的 `remove_file`、`rename` 對包內檔案回 `PermissionDenied` | 呼叫端把它當一般失敗處理 |
+| `web-storage-full-rollback` | Go 的 `put` 先更新記憶體快取再回報配額失敗，快取與儲存不一致。Rust 回復成寫入前的內容並回 `StorageFull` | 配額滿時讀回的是舊內容 |
+| `web-commit-on-flush` | Go 在 `close` 時才落地，`fsync` 是空操作。Rust 的檔案控制代碼持有工作副本，`flush`、`sync_all`、`sync_data` 或丟棄時寫回；以 `create`、`create_new`、`truncate` 開檔會立刻在可寫層建立（或清空）檔案 | 讓 `create_new` 能擋下同名暫存檔；`sync_all` 比 Go 早落地 |
+| `web-sync-theme-load` | 見「執行緒」 | HD 主題載入期間畫面停住，桌面是背景載入 |
+| `web-no-opening-prefetch` | 見「執行緒」 | HD 開場每格同步解碼 |
+| `web-single-thread-decode` | 見「執行緒」 | HD 地形與戰鬥主題解碼變慢，結果相同 |
+| `web-pak-with-music` | Go 的資產包不含 `music`、`music_fm`、`music_mt32`，音樂走同步 XHR 逐檔取用。Rust 的包含這三個目錄 | 包多約 52 MB（三個音樂目錄共 52,447,353 位元組）；標題音樂的取樣有送進瀏覽器（峰值 0.89） |
+| `web-no-sync-fetch-fallback` | Go 在包內找不到時退回同步 XHR。Rust 沒有這一層 | 包外的檔案讀不到，回 `NotFound` |
+| `web-no-env` | 見「wasm 限制」 | 只有 `FD2_CAMPAIGN` 有固定預設值 |
+| `web-asset-glob-from-pak` | Go 的 `assetGlob` 比對 `tools/build_asset_manifest.py` 產生的 `assets-manifest.json`（只收 `assetGlob` 用到的目錄；索引載不到時回空）。Rust 直接用資產包的檔案清單比對，沒有第二份索引 | 不限於 `assetGlob` 用到的目錄；資產包載不進來時整個遊戲已不能啟動 |
+| `web-time-source` | wasm32 的時間來自 `web-time`（`performance.now()`、`Date.now()`） | 解析度由瀏覽器決定 |
+| `web-audio-resume-glue` | 網頁需要 `index.html` 包 `AudioContext` 建構子並在第一次輸入時 `resume()` | 第一次輸入之前沒有聲音；Chromium 會在 console 記幾則「AudioContext was not allowed to start」警告 |
+| `web-ttf-in-pak` | Rust 的 HD 介面與工具列文字用 TTF 字型，瀏覽器沒有系統字型路徑，所以放在包內 `assets/fonts/cjk.ttc`（`FONT_PATHS` 第一項） | 與桌面同一個字型檔（SHA-256 記在 `BUILD.json` 的 `ttf_sha256`，來源 `tools/rust_ttf_font.sh`） |
+| `web-porting-json` | `PORTING.json` 的 `excluded_go_files` 仍列 `assets_glob_js.go`、`separated_asset_path_js.go` | 兩個檔案已在 wasm32 以 `assets_glob_js.rs`、`separated_asset_path_js.rs` 移植；`PORTING.json` 由工具產生，這一輪沒有重產 |
+| `web-no-wasm-opt` | wasm 沒有經 `wasm-opt` 縮小 | 141 MB |
+| `web-software-gl` | 見「wasm 限制」的繪製一列 | 驗證在 SwiftShader 下的速度很慢，每次驗證要等 1 到 2 分鐘才到標題選單 |
+
+### 驗證
+
+2026-12-05，工作樹 `work/wt-web`（`ac5a1b9f` 之上），建置目錄 `target-wt-web`，收據在 `work/rust-web-wt-web/`。
+
+| 命令 | 結果 |
+|---|---|
+| `cargo fmt --all --check` | 通過 |
+| `cargo clippy --offline --locked --workspace --all-targets -- -D warnings`（桌面） | 通過 |
+| `cargo clippy --offline --locked --target wasm32-unknown-unknown -p fd2-app -- -D warnings` | 通過 |
+| `tools/rust_formats_test.sh` | fmt、clippy、`cargo test`：438 passed，0 failed（含新增 14 項 `vfs` 測試） |
+| `tools/rust_rules_test.sh` | 656 passed，0 failed |
+| `tools/rust_campaign_test.sh` | 530 passed，0 failed |
+| `tools/rust_game_test.sh` | fmt、clippy、`cargo test`：1130 passed、0 failed、61 ignored（基線 1130 passed、61 ignored） |
+| `cargo test --offline --locked -p fd2-app`（原版輸入唯讀掛載） | 51 passed、0 failed、1 ignored |
+| `tools/rust_r6_facility.sh` | 39 passed（基線 39） |
+| `tools/rust_parity_all.sh work/rust-parity-all-wt-web` | 30 章全部 `passed`；`summary.tsv` 第 1、2、3、5 欄與基線 `rust-parity-all-0abad3d5` 逐行相同 |
+| `tools/rust_r6_theme_window.sh work/r6-window-wt-web`（`7e85f95f` 版腳本，`FD2_WINDOW_KEY_HOLD=1.5`、`FD2_WINDOW_CLICK_HOLD=4`、`FD2_WINDOW_HOVER=6`、`FD2_WINDOW_WAIT_SCALE=3`，對本工作樹的建置） | 六段 PASS：f2、cold、missing、toggle、interface-cold、no-font。fd2 執行檔 SHA-256 `711721c0…39f2`。腳本在工作樹外的 `work/rust-web-wt-web/harness/`（`remake-rs`、`LICENSE`、`work` 是符號連結），所以 `binary.txt` 的 `head` 欄是主工作區的提交，不是本工作樹 |
+| `tools/rust_r6_theme_window.sh`（本工作樹 `ac5a1b9f` 版，預設時間） | 不計入驗證。f2、cold、missing 三段 5 次整輪都 PASS；toggle 6 次都失敗，分在 5 種位置（按 Down 後畫面沒變、等 `beat op=dialog` 逾時（2 次）、工具列點擊後設定沒寫入、按 Up 沒生效、標題選單沒抵達），interface-cold 與 no-font 沒跑到。失敗時主機一分鐘平均負載 14 到 33（14 核，同時有其他專案的容器）。`ac5a1b9f` 版的腳本沒有時間旋鈕，也沒有把 `FD2_WINDOW_CLICK_HOLD` 傳進驅動容器；這兩點在 `7e85f95f` 補上 |
+| `tools/build_rust_wasm.sh` | 冷建置（4 核）31 分 34 秒；產物 `index.html` 5,712 B、`fd2.js` 121,394 B、`fd2_bg.wasm` 140,930,446 B、`assets.pak` 210,534,461 B（43,309 個檔案）；重跑得到相同的 `fd2_bg.wasm` 與 `assets.pak` SHA-256 |
+| `tools/rust_web_title.sh work/rust-web-wt-web/web work/rust-web-wt-web/title --persist` | 通過，見下 |
+| `Cargo.lock` | 只多出依賴邊，沒有新增套件或改版本 |
+
+網頁版標題驗證（1280x800，`work/rust-web-wt-web/title/`）：
+
+| 項目 | 結果 |
+|---|---|
+| 桌面參考 | Bevy 外殼在 Xvfb 跑 `title-menu-1280x800.json`，無畫面驅動端與外殼的 710 個顯示幀雜湊逐幀相同；視窗截圖等於 CPU 畫格的 2 倍最近鄰放大，0 個像素不同 |
+| 啟動 | 載入頁面後 5.2 秒進入開場動畫；按空白鍵略過開場，約 62 秒到標題選單（`fd2Progress.phase == "menu"`，遊戲幀 175） |
+| 像素比對 | 瀏覽器標題截圖與桌面視窗截圖：1,024,000 個像素 0 個不同，最大通道差 0，沒有遮蔽任何像素 |
+| console | 31 則訊息，0 個錯誤與例外，5 則警告，全部是「The AudioContext was not allowed to start」（第一次使用者操作之前的瀏覽器政策） |
+| 音訊 | 第一次按鍵後 `AudioContext` 為 `running`（44100 Hz），2 秒內 `currentTime` 前進 1.9 秒，建立 1578 個來源節點（2 秒後 1619），送進瀏覽器的取樣峰值 0.89 |
+| 存檔讀檔 | 在標題點工具列「字級」鈕，遊戲寫出 `fd2fs:.local/share/fd2_re/fd2_settings.json`（121 位元組，`font_scale` 1.1）；重新載入頁面（wasm 與資產包整個重來）後經讀取探針讀回，SHA-256 `6dd9a0e8…` 與寫入相同；另探資產包內 `pack/manifest.json`（18,503,126 位元組），SHA-256 與從 `assets.pak` 檔切出的那一段相同 |
+
+#### 仍未完成
+
+- 在有 GPU 的瀏覽器上量幀率；本次只在 SwiftShader 軟體繪製下驗證。
+- 第 2 章以後在瀏覽器遊玩（戰鬥、城鎮、存檔槽、讀檔）沒有驗證；本次只驗證到標題選單與設定檔存讀。
+- 手機與觸控、全螢幕、手把在瀏覽器的行為沒有驗證。
+- 沒有跑 `wasm-opt`，wasm 141 MB。
+- `PORTING.json` 沒有重產（`web-porting-json`）。

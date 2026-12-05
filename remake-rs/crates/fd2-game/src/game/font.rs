@@ -210,7 +210,7 @@ fn read_font_file(path: &str) -> Option<Arc<Vec<u8>>> {
     if let Some(hit) = files.get(path) {
         return Some(hit.clone());
     }
-    let data = Arc::new(std::fs::read(path).ok()?);
+    let data = Arc::new(fd2_formats::vfs::read(path).ok()?);
     files.insert(path.to_string(), data.clone());
     Some(data)
 }

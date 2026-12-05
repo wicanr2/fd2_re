@@ -532,7 +532,7 @@ impl Game {
         }
         let mut encoded = go_json_marshal_indent_two(&trace)?;
         encoded.push(b'\n');
-        std::fs::write(path, encoded).map_err(|err| GameError::new(err.to_string()))
+        fd2_formats::vfs::write(path, encoded).map_err(|err| GameError::new(err.to_string()))
     }
 }
 

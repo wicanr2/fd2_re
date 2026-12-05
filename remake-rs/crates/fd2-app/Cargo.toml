@@ -24,3 +24,13 @@ sha2 = "=0.10.9"
 # GPU 加速模式沿用 Bevy 鎖定的 wgpu。std 讓原生後端的錯誤範圍依執行緒隔離，
 # 避免 FD2 的合成器與 Bevy 的著色器編譯同時使用同一個錯誤堆疊。
 wgpu = { version = "=30.0.2", default-features = false, features = ["std", "wgsl"] }
+
+# 網頁版（R7，wasm32-unknown-unknown）。版本都釘在 Cargo.lock 既有版本（Bevy 的網頁相依），只多出 fd2-app 的依賴邊。
+# web-sys 的 `console` 與 js-sys 的 `Reflect`：主控台訊息與網頁讀得到的進度全域變數（`web.rs`）。
+# bevy 的 `web` 功能：以 web-time 取代 std::time（wasm32 的 `Instant::now()` 會 panic）、啟用 panic 轉主控台與
+# 瀏覽器的排程。`webgl2` 已在 bevy 預設功能內（`default_platform`）。
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+bevy = { version = "0.20.1", features = ["web"] }
+js-sys = "=0.3.107"
+wasm-bindgen = "=0.2.130"
+web-sys = { version = "=0.3.107", features = ["console"] }

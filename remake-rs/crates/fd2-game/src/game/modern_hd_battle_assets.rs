@@ -282,7 +282,7 @@ pub(crate) fn load_modern_battle_hd_asset(
     };
     let animations = separated_asset_path("animations");
     let metadata = Path::new(&animations).join(format!("{prefix}_{:03}", asset.source_resource)).join("animation.json");
-    let raw = std::fs::read(&metadata).map_err(|err| game_err!("modern HD battle source metadata: {err}"))?;
+    let raw = fd2_formats::vfs::read(&metadata).map_err(|err| game_err!("modern HD battle source metadata: {err}"))?;
     if sha256_hex(&raw) != asset.source_metadata_sha256 {
         return Err(game_err!("modern HD battle: source metadata sha256 mismatch"));
     }
@@ -383,7 +383,7 @@ pub(crate) fn load_modern_battle_hd_asset_with_native(
         if theme_file_extension(name) != Some("png") {
             return Err(game_err!("modern HD battle: unsafe PNG path"));
         }
-        let raw = std::fs::read(root.join(name)).map_err(|err| game_err!("{err}"))?;
+        let raw = fd2_formats::vfs::read(root.join(name)).map_err(|err| game_err!("{err}"))?;
         if sha256_hex(&raw) != asset.frame_sha256[index] {
             return Err(game_err!("modern HD battle: frame {index} sha256 mismatch"));
         }
@@ -530,7 +530,7 @@ fn stage_modern_battle_hd_resource(
     let mut frames = Vec::with_capacity(entry.paths.len());
     let mut verified = entry.state.lock().map(|state| state.verified.clone()).unwrap_or_default();
     for (index, path) in entry.paths.iter().enumerate() {
-        let raw = std::fs::read(path).map_err(|err| game_err!("{err}"))?;
+        let raw = fd2_formats::vfs::read(path).map_err(|err| game_err!("{err}"))?;
         if sha256_hex(&raw) != entry.hashes[index] {
             return Err(game_err!("modern HD battle: resource {resource} frame {index} changed before preflight"));
         }

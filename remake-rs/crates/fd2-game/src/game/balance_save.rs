@@ -67,7 +67,7 @@ pub(crate) fn balance_save_key(plain: &[u8], slot: i64) -> Result<String> {
 /// Go 在錯誤時也回傳部分解碼的 `d`；所有呼叫端遇到錯誤都不用它，Rust 只回錯誤。
 pub(crate) fn read_balance_sidecar(path: &str) -> Result<BalanceSidecar> {
     let d = BalanceSidecar::default();
-    let file = match std::fs::File::open(format!("{path}.fd2-options.json")) {
+    let file = match fd2_formats::vfs::File::open(format!("{path}.fd2-options.json")) {
         Ok(file) => file,
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(d),
         Err(err) => return Err(GameError::new(err.to_string())),
@@ -130,7 +130,7 @@ impl Game {
     /// Go：`balance_save.go:93`，`func (g *Game) replaceNativeSaveWithBalance(path string, stored []byte, slot int) error`
     pub(crate) fn replace_native_save_with_balance(&mut self, path: &str, stored: &[u8], slot: i64) -> Result<()> {
         let mut d = read_balance_sidecar(path)?;
-        let old = std::fs::read(path).map_err(|err| GameError::new(err.to_string()))?;
+        let old = fd2_formats::vfs::read(path).map_err(|err| GameError::new(err.to_string()))?;
         let old_plain = fdsave::decode(&old)?;
         let plain = fdsave::decode(stored)?;
         let mut keep = BTreeSet::new();
@@ -172,7 +172,7 @@ impl Game {
 
 /// Go：`balance_save.go:155`，`func fileExistsBalance(path string) bool`
 pub(crate) fn file_exists_balance(path: &str) -> bool {
-    std::fs::metadata(path).is_ok()
+    fd2_formats::vfs::metadata(path).is_ok()
 }
 
 impl Game {

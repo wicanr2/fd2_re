@@ -12,7 +12,7 @@ use super::*;
 pub(crate) fn load_native_battle_name_assets() -> Result<(Option<fdtxt::Font>, BTreeMap<String, i64>)> {
     let font = fdtxt::load_separated_font(separated_asset_path("fonts"))?;
     let path = asset_path("assets/fonts/unicode_to_glyph.json");
-    let index_raw = std::fs::read(&path).map_err(|e| game_err!("open {path}: {e}"))?;
+    let index_raw = fd2_formats::vfs::read(&path).map_err(|e| game_err!("open {path}: {e}"))?;
     let encoded: BTreeMap<String, serde_json::Value> =
         serde_json::from_slice(&index_raw).map_err(|e| game_err!("{e}"))?;
     let mut index = BTreeMap::new();

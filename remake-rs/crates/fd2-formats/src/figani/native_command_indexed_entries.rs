@@ -122,7 +122,8 @@ fn invalid(message: &'static str) -> FiganiError {
 /// 讀入並驗證契約表。Go 版把 `os.ReadFile` 與 `json.Unmarshal` 的錯誤原樣傳回；這裡回傳
 /// `FiganiError::Cause`，下層文字刻意不照做 Go 標準函式庫。
 pub fn load_native_command_indexed_entry_table(path: &str) -> Result<NativeCommandIndexedEntryTable, FiganiError> {
-    let raw = std::fs::read(path).map_err(|source| FiganiError::Cause(Cause::Io { path: path.to_string(), source }))?;
+    let raw =
+        crate::vfs::read(path).map_err(|source| FiganiError::Cause(Cause::Io { path: path.to_string(), source }))?;
     let table = table_doc(&raw).map_err(|e| FiganiError::Cause(Cause::Json(e)))?;
     let s = &table.source;
     if table.schema_version != 1

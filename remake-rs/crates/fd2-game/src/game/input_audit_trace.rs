@@ -1168,8 +1168,8 @@ fn audit_system_info_input(input: &campaign::NativeSystemInfoInput) -> AuditValu
 }
 
 /// Go：`os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0600)`。
-fn open_input_audit_file(path: &std::ffi::OsStr) -> std::io::Result<std::fs::File> {
-    let mut options = std::fs::OpenOptions::new();
+fn open_input_audit_file(path: &std::ffi::OsStr) -> std::io::Result<fd2_formats::vfs::File> {
+    let mut options = fd2_formats::vfs::OpenOptions::new();
     options.create(true).append(true);
     #[cfg(unix)]
     {

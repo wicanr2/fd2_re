@@ -529,7 +529,7 @@ pub fn native_placement_offset(
 
 /// 讀檔並解析 FDICON.B24。讀檔錯誤原樣回傳。
 pub fn decode_file(path: impl AsRef<std::path::Path>) -> Result<Bank> {
-    let raw = std::fs::read(path).map_err(|e| FdiconError::Io(e.to_string()))?;
+    let raw = crate::vfs::read(path).map_err(|e| FdiconError::Io(e.to_string()))?;
     parse(&raw)
 }
 

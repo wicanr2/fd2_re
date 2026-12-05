@@ -6627,10 +6627,10 @@ impl Game {
         self.modern_map_tileset_loaded = false;
         let dir = asset_path(dir);
         let map_path = format!("{dir}/map.json");
-        let raw = std::fs::read(&map_path).map_err(|e| game_err!("open {map_path}: {e}"))?;
+        let raw = fd2_formats::vfs::read(&map_path).map_err(|e| game_err!("open {map_path}: {e}"))?;
         let m: MapData = serde_json::from_slice(&raw).map_err(|e| game_err!("{e}"))?;
         let png_path = format!("{dir}/tileset.png");
-        let png_raw = std::fs::read(&png_path).map_err(|e| game_err!("open {png_path}: {e}"))?;
+        let png_raw = fd2_formats::vfs::read(&png_path).map_err(|e| game_err!("open {png_path}: {e}"))?;
         let img = decode_png_picture(&png_raw).ok_or_else(|| GameError::new("image: unknown format"))?;
         let img = Arc::new(img);
         self.base_map_tileset = Some(img.clone());
@@ -7147,7 +7147,7 @@ fn load_numbered_frames(pattern: &str, prefix: &str, mid: &str) -> BTreeMap<i64,
         let Some((idx, fno)) = scan_numbered_frame(&base, prefix, mid) else {
             continue;
         };
-        let Ok(raw) = std::fs::read(&fp) else {
+        let Ok(raw) = fd2_formats::vfs::read(&fp) else {
             continue;
         };
         let Some(im) = decode_png_picture(&raw) else {
@@ -7189,7 +7189,7 @@ pub(crate) fn load_figani() -> BTreeMap<i64, Vec<Option<Arc<Picture>>>> {
 /// 會不同（KNOWN_DIFFERENCES `figani-delays-map-order`）。
 pub(crate) fn load_figani_delays() -> Result<BTreeMap<i64, Vec<i64>>> {
     let path = asset_path("assets/figani/delays.json");
-    let raw = std::fs::read(&path).map_err(|e| game_err!("open {path}: {e}"))?;
+    let raw = fd2_formats::vfs::read(&path).map_err(|e| game_err!("open {path}: {e}"))?;
     let encoded: Option<BTreeMap<String, Option<Vec<i64>>>> =
         serde_json::from_slice(&raw).map_err(|e| game_err!("{e}"))?;
     let mut out = BTreeMap::new();
@@ -7275,12 +7275,12 @@ pub(crate) fn load_story_script_with_identity_at(
         scenes: Vec<CanonicalScene>,
     }
     let legacy_path = asset_path(path);
-    let raw = std::fs::read(&legacy_path).map_err(|e| game_err!("open {legacy_path}: {e}"))?;
+    let raw = fd2_formats::vfs::read(&legacy_path).map_err(|e| game_err!("open {legacy_path}: {e}"))?;
     let mut f: LegacyFile = serde_json::from_slice(&raw).map_err(|e| game_err!("{e}"))?;
     let base = std::path::Path::new(path).file_name().map(|b| b.to_string_lossy().into_owned()).unwrap_or_default();
     let canonical_path = join_path(&["assets", "editor-canonical", "story", &base]);
     let quoted = battle::go_quote(&canonical_path);
-    let canonical_raw = std::fs::read(asset_path(&canonical_path))
+    let canonical_raw = fd2_formats::vfs::read(asset_path(&canonical_path))
         .map_err(|e| game_err!("canonical story {quoted}: open {}: {e}", asset_path(&canonical_path)))?;
     let canonical: CanonicalFile =
         serde_json::from_slice(&canonical_raw).map_err(|e| game_err!("canonical story {quoted}: {e}"))?;
@@ -7349,7 +7349,7 @@ pub(crate) fn handler_story_path(script: &str) -> String {
 /// 解碼失敗（KNOWN_DIFFERENCES `figani-meta-pair-length`，正式匯出檔都是長度 2）。
 pub(crate) fn load_fig_meta() -> BTreeMap<i64, Vec<[i64; 2]>> {
     let mut out = BTreeMap::new();
-    let Ok(raw) = std::fs::read(asset_path("assets/figani/meta.json")) else {
+    let Ok(raw) = fd2_formats::vfs::read(asset_path("assets/figani/meta.json")) else {
         return out;
     };
     let Ok(m) = serde_json::from_slice::<Option<BTreeMap<String, Option<Vec<[i64; 2]>>>>>(&raw) else {
@@ -10034,7 +10034,7 @@ pub(crate) fn load_native_command_labels() -> BTreeMap<i64, String> {
         #[serde(deserialize_with = "battle::null_as_default")]
         entries: Vec<Entry>,
     }
-    let Ok(raw) = std::fs::read(asset_path("assets/data/command_labels.json")) else {
+    let Ok(raw) = fd2_formats::vfs::read(asset_path("assets/data/command_labels.json")) else {
         return BTreeMap::new();
     };
     let Ok(Some(document)) = serde_json::from_slice::<Option<Document>>(&raw) else {
@@ -10063,10 +10063,16 @@ pub(crate) fn load_native_command_labels() -> BTreeMap<i64, String> {
 ///   `late_preparation_shot.rs`、`native_shop_shot_party.rs`）。
 pub(crate) fn load_game() -> Option<Game> {
     fn env(name: &str) -> String {
+        // R7 網頁版：瀏覽器沒有環境變數。Go 的 `applyPackagedPlayerDefaults` 在 `FD2_CAMPAIGN` 沒有設定時把它設成
+        // `canonical`（`bin/fd2` 在桌面以重新啟動補上），網頁版在這裡給同一個預設值；其他變數維持未設定。
+        #[cfg(target_arch = "wasm32")]
+        if name == "FD2_CAMPAIGN" {
+            return CANONICAL_CAMPAIGN_REFERENCE.to_string();
+        }
         std::env::var(name).unwrap_or_default()
     }
     fn png_picture(rel: &str) -> Option<Arc<Picture>> {
-        let raw = std::fs::read(asset_path(rel)).ok()?;
+        let raw = fd2_formats::vfs::read(asset_path(rel)).ok()?;
         decode_png_picture(&raw).map(Arc::new)
     }
     let mut g = Game {
@@ -10378,14 +10384,14 @@ pub(crate) fn load_game() -> Option<Game> {
         g.revive_fee_rates = rates;
     }
     let mut class_table_path = asset_path("assets/data/class_change_targets.json");
-    if std::fs::metadata(&class_table_path).is_err() {
+    if fd2_formats::vfs::metadata(&class_table_path).is_err() {
         class_table_path = String::from("docs/data/exe_tables/class_change_targets.json");
     }
     if let Ok(table) = campaign::load_class_change_table(&class_table_path) {
         g.class_change_table = table;
     }
     let mut growth_path = asset_path("assets/data/class_change_growth.json");
-    if std::fs::metadata(&growth_path).is_err() {
+    if fd2_formats::vfs::metadata(&growth_path).is_err() {
         growth_path = String::from("docs/data/exe_tables/growth.json");
     }
     if let Ok(growth) = campaign::load_class_change_growth(&growth_path) {
@@ -13321,7 +13327,7 @@ pub(crate) fn save_shot(img: &Picture, path: &str) {
             })
             .collect()
     };
-    let result = std::fs::File::create(path).map_err(|e| e.to_string()).and_then(|file| {
+    let result = fd2_formats::vfs::File::create(path).map_err(|e| e.to_string()).and_then(|file| {
         let mut encoder = png::Encoder::new(std::io::BufWriter::new(file), w, h);
         encoder.set_color(if opaque { png::ColorType::Rgb } else { png::ColorType::Rgba });
         encoder.set_depth(png::BitDepth::Eight);

@@ -13,9 +13,13 @@
     索引    JSON：{"files": {"相對路徑": [offset, length]}}，offset 從資料區起算
     資料    各檔案內容依索引順序連續排列
 
-用法：tools/build_asset_pak.py <輸出.pak> <前綴>=<目錄> [<前綴>=<目錄>…]
+用法：tools/build_asset_pak.py [--with-music] <輸出.pak> <前綴>=<目錄> [<前綴>=<目錄>…]
 
 前綴會接在每個相對路徑前面，對應網頁版的 assets/ 與 pack/ 兩個命名空間。
+
+`--with-music`：連音樂目錄（music、music_fm、music_mt32）一起打進去。Go 網頁版的音樂退回同步 XHR 逐檔取用；
+Rust 網頁版（R7，`fd2_formats::vfs`）只有資產包與 localStorage 兩層，沒有逐檔回退，音樂不在包裡就讀不到，
+所以 `tools/build_rust_wasm.sh` 一律帶這個旗標。
 """
 from __future__ import annotations
 
@@ -29,7 +33,7 @@ MAGIC = b"FD2PAK01"
 SKIP_DIRS = {"music", "music_fm", "music_mt32"}
 
 
-def collect(prefix: str, root: Path) -> list[tuple[str, Path]]:
+def collect(prefix: str, root: Path, skip_dirs: set[str]) -> list[tuple[str, Path]]:
     if not root.is_dir():
         raise SystemExit(f"不是目錄：{root}")
     out: list[tuple[str, Path]] = []
@@ -37,22 +41,27 @@ def collect(prefix: str, root: Path) -> list[tuple[str, Path]]:
         if not path.is_file():
             continue
         relative = path.relative_to(root)
-        if relative.parts and relative.parts[0] in SKIP_DIRS:
+        if relative.parts and relative.parts[0] in skip_dirs:
             continue
         out.append((f"{prefix}/{relative.as_posix()}", path))
     return out
 
 
 def main() -> None:
-    if len(sys.argv) < 3:
+    args = sys.argv[1:]
+    skip_dirs = set(SKIP_DIRS)
+    if args and args[0] == "--with-music":
+        skip_dirs.clear()
+        args = args[1:]
+    if len(args) < 2:
         raise SystemExit(__doc__)
-    out = Path(sys.argv[1])
+    out = Path(args[0])
     entries: list[tuple[str, Path]] = []
-    for spec in sys.argv[2:]:
+    for spec in args[1:]:
         prefix, _, directory = spec.partition("=")
         if not prefix or not directory:
             raise SystemExit(f"參數要寫成 <前綴>=<目錄>：{spec}")
-        entries.extend(collect(prefix.strip("/"), Path(directory)))
+        entries.extend(collect(prefix.strip("/"), Path(directory), skip_dirs))
     if not entries:
         raise SystemExit("沒有收到任何檔案，不寫出去")
 

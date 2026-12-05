@@ -160,7 +160,7 @@ pub fn go_quote(s: &str) -> String {
 /// Go `os.ReadFile`。錯誤文字不與 Go 逐字相同（`os` 錯誤屬 Go 標準函式庫，見 `KNOWN_DIFFERENCES`），
 /// 呼叫端只看成功或失敗。
 pub fn read_file(path: &str) -> Result<Vec<u8>> {
-    std::fs::read(path).map_err(|e| BattleError::new(format!("open {path}: {e}")))
+    fd2_formats::vfs::read(path).map_err(|e| BattleError::new(format!("open {path}: {e}")))
 }
 
 /// Go `json.Unmarshal`（以 serde_json 實作）。錯誤文字不與 Go 逐字相同，只比接受或拒收。

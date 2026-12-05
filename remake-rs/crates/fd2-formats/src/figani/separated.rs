@@ -13,7 +13,7 @@ fn wrapped(prefix: String, cause: Cause) -> FiganiError {
 }
 
 fn read(path: &Path) -> std::result::Result<Vec<u8>, Cause> {
-    std::fs::read(path).map_err(|source| Cause::Io { path: path.display().to_string(), source })
+    crate::vfs::read(path).map_err(|source| Cause::Io { path: path.display().to_string(), source })
 }
 
 /// Go `filepath.Base(p) == p`（Unix）：非空、不含 `/`，或剛好是 `/`。這是 figani 的幀路徑契約，

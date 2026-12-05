@@ -17,7 +17,7 @@ impl Game {
     pub(crate) fn refresh_ring_icons(&mut self) {
         self.reset_gold_action_frames();
         for (i, name) in ["attack", "status", "item", "wait"].into_iter().enumerate() {
-            self.ring_icons[i] = std::fs::read(asset_path(&format!("assets/ui/ring_{name}.png")))
+            self.ring_icons[i] = fd2_formats::vfs::read(asset_path(&format!("assets/ui/ring_{name}.png")))
                 .ok()
                 .and_then(|raw| decode_png_picture(&raw))
                 .map(Arc::new);

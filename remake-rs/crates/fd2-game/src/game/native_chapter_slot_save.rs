@@ -79,7 +79,7 @@ impl Game {
         let mut base_plain = self.native_chapter_slot_plain.clone();
         let mut baseline = self.native_chapter_slot_baseline.clone();
         if baseline.is_none() && self.native_chapter_slot_started {
-            let stored = std::fs::read(&path)
+            let stored = fd2_formats::vfs::read(&path)
                 .map_err(|err| GameError::new(err.to_string()).wrap("原版章節槽存檔：讀取容器："))?;
             base_plain = fdsave::decode(&stored).map_err(|err| GameError::from(err).wrap("原版章節槽存檔：容器："))?;
             let old = fdsave_slot(slot)

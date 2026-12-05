@@ -29,3 +29,6 @@ pub mod input;
 pub mod script;
 pub mod shell;
 pub mod video;
+// R7：網頁版入口（wasm32-unknown-unknown）。
+#[cfg(target_arch = "wasm32")]
+pub mod web;

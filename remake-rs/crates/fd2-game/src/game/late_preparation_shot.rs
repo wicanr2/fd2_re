@@ -21,7 +21,7 @@ impl Game {
             return Err(game_err!("晚期整備截圖需要 FD2_SHOT 與 FD2_SHOT_LATE_PREPARATION=1"));
         }
         let path = shot_env("FD2_NATIVE_SAVE");
-        let stored = std::fs::read(&path).map_err(|err| game_err!("晚期整備截圖讀取原版槽：{err}"))?;
+        let stored = fd2_formats::vfs::read(&path).map_err(|err| game_err!("晚期整備截圖讀取原版槽：{err}"))?;
         let got: String = Sha256::digest(&stored).iter().map(|b| format!("{b:02x}")).collect();
         if got != REVIEWED_LATE_CHAPTER_SLOT_SAVE_SHA256 {
             return Err(game_err!("晚期整備截圖存檔 SHA-256={got}，不是已審查來源"));

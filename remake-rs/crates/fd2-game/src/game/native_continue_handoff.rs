@@ -224,7 +224,7 @@ impl Game {
         if !(-0x8000..=0x7fff).contains(&timer) {
             return Err(GameError::new("原版續戰：呈現時鐘不在 signed 16-bit 範圍"));
         }
-        let stored = std::fs::read(path).map_err(|err| game_err!("原版續戰：讀取 FD2.SAV：{err}"))?;
+        let stored = fd2_formats::vfs::read(path).map_err(|err| game_err!("原版續戰：讀取 FD2.SAV：{err}"))?;
         let plain = fdsave::decode(&stored).map_err(|err| game_err!("原版續戰：解碼 FD2.SAV：{err}"))?;
         let snapshot = fdsave::inspect_current_snapshot(&plain)
             .map_err(|err| game_err!("原版續戰：current-runtime 快照：{err}"))?;

@@ -19,7 +19,7 @@ pub fn load_separated_fdshap_bank(root: impl AsRef<Path>, map_index: i64) -> Res
         return fixed("fdicon: invalid separated FDSHAP request");
     }
     let directory = root.join(format!("map_{map_index:02}"));
-    let raw = std::fs::read(directory.join("bank.json")).map_err(|e| FdiconError::FdshapMetadata(e.to_string()))?;
+    let raw = crate::vfs::read(directory.join("bank.json")).map_err(|e| FdiconError::FdshapMetadata(e.to_string()))?;
     let document = metadata::parse(&raw).map_err(FdiconError::FdshapMetadata)?;
     let want_id = format!("tilesets/fdshap/map_{map_index:02}");
     let controls = &document.controls;

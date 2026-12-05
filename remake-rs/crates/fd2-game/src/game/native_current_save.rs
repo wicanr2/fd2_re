@@ -100,7 +100,7 @@ pub(crate) fn replace_native_current_save_atomic(path: &str, stored: &[u8]) -> R
         return Err(game_err!("原版目前戰況存檔：原子寫入輸入無效"));
     }
     let wrap = |prefix: &'static str| move |err: std::io::Error| GameError::new(err.to_string()).wrap(prefix);
-    let info = std::fs::metadata(path).map_err(wrap("原版目前戰況存檔：讀取目標屬性："))?;
+    let info = fd2_formats::vfs::metadata(path).map_err(wrap("原版目前戰況存檔：讀取目標屬性："))?;
     // Go `filepath.Dir`：沒有目錄部分時是 "."。
     let dir = match std::path::Path::new(path).parent() {
         Some(p) if !p.as_os_str().is_empty() => p.to_path_buf(),
@@ -115,7 +115,7 @@ pub(crate) fn replace_native_current_save_atomic(path: &str, stored: &[u8]) -> R
     impl Drop for RemoveUnlessKept {
         fn drop(&mut self) {
             if self.remove {
-                let _ = std::fs::remove_file(&self.path);
+                let _ = fd2_formats::vfs::remove_file(&self.path);
             }
         }
     }
@@ -124,14 +124,14 @@ pub(crate) fn replace_native_current_save_atomic(path: &str, stored: &[u8]) -> R
     tmp.write_all(stored).map_err(wrap("原版目前戰況存檔：寫入暫存檔："))?;
     tmp.sync_all().map_err(wrap("原版目前戰況存檔：同步暫存檔："))?;
     drop(tmp);
-    std::fs::rename(&tmp_path, path).map_err(wrap("原版目前戰況存檔：取代目標："))?;
+    fd2_formats::vfs::rename(&tmp_path, path).map_err(wrap("原版目前戰況存檔：取代目標："))?;
     guard.remove = false;
     sync_dir(&dir);
     Ok(())
 }
 
 /// Go `info.Mode().Perm()`。非 Unix 平台 `chmod_file` 不使用這個值。
-fn file_mode_perm(info: &std::fs::Metadata) -> u32 {
+fn file_mode_perm(info: &fd2_formats::vfs::Metadata) -> u32 {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;

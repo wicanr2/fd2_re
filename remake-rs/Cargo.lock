@@ -2670,8 +2670,11 @@ dependencies = [
  "bevy",
  "fd2-formats",
  "fd2-game",
+ "js-sys",
  "serde_json",
  "sha2",
+ "wasm-bindgen",
+ "web-sys",
  "wgpu",
 ]
 
@@ -2692,10 +2695,15 @@ dependencies = [
 name = "fd2-formats"
 version = "0.1.0"
 dependencies = [
+ "base64",
+ "js-sys",
  "png",
  "serde",
  "serde_json",
  "sha2",
+ "wasm-bindgen",
+ "web-sys",
+ "web-time",
 ]
 
 [[package]]

@@ -69,7 +69,7 @@ impl PlayerPosterPair {
 impl PosterAsset {
     fn load_sides(&self, root: &Path) -> Result<[Picture; 2]> {
         let path = root.join(&self.file);
-        let info = std::fs::metadata(&path).map_err(|err| game_err!("posters: {}: {err}", path.display()))?;
+        let info = fd2_formats::vfs::metadata(&path).map_err(|err| game_err!("posters: {}: {err}", path.display()))?;
         if !info.is_file() || info.len() > MAX_POSTER_BYTES {
             return Err(game_err!("posters: invalid file size for {}", self.file));
         }

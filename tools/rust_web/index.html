@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>炎龍騎士團2 重製 (fd2_re)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  #stage { position: fixed; inset: 0; }
+  #fd2-canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
+  #status { position: fixed; left: 0; right: 0; top: 40%; text-align: center; color: #ccc;
+            font: 16px/1.6 sans-serif; pointer-events: none; }
+  #status.error { color: #f88; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="fd2-canvas" tabindex="0"></canvas></div>
+<div id="status">載入中…</div>
+<script type="module">
+// 網頁版啟動（R7，docs/goal/119；說明見 remake-rs/PORTING.md「R7 網頁版：虛擬檔案系統」）。
+//
+// 順序：
+//   1. 抓 assets.pak（tools/build_asset_pak.py 的 FD2PAK01 格式），放進全域 fd2Pak（Uint8Array）。
+//      Rust 端的虛擬檔案系統（fd2_formats::vfs）從這裡讀；寫入（存檔、設定）走 localStorage，
+//      鍵名與編碼同 Go 網頁版（remake/web/index.html 的 writableFS：fd2fs:<路徑>，base64）。
+//   2. 載入 fd2.js／fd2_bg.wasm；wasm 的 main 自動執行，進入 Bevy 外殼。
+//
+// 網頁讀得到的狀態：globalThis.fd2Progress（{phase, node, frame}；phase "menu" 是標題選單）、
+// globalThis.fd2Error（失敗訊息）、globalThis.fd2Audio（AudioContext 清單）。這些只給網頁與驗證腳本看。
+
+const status = document.getElementById("status");
+const canvas = document.getElementById("fd2-canvas");
+
+function fail(message) {
+  console.error(message);
+  globalThis.fd2Error = message;
+  status.className = "error";
+  status.textContent = message;
+}
+globalThis.addEventListener("error", (e) => fail("未處理的錯誤：" + (e.message || e.error)));
+globalThis.addEventListener("unhandledrejection", (e) => fail("未處理的 Promise 錯誤：" + (e.reason && e.reason.message || e.reason)));
+
+// 音訊：瀏覽器的自動播放規則讓 AudioContext 在使用者操作之前是 suspended。Bevy（cpal 的 WebAudio 後端）在
+// wasm 內建立它，網頁拿不到實例，所以先把建構子包一層記下實例，第一次按鍵、點擊或觸控時 resume
+// （Go 的 Ebiten 在 js 後端也是在第一次輸入時 resume）。
+const audioContexts = [];
+// nodes：Bevy 的音訊後端（cpal 的 WebAudio）建立的來源節點數，驗證腳本用它確認聲音真的送進了瀏覽器的音訊圖。
+// peak：送進瀏覽器的取樣的最大絕對值（0 代表到目前為止全是靜音）。
+globalThis.fd2Audio = { contexts: audioContexts, nodes: 0, peak: 0 };
+if (typeof AudioBuffer !== "undefined" && AudioBuffer.prototype.copyToChannel) {
+  const copyToChannel = AudioBuffer.prototype.copyToChannel;
+  AudioBuffer.prototype.copyToChannel = function (source, ...rest) {
+    let peak = globalThis.fd2Audio.peak;
+    for (let i = 0; i < source.length; i++) {
+      const v = Math.abs(source[i]);
+      if (v > peak) peak = v;
+    }
+    globalThis.fd2Audio.peak = peak;
+    return copyToChannel.call(this, source, ...rest);
+  };
+}
+for (const name of ["AudioContext", "webkitAudioContext"]) {
+  const Native = globalThis[name];
+  if (!Native) continue;
+  for (const method of ["createBufferSource", "createScriptProcessor", "createMediaStreamDestination"]) {
+    const original = Native.prototype[method];
+    if (typeof original !== "function") continue;
+    Native.prototype[method] = function (...args) {
+      globalThis.fd2Audio.nodes++;
+      return original.apply(this, args);
+    };
+  }
+  globalThis[name] = class extends Native {
+    constructor(...args) {
+      super(...args);
+      audioContexts.push(this);
+    }
+  };
+}
+const resumeAudio = () => {
+  for (const context of audioContexts) {
+    if (context.state !== "running") context.resume().catch(() => {});
+  }
+};
+for (const type of ["pointerdown", "keydown", "touchend"]) {
+  globalThis.addEventListener(type, resumeAudio, { capture: true });
+}
+
+// 抓資產包。有 Content-Length 就預先配好一塊記憶體逐段填，避免 arrayBuffer() 與複製同時佔兩份。
+async function loadPak(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(url + " 取不到：HTTP " + response.status);
+  const total = Number(response.headers.get("Content-Length")) || 0;
+  if (!total || !response.body) {
+    return new Uint8Array(await response.arrayBuffer());
+  }
+  const bytes = new Uint8Array(total);
+  const reader = response.body.getReader();
+  let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (got + value.length > total) throw new Error(url + " 長度超過 Content-Length");
+    bytes.set(value, got);
+    got += value.length;
+    status.textContent = "載入資產包… " + Math.floor(got / 1048576) + " / " + Math.floor(total / 1048576) + " MB";
+  }
+  if (got !== total) throw new Error(url + " 只收到 " + got + " / " + total + " 位元組");
+  return bytes;
+}
+
+try {
+  globalThis.fd2Pak = await loadPak("assets.pak");
+  status.textContent = "載入遊戲…";
+  const { default: init } = await import("./fd2.js");
+  try {
+    await init();
+  } catch (error) {
+    // winit 在網頁以丟例外結束 run_app 的呼叫堆疊（控制流程用），不是錯誤。
+    if (!String(error && error.message).startsWith("Using exceptions for control flow")) throw error;
+  }
+  status.textContent = "";
+  canvas.focus();
+} catch (error) {
+  fail("啟動失敗：" + (error && error.message || error));
+}
+</script>
+</body>
+</html>

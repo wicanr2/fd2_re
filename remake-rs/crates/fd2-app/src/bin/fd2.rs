@@ -4,10 +4,20 @@
 //! `canonical`；明確設成空字串是測試與工具停用戰役的契約，不覆蓋。工作區禁用 `unsafe`，不能在行程內改環境變數，
 //! 所以這裡以同一個執行檔、補上該變數重新啟動一次，結束碼照傳。
 
+#[cfg(not(target_arch = "wasm32"))]
 use std::process::ExitCode;
 
+#[cfg(not(target_arch = "wasm32"))]
 use fd2_app::BUILD_VERSION as VERSION;
 
+/// R7 網頁版：沒有環境變數與子行程。`index.html` 先把資產包放進全域 `fd2Pak` 再載入 wasm，戰役固定用 `canonical`
+/// （Go `applyPackagedPlayerDefaults` 在 js/wasm 底下的結果，見 `fd2-game` 的 `load_game`）。
+#[cfg(target_arch = "wasm32")]
+fn main() {
+    fd2_app::web::start();
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 fn main() -> ExitCode {
     // Go `main` 的第一步（`main.go:13499`）：FD2_PACKAGE_SELF_CHECK=1 時只驗封包資料，不開視窗。
     if std::env::var("FD2_PACKAGE_SELF_CHECK").as_deref() == Ok("1") {

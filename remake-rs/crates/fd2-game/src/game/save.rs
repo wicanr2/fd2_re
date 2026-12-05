@@ -174,13 +174,13 @@ pub(crate) fn save_slot_path(slot: i64) -> String {
 pub(crate) fn create_temp_in(
     dir: &std::path::Path,
     prefix: &str,
-) -> std::io::Result<(std::fs::File, std::path::PathBuf)> {
+) -> std::io::Result<(fd2_formats::vfs::File, std::path::PathBuf)> {
     use std::sync::atomic::{AtomicU64, Ordering};
     static NEXT: AtomicU64 = AtomicU64::new(0);
     loop {
         let n = NEXT.fetch_add(1, Ordering::Relaxed);
-        let path = dir.join(format!("{prefix}{}{n}", std::process::id()));
-        match std::fs::OpenOptions::new().write(true).create_new(true).open(&path) {
+        let path = dir.join(format!("{prefix}{}{n}", fd2_formats::platform::process_id()));
+        match fd2_formats::vfs::OpenOptions::new().write(true).create_new(true).open(&path) {
             Ok(file) => return Ok((file, path)),
             Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => continue,
             Err(err) => return Err(err),
@@ -189,7 +189,7 @@ pub(crate) fn create_temp_in(
 }
 
 /// Go `(*os.File).Chmod(mode)`。非 Unix 平台 Go 只切換唯讀屬性，這裡的權限都可寫，所以不動。
-pub(crate) fn chmod_file(file: &std::fs::File, mode: u32) -> std::io::Result<()> {
+pub(crate) fn chmod_file(file: &fd2_formats::vfs::File, mode: u32) -> std::io::Result<()> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -204,7 +204,7 @@ pub(crate) fn chmod_file(file: &std::fs::File, mode: u32) -> std::io::Result<()>
 
 /// Go 改名後 `os.Open(dir)` 再 `Sync`，錯誤忽略。
 pub(crate) fn sync_dir(dir: &std::path::Path) {
-    if let Ok(handle) = std::fs::File::open(dir) {
+    if let Ok(handle) = fd2_formats::vfs::File::open(dir) {
         let _ = handle.sync_all();
     }
 }
@@ -230,7 +230,7 @@ pub(crate) fn write_save_file(path: &str, raw: &[u8]) -> Result<()> {
     struct RemoveOnDrop(std::path::PathBuf);
     impl Drop for RemoveOnDrop {
         fn drop(&mut self) {
-            let _ = std::fs::remove_file(&self.0);
+            let _ = fd2_formats::vfs::remove_file(&self.0);
         }
     }
     let _remove = RemoveOnDrop(tmp_name.clone());
@@ -238,7 +238,7 @@ pub(crate) fn write_save_file(path: &str, raw: &[u8]) -> Result<()> {
     tmp.write_all(raw).map_err(io_err)?;
     tmp.sync_all().map_err(io_err)?;
     drop(tmp);
-    std::fs::rename(&tmp_name, path).map_err(io_err)?;
+    fd2_formats::vfs::rename(&tmp_name, path).map_err(io_err)?;
     sync_dir(&dir);
     Ok(())
 }
@@ -528,7 +528,7 @@ impl Game {
         if self.camp.is_none() {
             return false;
         }
-        let raw = match std::fs::read(save_slot_path(slot)) {
+        let raw = match fd2_formats::vfs::read(save_slot_path(slot)) {
             Ok(raw) => raw,
             Err(_) => {
                 let (message, ok) = self.locale_message("save.none", &[]);

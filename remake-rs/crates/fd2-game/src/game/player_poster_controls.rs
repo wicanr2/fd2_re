@@ -2,8 +2,8 @@
 //!
 //! 海報選單、設定與獨立於遊戲速度的淡入。
 
+use fd2_formats::platform::Instant;
 use std::path::PathBuf;
-use std::time::Instant;
 
 use super::*;
 

@@ -264,7 +264,12 @@ fn decode_map(sources: &BTreeMap<u16, FrameSource>) -> Result<std::result::Resul
             index
         });
     }
-    let workers = std::thread::available_parallelism().map_or(1, |n| (n.get() / 2).clamp(1, 3));
+    // wasm32 沒有執行緒（R7 網頁版）：一個工作者就是同步執行，下面的 `thread::scope` 分支不會走到。
+    let workers = if cfg!(target_arch = "wasm32") {
+        1
+    } else {
+        std::thread::available_parallelism().map_or(1, |n| (n.get() / 2).clamp(1, 3))
+    };
     let decode = |(id, bytes): &(u16, Vec<u8>)| {
         decode_precise_png_picture(bytes)
             .filter(|p| {

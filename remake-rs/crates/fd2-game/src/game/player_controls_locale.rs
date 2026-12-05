@@ -96,7 +96,7 @@ pub(crate) fn load_controls_locale(locale_id: &str) -> Result<ControlsLocale> {
 
 /// Go：`player_controls_locale.go:62`，`func loadControlsLocaleFrom(path, localeID string) (*controlsLocale, error)`
 pub(crate) fn load_controls_locale_from(path: &str, locale_id: &str) -> Result<ControlsLocale> {
-    let raw = std::fs::read(path).map_err(|e| game_err!("open {path}: {e}"))?;
+    let raw = fd2_formats::vfs::read(path).map_err(|e| game_err!("open {path}: {e}"))?;
     let file: ControlsLocaleFile =
         serde_json::from_slice(&raw).map_err(|e| game_err!("controls locale {locale_id}: {e}"))?;
     if file.schema_version != 1 || file.kind != CONTROLS_LOCALE_KIND || file.locale != locale_id {

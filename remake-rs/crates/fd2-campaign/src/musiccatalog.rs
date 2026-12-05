@@ -125,7 +125,7 @@ pub struct Catalog {
 
 /// Go：`catalog.go:66`。讀檔錯誤的內層文字是 Rust `std::io` 的（見模組文件）。
 pub fn load(assets_root: &str) -> Result<Catalog> {
-    let raw = std::fs::read(go_filepath::join(&[assets_root, "music_catalog.json"]))
+    let raw = fd2_formats::vfs::read(go_filepath::join(&[assets_root, "music_catalog.json"]))
         .map_err(|e| err(format!("music catalog: {e}")))?;
     let mut catalog: Catalog = decode_strict(&raw).map_err(|e| match e {
         StrictDecodeError::Decode(detail) => err(format!("music catalog decode: {detail}")),
@@ -230,7 +230,7 @@ impl Catalog {
 
 /// Go：`catalog.go:143`
 fn validate_render(path: &str, expected: &Render) -> Result<()> {
-    let raw = std::fs::read(path).map_err(|e| err(format!("open {path}: {e}")))?;
+    let raw = fd2_formats::vfs::read(path).map_err(|e| err(format!("open {path}: {e}")))?;
     let sum = Sha256::digest(&raw);
     let hex: String = sum.iter().map(|b| format!("{b:02x}")).collect();
     if raw.len() as i64 != expected.bytes || hex != expected.sha256 {

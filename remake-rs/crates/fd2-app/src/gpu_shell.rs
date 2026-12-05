@@ -172,7 +172,7 @@ fn composite_gpu_frame(
             .push_back(GpuResult { id: frame.id, pix: Err("GPU 合成器不可用".into()), gpu_ms: 0.0 });
         return;
     };
-    let t0 = std::time::Instant::now();
+    let t0 = fd2_formats::platform::Instant::now();
     let target = bridge.lock().target;
     let texture = target.and_then(|id| images.get(id)).map(|img| &img.texture);
     let wgpu_device = comp.device();

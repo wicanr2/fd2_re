@@ -61,7 +61,7 @@ fn load_modern_battle_hud_panel(
     if theme_file_extension(&asset.file) != Some("png") {
         return Err(game_err!("modern battle HUD has an unsafe path"));
     }
-    let raw = std::fs::read(root.join(&asset.file)).map_err(|err| game_err!("modern battle HUD: {err}"))?;
+    let raw = fd2_formats::vfs::read(root.join(&asset.file)).map_err(|err| game_err!("modern battle HUD: {err}"))?;
     if sha256_hex(&raw) != asset.sha256 {
         return Err(game_err!("modern battle HUD has a sha256 mismatch"));
     }
@@ -105,7 +105,8 @@ fn load_modern_battle_action_icons(
         if theme_file_extension(file) != Some("png") {
             return Err(game_err!("modern action icon {index} has an unsafe path"));
         }
-        let raw = std::fs::read(root.join(file)).map_err(|err| game_err!("modern action icon {index}: {err}"))?;
+        let raw =
+            fd2_formats::vfs::read(root.join(file)).map_err(|err| game_err!("modern action icon {index}: {err}"))?;
         if sha256_hex(&raw) != asset.frame_sha256[index] {
             return Err(game_err!("modern action icon {index} has a sha256 mismatch"));
         }
@@ -199,7 +200,12 @@ impl ModernStoryPortraitSet {
             }
             (surfaces, None)
         };
-        let workers = std::thread::available_parallelism().map_or(1, |n| (n.get() / 2).clamp(1, 3));
+        // wasm32 沒有執行緒（R7 網頁版）：一個工作者就是同步執行，下面的 `thread::scope` 分支不會走到。
+        let workers = if cfg!(target_arch = "wasm32") {
+            1
+        } else {
+            std::thread::available_parallelism().map_or(1, |n| (n.get() / 2).clamp(1, 3))
+        };
         let ((animation_banks, a), (effect_banks, e), (surfaces, s)) = if workers > 1 {
             std::thread::scope(|scope| {
                 let animations = scope.spawn(|| load_banks(&animations));

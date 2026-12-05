@@ -161,10 +161,26 @@ pub(crate) struct ModernOpening {
     prefetch: Option<OpeningPrefetch>,
 }
 
+/// 背景預解碼的下一格。wasm32 沒有執行緒（R7 網頁版），那裡從不建立這個型別，每格同步解碼。
 #[derive(Debug)]
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 struct OpeningPrefetch {
     sha256: String,
+    #[cfg(not(target_arch = "wasm32"))]
     decoded: std::thread::JoinHandle<Result<Option<Picture>>>,
+}
+
+impl OpeningPrefetch {
+    /// 等背景解碼結束；執行緒 panic 時當成沒有預解碼。
+    #[cfg(not(target_arch = "wasm32"))]
+    fn join(self) -> Option<Result<Option<Picture>>> {
+        self.decoded.join().ok()
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn join(self) -> Option<Result<Option<Picture>>> {
+        None
+    }
 }
 
 /// 已通過不透明檢查的畫格只需解碼；第一次見到的要連不透明一起驗。
@@ -315,11 +331,8 @@ impl ModernOpening {
         {
             return Ok(Some(picture.clone()));
         }
-        let prefetched = self
-            .prefetch
-            .take()
-            .filter(|prefetch| prefetch.sha256 == frame.sha256)
-            .and_then(|prefetch| prefetch.decoded.join().ok());
+        let prefetched =
+            self.prefetch.take().filter(|prefetch| prefetch.sha256 == frame.sha256).and_then(OpeningPrefetch::join);
         let picture = match prefetched {
             Some(picture) => picture?,
             None => frame.data.decode(&frame.sha256, bank.verified.contains(&frame.sha256))?,
@@ -340,12 +353,15 @@ impl ModernOpening {
         if let Some(next) = bank.frames.get(index + 1).filter(|next| next.sha256 != frame.sha256) {
             let (data, sha256, verified) =
                 (next.data.clone(), next.sha256.clone(), bank.verified.contains(&next.sha256));
+            #[cfg(not(target_arch = "wasm32"))]
             if let Ok(decoded) = std::thread::Builder::new()
                 .name("fd2-opening-prefetch".into())
                 .spawn(move || data.decode(&sha256, verified))
             {
                 self.prefetch = Some(OpeningPrefetch { sha256: next.sha256.clone(), decoded });
             }
+            #[cfg(target_arch = "wasm32")]
+            let _ = (data, sha256, verified);
         }
         Ok(Some(picture))
     }

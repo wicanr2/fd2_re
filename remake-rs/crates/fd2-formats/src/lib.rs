@@ -13,7 +13,9 @@ pub mod figani;
 pub mod go_math;
 pub mod keyboard;
 pub mod native_rng;
+pub mod platform;
 pub mod save;
+pub mod vfs;
 
 #[cfg(test)]
 mod test_support;

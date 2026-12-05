@@ -39,7 +39,7 @@ pub(crate) fn theme_file_extension(name: &str) -> Option<&str> {
 }
 
 pub(crate) fn read_theme_file(path: &Path) -> Result<Vec<u8>> {
-    std::fs::read(path).map_err(|err| game_err!("modern theme: {}: {err}", path.display()))
+    fd2_formats::vfs::read(path).map_err(|err| game_err!("modern theme: {}: {err}", path.display()))
 }
 
 pub(crate) fn read_verified_theme_file(path: &Path, sha256: &str) -> Result<Vec<u8>> {

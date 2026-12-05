@@ -18,8 +18,8 @@ pub(crate) struct NativeCh22ReloadState {
 ///
 /// Go：`native_ch22_reload.go:16`，`func loadSeparatedFDFIELDComposition(dir string) (*MapData, []byte, error)`
 pub(crate) fn load_separated_fdfield_composition(dir: &str) -> Result<(MapData, Vec<u8>)> {
-    let raw_json =
-        std::fs::read(format!("{}/map.json", asset_path(dir))).map_err(|err| GameError::new(err.to_string()))?;
+    let raw_json = fd2_formats::vfs::read(format!("{}/map.json", asset_path(dir)))
+        .map_err(|err| GameError::new(err.to_string()))?;
     let field: MapData = serde_json::from_slice(&raw_json).map_err(|err| GameError::new(err.to_string()))?;
     if field.w <= 0 || field.h <= 0 || field.w > 0xffff || field.h > 0xffff {
         return Err(game_err!("separated FDFIELD shape={}x{}", field.w, field.h));

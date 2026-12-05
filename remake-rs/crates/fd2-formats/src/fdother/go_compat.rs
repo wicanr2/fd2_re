@@ -78,7 +78,7 @@ pub(super) fn unmarshal<T: DeserializeOwned + Default>(raw: &[u8]) -> Result<T, 
 
 /// `os.ReadFile`。錯誤文字附上路徑，但內層文字是 `std::io::Error` 的，不是 Go 的 `*fs.PathError`。
 pub(super) fn read_file(path: &Path) -> Result<Vec<u8>, String> {
-    std::fs::read(path).map_err(|e| format!("open {}: {e}", path.display()))
+    crate::vfs::read(path).map_err(|e| format!("open {}: {e}", path.display()))
 }
 
 /// `image/png` 解出的影像中，fdother 需要分辨的型別。
@@ -104,7 +104,7 @@ const PNG_HEADER: &[u8; 8] = b"\x89PNG\r\n\x1a\n";
 ///
 /// CRC 與 Adler-32 都驗，讀到 IEND 為止。
 pub(super) fn decode_png_file(path: &Path, sniff: bool) -> Result<GoImage, String> {
-    let data = std::fs::read(path).map_err(|e| format!("open {}: {e}", path.display()))?;
+    let data = crate::vfs::read(path).map_err(|e| format!("open {}: {e}", path.display()))?;
     if sniff && (data.len() < 8 || &data[..8] != PNG_HEADER) {
         return Err("image: unknown format".to_string());
     }

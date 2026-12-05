@@ -119,7 +119,7 @@ impl ModernBattleSurfaceHD {
         if self.path.as_os_str().is_empty() {
             return Err(game_err!("modern HD battle surface: producer source differs"));
         }
-        let raw = std::fs::read(&self.path).map_err(|err| game_err!("{err}"))?;
+        let raw = fd2_formats::vfs::read(&self.path).map_err(|err| game_err!("{err}"))?;
         if sha256_hex(&raw) != self.hash {
             return Err(game_err!("modern HD battle surface: PNG changed before use"));
         }
@@ -187,7 +187,7 @@ pub(crate) fn load_modern_battle_surface_hd(
     let prefix = &asset.source_archive[..asset.source_archive.len() - 4];
     let surfaces = separated_asset_path("surfaces");
     let metadata = Path::new(&surfaces).join(format!("{prefix}_{:03}", asset.source_resource)).join("resource.json");
-    let raw = std::fs::read(&metadata).map_err(|err| game_err!("{err}"))?;
+    let raw = fd2_formats::vfs::read(&metadata).map_err(|err| game_err!("{err}"))?;
     if sha256_hex(&raw) != asset.source_metadata_sha256 {
         return Err(game_err!("modern HD battle surface: metadata sha256 mismatch"));
     }
@@ -237,7 +237,7 @@ pub(crate) fn load_modern_battle_surface_hd_with_native(
     if !visible || set.get(&asset.source_archive).is_some_and(|entries| entries.contains_key(&asset.source_resource)) {
         return Err(game_err!("modern HD battle surface: empty or duplicate native source"));
     }
-    let raw = std::fs::read(root.join(&asset.file)).map_err(|err| game_err!("{err}"))?;
+    let raw = fd2_formats::vfs::read(root.join(&asset.file)).map_err(|err| game_err!("{err}"))?;
     if sha256_hex(&raw) != asset.sha256 {
         return Err(game_err!("modern HD battle surface: PNG sha256 mismatch"));
     }

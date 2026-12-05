@@ -149,14 +149,11 @@ pub struct CastResult {
 /// （見 `rng.rs`）。
 ///
 /// 實作（A 組，PORTING.md 決定 1）：程序內共用一個 [`GoMathRand`]，第一次使用時以
-/// `SystemTime` 的奈秒數播種（對應 Go `time.Now().UnixNano()`），以 `Mutex` 序列化存取。
+/// 系統時間的奈秒數（`fd2_formats::platform::unix_nanos`）播種（對應 Go `time.Now().UnixNano()`），以 `Mutex` 序列化存取。
 pub(crate) fn with_engine_rand<R>(f: impl FnOnce(&mut dyn GoRand) -> R) -> R {
     static ENGINE_RAND: LazyLock<std::sync::Mutex<GoMathRand>> = LazyLock::new(|| {
-        let nanos = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_nanos() as i64)
-            .unwrap_or(0);
-        std::sync::Mutex::new(GoMathRand::new(nanos))
+        // wasm32 沒有 `std::time::SystemTime::now()`；桌面的 `platform::unix_nanos` 就是同一個呼叫。
+        std::sync::Mutex::new(GoMathRand::new(fd2_formats::platform::unix_nanos()))
     });
     let mut rng = ENGINE_RAND.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     f(&mut *rng)

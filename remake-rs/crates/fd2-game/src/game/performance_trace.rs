@@ -39,8 +39,8 @@
 //!   Go `*PathError` 的 `file exists`；前綴 `效能觀測輸出：` 相同。
 
 use super::*;
+use fd2_formats::platform::Instant;
 use std::io::Write as _;
-use std::time::Instant;
 
 /// 一個顯示幀畫的是哪一類場景（Go `Draw` 的 `scene`，`performance_trace.go:127`..`:140`）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -210,7 +210,7 @@ impl PerformanceTrace {
     /// Go `openPerformanceTrace`（`performance_trace.go:29`）：`O_WRONLY|O_CREATE|O_EXCL`、權限 `0600`，已存在就失敗。
     /// 錯誤訊息前綴 `效能觀測輸出：`。`now` 是 Go `time.Now()`，同時當作 `started` 與 `previous`。
     pub fn open(path: &std::path::Path, now: Instant) -> std::result::Result<PerformanceTrace, String> {
-        let mut options = std::fs::OpenOptions::new();
+        let mut options = fd2_formats::vfs::OpenOptions::new();
         options.write(true).create_new(true);
         #[cfg(unix)]
         {

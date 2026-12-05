@@ -62,6 +62,8 @@ pub(crate) use std::sync::{Arc, LazyLock, RwLock};
 mod action_overlay_runtime;
 mod ai_spell_execute;
 mod assets;
+#[cfg(target_arch = "wasm32")]
+mod assets_glob_js;
 mod assets_glob_native;
 mod audio;
 mod balance_save;
@@ -305,6 +307,9 @@ mod player_toolbar;
 mod present;
 mod run_log;
 mod save;
+#[cfg(target_arch = "wasm32")]
+mod separated_asset_path_js;
+#[cfg(not(target_arch = "wasm32"))]
 mod separated_asset_path_native;
 mod separated_ui_assets;
 mod settings;
@@ -317,6 +322,8 @@ pub(crate) use action_overlay_runtime::*;
 pub(crate) use ai_spell_execute::*;
 pub use assets::package_self_check;
 pub(crate) use assets::*;
+#[cfg(target_arch = "wasm32")]
+pub(crate) use assets_glob_js::*;
 pub(crate) use assets_glob_native::*;
 pub(crate) use audio::*;
 pub(crate) use balance_save::*;
@@ -545,6 +552,9 @@ pub(crate) use present::*;
 pub use run_log::open_run_log;
 pub(crate) use run_log::*;
 pub(crate) use save::*;
+#[cfg(target_arch = "wasm32")]
+pub(crate) use separated_asset_path_js::*;
+#[cfg(not(target_arch = "wasm32"))]
 pub(crate) use separated_asset_path_native::*;
 pub(crate) use separated_ui_assets::*;
 pub(crate) use settings::*;

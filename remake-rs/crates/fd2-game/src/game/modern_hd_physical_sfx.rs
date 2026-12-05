@@ -106,11 +106,11 @@ pub(crate) fn load_modern_physical_sfx_from(
         }
     }
     let metadata = sfx_root.join(format!("FDOTHER_{:03}", asset.source_resource)).join("resource.json");
-    match std::fs::read(&metadata) {
+    match fd2_formats::vfs::read(&metadata) {
         Ok(raw) if modern_physical_sfx_digest(&raw, &asset.source_metadata_sha256) => {}
         _ => return Err(game_err!("modern physical sound: source metadata mismatch")),
     }
-    let raw = match std::fs::read(root.join(&asset.file)) {
+    let raw = match fd2_formats::vfs::read(root.join(&asset.file)) {
         Ok(raw) if modern_physical_sfx_digest(&raw, &asset.sha256) => raw,
         _ => return Err(game_err!("modern physical sound: asset digest mismatch")),
     };

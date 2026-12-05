@@ -17,6 +17,19 @@ serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.154"
 sha2 = "0.10"
 
+# 網頁版虛擬檔案系統（`vfs`）把可寫層以 `btoa` 的標準 base64 存進 localStorage，與 Go 網頁版互通；
+# 版本釘在工作區 Cargo.lock 既有版本（fd2-rules 已用），不新增套件版本。
+base64 = "=0.23.1"
+
+# wasm32（R7 網頁版）專用。版本都釘在 Cargo.lock 既有版本（Bevy 的網頁相依），只多出 fd2-formats 的依賴邊。
+# web-time：`Instant`／`SystemTime` 在 wasm32 的替代（見 `platform`）；js-sys、web-sys、wasm-bindgen：
+# `localStorage` 與留在 JavaScript 端的資產包。
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "=0.3.107"
+wasm-bindgen = "=0.2.130"
+web-sys = { version = "=0.3.107", features = ["Window", "Storage"] }
+web-time = "=1.1.0"
+
 [dev-dependencies]
 serde_json = "1"
 sha2 = "0.10"

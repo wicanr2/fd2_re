@@ -101,7 +101,7 @@ impl Game {
         let Ok(path) = self.music_render_path(track) else {
             return;
         };
-        let Ok(raw) = std::fs::read(&path) else {
+        let Ok(raw) = fd2_formats::vfs::read(&path) else {
             return;
         };
         ensure_audio_ctx();
@@ -162,7 +162,7 @@ pub(crate) fn load_sfx() -> Result<BTreeMap<i64, Vec<u8>>> {
 /// Go：`audio.go:125`，`func loadWav(path string) []byte`
 /// Rust 回傳 WAV 檔原始位元組（解碼在 R5，見模組文件）；空檔照 Go 解碼失敗回空。
 pub(crate) fn load_wav(path: &str) -> Vec<u8> {
-    let Ok(raw) = std::fs::read(asset_path(path)) else {
+    let Ok(raw) = fd2_formats::vfs::read(asset_path(path)) else {
         return Vec::new();
     };
     ensure_audio_ctx();

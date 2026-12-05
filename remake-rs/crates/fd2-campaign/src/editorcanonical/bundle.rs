@@ -76,7 +76,7 @@ pub struct Summary {
 /// Go：`bundle.go:48`，`func decodeStrict(path string, target any) error`
 /// Rust：Go 以 `any` 收任意解碼目標；Rust 改為泛型。Go 的 `DisallowUnknownFields` 在 Rust 由目標型別加 `#[serde(deny_unknown_fields)]` 表達（serde 沒有解碼器層級的開關），階段 2 移植時逐一加在 `Summary`、`Counts`、`Document` 與 `compile.go` 的 canonical 型別上；尾端多餘 JSON 以 `serde_json::Deserializer::end` 檢查。
 pub(crate) fn decode_strict<T: serde::de::DeserializeOwned>(path: &str, target: &mut T) -> Result<()> {
-    let raw = std::fs::read(path).map_err(|e| campaign_err!("open {path}: {e}"))?;
+    let raw = fd2_formats::vfs::read(path).map_err(|e| campaign_err!("open {path}: {e}"))?;
     let mut stream = serde_json::Deserializer::from_slice(&raw).into_iter::<T>();
     // Go 的 `decoder.Decode` 與標準函式庫錯誤文字不逐字比對（只比接受或拒收）。
     match stream.next() {
@@ -151,7 +151,7 @@ pub fn validate_bundle(root: &str) -> Result<Summary> {
         let Some(digest) = digest.filter(|d| d.len() == 32) else {
             return Err(campaign_err!("editor canonical document {q} has invalid SHA-256"));
         };
-        let raw = std::fs::read(root_path.join(&clean)).map_err(|e| {
+        let raw = fd2_formats::vfs::read(root_path.join(&clean)).map_err(|e| {
             campaign_err!("editor canonical document {q}: open {}: {e}", root_path.join(&clean).display())
         })?;
         if sha2::Sha256::digest(&raw).as_slice() != digest.as_slice() {

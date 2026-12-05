@@ -83,7 +83,7 @@ pub fn load_official_entities(root: &str, locale: &str) -> Result<EntityCatalog>
     }
     let path = go_filepath::join(&[root, locale, "entities.json"]);
     let qpath = go_quote(&path);
-    let raw = std::fs::read(&path).map_err(|e| err(format!("read locale entities {qpath}: {e}")))?;
+    let raw = fd2_formats::vfs::read(&path).map_err(|e| err(format!("read locale entities {qpath}: {e}")))?;
     let pack: EntityPack =
         decode_strict(&raw).map_err(|e| strict_decode_error(&format!("decode locale entities {qpath}"), e))?;
     let n = |m: &BTreeMap<String, EntityNameEntry>| m.len() as i64;

@@ -16,11 +16,11 @@
 //! R5 階段 5（r5g）：`--renderer=gpu` 或 `FD2_RENDERER=gpu` 時畫格改由 GPU 合成（[`crate::gpu_shell`]），預設 CPU。腳本模式
 //! 在 GPU 模式下照樣寫 `frames.jsonl`（雜湊取自 GPU 讀回），另寫 `timing.jsonl`（兩種模式都寫）。
 
+use fd2_formats::platform::Instant;
 use std::collections::{BTreeSet, VecDeque};
 use std::io::Write as _;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
-use std::time::Instant;
 
 use bevy::asset::RenderAssetUsages;
 use bevy::audio::{AudioPlayer, AudioSink};
@@ -130,11 +130,11 @@ struct ScriptRun {
     shot: ShotState,
     injected_keys: BTreeSet<GameKey>,
     injected_touches: BTreeSet<u64>,
-    frames: std::fs::File,
-    shots: std::fs::File,
+    frames: fd2_formats::vfs::File,
+    shots: fd2_formats::vfs::File,
     shot_failures: usize,
     /// R5 r5g：每個顯示幀的時間（毫秒）。
-    timing: std::fs::File,
+    timing: fd2_formats::vfs::File,
     pending: VecDeque<PendingFrame>,
 }
 
@@ -153,10 +153,10 @@ pub fn run() -> AppExit {
     let env = |key: &str| std::env::var(key).ok().filter(|v| !v.is_empty());
     let script = match (env("FD2_APP_SCRIPT"), env("FD2_APP_OUT")) {
         (Some(path), Some(out)) => {
-            let raw = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("讀腳本 {path}：{e}"));
+            let raw = fd2_formats::vfs::read_to_string(&path).unwrap_or_else(|e| panic!("讀腳本 {path}：{e}"));
             let script = crate::script::parse(&raw).unwrap_or_else(|e| panic!("{path}：{e}"));
             let out = PathBuf::from(out);
-            std::fs::create_dir_all(out.join("shots")).expect("建立輸出目錄");
+            fd2_formats::vfs::create_dir_all(out.join("shots")).expect("建立輸出目錄");
             Some((script, out))
         }
         (None, None) => None,
@@ -164,7 +164,7 @@ pub fn run() -> AppExit {
     };
     let runner = PlayerRunner::load();
     if !runner.load_error().is_empty() {
-        eprintln!("loadGame：{}", runner.load_error());
+        report_error(&format!("loadGame：{}", runner.load_error()));
     }
     // Go `main.go:13529`：`loadGame` 與海報、`SetTPS` 之後、開視窗（`RunGame`）之前開 `FD2_PERFORMANCE_REPORT`，
     // 失敗就結束（`log.Fatal`，結束碼 1）。起點時間因此不含載入。CPU 剖析失敗即關閉（`perf-cpu-profile`）。
@@ -185,9 +185,9 @@ pub fn run() -> AppExit {
     let (w, h) = script.as_ref().map_or(((runner.layout().0 as u32) * 2, LOGICAL_H * 2), |(s, _)| s.window);
     let started = Instant::now();
     let script = script.map(|(script, out)| ScriptRun {
-        frames: std::fs::File::create(out.join("frames.jsonl")).expect("frames.jsonl"),
-        shots: std::fs::File::create(out.join("shots.jsonl")).expect("shots.jsonl"),
-        timing: std::fs::File::create(out.join("timing.jsonl")).expect("timing.jsonl"),
+        frames: fd2_formats::vfs::File::create(out.join("frames.jsonl")).expect("frames.jsonl"),
+        shots: fd2_formats::vfs::File::create(out.join("shots.jsonl")).expect("shots.jsonl"),
+        timing: fd2_formats::vfs::File::create(out.join("timing.jsonl")).expect("timing.jsonl"),
         script,
         out,
         next: 0,
@@ -255,7 +255,7 @@ pub fn run() -> AppExit {
                     resolution: WindowResolution::new(w, h),
                     resizable: true,
                     present_mode,
-                    ..default()
+                    ..platform_window()
                 }),
                 ..default()
             }),
@@ -286,7 +286,7 @@ fn close_performance_trace(mut shell: NonSendMut<Shell>, mut exits: MessageReade
     if let Some(mut trace) = shell.performance.take() {
         let snapshot = || performance_snapshot(&shell.runner, &shell.clock, shell.gpu.as_ref());
         if let Err(err) = trace.close(Instant::now(), snapshot) {
-            eprintln!("效能觀測結束：{err}");
+            report_error(&format!("效能觀測結束：{err}"));
         }
     }
 }
@@ -310,6 +310,27 @@ fn graphics_library(adapter: Option<&str>) -> String {
         .and_then(|json| serde_json::from_str::<serde_json::Value>(json).ok())
         .and_then(|value| value.get("backend").and_then(|backend| backend.as_str().map(str::to_owned)))
         .unwrap_or_else(|| "Unknown".to_string())
+}
+
+/// 視窗的平台預設值。桌面就是 `Window::default()`；網頁版（R7）接到 `index.html` 的畫布，並讓畫布跟著父元素縮放
+/// （遊戲以整數倍放大置中，視窗大小改變時重新置中）。
+fn platform_window() -> Window {
+    #[cfg(target_arch = "wasm32")]
+    {
+        Window { canvas: Some("#fd2-canvas".into()), fit_canvas_to_parent: true, ..default() }
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        default()
+    }
+}
+
+/// 錯誤訊息：桌面寫 stderr，網頁版寫瀏覽器主控台（wasm32 的 stderr 沒有去處）。
+fn report_error(message: &str) {
+    #[cfg(target_arch = "wasm32")]
+    crate::web::error(message);
+    #[cfg(not(target_arch = "wasm32"))]
+    eprintln!("{message}");
 }
 
 fn setup(mut commands: Commands, mut images: ResMut<Assets<Image>>, mut shell: NonSendMut<Shell>) {
@@ -565,7 +586,7 @@ fn drive(
         }
         // Go `performanceTrace.Update`：之前的寫入失敗就先回報，不再執行遊戲的 Update。
         if let Some(Err(err)) = shell.performance.as_ref().map(PerformanceTrace::pre_update) {
-            eprintln!("Update：{err}");
+            report_error(&format!("Update：{err}"));
             exit.write(AppExit::from_code(1));
             return;
         }
@@ -581,7 +602,7 @@ fn drive(
                 return;
             }
             Err(err) => {
-                eprintln!("Update：{err}");
+                report_error(&format!("Update：{err}"));
                 exit.write(AppExit::from_code(1));
                 return;
             }
@@ -626,6 +647,11 @@ fn drive(
     let t_draw = Instant::now();
     let progress = runner.progress();
     let game_frame = runner.game_frame();
+    #[cfg(target_arch = "wasm32")]
+    {
+        crate::web::publish_progress(&progress.0, &progress.1, game_frame);
+        crate::web::poll_probe();
+    }
     let lb = centered_game(w, h, shell.runner.poster_side_width());
     place_sprite(shell, &mut sprites, lb, w, h, sf);
     place_hd_world(shell, hd_world.as_ref(), &mut images, &mut sprites);
@@ -705,7 +731,7 @@ impl FrameTiming {
         self.hd += u32::from(hd);
         if self.count == 60 {
             let [u, d, p] = self.window.map(|(sum, max)| (sum / 60.0, max));
-            let rss = std::fs::read_to_string("/proc/self/status")
+            let rss = fd2_formats::vfs::read_to_string("/proc/self/status")
                 .ok()
                 .and_then(|s| {
                     s.lines()
@@ -907,7 +933,7 @@ fn step_script_state(
             "renderer": renderer,
             "audio_sinks": audio_sinks,
         });
-        std::fs::write(run.out.join("summary.json"), serde_json::to_vec_pretty(&summary).unwrap())
+        fd2_formats::vfs::write(run.out.join("summary.json"), serde_json::to_vec_pretty(&summary).unwrap())
             .expect("summary.json");
         exit.write(if run.shot_failures == 0 { AppExit::Success } else { AppExit::from_code(3) });
         return None;
@@ -930,7 +956,7 @@ fn record_shot(run: &mut ScriptRun, name: &str, image: &Image, last_frame: &[u8]
         }
     }
     let frame = opaque_rgba(last_frame);
-    std::fs::write(run.out.join("shots").join(format!("{name}.rgba")), &frame).expect("寫 CPU 畫格");
+    fd2_formats::vfs::write(run.out.join("shots").join(format!("{name}.rgba")), &frame).expect("寫 CPU 畫格");
     let expected = expected_window(&frame, w, h);
     let sha = |b: &[u8]| -> String { Sha256::digest(b).iter().map(|x| format!("{x:02x}")).collect() };
     let (mut diff, mut first) = (0u64, None);

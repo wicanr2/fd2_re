@@ -425,7 +425,7 @@ pub fn load_separated_resource(portrait_root: impl AsRef<Path>, resource: i64) -
     let mut frames = Vec::with_capacity(MOUTH_FRAME_COUNT);
     for mouth in 0..MOUTH_FRAME_COUNT {
         let path = go_join_clean(root, &format!("DATO_{resource:03}_m{mouth}.png"));
-        let mut file = match std::fs::File::open(&path) {
+        let mut file = match crate::vfs::File::open(&path) {
             Ok(file) => file,
             Err(source) => return Err(DatoError::SeparatedOpen { resource, mouth, path, source }),
         };

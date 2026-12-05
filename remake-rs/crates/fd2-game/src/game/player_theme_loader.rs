@@ -16,7 +16,7 @@ pub(crate) struct ModernThemeArt {
 pub(crate) struct ModernThemeLoad {
     done: Receiver<Result<ModernThemeArt>>,
     persist: bool,
-    started: std::time::Instant,
+    started: fd2_formats::platform::Instant,
     /// 載入完成後要補做的切換（Go `pendingArt`、`pendingInterface`、`pendingInterfaceAuto`）；可以同時有美術與介面。
     pub(super) pending_art: bool,
     pub(super) pending_interface: bool,
@@ -48,7 +48,7 @@ impl ModernThemeLoad {
         Self {
             done,
             persist: false,
-            started: std::time::Instant::now(),
+            started: fd2_formats::platform::Instant::now(),
             pending_art: pending.0,
             pending_interface: pending.1,
             pending_interface_auto: pending.2,
@@ -210,16 +210,26 @@ impl Game {
             .as_ref()
             .and_then(|assets| Some((u8::try_from(assets.map_index).ok()?, assets.terrain.clone()?)));
         let (send, done) = channel();
-        match std::thread::Builder::new().name("fd2-theme".into()).spawn(move || {
+        let work = move || {
             let candidate =
                 load_theme_art().inspect(|candidate| prewarm_current_terrain(candidate, current_terrain.as_ref()));
             let _ = send.send(candidate);
-        }) {
+        };
+        #[cfg(not(target_arch = "wasm32"))]
+        let spawned = std::thread::Builder::new().name("fd2-theme".into()).spawn(work);
+        // wasm32 沒有執行緒（R7 網頁版）：在這裡同步載入，結果已放進通道，下一次 Update 的 `poll_modern_theme_load`
+        // 照桌面的流程取用。載入期間畫面不動，這是網頁版與桌面的已知差異（PORTING.md「R7 網頁版」）。
+        #[cfg(target_arch = "wasm32")]
+        let spawned = {
+            work();
+            Ok::<(), std::io::Error>(())
+        };
+        match spawned {
             Ok(_) => {
                 self.modern_theme_loading = Some(ModernThemeLoad {
                     done,
                     persist,
-                    started: std::time::Instant::now(),
+                    started: fd2_formats::platform::Instant::now(),
                     pending_art: pending == ModernThemePending::Art,
                     pending_interface: pending == ModernThemePending::Interface,
                     pending_interface_auto: pending == ModernThemePending::InterfaceAuto,
@@ -310,7 +320,7 @@ impl Game {
             (load.persist, load.pending_art, load.pending_interface, load.pending_interface_auto);
         let background = load.started.elapsed();
         self.modern_theme_loading = None;
-        let install = std::time::Instant::now();
+        let install = fd2_formats::platform::Instant::now();
         let mut followup = None;
         // Go `pollModernThemeLoad`：成功就先放進快取；要補做美術切換才安裝（只要介面時不換美術），再補做介面切換。
         // 設定沒有指定介面時（`pendingInterfaceAuto`），主題包有 HD 素材才補做介面切換。
@@ -327,7 +337,7 @@ impl Game {
                             followup = Some(ModernThemeLoad {
                                 done,
                                 persist,
-                                started: std::time::Instant::now(),
+                                started: fd2_formats::platform::Instant::now(),
                                 pending_art: false,
                                 pending_interface: true,
                                 pending_interface_auto: false,
@@ -368,7 +378,7 @@ impl Game {
         if self.base_map_tileset.is_none() || self.m.is_none() {
             return;
         }
-        let started = std::time::Instant::now();
+        let started = fd2_formats::platform::Instant::now();
         self.cycle_theme_art_inner();
         if self.cutscene_log && self.modern_theme_loading.is_none() {
             eprintln!("[theme] {}（切換 {} ms）", self.msg, started.elapsed().as_millis());

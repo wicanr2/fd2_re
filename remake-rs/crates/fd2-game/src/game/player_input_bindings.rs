@@ -333,7 +333,7 @@ pub(crate) fn load_controls_settings() -> (ControlBindings, ControlsLoadStatus) 
 /// Go：`player_input_bindings.go:286`，`func loadControlsSettingsFrom(path string) (controlBindings, controlsLoadStatus)`
 pub(crate) fn load_controls_settings_from(path: &str) -> (ControlBindings, ControlsLoadStatus) {
     let mut b = default_control_bindings();
-    let raw = match std::fs::read(path) {
+    let raw = match fd2_formats::vfs::read(path) {
         Ok(raw) => raw,
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => return (b, ControlsLoadStatus::Default),
         Err(_) => return (b, ControlsLoadStatus::Corrupt),
@@ -429,11 +429,15 @@ pub(crate) fn save_controls_settings_to(path: &str, b: &ControlBindings) -> std:
     serde::Serialize::serialize(&b.settings_file(), &mut ser).map_err(std::io::Error::other)?;
     raw.push(b'\n');
     let dir = std::path::Path::new(path).parent().map(|d| d.to_path_buf()).unwrap_or_default();
-    std::fs::create_dir_all(if dir.as_os_str().is_empty() { std::path::Path::new(".") } else { &dir })?;
+    fd2_formats::vfs::create_dir_all(if dir.as_os_str().is_empty() { std::path::Path::new(".") } else { &dir })?;
     let temp = loop {
-        let name = format!(".controls-settings-{}-{}.json", std::process::id(), SERIAL.fetch_add(1, Ordering::Relaxed));
+        let name = format!(
+            ".controls-settings-{}-{}.json",
+            fd2_formats::platform::process_id(),
+            SERIAL.fetch_add(1, Ordering::Relaxed)
+        );
         let candidate = dir.join(name);
-        match std::fs::OpenOptions::new().write(true).create_new(true).open(&candidate) {
+        match fd2_formats::vfs::OpenOptions::new().write(true).create_new(true).open(&candidate) {
             Ok(file) => break (candidate, file),
             Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => continue,
             Err(err) => return Err(err),
@@ -443,11 +447,11 @@ pub(crate) fn save_controls_settings_to(path: &str, b: &ControlBindings) -> std:
     let write = file.write_all(&raw).and_then(|_| file.sync_all());
     drop(file);
     if let Err(err) = write {
-        let _ = std::fs::remove_file(&name);
+        let _ = fd2_formats::vfs::remove_file(&name);
         return Err(err);
     }
-    if let Err(err) = std::fs::rename(&name, path) {
-        let _ = std::fs::remove_file(&name);
+    if let Err(err) = fd2_formats::vfs::rename(&name, path) {
+        let _ = fd2_formats::vfs::remove_file(&name);
         return Err(err);
     }
     Ok(())

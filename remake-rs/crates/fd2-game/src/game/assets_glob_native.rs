@@ -2,6 +2,9 @@
 //!
 //! 骨架：Go 檔的 1 個函式中產生 1 個（階段 0 清單），其餘標 `r8`，見 `PORTING.json`。
 //!
+//! R7 網頁版（wasm32）：`asset_glob` 只在非 wasm32 編譯，網頁版用 `assets_glob_js.rs`（Go `assets_glob_js.go`）；
+//! 這裡的 `glob` 與 `wildcard_match` 兩個版本共用。
+//!
 //! Go `filepath.Glob` 沒有 Rust 標準函式庫對應；呼叫端（`loadSprites`、`loadPortraits`、
 //! `loadFIGANI`）的樣式只在最後一段含 `*`，所以這裡只實作「目錄固定、檔名含 `*`」：
 //! 列出目錄、依檔名排序（同 Go `filepath.Glob` 經 `os.ReadDir` 的排序）後比對。
@@ -19,7 +22,7 @@ fn wildcard_match(pattern: &[u8], name: &[u8]) -> bool {
 }
 
 /// Go `filepath.Glob(pattern)` 的子集（見模組文件）。
-fn glob(pattern: &str) -> Vec<String> {
+pub(super) fn glob(pattern: &str) -> Vec<String> {
     let path = std::path::Path::new(pattern);
     let (Some(dir), Some(file)) = (path.parent(), path.file_name().and_then(|f| f.to_str())) else {
         return Vec::new();
@@ -28,7 +31,8 @@ fn glob(pattern: &str) -> Vec<String> {
     if dir_text.contains(['*', '?', '[', '\\']) || file.contains(['?', '[', '\\']) {
         return Vec::new();
     }
-    let Ok(entries) = std::fs::read_dir(if dir_text.is_empty() { std::path::Path::new(".") } else { dir }) else {
+    let Ok(entries) = fd2_formats::vfs::read_dir(if dir_text.is_empty() { std::path::Path::new(".") } else { dir })
+    else {
         return Vec::new();
     };
     let mut names: Vec<String> = entries.filter_map(|e| e.ok()?.file_name().into_string().ok()).collect();
@@ -44,6 +48,7 @@ fn glob(pattern: &str) -> Vec<String> {
 /// 第一層有命中(非空)就整層採用,不同層的檔案不混拼。
 ///
 /// Go：`assets_glob_native.go:12`，`func assetGlob(pattern string) []string`
+#[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn asset_glob(pattern: &str) -> Vec<String> {
     let m = glob(&join_path(&[&user_data_dir(), pattern]));
     if !m.is_empty() {

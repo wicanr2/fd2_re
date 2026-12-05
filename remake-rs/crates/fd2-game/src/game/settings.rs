@@ -175,7 +175,7 @@ pub(crate) fn normalize_font_scale(v: f64) -> f64 {
 /// Go：`settings.go:71`，`func loadSettings() settings`
 pub(crate) fn load_settings() -> Settings {
     let mut s = settings_load_base();
-    if let Ok(raw) = std::fs::read(settings_path())
+    if let Ok(raw) = fd2_formats::vfs::read(settings_path())
         && let Some(decoded) = decode_settings_onto(&s, &raw)
     {
         s = decoded;
@@ -219,7 +219,7 @@ pub(crate) fn save_settings(s: &Settings) {
 /// Go `os.WriteFile(name, data, perm)`：建立或截斷，新檔的權限是 `perm`（受 umask 影響）。
 pub(crate) fn write_file_mode(path: &str, data: &[u8], mode: u32) -> std::io::Result<()> {
     use std::io::Write as _;
-    let mut options = std::fs::OpenOptions::new();
+    let mut options = fd2_formats::vfs::OpenOptions::new();
     options.write(true).create(true).truncate(true);
     #[cfg(unix)]
     {
