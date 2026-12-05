@@ -5217,6 +5217,17 @@ impl Game {
         self.begin_native_preparation_prompt_opening();
     }
 
+    /// 出發前的人數確認：候選人數不超過上限就放行；超過就退回選人畫面重選（`restart_preparation_selection`）。
+    ///
+    /// Go：`main.go:4793`，`func (g *Game) acceptTownDeparturePrompt() bool`
+    pub(crate) fn accept_town_departure_prompt(&mut self) -> bool {
+        if self.prep_ids.len() as i64 <= self.prep_limit {
+            return true;
+        }
+        self.restart_preparation_selection();
+        false
+    }
+
     /// Go：`main.go:4807`，`func (g *Game) setupChurch()`
     pub(crate) fn setup_church(&mut self) {
         self.native_class_ui_job = None;
@@ -8172,9 +8183,9 @@ impl Game {
             // FD2_SHOT_RING on battle-start event scenarios.
             if !self.shot_setup && self.frame >= self.shot_frame - 1 {
                 self.shot_setup = true;
-                // Go 這裡依 FD2_SHOT_* 環境變數建立截圖用的固定狀態（教會、城鎮、商店、指令環、攻擊演出等
-                // 二十多種，`main.go:8628`..`8907`）。120 範圍表把截圖模式歸為除錯工具（`fd2-tools`）。
-                todo!("fd2-tools: main.go:Update 截圖模式狀態設定（FD2_SHOT_*）")
+                // 依 FD2_SHOT_* 環境變數建立截圖用的固定狀態（教會、城鎮、商店、指令環、攻擊演出等），
+                // 見 `shot_mode.rs`。被拒絕的狀態讓遊戲結束（Go `return fmt.Errorf(...)`）。
+                self.apply_shot_state_setup()?;
             }
             if !self.shot_series.is_empty() {
                 // 逐幀模式:演出播完才退出
@@ -8823,11 +8834,10 @@ impl Game {
         self.unbind_modern_hd_text();
     }
 
-    /// Go `g.shotPath != "" && !g.shotTaken && g.frame >= g.shotFrame` 時的 `captureShot`（截圖模式，fd2-tools）。
+    /// Go `g.shotPath != "" && !g.shotTaken && g.frame >= g.shotFrame` 時的 `captureShot`（截圖模式，`shot_mode.rs`）。
     pub(crate) fn draw_capture_shot_point(&mut self, screen: &mut Picture) {
         if !self.shot_path.is_empty() && !self.shot_taken && self.frame >= self.shot_frame {
-            let _ = screen;
-            todo!("r8:main.go:captureShot（FD2_SHOT 截圖模式；R5 的畫格擷取走 parity_replay 的擷取點）")
+            self.capture_shot(screen);
         }
     }
 
@@ -10042,7 +10052,8 @@ pub(crate) fn load_native_command_labels() -> BTreeMap<i64, String> {
 /// - HD 美術讀取 `FD2_THEME` 或設定的 `modern-handpainted-a`，介面模式讀 `FD2_INTERFACE_MODE` 或設定的 `interface_mode`。
 ///   一般啟動將素材驗證交給背景執行緒（[`plan_startup_theme`]）。Go 在地圖載入前就決定模式並載入主題包，Rust 的主題
 ///   安裝要用到地圖與單位，所以放在最後一段，載入期間 `interface_mode` 固定原版。
-///   結局預覽、晚期整備截圖、截圖隊伍及快轉另行移植。
+///   結局預覽（`FD2_ENDING_PREFIX`）另行移植；晚期整備截圖、截圖隊伍與快轉已接上（`shot_mode.rs`、
+///   `late_preparation_shot.rs`、`native_shop_shot_party.rs`）。
 pub(crate) fn load_game() -> Option<Game> {
     fn env(name: &str) -> String {
         std::env::var(name).unwrap_or_default()
@@ -10468,8 +10479,16 @@ pub(crate) fn load_game() -> Option<Game> {
         g.enter_title_menu();
         g.title_flash = 0;
     }
-    if !env("FD2_SHOT_LOAD_STATE").is_empty() {
-        todo!("R8: native_load_slots_ui.go:parseNativeLoadSlotShotState（FD2_SHOT_LOAD_STATE 截圖）")
+    let shot_state = env("FD2_SHOT_LOAD_STATE");
+    if !shot_state.is_empty() {
+        let (selection, ok) = parse_native_load_slot_shot_state(&shot_state);
+        if !ok || g.shot_path.is_empty() || g.native_load_slots_ui.is_none() {
+            g.load_err =
+                String::from("FD2_SHOT_LOAD_STATE expects selection 0..3 with native load-slot assets and FD2_SHOT");
+            return Some(g);
+        }
+        g.title_phase = String::from("loadslots");
+        g.title_slot_sel = selection;
     }
     let mut cp = env("FD2_CAMPAIGN");
     if !cp.is_empty() {
@@ -10481,16 +10500,29 @@ pub(crate) fn load_game() -> Option<Game> {
             Ok(Some(c)) => {
                 g.camp = Some(campaign::new_runner(&c));
                 if env("FD2_SHOT_LATE_PREPARATION") == "1" {
-                    todo!("R8: prepareReviewedLatePreparationShot（FD2_SHOT_LATE_PREPARATION 截圖）")
+                    if let Err(err) = g.prepare_reviewed_late_preparation_shot() {
+                        g.load_err = err.message().to_string();
+                    }
+                    return Some(g);
                 }
                 if !env("FD2_CAMP_CLASS_FIXTURE").is_empty() {
-                    todo!("R8: FD2_CAMP_CLASS_FIXTURE（教會轉職畫面 oracle 的固定名冊）")
+                    // Bounded headless oracle only: construct one native-eligible
+                    // Lv20+ roster record so xvfb can exercise the church target UI.
+                    g.shot_camp_class_fixture();
                 }
-                if !env("FD2_CAMP_PREP_BATTLE").is_empty() {
-                    todo!("R8: FD2_CAMP_PREP_BATTLE（戰後 handler 截圖 oracle 的前置戰場）")
+                // Headless post-handler oracle: materialize a named battle node before
+                // jumping to its following cutscene. Normal campaign play never sets this
+                // variable; it exists so screenshots can exercise the real canonical
+                // battle slots instead of bypassing the required runtime context.
+                let prep = env("FD2_CAMP_PREP_BATTLE");
+                if !prep.is_empty() {
+                    g.shot_camp_prep_battle(&c, &prep);
                 }
-                if !env("FD2_SHOT_PARTY_BINDING").is_empty() {
-                    todo!("R8: materializeShotPartyFromBinding（FD2_SHOT_PARTY_BINDING 截圖）")
+                let binding = env("FD2_SHOT_PARTY_BINDING");
+                if !binding.is_empty()
+                    && let Err(err) = g.materialize_shot_party_from_binding(&binding)
+                {
+                    g.load_err = format!("shot party binding: {}", err.message());
                 }
                 let node = env("FD2_CAMP_NODE");
                 if !node.is_empty() && c.nodes.contains_key(&node) {
@@ -10507,8 +10539,9 @@ pub(crate) fn load_game() -> Option<Game> {
                     && env("FD2_SHOT_FAST_FORWARD") == "1"
                     && g.camp.as_ref().is_some_and(|c| c.cur == "story_ch00_handler")
                     && g.load_err.is_empty()
+                    && let Err(err) = g.fast_forward_shot_campaign()
                 {
-                    todo!("R8: main.go:fastForwardShotCampaign（FD2_SHOT_FAST_FORWARD 截圖）")
+                    g.load_err = format!("shot campaign fast-forward: {}", err.message());
                 }
             }
             Ok(None) => {}

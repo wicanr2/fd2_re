@@ -1,7 +1,6 @@
 //! Go 來源：`remake/cmd/fd2/native_town_ui_test.go`（R4 E 組，期望值不改）。
 //!
-//! 未移植：`TestNativeTownShotStateIsStrictAndTownOnly`（`:188`，受測的 `parseNativeTownShotState`／
-//! `setNativeTownShotState` 是截圖模式的 `r8` 函式）。
+//! `TestNativeTownShotStateIsStrictAndTownOnly`（`:188`）移植在檔尾。
 //!
 //! Go 以 `t.Setenv("FD2_ASSET_PACK", …)` 指向分離素材包；Rust 由 `tools/rust_game_test.sh` 對整個測試行程設定
 //! 同一個變數（`FD2_ORIGINAL_*` 只影響 Go 的封存檔退路，Rust 的載入器只讀分離素材包）。
@@ -167,4 +166,53 @@ fn test_native_town_secret_reveal_preserves_pulse_state() {
         "secret reveal reset pulse"
     );
     assert!(!g.reveal_native_town_secret(0x54), "hidden selection accepted the normal-selection chord again");
+}
+
+/// Go：`native_town_ui_test.go:188` `TestNativeTownShotStateIsStrictAndTownOnly`
+#[test]
+fn test_native_town_shot_state_is_strict_and_town_only() {
+    let cases: Vec<(&str, Option<(i64, i64)>)> = vec![
+        ("0,0", Some((0, 0))),
+        ("5,3", Some((5, 3))),
+        ("6,0", None),
+        ("0,4", None),
+        ("1", None),
+        ("1,2,3", None),
+        ("x,0", None),
+    ];
+    for (spec, want) in cases {
+        assert_eq!(parse_native_town_shot_state(spec), want, "parseNativeTownShotState({spec:?})");
+    }
+
+    let town = campaign::Node { r#type: "town".into(), native_town_variant: Some(0), ..Default::default() };
+    let mut g = Game {
+        native_town_ui: Some(NativeTownUIAssets::default()),
+        camp: Some(campaign::Runner {
+            cur: "town".into(),
+            c: Some(campaign::Campaign { nodes: BTreeMap::from([("town".to_string(), town)]), ..Default::default() }),
+            ..Default::default()
+        }),
+        native_town_ui_has_tick: true,
+        native_town_ui_last_tick: 123,
+        ..Default::default()
+    };
+    assert!(g.set_native_town_shot_state(1, 2), "native town screenshot state rejected");
+    assert!(
+        g.camp_sel == 1 && g.native_town_ui_pulse == 2 && !g.native_town_ui_has_tick && g.native_town_ui_last_tick == 0,
+        "shot state=(selection={} pulse={} hasTick={} last={})",
+        g.camp_sel,
+        g.native_town_ui_pulse,
+        g.native_town_ui_has_tick,
+        g.native_town_ui_last_tick
+    );
+
+    g.camp
+        .as_mut()
+        .unwrap()
+        .c
+        .as_mut()
+        .unwrap()
+        .nodes
+        .insert("town".into(), campaign::Node { r#type: "choice".into(), ..Default::default() });
+    assert!(!g.set_native_town_shot_state(0, 0), "non-town screenshot state accepted");
 }

@@ -531,7 +531,6 @@ Go 測試當驅動用（以函式名掃描，共 460 個 Go 測試直接引用 A
   - `native_current_save_test.go` 的 3 個測試先呼叫 `buildNativeCurrentSaveStored`（`r8`），R8 移植。
   - `settings_test.go:11` 測 A 組語系目錄；`balance_save_test.go` 前兩個測 A 組 `player_balance.go`；
     `font_scale_test.go` 其餘 3 個測 A 組 `Font`、R8 的 `cycleFontScale` 與真字型量寬。
-  - `native_load_slots_ui_test.go:116` 測截圖模式的 `parseNativeLoadSlotShotState`（`r8`）。
   - `native_chapter_slot_restore_test.go`、`native_continue_handoff_test.go` 與各章流程測試也經過 F 組函式，
     但測的是整段讀檔流程（`enterNode`、CONTINUE、整備），屬於呼叫端各組與階段 3 的整合。
 - R5 測試清單：F 組沒有需要畫面的測試（`drawNativeLoadSlots` 是 `r8`，不在骨架）。
@@ -856,7 +855,7 @@ R5 測試清單（需要畫面或真字型量寬，不在本階段移植）：
 |---|---|---|
 | 依賴 C 組測試 fixture | `native_palette_ramp_test.go:14`、`native_indexed_transition_test.go:150`、`native_story_map_spawn_test.go:23`、`:59`、`native_ch28_post_present_test.go:49`、`:89` | 都先以 `completeNativeMapFrameFixture`（`native_map_frame_input_test.go`）建素材庫，並經 `native_map_assets_available`；C 組合併後連同 fixture 移植 |
 | `r8` 函式或其他章 | `beatrunner_test.go` 的條件分支（`TestBeatAnyUnitInactive…` 3 個、`TestBeatRosterHas…`、`TestBeatNativeEventState…`、`TestBeatNativeInactiveCount…`、`TestBeatNativeCh15Raw…`、`TestBeatChapter22Raw…`、`TestBeatNativeAnyOf…`，共 9 個）、`TestBeatGrantItem…`、`TestBeatNativePalettePulseFailsClosed…`、`TestBeatNativeStagingPresentFailsClosed…`、`TestBeatNativeCh23LoopFailsClosed…`；`native_palette_pulse_test.go` 的 `:18`、`:58`；`native_field_event61_test.go` 5 個、`native_field_event75_test.go` 2 個、`native_turn_event76_test.go` 1 個 | 受測分支呼叫 `r8` 函式（`evalBeatCondition`、`grantItemToParty`、`startNativePalettePulse`、`startNativePaletteUpdate`、`event61DialogueActions` 等），在 R8 對應章移植 |
-| 整段流程（階段 3） | `beatrunner_test.go` 其餘（`TestChapter1PostRuntimeContext…`、`TestCh00…`、`TestChapter1PreLoadCH…`、`TestPostSpawnJoinTail…`、`TestBeatSyncParty…`、`TestCampaignPersistence…`、`TestMap0Acting…`、`TestBeatSpawnCarriesRawPlacementGate…`、`TestBeatSpawnIntroWithoutNativeAssets…`、`TestFastForwardShotCampaign…`、`TestChapter2StoryPreserves…`）、`battleevent_test.go` 其餘 19 個、`ch*_flow_test.go`、`native_dialogue_parity_test.go`、`storybg_dialogue_parity_test.go` 等 | 以真實章節腳本、地圖與戰役圖跑整段（經 `enter_node`、`load_game`、`assetPath` 解析），屬於別組函式或階段 3 的重播；`fastForwardShotCampaign` 是 `r8` |
+| 整段流程（階段 3） | `beatrunner_test.go` 其餘（`TestChapter1PostRuntimeContext…`、`TestCh00…`、`TestChapter1PreLoadCH…`、`TestPostSpawnJoinTail…`、`TestBeatSyncParty…`、`TestCampaignPersistence…`、`TestMap0Acting…`、`TestBeatSpawnCarriesRawPlacementGate…`、`TestBeatSpawnIntroWithoutNativeAssets…`、`TestChapter2StoryPreserves…`）、`battleevent_test.go` 其餘 19 個、`ch*_flow_test.go`、`native_dialogue_parity_test.go`、`storybg_dialogue_parity_test.go` 等 | 以真實章節腳本、地圖與戰役圖跑整段（經 `enter_node`、`load_game`、`assetPath` 解析），屬於別組函式或階段 3 的重播（`TestFastForwardShotCampaignCompletesBlockingBeats` 已隨截圖模式移植，見「fd2-tools 截圖模式」） |
 | 別組主題 | `native_confirmation_mouth_test.go` 3 個（整備確認與結束回合介面，E／C）、`native_action_death_present_test.go`、`native_unit_present_test.go`、`native_turn_staging_test.go` 等呼叫 B 組函式的演出測試 | 主題屬於 C／D／E，由主題組移植 |
 
 黃金差分：B 組沒有加。可以逐幀比對的是對白逐字與 0x1DB65 等演出的 `step*`，但它們需要 C 組的素材庫（`native_map_assets_available`）與呈現回報；適合在階段 3 以重播檢查點或收 `drawn` 回報的單元黃金比對。
@@ -4465,3 +4464,120 @@ Go `DrawFinalScreen`（`modern_hd_presentation.go:182`）的順序是：HUD 與�
 - HD 介面下的地圖、戰鬥、對白、設施與整備畫面沒有經真實視窗逐章操作，只有單元測試與 `real_art_*`。
 - 整備畫面每幀 20 到 26 ms（優化加除錯資訊建置）沒有處理；Go 的對應數字沒有量。
 - `prep_prompt_source.clone()` 每幀複製仍在。
+
+## fd2-tools 截圖模式
+
+把 Go 的 `FD2_SHOT_*`、`FD2_CAMP_*` 截圖模式逐行移植到 `fd2-game`，拿掉 `main.rs` 裡 8 處生產用的 `todo!`。Go 是行為規格（`remake/` 凍結），Rust 不能由同一來源重現的情形一律失敗即關閉，不輸出近似圖。
+
+### 移植範圍與對照
+
+| Go | Rust | 備註 |
+|---|---|---|
+| `main.go:8640`～`8920` `Update` 內 `!g.shotSetup && g.frame >= g.shotFrame-1` 區塊 | `Game::apply_shot_state_setup`（`shot_mode.rs`） | 任一 `FD2_SHOT_*_STATE` 被拒就回錯誤，遊戲結束；共用的環境變數讀取是 `shot_env` |
+| `main.go:10214` `captureShot` | `Game::capture_shot`（`shot_mode.rs`） | 寫圖用 `save_shot`（不透明畫面存 RGB，否則 RGBA） |
+| `modern_hd_map_gpu.go:592` `modernHDMapLogicalImage` | `Game::modern_hd_map_logical_image` | 沒有可見的 HD 世界時回邏輯畫面；有時失敗即關閉（`shot-hd-world-linear`） |
+| `shot_state_trace.go`（389 行） | `shot_state_trace.rs`：`ScreenshotStateTrace` 與子結構、`Game::write_shot_state_trace` | 欄位名、順序與 `omitempty` 逐欄照 Go 標籤；兩格縮排與結尾換行；整數鍵 map 依字串排序；nil 切片寫 `null`（`battle::NilableVec`） |
+| `main.go:1625` `fastForwardShotCampaign` | `Game::fast_forward_shot_campaign` | 上限 200000 步；Go 的每個阻塞工作用同一組正式逐幀方法推進 |
+| `main.go:12074` `FD2_CAMP_CLASS_FIXTURE` | `Game::shot_camp_class_fixture` | 在 `load_game` 內 |
+| `main.go:12094` `FD2_CAMP_PREP_BATTLE`（含 `FD2_CAMP_PREP_TURN`、`FD2_CAMP_PREP_DEAD_GROUP`） | `Game::shot_camp_prep_battle` | 在 `load_game` 內 |
+| `main.go` `acceptTownDeparturePrompt` | `Game::accept_town_departure_prompt` | 整備人數超過上限時回到名冊選擇並回傳 false |
+| `native_shop_shot_party.go` `materializeShotPartyFromBinding` | `Game::materialize_shot_party_from_binding` | `FD2_SHOT_PARTY_BINDING` 的名冊投影 |
+| `late_preparation_shot.go` `prepareReviewedLatePreparationShot` | `Game::prepare_reviewed_late_preparation_shot` | 已審查存檔的 SHA-256 常數與 Go 相同 |
+| `native_church_ui.go` `parseNativeChurchShotState`、`setNativeChurchShotState`、`composeNativeChurchMenuFrame` | `parse_native_church_shot_state`、`Game::set_native_church_shot_state`、`Game::compose_native_church_menu_frame` | |
+| `native_town_ui.go` `parseNativeTownShotState`、`setNativeTownShotState` | `parse_native_town_shot_state`、`Game::set_native_town_shot_state` | |
+| `native_load_slots_ui.go` `parseNativeLoadSlotShotState` | `parse_native_load_slot_shot_state` | 回傳 `(選取, 是否有效)` |
+| `native_shop_ui.go` 的 `parseNativeShop*ShotState`（11）、`setNativeShop*ShotState`（11） | `native_shop_ui/native_shop_shot_ui.rs` | 見下表的快照 |
+
+`PORTING.json` 這 35 個函式從 `r8` 改 `ported`，列在新區塊 `shot_mode`。前面 R4 到 R6 各節把 `captureShot`、`fastForwardShotCampaign` 等寫成 `r8` 或 fd2-tools 的敘述是當時的狀態，以本節為準。`src` 裡生產程式碼不再有 `todo!`；剩下的 `todo!` 只在 `parity_replay` 的測試輔助與別組函式的註解。
+
+### Go 與 Rust 的結構差異
+
+| 項目 | Go | Rust |
+|---|---|---|
+| `Game` 複本 | 裝備、轉移、轉移成功三個設定函式用 `candidate := *g`，成功才 `*g = candidate` | `Game` 不是 `Clone`。改成 `NativeShopShotSnapshot` 快照商店狀態，預檢失敗時整組放回；商店工作用 `Option::take` 取出，失敗放回 |
+| 裝備面板 | 獨立的 `nativeItemPanel`、`nativeItemPanelRecord`、`nativeItemPanelAssets`，`itemAnimStep == 11` 是展開完成的穩定畫面 | 面板在畫格裡合成：`composite_equip_panel(stable, native_item_panel_base, 0)` 的畫格 0 就是展開完成，對應 Go 步 11；「panel」狀態寫 `native_item_panel_base`、`item_sel` 與模式 `equip_panel` |
+| `fmt.Sscanf("%d,%d")` | 標準函式 | `scan_int_pair`：逐個掃描，第一個成功就寫入 |
+| 解析函式的 `ok == false` | 回傳全零值加 `false` | 回傳 `Option`，`None` 對應全零值加 `false` |
+| `json.MarshalIndent(v, "", "  ")` | 標準函式 | `go_json_marshal_indent_two`：`GoJsonFormatter::with_indent(b"  ")`，結尾加換行 |
+| 取環境變數 | `os.Getenv` | `shot_env`：未設定或不是合法 Unicode 都是空字串 |
+| 測試用 `t.Setenv` | 標準函式 | 禁止 `set_var`；以 `f_child_env` 在子行程帶入 |
+
+### 測試
+
+移植 Go 28 個（`shot_test.go` 1、`shot_state_trace_test.go` 12、`native_shop_shot_party_test.go` 15）加相關的 Go 測試，補 Rust 專用測試，共新增 48 項。期望值一律照 Go，沒有改。
+
+| Rust 檔 | 項 | 內容 |
+|---|---|---|
+| `shot_mode/shot_mode_test.rs` | 5 | Go `shot_test.go:10`（`load_err` 非空不輸出）；Go `packaged_startup_test.go:83`（第 0 章快轉停在 `battle_ch01`）；Rust 專用：存 PNG 與旁車、旁車無法寫入時拒絕、可見 HD 世界時拒絕（含旁車不留下） |
+| `shot_state_trace/shot_state_trace_test.rs` | 13 | Go `shot_state_trace_test.go` 12 個，加 1 項 Rust 專用：位元組版面與 Go `json.MarshalIndent` 相同 |
+| `native_shop_shot_party/native_shop_shot_party_test.rs` | 16 | Go `native_shop_shot_party_test.go` 15 個（7 個解析、8 個整合：名冊投影、`load_game` 准入、轉移成功寫私有名冊、`FD2_SHOT_PARTY_BINDING` 須搭配截圖），加 Go `ending_preview_test.go:566`（第 30 章結局交接沒有加入來源時仍拒絕截圖） |
+| `native_shop_ui/native_shop_shot_ui_test.rs` | 5 | Go `native_shop_ui_test.go:785`、`:862`、`:940`、`:1027` 的截圖狀態測試，加 1 項以真實素材合成的不足金額畫面（Go `:83` 的片段） |
+| `late_preparation_shot/late_preparation_shot_test.rs` | 5 | Go `native_chapter_slot_restore_test.go:271`、`:292`、`:299`，加 2 項 Rust 專用：沒有明確旗標拒絕、存檔雜湊不符拒絕。需要 `FD2_LATE_CHAPTER_SLOT_SAVE` 的兩項在該檔不存在時略過 |
+| `native_church_ui/native_church_ui_test.rs` | 1 | Go `native_church_ui_test.go:14`（嚴格解析、只限穩定主選單） |
+| `native_town_ui/native_town_ui_test.rs` | 1 | Go `native_town_ui_test.go:188`（嚴格解析、只限城鎮節點） |
+| `native_load_slots_ui/native_load_slots_ui_test.rs` | 1 | Go `native_load_slots_ui_test.go:116` |
+| `main/main_b_test.rs` | 1 | Go `beatrunner_test.go:120`（`fastForwardShotCampaign` 完成阻塞拍） |
+
+沒有移植的 Go 測試與原因：
+
+| 測試 | 原因 |
+|---|---|
+| `battle_snapshot_test.go` 的整合測試（`TestBattleSnapshotQuickSaveRestoresSameTurn`、`…RejectsBusyBattle`、`…RejectsMismatchedNode`、`TestBattleSystemMenuSaveFallsBackToSnapshot`） | 用反射比較 `Game` 與 `State` 的欄位差（`stateFieldDiffs`、`gameFieldDiffs`、`plainDataType`），Rust 沒有反射；另依賴 `loadChapterOneDeathBattle`、`playUnit`、`ch23JourneyScreen` 等 Go 測試輔助 |
+| 其他 `fastForwardShotCampaign` 的使用者：`native_map_frame_dump`、`native_map_attack_dump`、`ch27_post_native_dialogue`、`native_chapter_one_play`、`ch22_campaign_flow`、`ch28_runtime_seam` | 依賴 Rust 沒有的測試基礎（地圖畫格傾印、逐章遊玩輔助）；由 30 章重播（`rust_parity_all.sh`）涵蓋同一條 `pump` 路徑 |
+| `native_chapter_slot_restore_test.go:376` | 同上，依賴該檔的章節存檔輔助 |
+| 需要 `FD2_LATE_CHAPTER_SLOT_SAVE` 的晚期整備測試 | 已移植，但外部審查存檔不在本機時略過，不算驗證 |
+
+### KNOWN_DIFFERENCES
+
+| 名稱 | 差異 | 影響 |
+|---|---|---|
+| `shot-hd-world-linear` | Go 在 HD 世界圖可見（`modern_hd_battle_gpu.world` 或 `modern_hd_map_gpu.world`，1920x1200）時，把世界圖以 `FilterLinear` 縮成 640x400 疊在邏輯畫面下面再存檔。Rust 的 CPU 畫布沒有線性濾鏡 | 該情形回錯誤並拒絕輸出，不產生近似圖。檢查在旁車寫出之前（Go 先寫旁車再縮圖），所以被拒時圖與旁車都不留下。一般（原版）介面的截圖不受影響 |
+| `shot-fast-forward-virtual-clock` | Go 的 `gameNow()` 讀 `time.Now()`，載入階段就是非零時間；Rust 的 `virtual_now` 由驅動端每幀推進，`load_game` 時是零值，零值使 `nativeBIOSClock` 的 `last` 當成未設定，第一次對白合成回 `native map frame: auxiliary timing unavailable` | `fast_forward_shot_campaign` 開頭把零值的 `virtual_now` 設成虛擬時鐘起點 `VIRTUAL_CLOCK_ORIGIN`。Go 每次呼叫之間的牆鐘差遠小於一個 BIOS tick（54.9 ms），Rust 以零差取代；驅動端的第一幀時間不小於起點 |
+| `shot-no-game-clone` | 見上節 `Game` 複本 | 預檢失敗時商店欄位逐欄還原，沒有涵蓋的欄位不會還原。快照涵蓋這些函式與其呼叫的 `setup`／`open`／`apply` 動到的全部欄位 |
+| `shot-equip-panel-frame0` | 見上節裝備面板 | 畫面由 CPU 合成而非獨立面板；`Game` 沒有 `nativeItemPanel*` 三個欄位，旁車也不記錄它們 |
+| `ttf-raster-coverage` | 截圖上有 TTF 文字（HD 介面或可縮放字型）的區域，Go 與 Rust 的字形光柵化覆蓋率不同（沿 R5 r5f 的既有差異） | 端對端比對只允許差異落在文字墨跡外框內；原版介面的 FD2 點陣字沒有這項差異 |
+| `shot-go-frame-count` | 旁車的 `frame` 是 Go 的 Update 次數。Ebiten 在 Draw 之前可能多跑幾次 Update，所以 Go 同一個案例每次可能是 3 或 5、90 或 92；Rust 外殼每次 Update 後緊接一次 Draw，固定等於 `FD2_SHOT_FRAME` | 比對工具只在 `frame` 是唯一差異、且 Go 的值不小於 Rust 時判為 `frame-only`，印出但不算失敗；其他欄位一律逐欄比。證據：同一案例 Go 在不同次跑得 5 與 3 |
+| `shot-test-child-env` | Go 的 `t.Setenv` 在 Rust 以子行程帶環境變數 | 只影響測試的執行方式，期望值不變 |
+
+### 驗證
+
+2026-12-05，工作樹 `work/wt-shot`（`af384f85` 之上），建置目錄 `target-wt-shot`。
+
+| 命令 | 結果 |
+|---|---|
+| `tools/rust_game_test.sh`（fd2-game） | `cargo fmt --check`、`cargo clippy --all-targets -D warnings` 通過；`cargo test` 1130 passed、0 failed、61 ignored（基線 1082，新增 48 項） |
+| `cargo clippy -p fd2-app --all-targets -- -D warnings`、`cargo fmt --all --check` | 通過 |
+| `tools/rust_parity_all.sh`（30 章重播，收據 `work/rust-parity-all-wt-shot`） | 失敗 0 章；`summary.tsv` 取第 1、2、3、5 欄與基線 `rust-parity-all-0abad3d5` 比對，無差異 |
+| `tools/rust_shot_compare.sh work/rust-shot-wt-shot-3`（端對端，11 個畫面加 2 個拒絕案例） | 11 個畫面逐像素 0 個不同（每張 640x400，256000 個像素）；旁車 10 個逐欄相同、1 個 `frame-only`（`battle_ring`，Go 91、Rust 90）；2 個拒絕案例兩邊都沒有存圖，都以 1 結束 |
+| `Cargo.lock` | 沒有改動 |
+
+端對端比對的做法：同一組環境變數、同一份原版素材包（唯讀掛載，不掛 HD 主題包，`FD2_THEME=faithful`、`FD2_INTERFACE_MODE=original`），在容器內的 Xvfb 分別跑 Rust `fd2`（release）與凍結的 Go `cmd/fd2`，各存一張 `FD2_SHOT` 與一份 `FD2_SHOT_STATE` 旁車，再由 `tools/rust_shot_compare.py` 逐像素與逐欄比。兩邊都設 `FD2_SHOT_DETERMINISTIC=1`（固定 60 Hz 虛擬時鐘）。
+
+| 案例 | 環境 | 圖片 | 旁車 |
+|---|---|---|---|
+| `title_menu` | `FD2_TITLE=1 FD2_SHOT_TITLE_MENU=1 FD2_SHOT_FRAME=2` | 相同 | 相同 |
+| `title_loadslots` | 加 `FD2_SHOT_LOAD_STATE=2` | 相同 | 相同 |
+| `town` | `FD2_CAMP_NODE=town_ch02 FD2_SHOT_PARTY_BINDING=… FD2_SHOT_TOWN_STATE=1,2` | 相同 | 相同 |
+| `church` | `church_ch02`、`FD2_SHOT_CHURCH_STATE=1,2,1000` | 相同 | 相同 |
+| `shop_menu` | `shop_ch02_weapon`、`FD2_SHOT_SHOP_STATE=2,1,500` | 相同 | 相同 |
+| `shop_purchase` | `FD2_SHOT_SHOP_PURCHASE_STATE=1,0,500` | 相同 | 相同 |
+| `shop_equip_panel` | `FD2_SHOT_SHOP_EQUIP_STATE=panel,0,0,0,1234` | 相同 | 相同 |
+| `shop_transfer_success` | `FD2_SHOT_SHOP_TRANSFER_SUCCESS_STATE=success_intro,0,0,1,0,0,0,37` | 相同 | 相同 |
+| `shop_sell_roster` | `FD2_SHOT_SHOP_SELL_STATE=roster,0,0,0,0,300` | 相同 | 相同 |
+| `battle_fast_forward` | `FD2_SHOT_FAST_FORWARD=1 FD2_SHOT_AI=1 FD2_SHOT_FRAME=90` | 相同 | 相同 |
+| `battle_ring` | 加 `FD2_SHOT_CUR=8,17 FD2_SHOT_RING=1` | 相同 | `frame-only` |
+| `reject_town_state` | `FD2_SHOT_TOWN_STATE=9,9` | 兩邊都不存圖 | 結束碼都是 1 |
+| `reject_church_on_town` | 城鎮節點上設 `FD2_SHOT_CHURCH_STATE` | 兩邊都不存圖 | 結束碼都是 1 |
+
+- 11 個畫面都是原版介面的 FD2 點陣字，沒有 TTF 文字，所以沒有用到 `ttf-raster-coverage` 的允許範圍，差異是 0 個像素。沒有遮蔽任何像素。
+- 收據：`work/rust-shot-wt-shot-1`、`-2`、`-3`（每個案例的圖片、旁車、記錄、結束碼與 `compare.log`、`summary.json`、`binary.txt`）。第 1 次沒有設 `FD2_SHOT_DETERMINISTIC`，兩張戰場圖各有 9388 個像素不同（單位與樹的動畫相位隨牆鐘），所以腳本改成兩邊都固定虛擬時鐘；第 2 次起戰場圖相同。第 1、2 次的旁車差異都只有 `frame`（Go 5 對 Rust 3、Go 92 對 Rust 90），見 `shot-go-frame-count`。
+- `HD` 主題包沒有掛，所以沒有走到 `shot-hd-world-linear` 的拒絕路徑；該路徑由單元測試 `capture_shot_rejects_visible_hd_world` 驗證。
+- 第 3 次有兩個 Rust 案例（`title_menu`、`shop_equip_panel`）在存完圖後以 139（SIGSEGV）結束，圖片與旁車都完整；第 1、2 次與另跑的 10 次 `title_menu` 都是 0。崩潰發生在 `screenshot ->` 那行之後的結束階段（軟體 Vulkan，主機負載高時），沒有進一步追查是否與 `AppExit` 的拆除順序有關。收據 `work/rust-shot-wt-shot-segv`。
+
+#### 仍未完成
+
+- 可見 HD 世界圖的截圖（`shot-hd-world-linear`）：Rust 沒有線性濾鏡，要等 CPU 畫布或 GPU 擷取提供同一個縮小法才能移植；現在失敗即關閉。
+- HD 介面下的 F2、F11 截圖沒有端對端比對（沒有掛 HD 主題包）。
+- `battle_snapshot_test.go` 的整合測試與其他 `fastForwardShotCampaign` 使用者沒有移植，原因見上表。
+- 需要 `FD2_LATE_CHAPTER_SLOT_SAVE` 的晚期整備測試，本機沒有外部審查存檔，兩項略過。
+- Rust `fd2` 在存圖後的結束階段偶發 SIGSEGV（上述），沒有追查。

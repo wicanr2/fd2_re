@@ -1,5 +1,5 @@
 //! Go 來源：`remake/cmd/fd2/native_load_slots_ui_test.go`（前四個測試；第五個
-//! `TestParseNativeLoadSlotShotStateIsBounded` 測截圖模式的 `parseNativeLoadSlotShotState`，不在 R4）。
+//! `TestParseNativeLoadSlotShotStateIsBounded` 在檔尾）。
 
 use super::*;
 
@@ -118,4 +118,16 @@ fn native_hotel_node_for_town_requires_unique_authored_return() {
     assert_eq!(native_hotel_node_for_town(Some(&c), "town").unwrap_err().message(), "酒店讀檔：城鎮酒店入口不唯一");
     c.nodes.get_mut("town").unwrap().options.clear();
     assert_eq!(native_hotel_node_for_town(Some(&c), "town").unwrap_err().message(), "酒店讀檔：城鎮未編寫酒店返回邊");
+}
+
+/// Go：`native_load_slots_ui_test.go:116` `TestParseNativeLoadSlotShotStateIsBounded`
+#[test]
+fn test_parse_native_load_slot_shot_state_is_bounded() {
+    for value in ["0", "1", "2", "3"] {
+        assert!(parse_native_load_slot_shot_state(value).1, "valid selection {value:?} rejected");
+    }
+    for value in ["", "-1", "4", "x"] {
+        let (got, ok) = parse_native_load_slot_shot_state(value);
+        assert!(!ok, "invalid selection {value:?} accepted as {got}");
+    }
 }

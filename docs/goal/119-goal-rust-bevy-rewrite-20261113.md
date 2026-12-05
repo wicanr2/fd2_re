@@ -121,6 +121,26 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 
 ## 進度
 
+### fd2-tools 截圖模式（#329，RUNTIME-E1，2026-12-05）
+
+照 Go 移植 `FD2_SHOT` 系列，fd2-game 正式路徑的截圖模式 `todo!` 全部移除，`PORTING.json` 35 個 Go 函式改 `ported`。由 sonnet 子代理在工作樹 `work/wt-shot` 移植，主迴圈對照 Go `main.go:10214`（`captureShot`）與 `:12044`～`12140`（載入前置）審查後併入。Go 對照與測試清單見 `PORTING.md`「fd2-tools 截圖模式」。
+
+- 存圖：`capture_shot` 照 Go 先擋 `load_err`，再寫 `FD2_SHOT_STATE` 旁車 JSON，最後存 PNG。
+- 截圖狀態：`Update` 在 `FD2_SHOT_FRAME` 前一幀依環境變數設定教會、城鎮、商店 11 種、指令環、指令、法術與攻擊演出的固定狀態，狀態不合法時遊戲以錯誤結束、不存圖。
+- 載入前置：標題選單、讀檔槽、晚期整備、教會轉職名冊、前置戰場（含回合與陣亡組）、截圖隊伍、序章快轉。
+
+**驗證**
+- 主線套用後：fd2-game 1130 項通過（新增 48 項，其中 41 項移植自 Go），fmt、fd2-game 與 fd2-app Clippy 通過。
+- 30 章重播在工作樹跑（`work/rust-parity-all-wt-shot`），與 `0abad3d5` 相同。
+- `tools/rust_shot_compare.sh` 以同一組環境變數分別跑 Rust 與凍結的 Go 版（原版介面、固定時鐘 `FD2_SHOT_DETERMINISTIC=1`）：標題選單、讀檔槽、城鎮、教會、商店 5 種、序章快轉後的戰場、戰場指令環共 11 張 640×400 截圖逐像素相同，沒有遮蔽像素。旁車 JSON 10 份逐欄相同；指令環那份只差 `frame`（Go 91、Rust 90），同一案例 Go 兩次執行分別得 5 與 3，是 Go 的 Update 次數不固定。兩個拒收案例兩邊都不存圖、都以 1 結束。收據 `work/rust-shot-wt-shot-3`。
+
+**與 Go 的差異**
+- HD 世界圖可見時，Go 以線性濾鏡把 1920×1200 世界圖縮成 640×400 再疊畫面；Rust 畫布沒有線性濾鏡，改成失敗即關閉，不輸出近似圖。HD 地圖與 HD 戰鬥畫面因此還不能用截圖模式。
+- 序章快轉開始時虛擬時鐘若是零值，先設成 `VIRTUAL_CLOCK_ORIGIN`（Go 讀的 `time.Now()` 不會是零）。
+
+**未完成**
+- 端對端第 3 次有 2 個 Rust 案例存完圖後在結束階段以 SIGSEGV（139）結束，圖片與旁車完整；同案例另跑 10 次都正常。原因待查。
+
 ### R6 開關前：打開開關（RUNTIME-E1，2026-12-05）
 
 工具列「介面」鈕改走 `cycle_interface_mode`，照 Go 的 `interface_mode` 切換原版與 HD 介面。由 sonnet 子代理在工作樹審查 2026-11-30 中斷的補丁並補完，主迴圈審查 Go 對照後併入。Go 對照、測試清單與成本表見 `remake-rs/crates/fd2-game/PORTING.md`「R6 開關前：打開開關」。

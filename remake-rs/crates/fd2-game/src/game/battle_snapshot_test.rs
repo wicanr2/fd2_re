@@ -1,5 +1,6 @@
 //! 戰場快照的擷取、阻擋條件、節點驗證與套用。Go `battle_snapshot_test.go` 的整合測試要沿正常劇情快進到
-//! 第一關（`fastForwardShotCampaign`，Rust 尚未移植），這裡改用合成的戰鬥節點驗同一組函式。
+//! 第一關（`fastForwardShotCampaign`，已移植在 `shot_mode.rs`）後，用反射逐欄比對 `battle::State` 與 `Game`（`stateFieldDiffs`、
+//! `gameFieldDiffs`），Rust 沒有對應的反射，所以這裡改用合成的戰鬥節點驗同一組函式。
 
 use super::*;
 

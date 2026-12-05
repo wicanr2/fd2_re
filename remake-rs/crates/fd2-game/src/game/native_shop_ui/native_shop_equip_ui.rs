@@ -193,7 +193,7 @@ impl Game {
         Ok(())
     }
 
-    fn render_native_shop_equip_items(&self, unit: &battle::Unit, selection: i64) -> Result<Vec<u8>> {
+    pub(crate) fn render_native_shop_equip_items(&self, unit: &battle::Unit, selection: i64) -> Result<Vec<u8>> {
         let ui = self.native_shop_ui.as_ref().ok_or_else(|| game_err!("裝備缺少道具素材"))?;
         battle::validate_native_inventory_projection(Some(unit))?;
         let record = battle::native_item_panel_record_for_unit(Some(unit))?;

@@ -6327,3 +6327,18 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 - 主迴圈對照 Go `main.go:11683`～`11731` 與 `player_theme_loader.go:138` 審查啟動與背景載入，套用到主線後重跑：fd2-game 1082 項、fd2-app Clippy、`rust_r6_facility.sh` 39 項、視窗測試六段通過；30 章重播在工作樹跑，與 0abad3d5 相同。細節見 119「R6 開關前：打開開關」。
 - 子代理第一次跑視窗測試在 f2 段失敗：工作樹副本沒有產生過的 `remake/assets/map.json`，腳本又寫死 `$root/remake/assets`。腳本改成讀 `FD2_REMAKE_ASSETS`，預設不變。
 - README 的 HD 標題換成正式路徑的擷取，介面開關的狀態改成已打開。
+
+## 2026-12-05 清理工作區空間
+
+使用者要求暫停並清理空間（根分割區剩 47 GB，使用率 98%），清理後剩 191 GB。刪除前確認沒有掛載這些目錄的 FD2 容器、檔案都屬於目前使用者。
+
+- Rust 建置快取（`work/rust-build/`，都可重建）：`target`（25 GB，11-26 後沒用過，但仍是 42 個腳本的預設目錄，下次照預設執行時重建）、`target-shop`、`target-church`、`target-audit`、`target-locale`、`target-batch`、`target-wt-shot`、`target-wt-perf`、`target-wt-r7`、`target-measure`，合計約 92 GB。暫停中的兩個工作樹恢復時要重新編譯。
+- 30 章重播輸出：`work/rust-parity-all-*` 65 項（約 1.2 GB）。保留基準 `0abad3d5`、主線 `af384f85` 用的 `wt-open2`、待合併的 `wt-shot`。其中 32 個目錄在 119 或 PORTING.md 引用；各節的結果文字（與 `0abad3d5` 相同）仍在文件裡，需要時回到該提交重跑 `tools/rust_parity_all.sh`。
+- 暫存錄影：608 個檔、624 MiB，逐檔 SHA-256 與大小記在 `docs/data/fd2-workspace-cleanup-20261205.json`。只刪推廣片剪輯的中間檔（`segment-*.mp4`、`trimmed-*.wav`、`voice-*.wav`，由受版控的推廣片工具從保留的來源重生），以及 r96 三次失敗的開場錄製。版控文件引用的 22 個剪輯來源、其他輪次清單引用的 43 個檔、7 份正式推廣片與預覽短片、剪輯清單引用的原始錄影都保留。使用者選項估的 2.9 GB 大多是這些要保留的來源。
+
+## 2026-12-05 Rust：截圖模式（#329）
+
+- sonnet 子代理在工作樹 `work/wt-shot` 照 Go 移植 `FD2_SHOT` 系列，主迴圈對照 Go `captureShot` 與 `loadGame` 的截圖前置審查後併入。主線重跑 fd2-game 1130 項、fd2-app Clippy 通過；30 章重播（工作樹）與 0abad3d5 相同；`tools/rust_shot_compare.sh` 11 張截圖與 Go 逐像素相同。細節見 119「fd2-tools 截圖模式」。
+- 子代理第一次跑全套時 `test_chapter_zero_fast_forward_reaches_first_battle` 失敗：Rust 載入時虛擬時鐘是零值，Go 讀牆鐘不會是零，快轉開頭補設原點後通過，登記為 KNOWN_DIFFERENCE。
+- 端對端兩個 Rust 案例存完圖後在結束階段 SIGSEGV，另跑 10 次沒有重現，原因待查。
+- 同一時段另有兩組子代理（效能追蹤與 R6 剩餘差異、R7 桌面打包）因清理空間暫停後恢復，還在進行。

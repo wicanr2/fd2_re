@@ -28,6 +28,17 @@ pub(crate) struct NativeTownFrameSource {
     pub(crate) indexed: Vec<u8>,
 }
 
+/// Go：`native_town_ui.go:92`，`func parseNativeTownShotState(spec string) (selection, pulse int, ok bool)`
+pub(crate) fn parse_native_town_shot_state(spec: &str) -> Option<(i64, i64)> {
+    let parts: Vec<&str> = spec.split(',').collect();
+    if parts.len() != 2 {
+        return None;
+    }
+    let selection = parts[0].parse::<i64>().ok().filter(|v| (0..=5).contains(v))?;
+    let pulse = parts[1].parse::<i64>().ok().filter(|v| (0..=3).contains(v))?;
+    Some((selection, pulse))
+}
+
 impl Game {
     /// Go：`native_town_ui.go:27`，`func (g *Game) snapshotNativeTownSource() *nativeTownFrameSource`
     ///
@@ -181,6 +192,33 @@ impl Game {
         self.native_town_ui_pulse = 0;
         self.native_town_ui_last_tick = 0;
         self.native_town_ui_has_tick = false;
+    }
+
+    /// setNativeTownShotState is an explicit screenshot-only oracle hook. It
+    /// refuses to create town state outside a native town node and resets the
+    /// clock so Update cannot advance the requested pulse before the next Draw.
+    ///
+    /// Go：`native_town_ui.go:111`，`func (g *Game) setNativeTownShotState(selection, pulse int) bool`
+    pub(crate) fn set_native_town_shot_state(&mut self, selection: i64, pulse: i64) -> bool {
+        if !(0..=5).contains(&selection)
+            || !(0..=3).contains(&pulse)
+            || self.camp.is_none()
+            || self.native_town_ui.is_none()
+        {
+            return false;
+        }
+        let admitted = self
+            .camp
+            .as_ref()
+            .and_then(|camp| camp.node())
+            .is_some_and(|n| n.r#type == "town" && n.native_town_variant.is_some());
+        if !admitted {
+            return false;
+        }
+        self.camp_sel = selection;
+        self.reset_native_town_ui_pulse();
+        self.native_town_ui_pulse = pulse;
+        true
     }
 
     /// 0x2d1b5 advances the four-state counter after a signed BIOS low-word delta

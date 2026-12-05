@@ -1,6 +1,6 @@
 //! Go 來源：`remake/cmd/fd2/native_church_ui_test.go`（R4 E 組，期望值不改）。
 //!
-//! 未移植：`:15`（截圖狀態，`r8`）。`:156`、`:189` 移植在 `native_church_transitions_test.rs`。
+//! `:15`（截圖狀態）移植在檔尾。`:156`、`:189` 移植在 `native_church_transitions_test.rs`。
 
 use super::*;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -196,4 +196,88 @@ fn test_native_church_ui_pulse_starts_selected_and_uses_two_ticks() {
         "wrapped pulse={}",
         g.native_church_ui_pulse
     );
+}
+
+/// Go：`native_church_ui_test.go:14` `TestNativeChurchShotStateIsStrictAndStableMenuOnly`
+#[test]
+fn test_native_church_shot_state_is_strict_and_stable_menu_only() {
+    let cases: Vec<(&str, Option<(i64, i64, i64)>)> = vec![
+        ("0,0,0", Some((0, 0, 0))),
+        ("3,3,99999999", Some((3, 3, 99999999))),
+        ("-1,0,0", None),
+        ("4,0,0", None),
+        ("0,-1,0", None),
+        ("0,4,0", None),
+        ("0,0,-1", None),
+        ("0,0,100000000", None),
+        ("1", None),
+        ("1,2", None),
+        ("1,2,3,4", None),
+        ("x,0,0", None),
+    ];
+    for (spec, want) in cases {
+        assert_eq!(parse_native_church_shot_state(spec), want, "parseNativeChurchShotState({spec:?})");
+    }
+
+    if crate::test_support::input("FD2_ASSET_PACK", "ui/fdother_010_town_label/resource.json").is_none() {
+        return;
+    }
+    let assets = load_native_class_ui_assets().expect("loadNativeClassUIAssets").unwrap();
+    let mut g = Game {
+        camp: Some(campaign::new_runner(&campaign::Campaign {
+            start: "church".into(),
+            nodes: BTreeMap::from([(
+                "church".to_string(),
+                campaign::Node { r#type: "church".into(), ..Default::default() },
+            )]),
+            ..Default::default()
+        })),
+        native_class_ui: Some(assets),
+        church_mode: "menu".into(),
+        church_sel: 2,
+        native_church_ui_pulse: 0,
+        native_church_text_index: 585,
+        native_church_ui_job: Some(NativeChurchUIJob::default()),
+        gold: 7,
+        native_church_ui_has_tick: true,
+        native_church_ui_last_tick: 123,
+        ..Default::default()
+    };
+    assert!(g.set_native_church_shot_state(0, 2, 1000), "native church screenshot state rejected");
+    assert!(
+        g.church_sel == 0
+            && g.native_church_ui_pulse == 2
+            && g.gold == 1000
+            && g.native_church_ui_job.is_none()
+            && !g.native_church_ui_has_tick
+            && g.native_church_ui_last_tick == 0
+            && g.native_church_ui_shot_hold,
+        "church shot state=(selection {} pulse {} gold {} job {} last {} has {})",
+        g.church_sel,
+        g.native_church_ui_pulse,
+        g.gold,
+        g.native_church_ui_job.is_some(),
+        g.native_church_ui_last_tick,
+        g.native_church_ui_has_tick
+    );
+    g.step_native_church_ui_lifecycle(GameInstant(100_000_000_000));
+    g.step_native_church_ui_lifecycle(GameInstant(101_000_000_000));
+    assert_eq!(g.native_church_ui_pulse, 2, "stable church shot pulse advanced");
+    assert!(
+        g.compose_native_church_menu_frame().is_some_and(|f| f.len() == 320 * 200),
+        "native church screenshot state did not reach production compositor"
+    );
+
+    g.church_mode = "revive".into();
+    assert!(!g.set_native_church_shot_state(0, 0, 0), "non-menu church screenshot state accepted");
+    g.church_mode = "menu".into();
+    g.camp
+        .as_mut()
+        .unwrap()
+        .c
+        .as_mut()
+        .unwrap()
+        .nodes
+        .insert("church".into(), campaign::Node { r#type: "town".into(), ..Default::default() });
+    assert!(!g.set_native_church_shot_state(0, 0, 0), "non-church screenshot state accepted");
 }

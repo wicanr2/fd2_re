@@ -1309,3 +1309,29 @@ fn test_focus_unit_job_step_without_redraw_keeps_anchor() {
     assert!(v.cursor_y == 16 && v.visible_cursor_y == 6, "聚焦終點 {v:?}");
     assert_eq!(st.native_map_hud_state.anchor_x, 1, "沒重繪的步進評估了 anchor");
 }
+
+/// Go：`beatrunner_test.go:120` `TestFastForwardShotCampaignCompletesBlockingBeats`
+#[test]
+fn test_fast_forward_shot_campaign_completes_blocking_beats() {
+    let mut g = new_beat_test_game(vec![
+        campaign::Beat { x: 100, y: 200, frames: 10, ..beat("pan") },
+        campaign::Beat { line: 0, ..beat("dialog") },
+        campaign::Beat { frames: 5, ..beat("delay") },
+    ]);
+    g.camp.as_mut().unwrap().c.as_mut().unwrap().nodes.get_mut("end").unwrap().r#type = "battle".into();
+    g.beat_advance();
+    g.fast_forward_shot_campaign().expect("screenshot fast-forward failed");
+    assert!(
+        g.load_err.is_empty()
+            && g.camp.as_ref().unwrap().cur == "end"
+            && g.cam_x == 100.0
+            && g.cam_y == 200.0
+            && g.dialog.is_empty(),
+        "fast-forward state node={:?} camera=({},{}) dialog={} err={:?}",
+        g.camp.as_ref().unwrap().cur,
+        g.cam_x,
+        g.cam_y,
+        g.dialog.len(),
+        g.load_err
+    );
+}

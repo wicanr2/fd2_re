@@ -28,6 +28,18 @@ pub(crate) struct NativeChurchUIJob {
     pub(crate) after: Option<Box<dyn FnOnce(&mut Game) + Send>>,
 }
 
+/// Go：`native_church_ui.go:36`，`func parseNativeChurchShotState(spec string) (selection, pulse, gold int, ok bool)`
+pub(crate) fn parse_native_church_shot_state(spec: &str) -> Option<(i64, i64, i64)> {
+    let parts: Vec<&str> = spec.split(',').collect();
+    if parts.len() != 3 {
+        return None;
+    }
+    let selection = parts[0].parse::<i64>().ok().filter(|v| (0..=3).contains(v))?;
+    let pulse = parts[1].parse::<i64>().ok().filter(|v| (0..=3).contains(v))?;
+    let gold = parts[2].parse::<i64>().ok().filter(|v| (0..=99999999).contains(v))?;
+    Some((selection, pulse, gold))
+}
+
 impl Game {
     /// Go：`native_church_ui.go:97`，`func (g *Game) composeNativeChurchScene() ([]byte, bool)`
     ///
@@ -92,6 +104,62 @@ impl Game {
 
     /// 對話框底圖：主選單底圖疊上原版對話框與店員頭像，確認與提示訊息都畫在它上面。
     ///
+    /// setNativeChurchShotState 只固定正式教會主選單的可見原始狀態。它要求
+    /// campaign、節點、資產與 production owner 都已存在，不建立 church、party
+    /// 或像素；預檢失敗時完整回復，避免截到現代後備畫面。
+    ///
+    /// Go：`native_church_ui.go:59`，`func (g *Game) setNativeChurchShotState(selection, pulse, gold int) bool`
+    pub(crate) fn set_native_church_shot_state(&mut self, selection: i64, pulse: i64, gold: i64) -> bool {
+        if !(0..=3).contains(&selection)
+            || !(0..=3).contains(&pulse)
+            || !(0..=99999999).contains(&gold)
+            || self.camp.is_none()
+            || self.native_class_ui.is_none()
+            || self.church_mode != "menu"
+        {
+            return false;
+        }
+        if !self.camp.as_ref().and_then(|camp| camp.node()).is_some_and(|n| n.r#type == "church") {
+            return false;
+        }
+        let old_job = self.native_church_ui_job.take();
+        let (old_selection, old_pulse, old_gold) = (self.church_sel, self.native_church_ui_pulse, self.gold);
+        let (old_clock, old_last_tick, old_has_tick) =
+            (self.native_church_ui_clock, self.native_church_ui_last_tick, self.native_church_ui_has_tick);
+        let old_shot_hold = self.native_church_ui_shot_hold;
+        self.church_sel = selection;
+        self.reset_native_church_ui_pulse();
+        self.native_church_ui_pulse = pulse;
+        self.gold = gold;
+        self.native_church_ui_shot_hold = true;
+        if self.compose_native_church_menu_frame().is_none() {
+            self.native_church_ui_job = old_job;
+            self.church_sel = old_selection;
+            self.native_church_ui_pulse = old_pulse;
+            self.gold = old_gold;
+            self.native_church_ui_clock = old_clock;
+            self.native_church_ui_last_tick = old_last_tick;
+            self.native_church_ui_has_tick = old_has_tick;
+            self.native_church_ui_shot_hold = old_shot_hold;
+            return false;
+        }
+        true
+    }
+
+    /// 教會主選單的穩定畫面（選擇與脈衝取自目前狀態）；場景合成失敗或選擇超出 0..3 時回傳 `None`。
+    ///
+    /// Go：`native_church_ui.go:140`，`func (g *Game) composeNativeChurchMenuFrame() ([]byte, bool)`
+    pub(crate) fn compose_native_church_menu_frame(&mut self) -> Option<Vec<u8>> {
+        let (scene, ok) = self.compose_native_church_scene();
+        if !ok || !(0..=3).contains(&self.church_sel) {
+            return None;
+        }
+        // `compose_native_church_scene` 成功表示 `native_class_ui` 存在。
+        let a = self.native_class_ui.as_ref().unwrap();
+        campaign::compose_native_church_menu_frame(&scene, &a.entries, self.church_sel, self.native_church_ui_pulse / 2)
+            .ok()
+    }
+
     /// Go：`native_church_ui.go:129`，`func (g *Game) composeNativeChurchDialogueBase() ([]byte, bool)`
     pub(crate) fn compose_native_church_dialogue_base(&mut self) -> (Vec<u8>, bool) {
         let (source, ok) = self.compose_native_church_source_frame();

@@ -139,7 +139,7 @@ impl Game {
         }
         if !self.title_phase.is_empty() {
             // Go `title.go:716` drawTitle 沒有流程旗標；`localeMessage` 失敗寫 `loadErr` 與 HD 文字是繪圖側（R5／R6），
-            // 截圖模式的 `captureShot` 是 fd2-tools。
+            // 截圖模式的 `captureShot` 在 `shot_mode.rs`。
             return PresentOwner::Title;
         }
         if self.native_ending.is_some() {

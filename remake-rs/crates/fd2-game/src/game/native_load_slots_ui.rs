@@ -20,6 +20,16 @@ pub(crate) struct NativeLoadSlotsUIAssets {
     pub(crate) palette: ColorPalette,
 }
 
+/// Go：`native_load_slots_ui.go:27`，`func parseNativeLoadSlotShotState(value string) (int, bool)`
+///
+/// Go 在 `Atoi` 失敗時回傳 `(0, false)`，成功但超出 0..3 時回傳解析出的值與 `false`。
+pub(crate) fn parse_native_load_slot_shot_state(value: &str) -> (i64, bool) {
+    match value.parse::<i64>() {
+        Ok(selection) => (selection, (0..4).contains(&selection)),
+        Err(_) => (0, false),
+    }
+}
+
 /// Go：`native_load_slots_ui.go:32`，`func loadNativeLoadSlotsUIAssets() (*nativeLoadSlotsUIAssets, error)`
 pub(crate) fn load_native_load_slots_ui_assets() -> Result<Option<NativeLoadSlotsUIAssets>> {
     let dialogue_box = fdother::load_separated_load_slots_frame(separated_asset_path("ui"))?;

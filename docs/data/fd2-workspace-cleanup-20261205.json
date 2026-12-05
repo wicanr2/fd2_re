@@ -1,0 +1,3662 @@
+{
+ "schema_version": 1,
+ "date": "2026-12-05",
+ "authorization": "使用者 2026-12-05 選「核對後刪暫存錄影」",
+ "rules": [
+  "不刪被版控文件引用的檔（22 個剪輯來源保留）",
+  "不刪被其他輪次清單引用的檔（43 個保留）",
+  "不刪正式推廣片 FD2-v.*-hd1-promo.mp4 與預覽、比較短片",
+  "原始錄影只在沒有任何清單引用、同目錄有 JSON 收據時才刪"
+ ],
+ "removed": [
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-00.mp4",
+   "size": 335495,
+   "sha256": "7d7247f256e5ebce00c2883065b7c3f6288fd5d4ca4dcefd43832bfdc60d47b2",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-01.mp4",
+   "size": 8471083,
+   "sha256": "066bc0b76908fb076036e723e5d4e990333ef08f3f1c8451201880b835e49b6b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-02.mp4",
+   "size": 320282,
+   "sha256": "f665910af61b1cd41eb8a89c312472c6afcd06589fa0b3b1dd43e685cf1f0ed6",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-03.mp4",
+   "size": 352588,
+   "sha256": "55c14651fbbde98d8528ec57000c8a651898f6f4758a2e8006c01c2ec703f6bf",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-04.mp4",
+   "size": 527803,
+   "sha256": "e70cde073fa6ae961ce86ffb55d914d644fbec751feb16b2da2d6092ba1a5f23",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-05.mp4",
+   "size": 5752297,
+   "sha256": "1f529b5d3ce6ae63cd1af0956f8a134d1ed3d5d871f3a0667cb927f1b39cc1d4",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-06.mp4",
+   "size": 1088595,
+   "sha256": "35525a745533144b28ea1b2f4f23bb62ef086cfb0d6f53439841bd5a24e3d3bd",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-07.mp4",
+   "size": 1496762,
+   "sha256": "51754360eaa4e516d20d9c0b4852d1ae312e1b578cbacb1d3dfbd104dc03844b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-08.mp4",
+   "size": 1788225,
+   "sha256": "d70c440123ec31b837ce70044c6c7a214f5bb5bfd3c52e8bd4fdee63e1251cfe",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-09.mp4",
+   "size": 2561995,
+   "sha256": "8a62d8059261e3831b97c8a4a111be9b41342438d6654c2bb4d38d2da353ac65",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-10.mp4",
+   "size": 3353644,
+   "sha256": "96e60217c6754ec9a68b5d07f39ba64ff0ce1f425c61bca1cc3d5929619e7aef",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-11.mp4",
+   "size": 1897669,
+   "sha256": "b25bfa458e6a71199eb23ee8c01371839228717d16dd5d70f364e6708bbdada1",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-12.mp4",
+   "size": 1853676,
+   "sha256": "ff68425e4e1c2ac034267fa4d71600d125bff7d253e0a51b3ce719ae501b158d",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-13.mp4",
+   "size": 1599522,
+   "sha256": "ade5dfb52e78d9b7f57399d55790a037806df0fdff16844fa344e228d7e844ae",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-14.mp4",
+   "size": 3521907,
+   "sha256": "ee5686e2ea0eef9df4d6f0e6e93697e5aa948649ab1c22f605fe9810be492fca",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-15.mp4",
+   "size": 140786,
+   "sha256": "a7114df9900d9345cd74f30b3036d5770e9a494ac5d1cb80d32b490b0cd801d8",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-16.mp4",
+   "size": 141625,
+   "sha256": "d72324813e6a862ae4db3eb4fd495b36ca3c8ff7213d58d9cb7ff96b9a14fea3",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-17.mp4",
+   "size": 141520,
+   "sha256": "dd923cb22a008a8340b21bb0a571f0cf33db2d14f6cbfb2acb90258b1e533d27",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-18.mp4",
+   "size": 173132,
+   "sha256": "c273219827a7707ce98fe8e26baeb02e9c016e3325b10ee823d3a5300ff3661e",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-19.mp4",
+   "size": 186014,
+   "sha256": "73f75d2b9e2d2b4b71545af21ade5ef9a20151ca06061336ead1d1d1e47da618",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-20.mp4",
+   "size": 152490,
+   "sha256": "681fdbe1e8847c856b5a9b362d8b747ac509d4777bbdc2867f44ea42c3cd8d31",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-21.mp4",
+   "size": 157211,
+   "sha256": "390164568084979af020ae00342d69708f63e8fc672c6009e43a17a845c9d584",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-22.mp4",
+   "size": 292480,
+   "sha256": "d0be42fcf6abb259c9dfa8d991c4fc2e34c30355ae294868387cd757eaf7b384",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-23.mp4",
+   "size": 244224,
+   "sha256": "512df861b57d18264cf98cf8e7ed3a9a0235b5070c46447e50e523e00a82850a",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-24.mp4",
+   "size": 225349,
+   "sha256": "fd44b9d5815b42e09aa8ab1d90a0235d73d5385e746e0c1080e071cef4426fd5",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-25.mp4",
+   "size": 222952,
+   "sha256": "24c4419277d179759ecaa690f801ad65671aa810e7656d1452ff8308446fc607",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-26.mp4",
+   "size": 252645,
+   "sha256": "11bd12f7a23a594112611553ac1364d2aca9d087a2cfa289f620081a69bab654",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-27.mp4",
+   "size": 223774,
+   "sha256": "6773dff4c70e828bdc0e4c9e0901d302ec3967ae5e7c6934568b9371b62d0188",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-28.mp4",
+   "size": 215524,
+   "sha256": "944978a909acaf61d7f2d07caa4f7795d000fb6a93eb3777d8e9a4594aea6e38",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-29.mp4",
+   "size": 227398,
+   "sha256": "1dfa0f7e046b18b9df24f9149292e86ca68b38fc20959e0848bf6066f0cb3915",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-30.mp4",
+   "size": 245597,
+   "sha256": "0b90b174a535d2dfadfaa5db148e7c1677a731f173b486cfec2560f9fba99531",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-31.mp4",
+   "size": 250242,
+   "sha256": "91258ed48495f36a3b0e950f4b787291e6373f843a547cb1ebcf5d85b45b42d8",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-32.mp4",
+   "size": 253907,
+   "sha256": "18d1fde2e20a3942ebf0d7804c17dfeabd42ab8153830fc5dcb885b263fb9999",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-33.mp4",
+   "size": 272305,
+   "sha256": "6850e33725e45c39ee166dcb64dd7271f742117c3352410e6a0dbe4ef015012a",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-34.mp4",
+   "size": 231828,
+   "sha256": "d2b06f79d5c69b6d6448f2a4384367d86f3592ca4b5f73dd75fb9a36cfbac161",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-35.mp4",
+   "size": 250403,
+   "sha256": "cbab6e78bda66523f452a82434c7cda4747cb233aa8ad93c9f194279c9cc6306",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-36.mp4",
+   "size": 245648,
+   "sha256": "d4b1d3686a44c73160bff4225df63b0aa07217fc1e723855f797214fc18d267f",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-37.mp4",
+   "size": 229013,
+   "sha256": "cc85731c1634ca221ecd1235f3d1e058153652f0971df2bd3a51b914fa74cecb",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-38.mp4",
+   "size": 246513,
+   "sha256": "381b0666e02c4cad886d65565587d4209024a3f1c5a7302cda7a548c37ac2e55",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-39.mp4",
+   "size": 577185,
+   "sha256": "56d6e3dbbd3c924839748c5dc7eb0899c0a6d8c1f4b15f778d08de82f06d3a55",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-40.mp4",
+   "size": 623974,
+   "sha256": "5ca6b63dfaf602e0b903688ec4fc42ddb628894effcb707cc76b110679f76e41",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-41.mp4",
+   "size": 397798,
+   "sha256": "3eef343db65c57111c292517eb40c9a91cd9211a313064fb65baa1a98083972b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-gold-buttons-20261112-r99/promo-edit-r1/segment-42.mp4",
+   "size": 427094,
+   "sha256": "a00a605a47fdb4678104002ca260eb8f24ed00a452938d96b05119724741cc74",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-00.mp4",
+   "size": 335495,
+   "sha256": "7d7247f256e5ebce00c2883065b7c3f6288fd5d4ca4dcefd43832bfdc60d47b2",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-01.mp4",
+   "size": 8349004,
+   "sha256": "ce6325ed46c958f40d28b16410fe77342df0595b283ef40b4b28c895c011885c",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-02.mp4",
+   "size": 320282,
+   "sha256": "f665910af61b1cd41eb8a89c312472c6afcd06589fa0b3b1dd43e685cf1f0ed6",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-03.mp4",
+   "size": 352588,
+   "sha256": "55c14651fbbde98d8528ec57000c8a651898f6f4758a2e8006c01c2ec703f6bf",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-04.mp4",
+   "size": 527803,
+   "sha256": "e70cde073fa6ae961ce86ffb55d914d644fbec751feb16b2da2d6092ba1a5f23",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-05.mp4",
+   "size": 4246217,
+   "sha256": "740f3f3fc4eb2eef74aea2e09b7d4a7f4df5591fe8a9f99ad3bce2b8b4abef7b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-06.mp4",
+   "size": 971733,
+   "sha256": "fa9e9e3d3bda99cbef1c8407863a7768a8a4dfacb7b9b52bd9edd45814511cc2",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-07.mp4",
+   "size": 1496762,
+   "sha256": "51754360eaa4e516d20d9c0b4852d1ae312e1b578cbacb1d3dfbd104dc03844b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-08.mp4",
+   "size": 2488165,
+   "sha256": "5128c208d60646857eaa8c0f8d1d66985f2885a4d70c1f6cbd6f3f3738cc6fad",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-09.mp4",
+   "size": 2521400,
+   "sha256": "f007b446e42ad09a6a8f4a538fb37c156f8ca54d64d78c3294c49cb4d50477d0",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-10.mp4",
+   "size": 3424173,
+   "sha256": "d8ddb483975d398603e72a502618c15ae20dd847aac9fb87eb67637ff5f193a9",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-11.mp4",
+   "size": 2198003,
+   "sha256": "6dea2d442bae1b5f5278d5ee8c96bc18f03d53cc5f12f593776c692f6f56f463",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-12.mp4",
+   "size": 1974179,
+   "sha256": "d21eb4b9726bc3824f302fceddaa1009c90813a56b6a1ad58b8d2a57e93cc362",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-13.mp4",
+   "size": 2851968,
+   "sha256": "6160661672f9e8db8ce3872a57aba62aea5dcffe86cf35868394f225e13e1fbc",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-14.mp4",
+   "size": 3427154,
+   "sha256": "f45066c2b0390a3ef838c7dffff3606668aeb7c01d716a9d23645774b7aae201",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-15.mp4",
+   "size": 140786,
+   "sha256": "a7114df9900d9345cd74f30b3036d5770e9a494ac5d1cb80d32b490b0cd801d8",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-16.mp4",
+   "size": 141625,
+   "sha256": "d72324813e6a862ae4db3eb4fd495b36ca3c8ff7213d58d9cb7ff96b9a14fea3",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-17.mp4",
+   "size": 141520,
+   "sha256": "dd923cb22a008a8340b21bb0a571f0cf33db2d14f6cbfb2acb90258b1e533d27",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-18.mp4",
+   "size": 173132,
+   "sha256": "c273219827a7707ce98fe8e26baeb02e9c016e3325b10ee823d3a5300ff3661e",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-19.mp4",
+   "size": 186014,
+   "sha256": "73f75d2b9e2d2b4b71545af21ade5ef9a20151ca06061336ead1d1d1e47da618",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-20.mp4",
+   "size": 152490,
+   "sha256": "681fdbe1e8847c856b5a9b362d8b747ac509d4777bbdc2867f44ea42c3cd8d31",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-21.mp4",
+   "size": 157211,
+   "sha256": "390164568084979af020ae00342d69708f63e8fc672c6009e43a17a845c9d584",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-22.mp4",
+   "size": 292480,
+   "sha256": "d0be42fcf6abb259c9dfa8d991c4fc2e34c30355ae294868387cd757eaf7b384",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-23.mp4",
+   "size": 244224,
+   "sha256": "512df861b57d18264cf98cf8e7ed3a9a0235b5070c46447e50e523e00a82850a",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-24.mp4",
+   "size": 225349,
+   "sha256": "fd44b9d5815b42e09aa8ab1d90a0235d73d5385e746e0c1080e071cef4426fd5",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-25.mp4",
+   "size": 222952,
+   "sha256": "24c4419277d179759ecaa690f801ad65671aa810e7656d1452ff8308446fc607",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-26.mp4",
+   "size": 252645,
+   "sha256": "11bd12f7a23a594112611553ac1364d2aca9d087a2cfa289f620081a69bab654",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-27.mp4",
+   "size": 223774,
+   "sha256": "6773dff4c70e828bdc0e4c9e0901d302ec3967ae5e7c6934568b9371b62d0188",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-28.mp4",
+   "size": 215524,
+   "sha256": "944978a909acaf61d7f2d07caa4f7795d000fb6a93eb3777d8e9a4594aea6e38",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-29.mp4",
+   "size": 227398,
+   "sha256": "1dfa0f7e046b18b9df24f9149292e86ca68b38fc20959e0848bf6066f0cb3915",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-30.mp4",
+   "size": 245597,
+   "sha256": "0b90b174a535d2dfadfaa5db148e7c1677a731f173b486cfec2560f9fba99531",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-31.mp4",
+   "size": 250242,
+   "sha256": "91258ed48495f36a3b0e950f4b787291e6373f843a547cb1ebcf5d85b45b42d8",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-32.mp4",
+   "size": 253907,
+   "sha256": "18d1fde2e20a3942ebf0d7804c17dfeabd42ab8153830fc5dcb885b263fb9999",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-33.mp4",
+   "size": 272305,
+   "sha256": "6850e33725e45c39ee166dcb64dd7271f742117c3352410e6a0dbe4ef015012a",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-34.mp4",
+   "size": 231828,
+   "sha256": "d2b06f79d5c69b6d6448f2a4384367d86f3592ca4b5f73dd75fb9a36cfbac161",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-35.mp4",
+   "size": 250403,
+   "sha256": "cbab6e78bda66523f452a82434c7cda4747cb233aa8ad93c9f194279c9cc6306",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-36.mp4",
+   "size": 245648,
+   "sha256": "d4b1d3686a44c73160bff4225df63b0aa07217fc1e723855f797214fc18d267f",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-37.mp4",
+   "size": 229013,
+   "sha256": "cc85731c1634ca221ecd1235f3d1e058153652f0971df2bd3a51b914fa74cecb",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-38.mp4",
+   "size": 246513,
+   "sha256": "381b0666e02c4cad886d65565587d4209024a3f1c5a7302cda7a548c37ac2e55",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-39.mp4",
+   "size": 577185,
+   "sha256": "56d6e3dbbd3c924839748c5dc7eb0899c0a6d8c1f4b15f778d08de82f06d3a55",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-40.mp4",
+   "size": 623974,
+   "sha256": "5ca6b63dfaf602e0b903688ec4fc42ddb628894effcb707cc76b110679f76e41",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-41.mp4",
+   "size": 397798,
+   "sha256": "3eef343db65c57111c292517eb40c9a91cd9211a313064fb65baa1a98083972b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r1/segment-42.mp4",
+   "size": 427094,
+   "sha256": "a00a605a47fdb4678104002ca260eb8f24ed00a452938d96b05119724741cc74",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-00.mp4",
+   "size": 335495,
+   "sha256": "7d7247f256e5ebce00c2883065b7c3f6288fd5d4ca4dcefd43832bfdc60d47b2",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-01.mp4",
+   "size": 8349004,
+   "sha256": "ce6325ed46c958f40d28b16410fe77342df0595b283ef40b4b28c895c011885c",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-02.mp4",
+   "size": 320282,
+   "sha256": "f665910af61b1cd41eb8a89c312472c6afcd06589fa0b3b1dd43e685cf1f0ed6",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-03.mp4",
+   "size": 352588,
+   "sha256": "55c14651fbbde98d8528ec57000c8a651898f6f4758a2e8006c01c2ec703f6bf",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-04.mp4",
+   "size": 527803,
+   "sha256": "e70cde073fa6ae961ce86ffb55d914d644fbec751feb16b2da2d6092ba1a5f23",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-05.mp4",
+   "size": 5752297,
+   "sha256": "1f529b5d3ce6ae63cd1af0956f8a134d1ed3d5d871f3a0667cb927f1b39cc1d4",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-06.mp4",
+   "size": 971733,
+   "sha256": "fa9e9e3d3bda99cbef1c8407863a7768a8a4dfacb7b9b52bd9edd45814511cc2",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-07.mp4",
+   "size": 1496762,
+   "sha256": "51754360eaa4e516d20d9c0b4852d1ae312e1b578cbacb1d3dfbd104dc03844b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-08.mp4",
+   "size": 2488165,
+   "sha256": "5128c208d60646857eaa8c0f8d1d66985f2885a4d70c1f6cbd6f3f3738cc6fad",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-09.mp4",
+   "size": 2521400,
+   "sha256": "f007b446e42ad09a6a8f4a538fb37c156f8ca54d64d78c3294c49cb4d50477d0",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-10.mp4",
+   "size": 3424173,
+   "sha256": "d8ddb483975d398603e72a502618c15ae20dd847aac9fb87eb67637ff5f193a9",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-11.mp4",
+   "size": 2198003,
+   "sha256": "6dea2d442bae1b5f5278d5ee8c96bc18f03d53cc5f12f593776c692f6f56f463",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-12.mp4",
+   "size": 1974179,
+   "sha256": "d21eb4b9726bc3824f302fceddaa1009c90813a56b6a1ad58b8d2a57e93cc362",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-13.mp4",
+   "size": 2851968,
+   "sha256": "6160661672f9e8db8ce3872a57aba62aea5dcffe86cf35868394f225e13e1fbc",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-14.mp4",
+   "size": 3427154,
+   "sha256": "f45066c2b0390a3ef838c7dffff3606668aeb7c01d716a9d23645774b7aae201",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-15.mp4",
+   "size": 140786,
+   "sha256": "a7114df9900d9345cd74f30b3036d5770e9a494ac5d1cb80d32b490b0cd801d8",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-16.mp4",
+   "size": 141625,
+   "sha256": "d72324813e6a862ae4db3eb4fd495b36ca3c8ff7213d58d9cb7ff96b9a14fea3",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-17.mp4",
+   "size": 141520,
+   "sha256": "dd923cb22a008a8340b21bb0a571f0cf33db2d14f6cbfb2acb90258b1e533d27",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-18.mp4",
+   "size": 173132,
+   "sha256": "c273219827a7707ce98fe8e26baeb02e9c016e3325b10ee823d3a5300ff3661e",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-19.mp4",
+   "size": 186014,
+   "sha256": "73f75d2b9e2d2b4b71545af21ade5ef9a20151ca06061336ead1d1d1e47da618",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-20.mp4",
+   "size": 152490,
+   "sha256": "681fdbe1e8847c856b5a9b362d8b747ac509d4777bbdc2867f44ea42c3cd8d31",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-21.mp4",
+   "size": 157211,
+   "sha256": "390164568084979af020ae00342d69708f63e8fc672c6009e43a17a845c9d584",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-22.mp4",
+   "size": 292480,
+   "sha256": "d0be42fcf6abb259c9dfa8d991c4fc2e34c30355ae294868387cd757eaf7b384",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-23.mp4",
+   "size": 244224,
+   "sha256": "512df861b57d18264cf98cf8e7ed3a9a0235b5070c46447e50e523e00a82850a",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-24.mp4",
+   "size": 225349,
+   "sha256": "fd44b9d5815b42e09aa8ab1d90a0235d73d5385e746e0c1080e071cef4426fd5",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-25.mp4",
+   "size": 222952,
+   "sha256": "24c4419277d179759ecaa690f801ad65671aa810e7656d1452ff8308446fc607",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-26.mp4",
+   "size": 252645,
+   "sha256": "11bd12f7a23a594112611553ac1364d2aca9d087a2cfa289f620081a69bab654",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-27.mp4",
+   "size": 223774,
+   "sha256": "6773dff4c70e828bdc0e4c9e0901d302ec3967ae5e7c6934568b9371b62d0188",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-28.mp4",
+   "size": 215524,
+   "sha256": "944978a909acaf61d7f2d07caa4f7795d000fb6a93eb3777d8e9a4594aea6e38",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-29.mp4",
+   "size": 227398,
+   "sha256": "1dfa0f7e046b18b9df24f9149292e86ca68b38fc20959e0848bf6066f0cb3915",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-30.mp4",
+   "size": 245597,
+   "sha256": "0b90b174a535d2dfadfaa5db148e7c1677a731f173b486cfec2560f9fba99531",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-31.mp4",
+   "size": 250242,
+   "sha256": "91258ed48495f36a3b0e950f4b787291e6373f843a547cb1ebcf5d85b45b42d8",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-32.mp4",
+   "size": 253907,
+   "sha256": "18d1fde2e20a3942ebf0d7804c17dfeabd42ab8153830fc5dcb885b263fb9999",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-33.mp4",
+   "size": 272305,
+   "sha256": "6850e33725e45c39ee166dcb64dd7271f742117c3352410e6a0dbe4ef015012a",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-34.mp4",
+   "size": 231828,
+   "sha256": "d2b06f79d5c69b6d6448f2a4384367d86f3592ca4b5f73dd75fb9a36cfbac161",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-35.mp4",
+   "size": 250403,
+   "sha256": "cbab6e78bda66523f452a82434c7cda4747cb233aa8ad93c9f194279c9cc6306",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-36.mp4",
+   "size": 245648,
+   "sha256": "d4b1d3686a44c73160bff4225df63b0aa07217fc1e723855f797214fc18d267f",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-37.mp4",
+   "size": 229013,
+   "sha256": "cc85731c1634ca221ecd1235f3d1e058153652f0971df2bd3a51b914fa74cecb",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-38.mp4",
+   "size": 246513,
+   "sha256": "381b0666e02c4cad886d65565587d4209024a3f1c5a7302cda7a548c37ac2e55",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-39.mp4",
+   "size": 577185,
+   "sha256": "56d6e3dbbd3c924839748c5dc7eb0899c0a6d8c1f4b15f778d08de82f06d3a55",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-40.mp4",
+   "size": 623974,
+   "sha256": "5ca6b63dfaf602e0b903688ec4fc42ddb628894effcb707cc76b110679f76e41",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-41.mp4",
+   "size": 397798,
+   "sha256": "3eef343db65c57111c292517eb40c9a91cd9211a313064fb65baa1a98083972b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r2/segment-42.mp4",
+   "size": 427094,
+   "sha256": "a00a605a47fdb4678104002ca260eb8f24ed00a452938d96b05119724741cc74",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-00.mp4",
+   "size": 335495,
+   "sha256": "7d7247f256e5ebce00c2883065b7c3f6288fd5d4ca4dcefd43832bfdc60d47b2",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-01.mp4",
+   "size": 8471083,
+   "sha256": "066bc0b76908fb076036e723e5d4e990333ef08f3f1c8451201880b835e49b6b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-02.mp4",
+   "size": 320282,
+   "sha256": "f665910af61b1cd41eb8a89c312472c6afcd06589fa0b3b1dd43e685cf1f0ed6",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-03.mp4",
+   "size": 352588,
+   "sha256": "55c14651fbbde98d8528ec57000c8a651898f6f4758a2e8006c01c2ec703f6bf",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-04.mp4",
+   "size": 527803,
+   "sha256": "e70cde073fa6ae961ce86ffb55d914d644fbec751feb16b2da2d6092ba1a5f23",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-05.mp4",
+   "size": 5752297,
+   "sha256": "1f529b5d3ce6ae63cd1af0956f8a134d1ed3d5d871f3a0667cb927f1b39cc1d4",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-06.mp4",
+   "size": 971733,
+   "sha256": "fa9e9e3d3bda99cbef1c8407863a7768a8a4dfacb7b9b52bd9edd45814511cc2",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-07.mp4",
+   "size": 1496762,
+   "sha256": "51754360eaa4e516d20d9c0b4852d1ae312e1b578cbacb1d3dfbd104dc03844b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-08.mp4",
+   "size": 2488165,
+   "sha256": "5128c208d60646857eaa8c0f8d1d66985f2885a4d70c1f6cbd6f3f3738cc6fad",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-09.mp4",
+   "size": 2521400,
+   "sha256": "f007b446e42ad09a6a8f4a538fb37c156f8ca54d64d78c3294c49cb4d50477d0",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-10.mp4",
+   "size": 3424173,
+   "sha256": "d8ddb483975d398603e72a502618c15ae20dd847aac9fb87eb67637ff5f193a9",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-11.mp4",
+   "size": 2198003,
+   "sha256": "6dea2d442bae1b5f5278d5ee8c96bc18f03d53cc5f12f593776c692f6f56f463",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-12.mp4",
+   "size": 1974179,
+   "sha256": "d21eb4b9726bc3824f302fceddaa1009c90813a56b6a1ad58b8d2a57e93cc362",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-13.mp4",
+   "size": 2851968,
+   "sha256": "6160661672f9e8db8ce3872a57aba62aea5dcffe86cf35868394f225e13e1fbc",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-14.mp4",
+   "size": 3427154,
+   "sha256": "f45066c2b0390a3ef838c7dffff3606668aeb7c01d716a9d23645774b7aae201",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-15.mp4",
+   "size": 140786,
+   "sha256": "a7114df9900d9345cd74f30b3036d5770e9a494ac5d1cb80d32b490b0cd801d8",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-16.mp4",
+   "size": 141625,
+   "sha256": "d72324813e6a862ae4db3eb4fd495b36ca3c8ff7213d58d9cb7ff96b9a14fea3",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-17.mp4",
+   "size": 141520,
+   "sha256": "dd923cb22a008a8340b21bb0a571f0cf33db2d14f6cbfb2acb90258b1e533d27",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-18.mp4",
+   "size": 173132,
+   "sha256": "c273219827a7707ce98fe8e26baeb02e9c016e3325b10ee823d3a5300ff3661e",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-19.mp4",
+   "size": 186014,
+   "sha256": "73f75d2b9e2d2b4b71545af21ade5ef9a20151ca06061336ead1d1d1e47da618",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-20.mp4",
+   "size": 152490,
+   "sha256": "681fdbe1e8847c856b5a9b362d8b747ac509d4777bbdc2867f44ea42c3cd8d31",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-21.mp4",
+   "size": 157211,
+   "sha256": "390164568084979af020ae00342d69708f63e8fc672c6009e43a17a845c9d584",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-22.mp4",
+   "size": 292480,
+   "sha256": "d0be42fcf6abb259c9dfa8d991c4fc2e34c30355ae294868387cd757eaf7b384",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-23.mp4",
+   "size": 244224,
+   "sha256": "512df861b57d18264cf98cf8e7ed3a9a0235b5070c46447e50e523e00a82850a",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-24.mp4",
+   "size": 225349,
+   "sha256": "fd44b9d5815b42e09aa8ab1d90a0235d73d5385e746e0c1080e071cef4426fd5",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-25.mp4",
+   "size": 222952,
+   "sha256": "24c4419277d179759ecaa690f801ad65671aa810e7656d1452ff8308446fc607",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-26.mp4",
+   "size": 252645,
+   "sha256": "11bd12f7a23a594112611553ac1364d2aca9d087a2cfa289f620081a69bab654",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-27.mp4",
+   "size": 223774,
+   "sha256": "6773dff4c70e828bdc0e4c9e0901d302ec3967ae5e7c6934568b9371b62d0188",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-28.mp4",
+   "size": 215524,
+   "sha256": "944978a909acaf61d7f2d07caa4f7795d000fb6a93eb3777d8e9a4594aea6e38",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-29.mp4",
+   "size": 227398,
+   "sha256": "1dfa0f7e046b18b9df24f9149292e86ca68b38fc20959e0848bf6066f0cb3915",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-30.mp4",
+   "size": 245597,
+   "sha256": "0b90b174a535d2dfadfaa5db148e7c1677a731f173b486cfec2560f9fba99531",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-31.mp4",
+   "size": 250242,
+   "sha256": "91258ed48495f36a3b0e950f4b787291e6373f843a547cb1ebcf5d85b45b42d8",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-32.mp4",
+   "size": 253907,
+   "sha256": "18d1fde2e20a3942ebf0d7804c17dfeabd42ab8153830fc5dcb885b263fb9999",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-33.mp4",
+   "size": 272305,
+   "sha256": "6850e33725e45c39ee166dcb64dd7271f742117c3352410e6a0dbe4ef015012a",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-34.mp4",
+   "size": 231828,
+   "sha256": "d2b06f79d5c69b6d6448f2a4384367d86f3592ca4b5f73dd75fb9a36cfbac161",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-35.mp4",
+   "size": 250403,
+   "sha256": "cbab6e78bda66523f452a82434c7cda4747cb233aa8ad93c9f194279c9cc6306",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-36.mp4",
+   "size": 245648,
+   "sha256": "d4b1d3686a44c73160bff4225df63b0aa07217fc1e723855f797214fc18d267f",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-37.mp4",
+   "size": 229013,
+   "sha256": "cc85731c1634ca221ecd1235f3d1e058153652f0971df2bd3a51b914fa74cecb",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-38.mp4",
+   "size": 246513,
+   "sha256": "381b0666e02c4cad886d65565587d4209024a3f1c5a7302cda7a548c37ac2e55",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-39.mp4",
+   "size": 577185,
+   "sha256": "56d6e3dbbd3c924839748c5dc7eb0899c0a6d8c1f4b15f778d08de82f06d3a55",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-40.mp4",
+   "size": 623974,
+   "sha256": "5ca6b63dfaf602e0b903688ec4fc42ddb628894effcb707cc76b110679f76e41",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-41.mp4",
+   "size": 397798,
+   "sha256": "3eef343db65c57111c292517eb40c9a91cd9211a313064fb65baa1a98083972b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/edit-r3/segment-42.mp4",
+   "size": 427094,
+   "sha256": "a00a605a47fdb4678104002ca260eb8f24ed00a452938d96b05119724741cc74",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-00.mp4",
+   "size": 335495,
+   "sha256": "7d7247f256e5ebce00c2883065b7c3f6288fd5d4ca4dcefd43832bfdc60d47b2",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-01.mp4",
+   "size": 8471083,
+   "sha256": "066bc0b76908fb076036e723e5d4e990333ef08f3f1c8451201880b835e49b6b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-02.mp4",
+   "size": 320282,
+   "sha256": "f665910af61b1cd41eb8a89c312472c6afcd06589fa0b3b1dd43e685cf1f0ed6",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-03.mp4",
+   "size": 352588,
+   "sha256": "55c14651fbbde98d8528ec57000c8a651898f6f4758a2e8006c01c2ec703f6bf",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-04.mp4",
+   "size": 527803,
+   "sha256": "e70cde073fa6ae961ce86ffb55d914d644fbec751feb16b2da2d6092ba1a5f23",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-05.mp4",
+   "size": 5752297,
+   "sha256": "1f529b5d3ce6ae63cd1af0956f8a134d1ed3d5d871f3a0667cb927f1b39cc1d4",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-06.mp4",
+   "size": 971733,
+   "sha256": "fa9e9e3d3bda99cbef1c8407863a7768a8a4dfacb7b9b52bd9edd45814511cc2",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-07.mp4",
+   "size": 1496762,
+   "sha256": "51754360eaa4e516d20d9c0b4852d1ae312e1b578cbacb1d3dfbd104dc03844b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-08.mp4",
+   "size": 1788225,
+   "sha256": "d70c440123ec31b837ce70044c6c7a214f5bb5bfd3c52e8bd4fdee63e1251cfe",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-09.mp4",
+   "size": 2561995,
+   "sha256": "8a62d8059261e3831b97c8a4a111be9b41342438d6654c2bb4d38d2da353ac65",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-10.mp4",
+   "size": 2260602,
+   "sha256": "31288080c63c91703bb383c703d5be85b2e398fdfb55bae435acf2b5a4430bbd",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-11.mp4",
+   "size": 1897669,
+   "sha256": "b25bfa458e6a71199eb23ee8c01371839228717d16dd5d70f364e6708bbdada1",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-12.mp4",
+   "size": 1727131,
+   "sha256": "2007f2b7666719a27708e5be393354d3faa678f40fe4db92ba8c9978b99bc3f7",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-13.mp4",
+   "size": 1599522,
+   "sha256": "ade5dfb52e78d9b7f57399d55790a037806df0fdff16844fa344e228d7e844ae",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-14.mp4",
+   "size": 3427154,
+   "sha256": "f45066c2b0390a3ef838c7dffff3606668aeb7c01d716a9d23645774b7aae201",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-15.mp4",
+   "size": 140786,
+   "sha256": "a7114df9900d9345cd74f30b3036d5770e9a494ac5d1cb80d32b490b0cd801d8",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-16.mp4",
+   "size": 141625,
+   "sha256": "d72324813e6a862ae4db3eb4fd495b36ca3c8ff7213d58d9cb7ff96b9a14fea3",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-17.mp4",
+   "size": 141520,
+   "sha256": "dd923cb22a008a8340b21bb0a571f0cf33db2d14f6cbfb2acb90258b1e533d27",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-18.mp4",
+   "size": 173132,
+   "sha256": "c273219827a7707ce98fe8e26baeb02e9c016e3325b10ee823d3a5300ff3661e",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-19.mp4",
+   "size": 186014,
+   "sha256": "73f75d2b9e2d2b4b71545af21ade5ef9a20151ca06061336ead1d1d1e47da618",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-20.mp4",
+   "size": 152490,
+   "sha256": "681fdbe1e8847c856b5a9b362d8b747ac509d4777bbdc2867f44ea42c3cd8d31",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-21.mp4",
+   "size": 157211,
+   "sha256": "390164568084979af020ae00342d69708f63e8fc672c6009e43a17a845c9d584",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-22.mp4",
+   "size": 292480,
+   "sha256": "d0be42fcf6abb259c9dfa8d991c4fc2e34c30355ae294868387cd757eaf7b384",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-23.mp4",
+   "size": 244224,
+   "sha256": "512df861b57d18264cf98cf8e7ed3a9a0235b5070c46447e50e523e00a82850a",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-24.mp4",
+   "size": 225349,
+   "sha256": "fd44b9d5815b42e09aa8ab1d90a0235d73d5385e746e0c1080e071cef4426fd5",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-25.mp4",
+   "size": 222952,
+   "sha256": "24c4419277d179759ecaa690f801ad65671aa810e7656d1452ff8308446fc607",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-26.mp4",
+   "size": 252645,
+   "sha256": "11bd12f7a23a594112611553ac1364d2aca9d087a2cfa289f620081a69bab654",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-27.mp4",
+   "size": 223774,
+   "sha256": "6773dff4c70e828bdc0e4c9e0901d302ec3967ae5e7c6934568b9371b62d0188",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-28.mp4",
+   "size": 215524,
+   "sha256": "944978a909acaf61d7f2d07caa4f7795d000fb6a93eb3777d8e9a4594aea6e38",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-29.mp4",
+   "size": 227398,
+   "sha256": "1dfa0f7e046b18b9df24f9149292e86ca68b38fc20959e0848bf6066f0cb3915",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-30.mp4",
+   "size": 245597,
+   "sha256": "0b90b174a535d2dfadfaa5db148e7c1677a731f173b486cfec2560f9fba99531",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-31.mp4",
+   "size": 250242,
+   "sha256": "91258ed48495f36a3b0e950f4b787291e6373f843a547cb1ebcf5d85b45b42d8",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-32.mp4",
+   "size": 253907,
+   "sha256": "18d1fde2e20a3942ebf0d7804c17dfeabd42ab8153830fc5dcb885b263fb9999",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-33.mp4",
+   "size": 272305,
+   "sha256": "6850e33725e45c39ee166dcb64dd7271f742117c3352410e6a0dbe4ef015012a",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-34.mp4",
+   "size": 231828,
+   "sha256": "d2b06f79d5c69b6d6448f2a4384367d86f3592ca4b5f73dd75fb9a36cfbac161",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-35.mp4",
+   "size": 250403,
+   "sha256": "cbab6e78bda66523f452a82434c7cda4747cb233aa8ad93c9f194279c9cc6306",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-36.mp4",
+   "size": 245648,
+   "sha256": "d4b1d3686a44c73160bff4225df63b0aa07217fc1e723855f797214fc18d267f",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-37.mp4",
+   "size": 229013,
+   "sha256": "cc85731c1634ca221ecd1235f3d1e058153652f0971df2bd3a51b914fa74cecb",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-38.mp4",
+   "size": 246513,
+   "sha256": "381b0666e02c4cad886d65565587d4209024a3f1c5a7302cda7a548c37ac2e55",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-39.mp4",
+   "size": 577185,
+   "sha256": "56d6e3dbbd3c924839748c5dc7eb0899c0a6d8c1f4b15f778d08de82f06d3a55",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-40.mp4",
+   "size": 623974,
+   "sha256": "5ca6b63dfaf602e0b903688ec4fc42ddb628894effcb707cc76b110679f76e41",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-41.mp4",
+   "size": 397798,
+   "sha256": "3eef343db65c57111c292517eb40c9a91cd9211a313064fb65baa1a98083972b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r1/edit/segment-42.mp4",
+   "size": 427094,
+   "sha256": "a00a605a47fdb4678104002ca260eb8f24ed00a452938d96b05119724741cc74",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-00.mp4",
+   "size": 335495,
+   "sha256": "7d7247f256e5ebce00c2883065b7c3f6288fd5d4ca4dcefd43832bfdc60d47b2",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-01.mp4",
+   "size": 8471083,
+   "sha256": "066bc0b76908fb076036e723e5d4e990333ef08f3f1c8451201880b835e49b6b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-02.mp4",
+   "size": 320282,
+   "sha256": "f665910af61b1cd41eb8a89c312472c6afcd06589fa0b3b1dd43e685cf1f0ed6",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-03.mp4",
+   "size": 352588,
+   "sha256": "55c14651fbbde98d8528ec57000c8a651898f6f4758a2e8006c01c2ec703f6bf",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-04.mp4",
+   "size": 527803,
+   "sha256": "e70cde073fa6ae961ce86ffb55d914d644fbec751feb16b2da2d6092ba1a5f23",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-05.mp4",
+   "size": 5752297,
+   "sha256": "1f529b5d3ce6ae63cd1af0956f8a134d1ed3d5d871f3a0667cb927f1b39cc1d4",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-06.mp4",
+   "size": 971733,
+   "sha256": "fa9e9e3d3bda99cbef1c8407863a7768a8a4dfacb7b9b52bd9edd45814511cc2",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-07.mp4",
+   "size": 1496762,
+   "sha256": "51754360eaa4e516d20d9c0b4852d1ae312e1b578cbacb1d3dfbd104dc03844b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-08.mp4",
+   "size": 1788225,
+   "sha256": "d70c440123ec31b837ce70044c6c7a214f5bb5bfd3c52e8bd4fdee63e1251cfe",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-09.mp4",
+   "size": 2561995,
+   "sha256": "8a62d8059261e3831b97c8a4a111be9b41342438d6654c2bb4d38d2da353ac65",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-10.mp4",
+   "size": 3353644,
+   "sha256": "96e60217c6754ec9a68b5d07f39ba64ff0ce1f425c61bca1cc3d5929619e7aef",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-11.mp4",
+   "size": 1897669,
+   "sha256": "b25bfa458e6a71199eb23ee8c01371839228717d16dd5d70f364e6708bbdada1",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-12.mp4",
+   "size": 1853676,
+   "sha256": "ff68425e4e1c2ac034267fa4d71600d125bff7d253e0a51b3ce719ae501b158d",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-13.mp4",
+   "size": 1599522,
+   "sha256": "ade5dfb52e78d9b7f57399d55790a037806df0fdff16844fa344e228d7e844ae",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-14.mp4",
+   "size": 3427154,
+   "sha256": "f45066c2b0390a3ef838c7dffff3606668aeb7c01d716a9d23645774b7aae201",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-15.mp4",
+   "size": 140786,
+   "sha256": "a7114df9900d9345cd74f30b3036d5770e9a494ac5d1cb80d32b490b0cd801d8",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-16.mp4",
+   "size": 141625,
+   "sha256": "d72324813e6a862ae4db3eb4fd495b36ca3c8ff7213d58d9cb7ff96b9a14fea3",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-17.mp4",
+   "size": 141520,
+   "sha256": "dd923cb22a008a8340b21bb0a571f0cf33db2d14f6cbfb2acb90258b1e533d27",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-18.mp4",
+   "size": 173132,
+   "sha256": "c273219827a7707ce98fe8e26baeb02e9c016e3325b10ee823d3a5300ff3661e",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-19.mp4",
+   "size": 186014,
+   "sha256": "73f75d2b9e2d2b4b71545af21ade5ef9a20151ca06061336ead1d1d1e47da618",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-20.mp4",
+   "size": 152490,
+   "sha256": "681fdbe1e8847c856b5a9b362d8b747ac509d4777bbdc2867f44ea42c3cd8d31",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-21.mp4",
+   "size": 157211,
+   "sha256": "390164568084979af020ae00342d69708f63e8fc672c6009e43a17a845c9d584",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-22.mp4",
+   "size": 292480,
+   "sha256": "d0be42fcf6abb259c9dfa8d991c4fc2e34c30355ae294868387cd757eaf7b384",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-23.mp4",
+   "size": 244224,
+   "sha256": "512df861b57d18264cf98cf8e7ed3a9a0235b5070c46447e50e523e00a82850a",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-24.mp4",
+   "size": 225349,
+   "sha256": "fd44b9d5815b42e09aa8ab1d90a0235d73d5385e746e0c1080e071cef4426fd5",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-25.mp4",
+   "size": 222952,
+   "sha256": "24c4419277d179759ecaa690f801ad65671aa810e7656d1452ff8308446fc607",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-26.mp4",
+   "size": 252645,
+   "sha256": "11bd12f7a23a594112611553ac1364d2aca9d087a2cfa289f620081a69bab654",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-27.mp4",
+   "size": 223774,
+   "sha256": "6773dff4c70e828bdc0e4c9e0901d302ec3967ae5e7c6934568b9371b62d0188",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-28.mp4",
+   "size": 215524,
+   "sha256": "944978a909acaf61d7f2d07caa4f7795d000fb6a93eb3777d8e9a4594aea6e38",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-29.mp4",
+   "size": 227398,
+   "sha256": "1dfa0f7e046b18b9df24f9149292e86ca68b38fc20959e0848bf6066f0cb3915",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-30.mp4",
+   "size": 245597,
+   "sha256": "0b90b174a535d2dfadfaa5db148e7c1677a731f173b486cfec2560f9fba99531",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-31.mp4",
+   "size": 250242,
+   "sha256": "91258ed48495f36a3b0e950f4b787291e6373f843a547cb1ebcf5d85b45b42d8",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-32.mp4",
+   "size": 253907,
+   "sha256": "18d1fde2e20a3942ebf0d7804c17dfeabd42ab8153830fc5dcb885b263fb9999",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-33.mp4",
+   "size": 272305,
+   "sha256": "6850e33725e45c39ee166dcb64dd7271f742117c3352410e6a0dbe4ef015012a",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-34.mp4",
+   "size": 231828,
+   "sha256": "d2b06f79d5c69b6d6448f2a4384367d86f3592ca4b5f73dd75fb9a36cfbac161",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-35.mp4",
+   "size": 250403,
+   "sha256": "cbab6e78bda66523f452a82434c7cda4747cb233aa8ad93c9f194279c9cc6306",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-36.mp4",
+   "size": 245648,
+   "sha256": "d4b1d3686a44c73160bff4225df63b0aa07217fc1e723855f797214fc18d267f",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-37.mp4",
+   "size": 229013,
+   "sha256": "cc85731c1634ca221ecd1235f3d1e058153652f0971df2bd3a51b914fa74cecb",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-38.mp4",
+   "size": 246513,
+   "sha256": "381b0666e02c4cad886d65565587d4209024a3f1c5a7302cda7a548c37ac2e55",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-39.mp4",
+   "size": 577185,
+   "sha256": "56d6e3dbbd3c924839748c5dc7eb0899c0a6d8c1f4b15f778d08de82f06d3a55",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-40.mp4",
+   "size": 623974,
+   "sha256": "5ca6b63dfaf602e0b903688ec4fc42ddb628894effcb707cc76b110679f76e41",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-41.mp4",
+   "size": 397798,
+   "sha256": "3eef343db65c57111c292517eb40c9a91cd9211a313064fb65baa1a98083972b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit-r3/segment-42.mp4",
+   "size": 427094,
+   "sha256": "a00a605a47fdb4678104002ca260eb8f24ed00a452938d96b05119724741cc74",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit/segment-00.mp4",
+   "size": 335495,
+   "sha256": "7d7247f256e5ebce00c2883065b7c3f6288fd5d4ca4dcefd43832bfdc60d47b2",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit/segment-01.mp4",
+   "size": 8471083,
+   "sha256": "066bc0b76908fb076036e723e5d4e990333ef08f3f1c8451201880b835e49b6b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit/segment-02.mp4",
+   "size": 320282,
+   "sha256": "f665910af61b1cd41eb8a89c312472c6afcd06589fa0b3b1dd43e685cf1f0ed6",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit/segment-03.mp4",
+   "size": 352588,
+   "sha256": "55c14651fbbde98d8528ec57000c8a651898f6f4758a2e8006c01c2ec703f6bf",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit/segment-04.mp4",
+   "size": 527803,
+   "sha256": "e70cde073fa6ae961ce86ffb55d914d644fbec751feb16b2da2d6092ba1a5f23",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit/segment-05.mp4",
+   "size": 5752297,
+   "sha256": "1f529b5d3ce6ae63cd1af0956f8a134d1ed3d5d871f3a0667cb927f1b39cc1d4",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit/segment-06.mp4",
+   "size": 971733,
+   "sha256": "fa9e9e3d3bda99cbef1c8407863a7768a8a4dfacb7b9b52bd9edd45814511cc2",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit/segment-07.mp4",
+   "size": 1496762,
+   "sha256": "51754360eaa4e516d20d9c0b4852d1ae312e1b578cbacb1d3dfbd104dc03844b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit/segment-08.mp4",
+   "size": 1788225,
+   "sha256": "d70c440123ec31b837ce70044c6c7a214f5bb5bfd3c52e8bd4fdee63e1251cfe",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/edit/segment-09.mp4",
+   "size": 2561995,
+   "sha256": "8a62d8059261e3831b97c8a4a111be9b41342438d6654c2bb4d38d2da353ac65",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-00.wav",
+   "size": 1056682,
+   "sha256": "2f9914533047912bb3baa83a8996a451be0b8c17ea3c30da7b1d64efb13cc27d",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-01.wav",
+   "size": 1655750,
+   "sha256": "90c9d56fb36f43d1304f4a4d299d654cc33b753e31263ba051358b0c8b66faf1",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-02.wav",
+   "size": 908058,
+   "sha256": "0e26c9727ccb71e1d6c656668afcf8e134af552e107e6b5f2603ed8261b83a75",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-03.wav",
+   "size": 1298150,
+   "sha256": "1978404258f04978a2174af47c31600a9af4acf0d4ad19b368b51267a7846bc8",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-04.wav",
+   "size": 2270258,
+   "sha256": "563f052202dc398f0a8d5c7507280810a6a1c5cfbfe65d6b26b56ed9506ce036",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-05.wav",
+   "size": 1324358,
+   "sha256": "4f0fc22eb3409698b787141ba3d49cc211c188c29078ad49797cad1917e6ecf7",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-06.wav",
+   "size": 517850,
+   "sha256": "6d82dcb5dd2abdfb1715e3767ce20d27728d7a3bfb70038ae301f2e2cd09551e",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-07.wav",
+   "size": 376774,
+   "sha256": "19bb2d6bc75a23e10bcfb5ae29b66089751484c64c6a0d762af4604dff03ab57",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-08.wav",
+   "size": 713370,
+   "sha256": "c190f35c0dd837c34ff4efd9c882e6995dc8d3bee157f57a10b89611a5d83e1a",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-09.wav",
+   "size": 767322,
+   "sha256": "752456bf5cef1658b1f530fc3ab83dd84db3605fcd3e68157a5245457f6c1135",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-10.wav",
+   "size": 297694,
+   "sha256": "2c1de0725ed52a70db89cef83c2ef7ea90ad8418ef0b5642b3d6f1274762394e",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-11.wav",
+   "size": 315894,
+   "sha256": "7a3c1c2325ecbdfbcf31c58701f4adb50cecf7c7d91f60771c297fc24a1a5430",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-12.wav",
+   "size": 339978,
+   "sha256": "79e020de4a00e99185839e986e687bb7e0a42f6cb960b7214cf0507f258c1f81",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-13.wav",
+   "size": 797762,
+   "sha256": "8e30decfce3ce6f3d1881932c2254dce6644a469ed155ba21ffe308fcb699d5d",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-14.wav",
+   "size": 2380022,
+   "sha256": "106c9da3e0d15dfb2e3f2709b3996abde239a21922ef194da46564cacaffc5f3",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-15.wav",
+   "size": 731950,
+   "sha256": "52327bb89f3835b9528767f1ed7559be9916845dc3dbe2679a27d64e17c54d27",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-16.wav",
+   "size": 868766,
+   "sha256": "127c2481b49a74df764e3d7a1a71f4c63659b1094e9645cd1def67e187f02d36",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-17.wav",
+   "size": 929562,
+   "sha256": "a80c3da3038353427f62be869eb06342da9ddad0cf0213d73ac682aecb64a330",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-18.wav",
+   "size": 904146,
+   "sha256": "412d63ce122f5d5ad4eee45361820b3291c1c7a056c6e2423e2c3fc059315ff2",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-19.wav",
+   "size": 1021682,
+   "sha256": "7a80238e26de65a573a3c3345c030e7b072679f3d1ee76f3921513d4cef1b1a4",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-20.wav",
+   "size": 957054,
+   "sha256": "f03a17ed09eeba5a0fa1fc12d1d2cfcd6d62c2e16f971778403fe61a5e2fe711",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-21.wav",
+   "size": 922930,
+   "sha256": "4fafe9465a9efb7c59dd1223ad11a8002751f1715f050ae24aa8fea07bd1a087",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-22.wav",
+   "size": 874938,
+   "sha256": "cd4e8cec8c7de5866986de78dfc05d16c9833892c1f158c8d9279126cc83b4af",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-23.wav",
+   "size": 961426,
+   "sha256": "383cd34dd6cb9a02d39ad3fff30a788d368faedf32b4a1bbbe2c264af88ee6c2",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-24.wav",
+   "size": 978162,
+   "sha256": "6c8f1cc8c8bc401c90316daf990b587be718e647164b0f780a26dae4878d697c",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-25.wav",
+   "size": 842630,
+   "sha256": "51db57bb7a4b4fe3f8d932a7f1497378ad91e6088857c2a54bfc7d67012484ad",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-26.wav",
+   "size": 898110,
+   "sha256": "63a19234ae24fe2f51c268bd43160b15fa292c519c22861e5ff349109e5d20f5",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-27.wav",
+   "size": 917326,
+   "sha256": "855a14290440aa9c23072980a716b9af5742ac70e2d245be91dc4c1f714ebd93",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-28.wav",
+   "size": 987678,
+   "sha256": "0b0925f18e9cf448e3a7f2c974320aeec6a54c34d5d1e8008f55d40dd416e08c",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-29.wav",
+   "size": 1133806,
+   "sha256": "7e2b35ba8c5c5a533da098078865b44194db1691acde381e87d2b3579da7ec4b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-30.wav",
+   "size": 1032442,
+   "sha256": "1b347c52f27b332a59294834e1d88c27ba881391f4a32db9263fbfa8d526271b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-31.wav",
+   "size": 835242,
+   "sha256": "3a20fd1041e1d64d4740ba19db76f191894fb504ce1fa6f98df4b33137e6c643",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-32.wav",
+   "size": 1757890,
+   "sha256": "ecfdabfa7ac6d9eec122167008e9bfea26a63d52f8cddb8f1a307ae5c5f54d17",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-33.wav",
+   "size": 836934,
+   "sha256": "62be07043718a037364c8181b57c9e035e19a826a96b7d1e55b11203d8e5ebb3",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-34.wav",
+   "size": 704202,
+   "sha256": "7ef5a8ea8003a074b84408e5704279fda78f0dd773f93406cccea3e8ce9615a0",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/pace-review-r2/voice-mix-reuse/voice-35.wav",
+   "size": 1242302,
+   "sha256": "18d97024fab57ea15661ed012af26de6e5b33f62f338aa509ab3ea8147b7c0cb",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-00.wav",
+   "size": 1057630,
+   "sha256": "273826f30338fb86738d966cd271932e50dd0b02c3b89f1e11e0283cdfb35b9c",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-01.wav",
+   "size": 1656086,
+   "sha256": "8fc52fa6c8317f5a7007534963a0765f7b77000a5b52f66ad0bdf90ecae7ff4f",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-02.wav",
+   "size": 908806,
+   "sha256": "8c77c4ee33522ee7f67b5ac575c20420a24633ed6090a53a57ec31f275bf2a55",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-03.wav",
+   "size": 1299190,
+   "sha256": "359991f874947d81e988f5ae3731d3fe743b6fd6d3db90cf5793130df868ef83",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-04.wav",
+   "size": 2271110,
+   "sha256": "022a1e1b3cb164b0a7d02662647455f638ca2cb9da61c07f24e2e2e2e669bd87",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-05.wav",
+   "size": 1325414,
+   "sha256": "3699cb0ed69b294d1dbcd7c654e912bbbfe79b172248cb428195b97a471a7cc6",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-06.wav",
+   "size": 519926,
+   "sha256": "2b0a74cb8c8662a9ede52ad2b72fd550a06899e15f64027d92c0619cc545a6da",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-07.wav",
+   "size": 379230,
+   "sha256": "c4c80b9abe8b01fa03605b0db3424ddb0e85f879e48c83591da5c0bf1b6f929e",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-08.wav",
+   "size": 714214,
+   "sha256": "10d7a613be1009d2fba378f0858125d970244c6c8c9242bca70c052cd15c0f46",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-09.wav",
+   "size": 768302,
+   "sha256": "1d1a1921d9d5e657249d4c4b898e0508e77777a72c565aa96c37a784d7d274cf",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-10.wav",
+   "size": 298686,
+   "sha256": "4c8267cf250dee4361e555129b10c64cabf0b18c3e816b69a714f842ab24fcc2",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-11.wav",
+   "size": 316854,
+   "sha256": "97231434676d4432cf05fedec7eec7f30957564d3aa79d78581b27b33df01491",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-12.wav",
+   "size": 340302,
+   "sha256": "6ae0cf77981dcdec90b363da4a65afd8029a31126bf869370da30a7d468d064d",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-13.wav",
+   "size": 799942,
+   "sha256": "d9a699a2c784aef31cc53e19e5a2a7b5b90255daff27d0d689509c146120aa90",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-14.wav",
+   "size": 2380702,
+   "sha256": "e5d28239aa7986bf0d3767d541a88aa744b41a11eb0d2fb32b2f3e4e1b7fb2ec",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-15.wav",
+   "size": 732678,
+   "sha256": "b409aaa0597f93533fde99fbfa85a981947e10d0ca1d0d2550315b4127b03ab5",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-16.wav",
+   "size": 870958,
+   "sha256": "91c8dc9d4dcb16a1dc1e14d468f5c4aec25e466fa7a80ba0e70b22ee7d93502e",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-17.wav",
+   "size": 931694,
+   "sha256": "9a95f1ff5bcadd38c36d9943ac465acd9cc6a93509bab726c126c5bb27e96e2b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-18.wav",
+   "size": 904534,
+   "sha256": "6e90846aa38f4375836d8b979c802a9c1a4d9014219f64b9f0ea720e11412cf5",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-19.wav",
+   "size": 1022918,
+   "sha256": "3de252a7601bd5a8b5f7ec9b2fec0d371ebc9d1309901ef9cd3b11090362882e",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-20.wav",
+   "size": 959294,
+   "sha256": "9f5563b3f229e967c50fac2b9adb45b336e5f440db978452f61d440298fe29ce",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-21.wav",
+   "size": 924486,
+   "sha256": "080550590bf7c9ca3bec51bcbd8b6669d9946c13e4dcea93225fcba4121056bf",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-22.wav",
+   "size": 875694,
+   "sha256": "8babaa8fe01cb0fa2ca57a355975d7bcf857f9489496c161d4de696ffe2db619",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-23.wav",
+   "size": 963398,
+   "sha256": "755713779032b352f4197f40f8bca8440c9bc1ddfe8e4fe26e65711afd702c3d",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-24.wav",
+   "size": 978478,
+   "sha256": "f8c4a4bd867ea3328baad0a2e2add408e714921f408e2d7c7e34715b5e096964",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-25.wav",
+   "size": 843438,
+   "sha256": "07be2e641bb5009df936f401491dbff0c52c9b444c5f456c35a31367680c65d0",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-26.wav",
+   "size": 899638,
+   "sha256": "9a802176e7cfd442bdaefd593f928f49ffec0c4928a799d767cf3fb0a08a0d6d",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-27.wav",
+   "size": 918590,
+   "sha256": "c0b269caf24ebc6aa3585132f94ea72da5b9cdbfae0f998c689a2e1046dc7cc8",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-28.wav",
+   "size": 989094,
+   "sha256": "b9b3535a13c645a682b753707941f119981d0c0915a5e847dfbb25fac8c6f6d7",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-29.wav",
+   "size": 1134358,
+   "sha256": "8c356f7c5fe8b2e29aca9ad3f508360ba99da52dd484703b0a55ae0f0807f5fd",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-30.wav",
+   "size": 1033278,
+   "sha256": "4e1ba16dcdfb8b4bd95c74d084d6ae8eb81dc1a5d21a9b297728995ea562dfd5",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-31.wav",
+   "size": 837606,
+   "sha256": "ef0976988e943975b26046d49acefe33df5f6db30e75ce2eb17442a9b45062c1",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-32.wav",
+   "size": 1760206,
+   "sha256": "46a7e9c3aa2b17e312c9f97fe35931b648fbd0cb519c06a242e745594524c329",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-33.wav",
+   "size": 837350,
+   "sha256": "d9ba4561d0f2436bd58ec0c0a025adce751ee812bbce18e42b70572799b7ee2b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-34.wav",
+   "size": 706334,
+   "sha256": "0eb089624e602a691a543ebcc4418a4883a9c8f27e98662f06b7be7baf4bf5b2",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/trimmed-35.wav",
+   "size": 1243214,
+   "sha256": "8ae0971336fde67162a42382c5ee6aa8c6a9a97c7e4aab56654ef134eacdad7d",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-00.wav",
+   "size": 1056682,
+   "sha256": "2f9914533047912bb3baa83a8996a451be0b8c17ea3c30da7b1d64efb13cc27d",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-01.wav",
+   "size": 1655750,
+   "sha256": "90c9d56fb36f43d1304f4a4d299d654cc33b753e31263ba051358b0c8b66faf1",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-02.wav",
+   "size": 908058,
+   "sha256": "0e26c9727ccb71e1d6c656668afcf8e134af552e107e6b5f2603ed8261b83a75",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-03.wav",
+   "size": 1298150,
+   "sha256": "1978404258f04978a2174af47c31600a9af4acf0d4ad19b368b51267a7846bc8",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-04.wav",
+   "size": 2270258,
+   "sha256": "563f052202dc398f0a8d5c7507280810a6a1c5cfbfe65d6b26b56ed9506ce036",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-05.wav",
+   "size": 1324358,
+   "sha256": "4f0fc22eb3409698b787141ba3d49cc211c188c29078ad49797cad1917e6ecf7",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-06.wav",
+   "size": 517850,
+   "sha256": "6d82dcb5dd2abdfb1715e3767ce20d27728d7a3bfb70038ae301f2e2cd09551e",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-07.wav",
+   "size": 376774,
+   "sha256": "19bb2d6bc75a23e10bcfb5ae29b66089751484c64c6a0d762af4604dff03ab57",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-08.wav",
+   "size": 713370,
+   "sha256": "c190f35c0dd837c34ff4efd9c882e6995dc8d3bee157f57a10b89611a5d83e1a",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-09.wav",
+   "size": 767322,
+   "sha256": "752456bf5cef1658b1f530fc3ab83dd84db3605fcd3e68157a5245457f6c1135",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-10.wav",
+   "size": 297694,
+   "sha256": "2c1de0725ed52a70db89cef83c2ef7ea90ad8418ef0b5642b3d6f1274762394e",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-11.wav",
+   "size": 315894,
+   "sha256": "7a3c1c2325ecbdfbcf31c58701f4adb50cecf7c7d91f60771c297fc24a1a5430",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-12.wav",
+   "size": 339978,
+   "sha256": "79e020de4a00e99185839e986e687bb7e0a42f6cb960b7214cf0507f258c1f81",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-13.wav",
+   "size": 797762,
+   "sha256": "8e30decfce3ce6f3d1881932c2254dce6644a469ed155ba21ffe308fcb699d5d",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-14.wav",
+   "size": 2380022,
+   "sha256": "106c9da3e0d15dfb2e3f2709b3996abde239a21922ef194da46564cacaffc5f3",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-15.wav",
+   "size": 731950,
+   "sha256": "52327bb89f3835b9528767f1ed7559be9916845dc3dbe2679a27d64e17c54d27",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-16.wav",
+   "size": 868766,
+   "sha256": "127c2481b49a74df764e3d7a1a71f4c63659b1094e9645cd1def67e187f02d36",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-17.wav",
+   "size": 929562,
+   "sha256": "a80c3da3038353427f62be869eb06342da9ddad0cf0213d73ac682aecb64a330",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-18.wav",
+   "size": 904146,
+   "sha256": "412d63ce122f5d5ad4eee45361820b3291c1c7a056c6e2423e2c3fc059315ff2",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-19.wav",
+   "size": 1021682,
+   "sha256": "7a80238e26de65a573a3c3345c030e7b072679f3d1ee76f3921513d4cef1b1a4",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-20.wav",
+   "size": 957054,
+   "sha256": "f03a17ed09eeba5a0fa1fc12d1d2cfcd6d62c2e16f971778403fe61a5e2fe711",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-21.wav",
+   "size": 922930,
+   "sha256": "4fafe9465a9efb7c59dd1223ad11a8002751f1715f050ae24aa8fea07bd1a087",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-22.wav",
+   "size": 874938,
+   "sha256": "cd4e8cec8c7de5866986de78dfc05d16c9833892c1f158c8d9279126cc83b4af",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-23.wav",
+   "size": 961426,
+   "sha256": "383cd34dd6cb9a02d39ad3fff30a788d368faedf32b4a1bbbe2c264af88ee6c2",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-24.wav",
+   "size": 978162,
+   "sha256": "6c8f1cc8c8bc401c90316daf990b587be718e647164b0f780a26dae4878d697c",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-25.wav",
+   "size": 842630,
+   "sha256": "51db57bb7a4b4fe3f8d932a7f1497378ad91e6088857c2a54bfc7d67012484ad",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-26.wav",
+   "size": 898110,
+   "sha256": "63a19234ae24fe2f51c268bd43160b15fa292c519c22861e5ff349109e5d20f5",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-27.wav",
+   "size": 917326,
+   "sha256": "855a14290440aa9c23072980a716b9af5742ac70e2d245be91dc4c1f714ebd93",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-28.wav",
+   "size": 987678,
+   "sha256": "0b0925f18e9cf448e3a7f2c974320aeec6a54c34d5d1e8008f55d40dd416e08c",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-29.wav",
+   "size": 1133806,
+   "sha256": "7e2b35ba8c5c5a533da098078865b44194db1691acde381e87d2b3579da7ec4b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-30.wav",
+   "size": 1032442,
+   "sha256": "1b347c52f27b332a59294834e1d88c27ba881391f4a32db9263fbfa8d526271b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-31.wav",
+   "size": 835242,
+   "sha256": "3a20fd1041e1d64d4740ba19db76f191894fb504ce1fa6f98df4b33137e6c643",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-32.wav",
+   "size": 1757890,
+   "sha256": "ecfdabfa7ac6d9eec122167008e9bfea26a63d52f8cddb8f1a307ae5c5f54d17",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-33.wav",
+   "size": 836934,
+   "sha256": "62be07043718a037364c8181b57c9e035e19a826a96b7d1e55b11203d8e5ebb3",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-34.wav",
+   "size": 704202,
+   "sha256": "7ef5a8ea8003a074b84408e5704279fda78f0dd773f93406cccea3e8ce9615a0",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r1/voice-35.wav",
+   "size": 1242302,
+   "sha256": "18d97024fab57ea15661ed012af26de6e5b33f62f338aa509ab3ea8147b7c0cb",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-00.wav",
+   "size": 1057630,
+   "sha256": "273826f30338fb86738d966cd271932e50dd0b02c3b89f1e11e0283cdfb35b9c",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-01.wav",
+   "size": 1656086,
+   "sha256": "8fc52fa6c8317f5a7007534963a0765f7b77000a5b52f66ad0bdf90ecae7ff4f",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-02.wav",
+   "size": 908806,
+   "sha256": "8c77c4ee33522ee7f67b5ac575c20420a24633ed6090a53a57ec31f275bf2a55",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-03.wav",
+   "size": 1299190,
+   "sha256": "359991f874947d81e988f5ae3731d3fe743b6fd6d3db90cf5793130df868ef83",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-04.wav",
+   "size": 2271110,
+   "sha256": "022a1e1b3cb164b0a7d02662647455f638ca2cb9da61c07f24e2e2e2e669bd87",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-05.wav",
+   "size": 1325414,
+   "sha256": "3699cb0ed69b294d1dbcd7c654e912bbbfe79b172248cb428195b97a471a7cc6",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-06.wav",
+   "size": 519926,
+   "sha256": "2b0a74cb8c8662a9ede52ad2b72fd550a06899e15f64027d92c0619cc545a6da",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-07.wav",
+   "size": 379230,
+   "sha256": "c4c80b9abe8b01fa03605b0db3424ddb0e85f879e48c83591da5c0bf1b6f929e",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-08.wav",
+   "size": 714214,
+   "sha256": "10d7a613be1009d2fba378f0858125d970244c6c8c9242bca70c052cd15c0f46",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-09.wav",
+   "size": 768302,
+   "sha256": "1d1a1921d9d5e657249d4c4b898e0508e77777a72c565aa96c37a784d7d274cf",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-10.wav",
+   "size": 298686,
+   "sha256": "4c8267cf250dee4361e555129b10c64cabf0b18c3e816b69a714f842ab24fcc2",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-11.wav",
+   "size": 316854,
+   "sha256": "97231434676d4432cf05fedec7eec7f30957564d3aa79d78581b27b33df01491",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-12.wav",
+   "size": 340302,
+   "sha256": "6ae0cf77981dcdec90b363da4a65afd8029a31126bf869370da30a7d468d064d",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-13.wav",
+   "size": 799942,
+   "sha256": "d9a699a2c784aef31cc53e19e5a2a7b5b90255daff27d0d689509c146120aa90",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-14.wav",
+   "size": 2380702,
+   "sha256": "e5d28239aa7986bf0d3767d541a88aa744b41a11eb0d2fb32b2f3e4e1b7fb2ec",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-15.wav",
+   "size": 732678,
+   "sha256": "b409aaa0597f93533fde99fbfa85a981947e10d0ca1d0d2550315b4127b03ab5",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-16.wav",
+   "size": 870958,
+   "sha256": "91c8dc9d4dcb16a1dc1e14d468f5c4aec25e466fa7a80ba0e70b22ee7d93502e",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-17.wav",
+   "size": 931694,
+   "sha256": "9a95f1ff5bcadd38c36d9943ac465acd9cc6a93509bab726c126c5bb27e96e2b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-18.wav",
+   "size": 904534,
+   "sha256": "6e90846aa38f4375836d8b979c802a9c1a4d9014219f64b9f0ea720e11412cf5",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-19.wav",
+   "size": 1022918,
+   "sha256": "3de252a7601bd5a8b5f7ec9b2fec0d371ebc9d1309901ef9cd3b11090362882e",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-20.wav",
+   "size": 959294,
+   "sha256": "9f5563b3f229e967c50fac2b9adb45b336e5f440db978452f61d440298fe29ce",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-21.wav",
+   "size": 924486,
+   "sha256": "080550590bf7c9ca3bec51bcbd8b6669d9946c13e4dcea93225fcba4121056bf",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-22.wav",
+   "size": 875694,
+   "sha256": "8babaa8fe01cb0fa2ca57a355975d7bcf857f9489496c161d4de696ffe2db619",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-23.wav",
+   "size": 963398,
+   "sha256": "755713779032b352f4197f40f8bca8440c9bc1ddfe8e4fe26e65711afd702c3d",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-24.wav",
+   "size": 978478,
+   "sha256": "f8c4a4bd867ea3328baad0a2e2add408e714921f408e2d7c7e34715b5e096964",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-25.wav",
+   "size": 843438,
+   "sha256": "07be2e641bb5009df936f401491dbff0c52c9b444c5f456c35a31367680c65d0",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-26.wav",
+   "size": 899638,
+   "sha256": "9a802176e7cfd442bdaefd593f928f49ffec0c4928a799d767cf3fb0a08a0d6d",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-27.wav",
+   "size": 918590,
+   "sha256": "c0b269caf24ebc6aa3585132f94ea72da5b9cdbfae0f998c689a2e1046dc7cc8",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-28.wav",
+   "size": 989094,
+   "sha256": "b9b3535a13c645a682b753707941f119981d0c0915a5e847dfbb25fac8c6f6d7",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-29.wav",
+   "size": 1134358,
+   "sha256": "8c356f7c5fe8b2e29aca9ad3f508360ba99da52dd484703b0a55ae0f0807f5fd",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-30.wav",
+   "size": 1033278,
+   "sha256": "4e1ba16dcdfb8b4bd95c74d084d6ae8eb81dc1a5d21a9b297728995ea562dfd5",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-31.wav",
+   "size": 837606,
+   "sha256": "ef0976988e943975b26046d49acefe33df5f6db30e75ce2eb17442a9b45062c1",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-32.wav",
+   "size": 1760206,
+   "sha256": "46a7e9c3aa2b17e312c9f97fe35931b648fbd0cb519c06a242e745594524c329",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-33.wav",
+   "size": 837350,
+   "sha256": "d9ba4561d0f2436bd58ec0c0a025adce751ee812bbce18e42b70572799b7ee2b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-34.wav",
+   "size": 706334,
+   "sha256": "0eb089624e602a691a543ebcc4418a4883a9c8f27e98662f06b7be7baf4bf5b2",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/trimmed-35.wav",
+   "size": 1243214,
+   "sha256": "8ae0971336fde67162a42382c5ee6aa8c6a9a97c7e4aab56654ef134eacdad7d",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-00.wav",
+   "size": 1056682,
+   "sha256": "2f9914533047912bb3baa83a8996a451be0b8c17ea3c30da7b1d64efb13cc27d",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-01.wav",
+   "size": 1655750,
+   "sha256": "90c9d56fb36f43d1304f4a4d299d654cc33b753e31263ba051358b0c8b66faf1",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-02.wav",
+   "size": 908058,
+   "sha256": "0e26c9727ccb71e1d6c656668afcf8e134af552e107e6b5f2603ed8261b83a75",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-03.wav",
+   "size": 1298150,
+   "sha256": "1978404258f04978a2174af47c31600a9af4acf0d4ad19b368b51267a7846bc8",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-04.wav",
+   "size": 2270258,
+   "sha256": "563f052202dc398f0a8d5c7507280810a6a1c5cfbfe65d6b26b56ed9506ce036",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-05.wav",
+   "size": 1324358,
+   "sha256": "4f0fc22eb3409698b787141ba3d49cc211c188c29078ad49797cad1917e6ecf7",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-06.wav",
+   "size": 517850,
+   "sha256": "6d82dcb5dd2abdfb1715e3767ce20d27728d7a3bfb70038ae301f2e2cd09551e",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-07.wav",
+   "size": 376774,
+   "sha256": "19bb2d6bc75a23e10bcfb5ae29b66089751484c64c6a0d762af4604dff03ab57",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-08.wav",
+   "size": 713370,
+   "sha256": "c190f35c0dd837c34ff4efd9c882e6995dc8d3bee157f57a10b89611a5d83e1a",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-09.wav",
+   "size": 767322,
+   "sha256": "752456bf5cef1658b1f530fc3ab83dd84db3605fcd3e68157a5245457f6c1135",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-10.wav",
+   "size": 297694,
+   "sha256": "2c1de0725ed52a70db89cef83c2ef7ea90ad8418ef0b5642b3d6f1274762394e",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-11.wav",
+   "size": 315894,
+   "sha256": "7a3c1c2325ecbdfbcf31c58701f4adb50cecf7c7d91f60771c297fc24a1a5430",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-12.wav",
+   "size": 339978,
+   "sha256": "79e020de4a00e99185839e986e687bb7e0a42f6cb960b7214cf0507f258c1f81",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-13.wav",
+   "size": 797762,
+   "sha256": "8e30decfce3ce6f3d1881932c2254dce6644a469ed155ba21ffe308fcb699d5d",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-14.wav",
+   "size": 2380022,
+   "sha256": "106c9da3e0d15dfb2e3f2709b3996abde239a21922ef194da46564cacaffc5f3",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-15.wav",
+   "size": 731950,
+   "sha256": "52327bb89f3835b9528767f1ed7559be9916845dc3dbe2679a27d64e17c54d27",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-16.wav",
+   "size": 868766,
+   "sha256": "127c2481b49a74df764e3d7a1a71f4c63659b1094e9645cd1def67e187f02d36",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-17.wav",
+   "size": 929562,
+   "sha256": "a80c3da3038353427f62be869eb06342da9ddad0cf0213d73ac682aecb64a330",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-18.wav",
+   "size": 904146,
+   "sha256": "412d63ce122f5d5ad4eee45361820b3291c1c7a056c6e2423e2c3fc059315ff2",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-19.wav",
+   "size": 1021682,
+   "sha256": "7a80238e26de65a573a3c3345c030e7b072679f3d1ee76f3921513d4cef1b1a4",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-20.wav",
+   "size": 957054,
+   "sha256": "f03a17ed09eeba5a0fa1fc12d1d2cfcd6d62c2e16f971778403fe61a5e2fe711",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-21.wav",
+   "size": 922930,
+   "sha256": "4fafe9465a9efb7c59dd1223ad11a8002751f1715f050ae24aa8fea07bd1a087",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-22.wav",
+   "size": 874938,
+   "sha256": "cd4e8cec8c7de5866986de78dfc05d16c9833892c1f158c8d9279126cc83b4af",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-23.wav",
+   "size": 961426,
+   "sha256": "383cd34dd6cb9a02d39ad3fff30a788d368faedf32b4a1bbbe2c264af88ee6c2",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-24.wav",
+   "size": 978162,
+   "sha256": "6c8f1cc8c8bc401c90316daf990b587be718e647164b0f780a26dae4878d697c",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-25.wav",
+   "size": 842630,
+   "sha256": "51db57bb7a4b4fe3f8d932a7f1497378ad91e6088857c2a54bfc7d67012484ad",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-26.wav",
+   "size": 898110,
+   "sha256": "63a19234ae24fe2f51c268bd43160b15fa292c519c22861e5ff349109e5d20f5",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-27.wav",
+   "size": 917326,
+   "sha256": "855a14290440aa9c23072980a716b9af5742ac70e2d245be91dc4c1f714ebd93",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-28.wav",
+   "size": 987678,
+   "sha256": "0b0925f18e9cf448e3a7f2c974320aeec6a54c34d5d1e8008f55d40dd416e08c",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-29.wav",
+   "size": 1133806,
+   "sha256": "7e2b35ba8c5c5a533da098078865b44194db1691acde381e87d2b3579da7ec4b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-30.wav",
+   "size": 1032442,
+   "sha256": "1b347c52f27b332a59294834e1d88c27ba881391f4a32db9263fbfa8d526271b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-31.wav",
+   "size": 835242,
+   "sha256": "3a20fd1041e1d64d4740ba19db76f191894fb504ce1fa6f98df4b33137e6c643",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-32.wav",
+   "size": 1757890,
+   "sha256": "ecfdabfa7ac6d9eec122167008e9bfea26a63d52f8cddb8f1a307ae5c5f54d17",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-33.wav",
+   "size": 836934,
+   "sha256": "62be07043718a037364c8181b57c9e035e19a826a96b7d1e55b11203d8e5ebb3",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-34.wav",
+   "size": 704202,
+   "sha256": "7ef5a8ea8003a074b84408e5704279fda78f0dd773f93406cccea3e8ce9615a0",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/voice-mix-r2/voice-35.wav",
+   "size": 1242302,
+   "sha256": "18d97024fab57ea15661ed012af26de6e5b33f62f338aa509ab3ea8147b7c0cb",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-00.mp4",
+   "size": 335495,
+   "sha256": "7d7247f256e5ebce00c2883065b7c3f6288fd5d4ca4dcefd43832bfdc60d47b2",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-01.mp4",
+   "size": 8471083,
+   "sha256": "066bc0b76908fb076036e723e5d4e990333ef08f3f1c8451201880b835e49b6b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-02.mp4",
+   "size": 320282,
+   "sha256": "f665910af61b1cd41eb8a89c312472c6afcd06589fa0b3b1dd43e685cf1f0ed6",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-03.mp4",
+   "size": 352588,
+   "sha256": "55c14651fbbde98d8528ec57000c8a651898f6f4758a2e8006c01c2ec703f6bf",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-04.mp4",
+   "size": 527803,
+   "sha256": "e70cde073fa6ae961ce86ffb55d914d644fbec751feb16b2da2d6092ba1a5f23",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-05.mp4",
+   "size": 5752297,
+   "sha256": "1f529b5d3ce6ae63cd1af0956f8a134d1ed3d5d871f3a0667cb927f1b39cc1d4",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-06.mp4",
+   "size": 971733,
+   "sha256": "fa9e9e3d3bda99cbef1c8407863a7768a8a4dfacb7b9b52bd9edd45814511cc2",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-07.mp4",
+   "size": 1496762,
+   "sha256": "51754360eaa4e516d20d9c0b4852d1ae312e1b578cbacb1d3dfbd104dc03844b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-08.mp4",
+   "size": 1788225,
+   "sha256": "d70c440123ec31b837ce70044c6c7a214f5bb5bfd3c52e8bd4fdee63e1251cfe",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-09.mp4",
+   "size": 2561995,
+   "sha256": "8a62d8059261e3831b97c8a4a111be9b41342438d6654c2bb4d38d2da353ac65",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-10.mp4",
+   "size": 3353644,
+   "sha256": "96e60217c6754ec9a68b5d07f39ba64ff0ce1f425c61bca1cc3d5929619e7aef",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-11.mp4",
+   "size": 1897669,
+   "sha256": "b25bfa458e6a71199eb23ee8c01371839228717d16dd5d70f364e6708bbdada1",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-12.mp4",
+   "size": 1853676,
+   "sha256": "ff68425e4e1c2ac034267fa4d71600d125bff7d253e0a51b3ce719ae501b158d",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-13.mp4",
+   "size": 1599522,
+   "sha256": "ade5dfb52e78d9b7f57399d55790a037806df0fdff16844fa344e228d7e844ae",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-14.mp4",
+   "size": 3521907,
+   "sha256": "ee5686e2ea0eef9df4d6f0e6e93697e5aa948649ab1c22f605fe9810be492fca",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-15.mp4",
+   "size": 140786,
+   "sha256": "a7114df9900d9345cd74f30b3036d5770e9a494ac5d1cb80d32b490b0cd801d8",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-16.mp4",
+   "size": 141625,
+   "sha256": "d72324813e6a862ae4db3eb4fd495b36ca3c8ff7213d58d9cb7ff96b9a14fea3",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-17.mp4",
+   "size": 141520,
+   "sha256": "dd923cb22a008a8340b21bb0a571f0cf33db2d14f6cbfb2acb90258b1e533d27",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-18.mp4",
+   "size": 173132,
+   "sha256": "c273219827a7707ce98fe8e26baeb02e9c016e3325b10ee823d3a5300ff3661e",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-19.mp4",
+   "size": 186014,
+   "sha256": "73f75d2b9e2d2b4b71545af21ade5ef9a20151ca06061336ead1d1d1e47da618",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-20.mp4",
+   "size": 152490,
+   "sha256": "681fdbe1e8847c856b5a9b362d8b747ac509d4777bbdc2867f44ea42c3cd8d31",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-21.mp4",
+   "size": 157211,
+   "sha256": "390164568084979af020ae00342d69708f63e8fc672c6009e43a17a845c9d584",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-22.mp4",
+   "size": 292480,
+   "sha256": "d0be42fcf6abb259c9dfa8d991c4fc2e34c30355ae294868387cd757eaf7b384",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-23.mp4",
+   "size": 244224,
+   "sha256": "512df861b57d18264cf98cf8e7ed3a9a0235b5070c46447e50e523e00a82850a",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-24.mp4",
+   "size": 225349,
+   "sha256": "fd44b9d5815b42e09aa8ab1d90a0235d73d5385e746e0c1080e071cef4426fd5",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-25.mp4",
+   "size": 222952,
+   "sha256": "24c4419277d179759ecaa690f801ad65671aa810e7656d1452ff8308446fc607",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-26.mp4",
+   "size": 252645,
+   "sha256": "11bd12f7a23a594112611553ac1364d2aca9d087a2cfa289f620081a69bab654",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-27.mp4",
+   "size": 223774,
+   "sha256": "6773dff4c70e828bdc0e4c9e0901d302ec3967ae5e7c6934568b9371b62d0188",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-28.mp4",
+   "size": 215524,
+   "sha256": "944978a909acaf61d7f2d07caa4f7795d000fb6a93eb3777d8e9a4594aea6e38",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-29.mp4",
+   "size": 227398,
+   "sha256": "1dfa0f7e046b18b9df24f9149292e86ca68b38fc20959e0848bf6066f0cb3915",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-30.mp4",
+   "size": 245597,
+   "sha256": "0b90b174a535d2dfadfaa5db148e7c1677a731f173b486cfec2560f9fba99531",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-31.mp4",
+   "size": 250242,
+   "sha256": "91258ed48495f36a3b0e950f4b787291e6373f843a547cb1ebcf5d85b45b42d8",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-32.mp4",
+   "size": 253907,
+   "sha256": "18d1fde2e20a3942ebf0d7804c17dfeabd42ab8153830fc5dcb885b263fb9999",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-33.mp4",
+   "size": 272305,
+   "sha256": "6850e33725e45c39ee166dcb64dd7271f742117c3352410e6a0dbe4ef015012a",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-34.mp4",
+   "size": 231828,
+   "sha256": "d2b06f79d5c69b6d6448f2a4384367d86f3592ca4b5f73dd75fb9a36cfbac161",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-35.mp4",
+   "size": 250403,
+   "sha256": "cbab6e78bda66523f452a82434c7cda4747cb233aa8ad93c9f194279c9cc6306",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-36.mp4",
+   "size": 245648,
+   "sha256": "d4b1d3686a44c73160bff4225df63b0aa07217fc1e723855f797214fc18d267f",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-37.mp4",
+   "size": 229013,
+   "sha256": "cc85731c1634ca221ecd1235f3d1e058153652f0971df2bd3a51b914fa74cecb",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-38.mp4",
+   "size": 246513,
+   "sha256": "381b0666e02c4cad886d65565587d4209024a3f1c5a7302cda7a548c37ac2e55",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-39.mp4",
+   "size": 577185,
+   "sha256": "56d6e3dbbd3c924839748c5dc7eb0899c0a6d8c1f4b15f778d08de82f06d3a55",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-40.mp4",
+   "size": 623974,
+   "sha256": "5ca6b63dfaf602e0b903688ec4fc42ddb628894effcb707cc76b110679f76e41",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-41.mp4",
+   "size": 397798,
+   "sha256": "3eef343db65c57111c292517eb40c9a91cd9211a313064fb65baa1a98083972b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-terrain-seams-20261111-r98/promo-edit-r2/segment-42.mp4",
+   "size": 427094,
+   "sha256": "a00a605a47fdb4678104002ca260eb8f24ed00a452938d96b05119724741cc74",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-00.wav",
+   "size": 949918,
+   "sha256": "18f89584043912e7866b9002061ff73047354eed35920816ea37f87b8caaa09a",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-01.wav",
+   "size": 1645838,
+   "sha256": "4d4cc2defefedd0dcbc0a0bea4c54a6f6977db26a25de3778a72e41a3961d670",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-02.wav",
+   "size": 610678,
+   "sha256": "9eb20f7280316de9ec3c882b05cff2d5cfbbc6d88b8567cf01f8956c480ccd72",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-03.wav",
+   "size": 1081758,
+   "sha256": "bac333f2daca97bcd2e54b20c7f474d5fd8d18593c534e77d95c8c366d8e48bb",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-04.wav",
+   "size": 1692150,
+   "sha256": "badf08894bd3e1d0328bd5830cd4759bc67d417c2db1f08d21dd64941ebbf0c6",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-05.wav",
+   "size": 1171662,
+   "sha256": "946190d0563f473bab554403dd81c95d8247fa50124a320f2d04195e4352704a",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-06.wav",
+   "size": 491814,
+   "sha256": "8dd83f6e95f634a3316040148d7deb6e098f4ca367911aa75b79f0a7bece18bd",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-07.wav",
+   "size": 352422,
+   "sha256": "86d3a574f4a8ce40cd1d651820f74bdaac704a54d701168227d1298c7a7d4332",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-08.wav",
+   "size": 648342,
+   "sha256": "3d8c39ceb72993a020f96ac882575d61eed6e4b6b594d37bbb9208ea7d4da994",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-09.wav",
+   "size": 562206,
+   "sha256": "d14aa291c3cdcba6ece4a4248e9ed9588cbf31f59fecdc6897cc4b1fc898f4be",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-10.wav",
+   "size": 336422,
+   "sha256": "6c17bd7a10197bf7173337ee80f34f174d55f752033a161abbab236d12fdd914",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-11.wav",
+   "size": 372542,
+   "sha256": "27e3ce2dba2461cf2bbf21f5153c7b439c4fa864b948c979efc5a5ed1364ddeb",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-12.wav",
+   "size": 313166,
+   "sha256": "1a92d8b80bb866ce08ef4e9d5631d22136f60223a4cf19cf21943d08e36cfe28",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-13.wav",
+   "size": 925126,
+   "sha256": "b398165ca02cf0c28994d2bd3f9e2697d4b76584d500239cb74f85e9a82f58de",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-14.wav",
+   "size": 1888294,
+   "sha256": "27ca8fb4d37b08d89534e9040d6ab77e0bcc82ed7c14d5ccc0144f30227625b4",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-15.wav",
+   "size": 846134,
+   "sha256": "0e7cbdbaa165abb003a3d2c078ea57b843995d1513f08f2500bfdd08faaf468e",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-16.wav",
+   "size": 1093590,
+   "sha256": "93cf735377079c2271f3046c9b7bf69f2189936e4f4abf3027693fad03d18f94",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-17.wav",
+   "size": 979158,
+   "sha256": "f450bdae79324b7306580dc7079854ebf726a5fc42ce2531592f2425516b6192",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-18.wav",
+   "size": 843910,
+   "sha256": "ea387df001e97b1ec7e68f968fa8f1376cb895b163dcf09996f3e39a45b71895",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-19.wav",
+   "size": 1256982,
+   "sha256": "0a18b288f31acd42a620ab2a030869f251556702f2c714e479248b050eb78d19",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-20.wav",
+   "size": 1326942,
+   "sha256": "940854775183ec90a18f6875963bc8fee1d0baf91c31ace6f65833a20892e155",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-21.wav",
+   "size": 933462,
+   "sha256": "bbf4e5d5580512955cd6806bc7afa4ef2f6e51b280210d19b2e748205998df94",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-22.wav",
+   "size": 711166,
+   "sha256": "a714aa7133faa7886f2d71f2c68bf022693be01c2fbb39256a64ffab8015a462",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-23.wav",
+   "size": 1631214,
+   "sha256": "ba68a79c9d8d80e2d33c1aeb572de3fa0e7c31de78687e4b4031e2abcc7da700",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-24.wav",
+   "size": 1002910,
+   "sha256": "164aa5160909ac56a8c83409769f4202e937b593d9df026794fa0e17a147860b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-25.wav",
+   "size": 880534,
+   "sha256": "94ca306870086c0b3c5fdb15a0de2e1467b81b188855ab8cdfc172213674e1ad",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-26.wav",
+   "size": 1081526,
+   "sha256": "8fe23b0b9b216b2308f54a2e772301a91cca05ae99a4d07123836de1df8afd95",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-27.wav",
+   "size": 873118,
+   "sha256": "c7810962bc008cc7aefb298eeb521071d3b2b380be10d7499bffe6b7debd03b5",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-28.wav",
+   "size": 1179846,
+   "sha256": "e1251aadfcfd7db2d9860c10e248be8df81c7daf5377ac6140556992099d7c11",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-29.wav",
+   "size": 952654,
+   "sha256": "fc3958a0fd599057f6c50386932a2818fcf350c37c9e5dadef726eb8918778dd",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-30.wav",
+   "size": 819478,
+   "sha256": "4f278c274994c636347b144931e061e1151e2ce8b5dafd853c94df7b3565e5df",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-31.wav",
+   "size": 800190,
+   "sha256": "5084e1215175173a89143e29bc02fd5b18279192e4c8db8e27e5cad340106d63",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-32.wav",
+   "size": 1906806,
+   "sha256": "81787787a4ceb8bf9e704be824c765a87b089b811f97555648e44fd1c7f61873",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-33.wav",
+   "size": 795622,
+   "sha256": "0caf7a4f09c63109e1fa0220686c74e57aeed245f507422013899311e25946e2",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-34.wav",
+   "size": 729374,
+   "sha256": "e15a1eab1d77dfb7ff658fd1f590f21c71b12e179b104bd10d86d61a25d5880b",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/trimmed-35.wav",
+   "size": 1294358,
+   "sha256": "495d5fb7cc2f900b10446539b04e4615e1b2f7ca910f32e35819a351a7b7f0fc",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-00.wav",
+   "size": 949638,
+   "sha256": "eda278e6d8fd37a5da40dfd38c983897622126e422234739ec6de25e5be4b3f6",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-01.wav",
+   "size": 1645546,
+   "sha256": "402bbc621bda981d6bae70c0acfa0605f428c918da6790b78264441766dd61bc",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-02.wav",
+   "size": 610186,
+   "sha256": "aa82516ce4aca5e5f0974dedfa7df933137af3252ca0c5690bb8c9abbfaa02de",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-03.wav",
+   "size": 1079922,
+   "sha256": "d25f3a6e162e269c5e1ccedeefd8bb59b7a018de0295ebc0b97407ef836af4bd",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-04.wav",
+   "size": 1688762,
+   "sha256": "ac91d1c5b5fa377252210f8019759c55bad25819686e1f408392f9798c387864",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-05.wav",
+   "size": 1170894,
+   "sha256": "3c7d1e8cc854040b2b5d7c2c9166fb473c4ce8b51f72b8bb110cf5cc0b77c08c",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-06.wav",
+   "size": 491198,
+   "sha256": "7efabdaa6f2ddb19319f14e430af5e5ae536822ae57e68c93d0d1aa038b63360",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-07.wav",
+   "size": 351042,
+   "sha256": "2117cb0d14dd661f08c58ae1ff3f890106dbd9a3320bcad40a5511aae2c57543",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-08.wav",
+   "size": 646334,
+   "sha256": "7c941ce5a23607ccf042003eae3e5539f00ad8b678a79a6b04530f273c4049db",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-09.wav",
+   "size": 560766,
+   "sha256": "ddda9382775e1fac048c909dd4e0fc748e57472c417b4633dcf8da8f136cc4af",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-10.wav",
+   "size": 335162,
+   "sha256": "f044e116aeb57f4988a87d09ffb9ab4219905c0c2ad2e6057ee9429b5e9f4972",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-11.wav",
+   "size": 371402,
+   "sha256": "0825c259b4f2960ff0eeebc4c067ad56aa3bde83a6e17006bd07a71ef0e89c8d",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-12.wav",
+   "size": 312766,
+   "sha256": "65000586b9cdf21bda2d2f9686521222ddc6f421c57f277779ff6cf9d4051fcf",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-13.wav",
+   "size": 923818,
+   "sha256": "2148114c45db50a292e72a24baecd474c5a527d1c65a9b85590c24789b7ee507",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-14.wav",
+   "size": 1887790,
+   "sha256": "048b2a24946fd0fc497c2bba6690dc35d69418d34a4fac5a19e4f6c2ac9930eb",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-15.wav",
+   "size": 845130,
+   "sha256": "52cd103e429b59225c3fd3901ab22d361db5b5e3ef51b4ebe5d9b19ab592e88c",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-16.wav",
+   "size": 1092618,
+   "sha256": "5c87e8c188ac8983601433767a9a1cdc83e5b1c7562fc7b7ef0765ed5ef3f8e9",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-17.wav",
+   "size": 978834,
+   "sha256": "8fc1ae604a403ed91a33eaf801e52ea3c0901b1068eefb6c25b44d2117585ceb",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-18.wav",
+   "size": 842578,
+   "sha256": "50d2a885f7d1d5b86bcb01243cc084aa839c74f5719a6f83cd1d46a80f1100b0",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-19.wav",
+   "size": 1256518,
+   "sha256": "b67cd358ab32fc912a768fe30f2d710395887e75651e3fb57b59433496c96d02",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-20.wav",
+   "size": 1326626,
+   "sha256": "340fb6604cacf750c06204f92f9fd5f94d0cb995ea053453ee2772ed939d2530",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-21.wav",
+   "size": 931678,
+   "sha256": "410b3cd2c0b4bbc2fd1ca5e9b7ecefe3e40901929c326c025a61426c097b68f9",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-22.wav",
+   "size": 709186,
+   "sha256": "189ddc09b62e3a310871a2a0649557efcea4ba67c33308cd191a1001c02842b7",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-23.wav",
+   "size": 1449538,
+   "sha256": "a74b6026fbec0e3ad7131bfbf03488c146eb00253eb95a78f27db2e587522d7e",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-24.wav",
+   "size": 1002450,
+   "sha256": "db2d4761332da920983fe30f177144ce12176637b11d20bfd357b6296bd00c71",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-25.wav",
+   "size": 880150,
+   "sha256": "62134ae9c4a552b45b1f29ec8678b0ff0f60abd0dc6ce1ffb54ef3136dc48845",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-26.wav",
+   "size": 1080926,
+   "sha256": "daa9c7deec3b0665c4a353206d9adf2fb24a9923ba5a21fddbeab00e3056b653",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-27.wav",
+   "size": 869022,
+   "sha256": "6f3e8e6d9bac510d8c7554d448654abb3d5068fb9594c129b9aab99105fc71a0",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-28.wav",
+   "size": 1179246,
+   "sha256": "4de02f0b08845084805ee81774ce130da8c1840681b8af2e7e61c869e249471a",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-29.wav",
+   "size": 951574,
+   "sha256": "a3c5ad14225105821c194fe2a5f3918807e1bad1e7e8746392e36183c73ecb99",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-30.wav",
+   "size": 819254,
+   "sha256": "39615c9274f6677edd5ddacd62ebe4d4c48cf8d9429170c1c1258268780b64cd",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-31.wav",
+   "size": 799326,
+   "sha256": "3352fc2ec9a5d70be6a5c0330e47913977d0b8da33adc61f58c54eed8f3264f9",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-32.wav",
+   "size": 1833930,
+   "sha256": "8998d61f71633b063944f30fa9319c217defc43fd1f62b1f0e8b8cadf75af4e2",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-33.wav",
+   "size": 794750,
+   "sha256": "59e9e914f72d38f7feaa60aae283b3bf8218a87a634a4ec3fb9ae7d1bb23458a",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-34.wav",
+   "size": 728946,
+   "sha256": "4c6a5133f3151e090d7478a000c2e879620faef8911d216577c2ac4a55032075",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-audio-repair-20261105-r88/narration-r1/voice-35.wav",
+   "size": 1256526,
+   "sha256": "8dca3c6dddcd26474ed4556d4c4ac58af4926916789fe21b2a0d706ae2bb5b48",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-00.wav",
+   "size": 949638,
+   "sha256": "eda278e6d8fd37a5da40dfd38c983897622126e422234739ec6de25e5be4b3f6",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-01.wav",
+   "size": 1645546,
+   "sha256": "402bbc621bda981d6bae70c0acfa0605f428c918da6790b78264441766dd61bc",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-02.wav",
+   "size": 610186,
+   "sha256": "aa82516ce4aca5e5f0974dedfa7df933137af3252ca0c5690bb8c9abbfaa02de",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-03.wav",
+   "size": 1079922,
+   "sha256": "d25f3a6e162e269c5e1ccedeefd8bb59b7a018de0295ebc0b97407ef836af4bd",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-04.wav",
+   "size": 1688762,
+   "sha256": "ac91d1c5b5fa377252210f8019759c55bad25819686e1f408392f9798c387864",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-05.wav",
+   "size": 1170894,
+   "sha256": "3c7d1e8cc854040b2b5d7c2c9166fb473c4ce8b51f72b8bb110cf5cc0b77c08c",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-06.wav",
+   "size": 491198,
+   "sha256": "7efabdaa6f2ddb19319f14e430af5e5ae536822ae57e68c93d0d1aa038b63360",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-07.wav",
+   "size": 351042,
+   "sha256": "2117cb0d14dd661f08c58ae1ff3f890106dbd9a3320bcad40a5511aae2c57543",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-08.wav",
+   "size": 646334,
+   "sha256": "7c941ce5a23607ccf042003eae3e5539f00ad8b678a79a6b04530f273c4049db",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-09.wav",
+   "size": 560766,
+   "sha256": "ddda9382775e1fac048c909dd4e0fc748e57472c417b4633dcf8da8f136cc4af",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-10.wav",
+   "size": 335162,
+   "sha256": "f044e116aeb57f4988a87d09ffb9ab4219905c0c2ad2e6057ee9429b5e9f4972",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-11.wav",
+   "size": 371402,
+   "sha256": "0825c259b4f2960ff0eeebc4c067ad56aa3bde83a6e17006bd07a71ef0e89c8d",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-12.wav",
+   "size": 312766,
+   "sha256": "65000586b9cdf21bda2d2f9686521222ddc6f421c57f277779ff6cf9d4051fcf",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-13.wav",
+   "size": 923818,
+   "sha256": "2148114c45db50a292e72a24baecd474c5a527d1c65a9b85590c24789b7ee507",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-14.wav",
+   "size": 1887790,
+   "sha256": "048b2a24946fd0fc497c2bba6690dc35d69418d34a4fac5a19e4f6c2ac9930eb",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-15.wav",
+   "size": 845130,
+   "sha256": "52cd103e429b59225c3fd3901ab22d361db5b5e3ef51b4ebe5d9b19ab592e88c",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-16.wav",
+   "size": 1092618,
+   "sha256": "5c87e8c188ac8983601433767a9a1cdc83e5b1c7562fc7b7ef0765ed5ef3f8e9",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-17.wav",
+   "size": 978834,
+   "sha256": "8fc1ae604a403ed91a33eaf801e52ea3c0901b1068eefb6c25b44d2117585ceb",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-18.wav",
+   "size": 842578,
+   "sha256": "50d2a885f7d1d5b86bcb01243cc084aa839c74f5719a6f83cd1d46a80f1100b0",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-19.wav",
+   "size": 1256518,
+   "sha256": "b67cd358ab32fc912a768fe30f2d710395887e75651e3fb57b59433496c96d02",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-20.wav",
+   "size": 1326626,
+   "sha256": "340fb6604cacf750c06204f92f9fd5f94d0cb995ea053453ee2772ed939d2530",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-21.wav",
+   "size": 931678,
+   "sha256": "410b3cd2c0b4bbc2fd1ca5e9b7ecefe3e40901929c326c025a61426c097b68f9",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-22.wav",
+   "size": 709186,
+   "sha256": "189ddc09b62e3a310871a2a0649557efcea4ba67c33308cd191a1001c02842b7",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-23.wav",
+   "size": 1449538,
+   "sha256": "a74b6026fbec0e3ad7131bfbf03488c146eb00253eb95a78f27db2e587522d7e",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-24.wav",
+   "size": 1002450,
+   "sha256": "db2d4761332da920983fe30f177144ce12176637b11d20bfd357b6296bd00c71",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-25.wav",
+   "size": 880150,
+   "sha256": "62134ae9c4a552b45b1f29ec8678b0ff0f60abd0dc6ce1ffb54ef3136dc48845",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-26.wav",
+   "size": 1080926,
+   "sha256": "daa9c7deec3b0665c4a353206d9adf2fb24a9923ba5a21fddbeab00e3056b653",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-27.wav",
+   "size": 869022,
+   "sha256": "6f3e8e6d9bac510d8c7554d448654abb3d5068fb9594c129b9aab99105fc71a0",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-28.wav",
+   "size": 1179246,
+   "sha256": "4de02f0b08845084805ee81774ce130da8c1840681b8af2e7e61c869e249471a",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-29.wav",
+   "size": 951574,
+   "sha256": "a3c5ad14225105821c194fe2a5f3918807e1bad1e7e8746392e36183c73ecb99",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-30.wav",
+   "size": 819254,
+   "sha256": "39615c9274f6677edd5ddacd62ebe4d4c48cf8d9429170c1c1258268780b64cd",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-31.wav",
+   "size": 799326,
+   "sha256": "3352fc2ec9a5d70be6a5c0330e47913977d0b8da33adc61f58c54eed8f3264f9",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-32.wav",
+   "size": 1833930,
+   "sha256": "8998d61f71633b063944f30fa9319c217defc43fd1f62b1f0e8b8cadf75af4e2",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-33.wav",
+   "size": 794750,
+   "sha256": "59e9e914f72d38f7feaa60aae283b3bf8218a87a634a4ec3fb9ae7d1bb23458a",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-34.wav",
+   "size": 728946,
+   "sha256": "4c6a5133f3151e090d7478a000c2e879620faef8911d216577c2ac4a55032075",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/promo-caption-repair-20261111-r92/narration-r1/voice-35.wav",
+   "size": 1256526,
+   "sha256": "8dca3c6dddcd26474ed4556d4c4ac58af4926916789fe21b2a0d706ae2bb5b48",
+   "reason": "剪輯中間檔：由受版控的推廣片工具從保留的來源錄影與配音重生（segment／trimmed／voice）"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/opening-gui-r1/audio.mka",
+   "size": 8524892,
+   "sha256": "0d7598c4d83df11e8198e41d1ef1cb24094fd59f7665c13b88c58fcc0b8ac7c2",
+   "reason": "失敗的開場錄製嘗試：沒有任何剪輯清單或推廣片計畫引用，目錄內收據保留"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/opening-gui-r1/live.mkv",
+   "size": 13350041,
+   "sha256": "4d862235520382792fd81a850e134f82a68bcb0f89511248c6cab9fce8370aa0",
+   "reason": "失敗的開場錄製嘗試：沒有任何剪輯清單或推廣片計畫引用，目錄內收據保留"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/opening-gui-r1/video.mkv",
+   "size": 4906738,
+   "sha256": "c8045d628aa2f3006bed697acfc06e1d04c68c74a5e2d197a07e1005233a3bfb",
+   "reason": "失敗的開場錄製嘗試：沒有任何剪輯清單或推廣片計畫引用，目錄內收據保留"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/opening-gui-r2/audio.mka",
+   "size": 2743062,
+   "sha256": "e8c331e651720a3b2aedd5ae3ffbd7b24bd9f6af9067a6a66a977a0b556d752d",
+   "reason": "失敗的開場錄製嘗試：沒有任何剪輯清單或推廣片計畫引用，目錄內收據保留"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/opening-gui-r2/live.mkv",
+   "size": 3345695,
+   "sha256": "7075ae25ab6cdd45e9e1c02e929455d3e5e16a6a0debf62450c3753305164251",
+   "reason": "失敗的開場錄製嘗試：沒有任何剪輯清單或推廣片計畫引用，目錄內收據保留"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/opening-gui-r2/video.mkv",
+   "size": 652575,
+   "sha256": "1b944cf4b254cc7d9d5fbd6e9ae63a969fb22cd32a02acb9266dda6a6b9d4a3d",
+   "reason": "失敗的開場錄製嘗試：沒有任何剪輯清單或推廣片計畫引用，目錄內收據保留"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/opening-gui-r3/audio.mka",
+   "size": 5552081,
+   "sha256": "2a4049c0a56e68368c92625ff4fca09a3cf043edf2dbd15d0f869bdcd7587898",
+   "reason": "失敗的開場錄製嘗試：沒有任何剪輯清單或推廣片計畫引用，目錄內收據保留"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/opening-gui-r3/live.mkv",
+   "size": 9676497,
+   "sha256": "7ee69f01ec176af1d38373f68d11341dcf5c2554e27076eb1c601e72980f36b6",
+   "reason": "失敗的開場錄製嘗試：沒有任何剪輯清單或推廣片計畫引用，目錄內收據保留"
+  },
+  {
+   "path": "work/hd1-promo-refresh-20261111-r96/opening-gui-r3/video.mkv",
+   "size": 4132485,
+   "sha256": "469a0f09c0f1088ec573ae3b827e8d259c10657445c846fdb6561045302479d5",
+   "reason": "失敗的開場錄製嘗試：沒有任何剪輯清單或推廣片計畫引用，目錄內收據保留"
+  }
+ ],
+ "removed_bytes": 654892196
+}

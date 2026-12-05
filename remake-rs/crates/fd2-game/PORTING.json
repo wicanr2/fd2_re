@@ -25,11 +25,11 @@
     "types_hd": 87,
     "vars": 19,
     "functions_by_status": {
-      "ported": 1616,
-      "r8": 303,
+      "ported": 1653,
+      "r8": 268,
       "r6": 3
     },
-    "status_updated": "2026-11-15 階段 2 整合：本體不是單一 todo!() 的標 ported，整個本體是 todo!(\"R5/R6/R8: …\") 的依標記標 r5／r6／r8；R5 階段 1：開場與第一章執行到的非 HD 繪圖函式標 r5、HD 檔的 r8 改 r6（tools/rust_r5_skeleton.sh）；R5 階段 2：移植完成的 r5 函式改 ported（tools/rust_r5_mark_ported.py）；R5 階段 4：外殼移植的函式改 ported（tools/rust_r5_mark_ported.py --stage4）；R8 逐章重播：章重播用到的函式移植後改 ported，統計重算（2026-11-26）；#330 第一片：HD 設施場景美術層 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第二片：HD 設施名冊 5 個函式移植後改 ported，統計重算（2026-11-29）；#330 第三片：商店、教會、整備與離城轉場的 HD 美術層 27 個函式移植後改 ported，統計重算（2026-11-29）；#330 第四片：HD 文字層核心、設施文字、金幣面板、HD 數字、金幣滾動、服務圖示圖層共 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第五片：設施轉場綁定（服務選單、清單、回覆、確認、成功演出）與 HD 繪製共 29 個函式移植後改 ported，統計重算（2026-11-29）；#330 第六片：HD 圖示載入器、物品列、教會費用、商店比較標籤、整備的人數／狀態／游標／對話框／文字分支，以及對話外框與確認按鈕圖層共 51 個函式移植後改 ported，統計重算（2026-11-29）；#331 第一片：單位狀態與道具面板、狀態到期框、獎勵訊息與完整獎勵的 HD 呈現共 41 個函式移植後改 ported，統計重算（2026-11-29）；#331 第二片：系統確認框、戰場資訊、移動面板、故事對白文字與外框、標題選單與讀檔槽的 HD 介面共 33 個函式移植（含 5 個早已存在、本片補登）後改 ported，統計重算（2026-11-29）；#332 第一片：HD 地圖的金框指令圖示、指令環（原生世界與 HD 世界）、左下 HUD 面板與單位補丁、獨立介面 HUD 圖層、列震動的 HD 幀共 24 個函式移植後改 ported，統計重算（2026-11-30）；#332 第二片：索引轉場、事件 61 與治療演出的 HD 幀（放射狀重新著色、指令穩定世界、事件幀、凍結與驗證）共 24 個函式移植後改 ported，統計重算（2026-11-30）；#333 第一片：主題載入器補戰鬥素材（動畫、效果、場景圖、撞擊音效、呈現設定、狀態欄面板、指令圖示）、HD 戰鬥狀態欄、場景預檢、捲動與出發的 HD 來源、離線候選共 37 個函式移植後改 ported，統計重算（2026-11-30）；#333 第二片：HD 戰鬥世界合成（GPU 合成、鏡頭、打包著色、場景 LUT、火星）、計畫與發布、前奏與本體繪製，以及一般指令、複合指令與分割打擊的 HD 畫格綁定共 73 個函式移植後改 ported，統計重算（2026-11-30）；#334 A 片：複合地圖尾段（場景、凍結輸入、綁定、準備與繪製）、道具與修飾的地圖演出、指令 10 到 12 的 HD 幀與取樣地形、0x2189A 前奏、第 23 章舞台底圖共 38 個函式移植後改 ported，統計重算（2026-11-30）；#334 B 片：地圖覆蓋層載入器、第 28 章死亡、第 20 章天空之鑰、玩家指令 9 的 HD 幀共 20 個函式移植後改 ported（含 7 個早已移植、補上 HD 分支的函式不另計狀態），統計重算（2026-11-30）；#334 A、B 整合：兩片同名移植（modernMapOverlayHDIndices、shadeModernHDImage、shadeModernHDMapFigure、colourModernHDStageFigures）各只留一份，輸入食譜與凍結輸入合成一套，第 23 章死亡與玩家指令 9 接上舞台底圖，統計重算（2026-11-30）；R6 開關前：單位登場的 HD 幀（9 個函式）、換主題與換介面時進行中演出的重新準備（stage* 與 validate*、resources、applyTheme、setInterfaceMode 等 29 個函式）移植後改 ported，統計重算（2026-11-30）"
+    "status_updated": "2026-11-15 階段 2 整合：本體不是單一 todo!() 的標 ported，整個本體是 todo!(\"R5/R6/R8: …\") 的依標記標 r5／r6／r8；R5 階段 1：開場與第一章執行到的非 HD 繪圖函式標 r5、HD 檔的 r8 改 r6（tools/rust_r5_skeleton.sh）；R5 階段 2：移植完成的 r5 函式改 ported（tools/rust_r5_mark_ported.py）；R5 階段 4：外殼移植的函式改 ported（tools/rust_r5_mark_ported.py --stage4）；R8 逐章重播：章重播用到的函式移植後改 ported，統計重算（2026-11-26）；#330 第一片：HD 設施場景美術層 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第二片：HD 設施名冊 5 個函式移植後改 ported，統計重算（2026-11-29）；#330 第三片：商店、教會、整備與離城轉場的 HD 美術層 27 個函式移植後改 ported，統計重算（2026-11-29）；#330 第四片：HD 文字層核心、設施文字、金幣面板、HD 數字、金幣滾動、服務圖示圖層共 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第五片：設施轉場綁定（服務選單、清單、回覆、確認、成功演出）與 HD 繪製共 29 個函式移植後改 ported，統計重算（2026-11-29）；#330 第六片：HD 圖示載入器、物品列、教會費用、商店比較標籤、整備的人數／狀態／游標／對話框／文字分支，以及對話外框與確認按鈕圖層共 51 個函式移植後改 ported，統計重算（2026-11-29）；#331 第一片：單位狀態與道具面板、狀態到期框、獎勵訊息與完整獎勵的 HD 呈現共 41 個函式移植後改 ported，統計重算（2026-11-29）；#331 第二片：系統確認框、戰場資訊、移動面板、故事對白文字與外框、標題選單與讀檔槽的 HD 介面共 33 個函式移植（含 5 個早已存在、本片補登）後改 ported，統計重算（2026-11-29）；#332 第一片：HD 地圖的金框指令圖示、指令環（原生世界與 HD 世界）、左下 HUD 面板與單位補丁、獨立介面 HUD 圖層、列震動的 HD 幀共 24 個函式移植後改 ported，統計重算（2026-11-30）；#332 第二片：索引轉場、事件 61 與治療演出的 HD 幀（放射狀重新著色、指令穩定世界、事件幀、凍結與驗證）共 24 個函式移植後改 ported，統計重算（2026-11-30）；#333 第一片：主題載入器補戰鬥素材（動畫、效果、場景圖、撞擊音效、呈現設定、狀態欄面板、指令圖示）、HD 戰鬥狀態欄、場景預檢、捲動與出發的 HD 來源、離線候選共 37 個函式移植後改 ported，統計重算（2026-11-30）；#333 第二片：HD 戰鬥世界合成（GPU 合成、鏡頭、打包著色、場景 LUT、火星）、計畫與發布、前奏與本體繪製，以及一般指令、複合指令與分割打擊的 HD 畫格綁定共 73 個函式移植後改 ported，統計重算（2026-11-30）；#334 A 片：複合地圖尾段（場景、凍結輸入、綁定、準備與繪製）、道具與修飾的地圖演出、指令 10 到 12 的 HD 幀與取樣地形、0x2189A 前奏、第 23 章舞台底圖共 38 個函式移植後改 ported，統計重算（2026-11-30）；#334 B 片：地圖覆蓋層載入器、第 28 章死亡、第 20 章天空之鑰、玩家指令 9 的 HD 幀共 20 個函式移植後改 ported（含 7 個早已移植、補上 HD 分支的函式不另計狀態），統計重算（2026-11-30）；#334 A、B 整合：兩片同名移植（modernMapOverlayHDIndices、shadeModernHDImage、shadeModernHDMapFigure、colourModernHDStageFigures）各只留一份，輸入食譜與凍結輸入合成一套，第 23 章死亡與玩家指令 9 接上舞台底圖，統計重算（2026-11-30）；R6 開關前：單位登場的 HD 幀（9 個函式）、換主題與換介面時進行中演出的重新準備（stage* 與 validate*、resources、applyTheme、setInterfaceMode 等 29 個函式）移植後改 ported，統計重算（2026-11-30）；fd2-tools 截圖模式：FD2_SHOT_* 狀態設定、captureShot、旁車、整備路徑與商店、教會、城鎮、讀檔位置的 shot 解析與設定共 35 個函式移植後改 ported，統計重算（2026-12-05）"
   },
   "excluded_go_files": [
     "assets_glob_js.go",
@@ -1877,7 +1877,7 @@
           "name": "prepareReviewedLatePreparationShot",
           "recv": "Game",
           "rust": "fd2_game::game::Game::prepare_reviewed_late_preparation_shot",
-          "status": "r8",
+          "status": "ported",
           "go_line": 15
         }
       ],
@@ -2489,7 +2489,7 @@
           "name": "fastForwardShotCampaign",
           "recv": "Game",
           "rust": "fd2_game::game::Game::fast_forward_shot_campaign",
-          "status": "r8",
+          "status": "ported",
           "go_line": 1619
         },
         {
@@ -3065,7 +3065,7 @@
           "name": "acceptTownDeparturePrompt",
           "recv": "Game",
           "rust": "fd2_game::game::Game::accept_town_departure_prompt",
-          "status": "r8",
+          "status": "ported",
           "go_line": 4787
         },
         {
@@ -4123,7 +4123,7 @@
           "name": "captureShot",
           "recv": "Game",
           "rust": "fd2_game::game::Game::capture_shot",
-          "status": "r8",
+          "status": "ported",
           "go_line": 10199
         },
         {
@@ -8602,7 +8602,7 @@
           "name": "modernHDMapLogicalImage",
           "recv": "Game",
           "rust": "fd2_game::game::Game::modern_hd_map_logical_image",
-          "status": "r8",
+          "status": "ported",
           "go_line": 592
         }
       ],
@@ -13270,14 +13270,14 @@
         {
           "name": "parseNativeChurchShotState",
           "rust": "fd2_game::game::parse_native_church_shot_state",
-          "status": "r8",
+          "status": "ported",
           "go_line": 36
         },
         {
           "name": "setNativeChurchShotState",
           "recv": "Game",
           "rust": "fd2_game::game::Game::set_native_church_shot_state",
-          "status": "r8",
+          "status": "ported",
           "go_line": 59
         },
         {
@@ -13321,7 +13321,7 @@
           "name": "composeNativeChurchMenuFrame",
           "recv": "Game",
           "rust": "fd2_game::game::Game::compose_native_church_menu_frame",
-          "status": "r8",
+          "status": "ported",
           "go_line": 140
         },
         {
@@ -16981,7 +16981,7 @@
         {
           "name": "parseNativeLoadSlotShotState",
           "rust": "fd2_game::game::parse_native_load_slot_shot_state",
-          "status": "r8",
+          "status": "ported",
           "go_line": 27
         },
         {
@@ -18715,7 +18715,7 @@
           "name": "materializeShotPartyFromBinding",
           "recv": "Game",
           "rust": "fd2_game::game::Game::materialize_shot_party_from_binding",
-          "status": "r8",
+          "status": "ported",
           "go_line": 16
         }
       ],
@@ -18937,144 +18937,144 @@
         {
           "name": "parseNativeShopShotState",
           "rust": "fd2_game::game::parse_native_shop_shot_state",
-          "status": "r8",
+          "status": "ported",
           "go_line": 47
         },
         {
           "name": "parseNativeShopPurchaseShotState",
           "rust": "fd2_game::game::parse_native_shop_purchase_shot_state",
-          "status": "r8",
+          "status": "ported",
           "go_line": 67
         },
         {
           "name": "parseNativeShopConfirmShotState",
           "rust": "fd2_game::game::parse_native_shop_confirm_shot_state",
-          "status": "r8",
+          "status": "ported",
           "go_line": 89
         },
         {
           "name": "parseNativeShopInsufficientShotState",
           "rust": "fd2_game::game::parse_native_shop_insufficient_shot_state",
-          "status": "r8",
+          "status": "ported",
           "go_line": 115
         },
         {
           "name": "parseNativeShopEquipmentRecipientShotState",
           "rust": "fd2_game::game::parse_native_shop_equipment_recipient_shot_state",
-          "status": "r8",
+          "status": "ported",
           "go_line": 133
         },
         {
           "name": "parseNativeShopEquipShotState",
           "rust": "fd2_game::game::parse_native_shop_equip_shot_state",
-          "status": "r8",
+          "status": "ported",
           "go_line": 154
         },
         {
           "name": "parseNativeShopTransferShotState",
           "rust": "fd2_game::game::parse_native_shop_transfer_shot_state",
-          "status": "r8",
+          "status": "ported",
           "go_line": 175
         },
         {
           "name": "parseNativeShopTransferSuccessShotState",
           "rust": "fd2_game::game::parse_native_shop_transfer_success_shot_state",
-          "status": "r8",
+          "status": "ported",
           "go_line": 199
         },
         {
           "name": "parseNativeShopSellShotState",
           "rust": "fd2_game::game::parse_native_shop_sell_shot_state",
-          "status": "r8",
+          "status": "ported",
           "go_line": 224
         },
         {
           "name": "parseNativeShopSellConfirmShotState",
           "rust": "fd2_game::game::parse_native_shop_sell_confirm_shot_state",
-          "status": "r8",
+          "status": "ported",
           "go_line": 245
         },
         {
           "name": "parseNativeShopSellSuccessShotState",
           "rust": "fd2_game::game::parse_native_shop_sell_success_shot_state",
-          "status": "r8",
+          "status": "ported",
           "go_line": 266
         },
         {
           "name": "setNativeShopShotState",
           "recv": "Game",
           "rust": "fd2_game::game::Game::set_native_shop_shot_state",
-          "status": "r8",
+          "status": "ported",
           "go_line": 293
         },
         {
           "name": "setNativeShopPurchaseShotState",
           "recv": "Game",
           "rust": "fd2_game::game::Game::set_native_shop_purchase_shot_state",
-          "status": "r8",
+          "status": "ported",
           "go_line": 322
         },
         {
           "name": "setNativeShopConfirmShotState",
           "recv": "Game",
           "rust": "fd2_game::game::Game::set_native_shop_confirm_shot_state",
-          "status": "r8",
+          "status": "ported",
           "go_line": 360
         },
         {
           "name": "setNativeShopInsufficientShotState",
           "recv": "Game",
           "rust": "fd2_game::game::Game::set_native_shop_insufficient_shot_state",
-          "status": "r8",
+          "status": "ported",
           "go_line": 400
         },
         {
           "name": "setNativeShopEquipmentRecipientShotState",
           "recv": "Game",
           "rust": "fd2_game::game::Game::set_native_shop_equipment_recipient_shot_state",
-          "status": "r8",
+          "status": "ported",
           "go_line": 444
         },
         {
           "name": "setNativeShopEquipShotState",
           "recv": "Game",
           "rust": "fd2_game::game::Game::set_native_shop_equip_shot_state",
-          "status": "r8",
+          "status": "ported",
           "go_line": 503
         },
         {
           "name": "setNativeShopTransferShotState",
           "recv": "Game",
           "rust": "fd2_game::game::Game::set_native_shop_transfer_shot_state",
-          "status": "r8",
+          "status": "ported",
           "go_line": 556
         },
         {
           "name": "setNativeShopTransferSuccessShotState",
           "recv": "Game",
           "rust": "fd2_game::game::Game::set_native_shop_transfer_success_shot_state",
-          "status": "r8",
+          "status": "ported",
           "go_line": 667
         },
         {
           "name": "setNativeShopSellShotState",
           "recv": "Game",
           "rust": "fd2_game::game::Game::set_native_shop_sell_shot_state",
-          "status": "r8",
+          "status": "ported",
           "go_line": 753
         },
         {
           "name": "setNativeShopSellConfirmShotState",
           "recv": "Game",
           "rust": "fd2_game::game::Game::set_native_shop_sell_confirm_shot_state",
-          "status": "r8",
+          "status": "ported",
           "go_line": 841
         },
         {
           "name": "setNativeShopSellSuccessShotState",
           "recv": "Game",
           "rust": "fd2_game::game::Game::set_native_shop_sell_success_shot_state",
-          "status": "r8",
+          "status": "ported",
           "go_line": 900
         },
         {
@@ -20158,14 +20158,14 @@
         {
           "name": "parseNativeTownShotState",
           "rust": "fd2_game::game::parse_native_town_shot_state",
-          "status": "r8",
+          "status": "ported",
           "go_line": 92
         },
         {
           "name": "setNativeTownShotState",
           "recv": "Game",
           "rust": "fd2_game::game::Game::set_native_town_shot_state",
-          "status": "r8",
+          "status": "ported",
           "go_line": 111
         },
         {
@@ -22243,7 +22243,7 @@
           "name": "writeShotStateTrace",
           "recv": "Game",
           "rust": "fd2_game::game::Game::write_shot_state_trace",
-          "status": "r8",
+          "status": "ported",
           "go_line": 192
         }
       ],
@@ -27465,6 +27465,286 @@
       {
         "rust": "fd2_game::game::modern_hd_restage::tests::apply_theme",
         "note": "測試：重現 install_modern_theme_art 與 cycle_theme_art_inner 的暫時安裝、準備與發布或還原"
+      }
+    ]
+  },
+  "shot_mode": {
+    "rule": "fd2-tools 截圖模式：Go FD2_SHOT_* 的 Update 狀態設定、captureShot、旁車寫出與整備路徑逐行移植。Go 是行為規格（remake/ 凍結）；Rust 不能由同一來源重現的情況（可見的 HD 世界）失敗即關閉並寫入 KNOWN_DIFFERENCES，不輸出近似圖。見 PORTING.md「fd2-tools 截圖模式」。",
+    "functions": [
+      {
+        "go": "late_preparation_shot.go:15",
+        "func": "prepareReviewedLatePreparationShot",
+        "rust": "fd2_game::game::Game::prepare_reviewed_late_preparation_shot",
+        "todo_branches": [],
+        "note": "逐行移植；已審查存檔的 SHA-256 常數與 Go 相同"
+      },
+      {
+        "go": "main.go:1619",
+        "func": "fastForwardShotCampaign",
+        "rust": "fd2_game::game::Game::fast_forward_shot_campaign",
+        "todo_branches": [],
+        "note": "逐行移植；FD2_SHOT_FAST_FORWARD 的 beat 推進直到第一個戰鬥節點"
+      },
+      {
+        "go": "main.go:4787",
+        "func": "acceptTownDeparturePrompt",
+        "rust": "fd2_game::game::Game::accept_town_departure_prompt",
+        "todo_branches": [],
+        "note": "整備人數超過上限時回到名冊選擇並回傳 false；FD2_CAMP_PREP_BATTLE 與 shot 整備路徑使用"
+      },
+      {
+        "go": "main.go:10199",
+        "func": "captureShot",
+        "rust": "fd2_game::game::Game::capture_shot",
+        "todo_branches": [],
+        "note": "逐行移植；可見的 HD 世界（modern_hd_battle_gpu.world、modern_hd_map_gpu.world）失敗即關閉（shot-hd-world-linear），檢查在旁車寫出之前"
+      },
+      {
+        "go": "modern_hd_map_gpu.go:592",
+        "func": "modernHDMapLogicalImage",
+        "rust": "fd2_game::game::Game::modern_hd_map_logical_image",
+        "todo_branches": [],
+        "note": "沒有可見的 HD 世界時回傳邏輯畫面本身；有時失敗即關閉，不輸出近似圖"
+      },
+      {
+        "go": "native_church_ui.go:36",
+        "func": "parseNativeChurchShotState",
+        "rust": "fd2_game::game::parse_native_church_shot_state",
+        "todo_branches": [],
+        "note": "回傳 Option；None 對應 Go 的全零值加 ok == false"
+      },
+      {
+        "go": "native_church_ui.go:59",
+        "func": "setNativeChurchShotState",
+        "rust": "fd2_game::game::Game::set_native_church_shot_state",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "native_church_ui.go:140",
+        "func": "composeNativeChurchMenuFrame",
+        "rust": "fd2_game::game::Game::compose_native_church_menu_frame",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "native_load_slots_ui.go:27",
+        "func": "parseNativeLoadSlotShotState",
+        "rust": "fd2_game::game::parse_native_load_slot_shot_state",
+        "todo_branches": [],
+        "note": "回傳 (選取, 是否有效)"
+      },
+      {
+        "go": "native_shop_shot_party.go:16",
+        "func": "materializeShotPartyFromBinding",
+        "rust": "fd2_game::game::Game::materialize_shot_party_from_binding",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "native_shop_ui.go:47",
+        "func": "parseNativeShopShotState",
+        "rust": "fd2_game::game::parse_native_shop_shot_state",
+        "todo_branches": [],
+        "note": "parse 回傳 Option，None 對應 Go 的 ok == false"
+      },
+      {
+        "go": "native_shop_ui.go:67",
+        "func": "parseNativeShopPurchaseShotState",
+        "rust": "fd2_game::game::parse_native_shop_purchase_shot_state",
+        "todo_branches": [],
+        "note": "parse 回傳 Option，None 對應 Go 的 ok == false"
+      },
+      {
+        "go": "native_shop_ui.go:89",
+        "func": "parseNativeShopConfirmShotState",
+        "rust": "fd2_game::game::parse_native_shop_confirm_shot_state",
+        "todo_branches": [],
+        "note": "parse 回傳 Option，None 對應 Go 的 ok == false"
+      },
+      {
+        "go": "native_shop_ui.go:115",
+        "func": "parseNativeShopInsufficientShotState",
+        "rust": "fd2_game::game::parse_native_shop_insufficient_shot_state",
+        "todo_branches": [],
+        "note": "parse 回傳 Option，None 對應 Go 的 ok == false"
+      },
+      {
+        "go": "native_shop_ui.go:133",
+        "func": "parseNativeShopEquipmentRecipientShotState",
+        "rust": "fd2_game::game::parse_native_shop_equipment_recipient_shot_state",
+        "todo_branches": [],
+        "note": "parse 回傳 Option，None 對應 Go 的 ok == false"
+      },
+      {
+        "go": "native_shop_ui.go:154",
+        "func": "parseNativeShopEquipShotState",
+        "rust": "fd2_game::game::parse_native_shop_equip_shot_state",
+        "todo_branches": [],
+        "note": "parse 回傳 Option，None 對應 Go 的 ok == false"
+      },
+      {
+        "go": "native_shop_ui.go:175",
+        "func": "parseNativeShopTransferShotState",
+        "rust": "fd2_game::game::parse_native_shop_transfer_shot_state",
+        "todo_branches": [],
+        "note": "parse 回傳 Option，None 對應 Go 的 ok == false"
+      },
+      {
+        "go": "native_shop_ui.go:199",
+        "func": "parseNativeShopTransferSuccessShotState",
+        "rust": "fd2_game::game::parse_native_shop_transfer_success_shot_state",
+        "todo_branches": [],
+        "note": "parse 回傳 Option，None 對應 Go 的 ok == false"
+      },
+      {
+        "go": "native_shop_ui.go:224",
+        "func": "parseNativeShopSellShotState",
+        "rust": "fd2_game::game::parse_native_shop_sell_shot_state",
+        "todo_branches": [],
+        "note": "parse 回傳 Option，None 對應 Go 的 ok == false"
+      },
+      {
+        "go": "native_shop_ui.go:245",
+        "func": "parseNativeShopSellConfirmShotState",
+        "rust": "fd2_game::game::parse_native_shop_sell_confirm_shot_state",
+        "todo_branches": [],
+        "note": "parse 回傳 Option，None 對應 Go 的 ok == false"
+      },
+      {
+        "go": "native_shop_ui.go:266",
+        "func": "parseNativeShopSellSuccessShotState",
+        "rust": "fd2_game::game::parse_native_shop_sell_success_shot_state",
+        "todo_branches": [],
+        "note": "parse 回傳 Option，None 對應 Go 的 ok == false"
+      },
+      {
+        "go": "native_shop_ui.go:293",
+        "func": "setNativeShopShotState",
+        "rust": "fd2_game::game::Game::set_native_shop_shot_state",
+        "todo_branches": [],
+        "note": "預檢失敗時完整回復（NativeShopShotSnapshot），回傳 false"
+      },
+      {
+        "go": "native_shop_ui.go:322",
+        "func": "setNativeShopPurchaseShotState",
+        "rust": "fd2_game::game::Game::set_native_shop_purchase_shot_state",
+        "todo_branches": [],
+        "note": "預檢失敗時完整回復（NativeShopShotSnapshot），回傳 false"
+      },
+      {
+        "go": "native_shop_ui.go:360",
+        "func": "setNativeShopConfirmShotState",
+        "rust": "fd2_game::game::Game::set_native_shop_confirm_shot_state",
+        "todo_branches": [],
+        "note": "預檢失敗時完整回復（NativeShopShotSnapshot），回傳 false"
+      },
+      {
+        "go": "native_shop_ui.go:400",
+        "func": "setNativeShopInsufficientShotState",
+        "rust": "fd2_game::game::Game::set_native_shop_insufficient_shot_state",
+        "todo_branches": [],
+        "note": "預檢失敗時完整回復（NativeShopShotSnapshot），回傳 false"
+      },
+      {
+        "go": "native_shop_ui.go:444",
+        "func": "setNativeShopEquipmentRecipientShotState",
+        "rust": "fd2_game::game::Game::set_native_shop_equipment_recipient_shot_state",
+        "todo_branches": [],
+        "note": "預檢失敗時完整回復（NativeShopShotSnapshot），回傳 false"
+      },
+      {
+        "go": "native_shop_ui.go:503",
+        "func": "setNativeShopEquipShotState",
+        "rust": "fd2_game::game::Game::set_native_shop_equip_shot_state",
+        "todo_branches": [],
+        "note": "預檢失敗時完整回復（NativeShopShotSnapshot），回傳 false"
+      },
+      {
+        "go": "native_shop_ui.go:556",
+        "func": "setNativeShopTransferShotState",
+        "rust": "fd2_game::game::Game::set_native_shop_transfer_shot_state",
+        "todo_branches": [],
+        "note": "預檢失敗時完整回復（NativeShopShotSnapshot），回傳 false"
+      },
+      {
+        "go": "native_shop_ui.go:667",
+        "func": "setNativeShopTransferSuccessShotState",
+        "rust": "fd2_game::game::Game::set_native_shop_transfer_success_shot_state",
+        "todo_branches": [],
+        "note": "預檢失敗時完整回復（NativeShopShotSnapshot），回傳 false"
+      },
+      {
+        "go": "native_shop_ui.go:753",
+        "func": "setNativeShopSellShotState",
+        "rust": "fd2_game::game::Game::set_native_shop_sell_shot_state",
+        "todo_branches": [],
+        "note": "預檢失敗時完整回復（NativeShopShotSnapshot），回傳 false"
+      },
+      {
+        "go": "native_shop_ui.go:841",
+        "func": "setNativeShopSellConfirmShotState",
+        "rust": "fd2_game::game::Game::set_native_shop_sell_confirm_shot_state",
+        "todo_branches": [],
+        "note": "預檢失敗時完整回復（NativeShopShotSnapshot），回傳 false"
+      },
+      {
+        "go": "native_shop_ui.go:900",
+        "func": "setNativeShopSellSuccessShotState",
+        "rust": "fd2_game::game::Game::set_native_shop_sell_success_shot_state",
+        "todo_branches": [],
+        "note": "預檢失敗時完整回復（NativeShopShotSnapshot），回傳 false"
+      },
+      {
+        "go": "native_town_ui.go:92",
+        "func": "parseNativeTownShotState",
+        "rust": "fd2_game::game::parse_native_town_shot_state",
+        "todo_branches": [],
+        "note": "回傳 Option；None 對應 Go 的 ok == false"
+      },
+      {
+        "go": "native_town_ui.go:111",
+        "func": "setNativeTownShotState",
+        "rust": "fd2_game::game::Game::set_native_town_shot_state",
+        "todo_branches": [],
+        "note": ""
+      },
+      {
+        "go": "shot_state_trace.go:192",
+        "func": "writeShotStateTrace",
+        "rust": "fd2_game::game::Game::write_shot_state_trace",
+        "todo_branches": [],
+        "note": "兩格縮排 JSON，位元組與 Go json.MarshalIndent 同版面；nil 切片寫 null"
+      }
+    ],
+    "rust_only": [
+      {
+        "rust": "fd2_game::game::shot_env",
+        "note": "Go os.Getenv：截圖模式的環境變數一律走這個入口"
+      },
+      {
+        "rust": "fd2_game::game::shot_mode::scan_int_pair",
+        "note": "Go fmt.Sscanf(\"%d,%d\")：FD2_SHOT_CUR 等逗號雙整數的解析"
+      },
+      {
+        "rust": "fd2_game::game::Game::apply_shot_state_setup",
+        "note": "Go Update 內 `if !g.shotSetup && g.frame >= g.shotFrame-1` 區塊的逐項狀態設定"
+      },
+      {
+        "rust": "fd2_game::game::Game::shot_camp_class_fixture",
+        "note": "Go Update 內 FD2_CAMP_CLASS_FIXTURE 區塊"
+      },
+      {
+        "rust": "fd2_game::game::Game::shot_camp_prep_battle",
+        "note": "Go Update 內 FD2_CAMP_PREP_BATTLE（含 FD2_CAMP_PREP_TURN、FD2_CAMP_PREP_DEAD_GROUP）區塊"
+      },
+      {
+        "rust": "fd2_game::game::native_shop_ui::native_shop_shot_ui::NativeShopShotSnapshot",
+        "note": "Go `candidate := *g`：Game 不是 Clone，改成快照商店 shot 會改動的欄位，預檢失敗時還原"
+      },
+      {
+        "rust": "fd2_game::game::shot_state_trace::go_json_marshal_indent_two",
+        "note": "Go json.MarshalIndent(v, \"\", \"  \")：以 GoJsonFormatter 寫出同版面位元組"
       }
     ]
   }

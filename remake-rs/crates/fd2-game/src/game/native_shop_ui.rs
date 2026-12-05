@@ -8,7 +8,10 @@ use super::*;
 
 pub(super) mod native_shop_equip_ui;
 mod native_shop_sell_ui;
+mod native_shop_shot_ui;
 mod native_shop_transfer_ui;
+
+pub(crate) use native_shop_shot_ui::*;
 
 fn native_shop_direction(input: &TickInput) -> i64 {
     [(Key::ArrowLeft, -1), (Key::ArrowRight, 1), (Key::ArrowUp, -2), (Key::ArrowDown, 2)]
@@ -577,6 +580,8 @@ impl Game {
 
 #[cfg(test)]
 mod native_shop_hd_test;
+#[cfg(test)]
+mod native_shop_shot_ui_test;
 #[cfg(test)]
 mod native_shop_ui_test;
 

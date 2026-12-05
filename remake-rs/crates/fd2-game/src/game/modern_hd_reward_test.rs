@@ -21,7 +21,7 @@ fn hd_runs(g: &Game) -> Vec<ModernHDTextRun> {
     g.modern_hd_text.as_ref().map(|text| text.runs.to_vec()).unwrap_or_default()
 }
 
-/// 整條 `Game::draw`。夾具為了固定時鐘設了 `shot_path`（截圖模式，`captureShot` 是 `r8`），畫的時候暫時拿掉。
+/// 整條 `Game::draw`。夾具為了固定時鐘設了 `shot_path`（截圖模式，`captureShot` 在 `shot_mode.rs`），畫的時候暫時拿掉。
 fn draw_whole_game(g: &mut Game, screen: &mut Picture) {
     let shot = std::mem::take(&mut g.shot_path);
     g.frame += 1;
