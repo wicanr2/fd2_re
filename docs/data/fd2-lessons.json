@@ -6110,6 +6110,51 @@
       "rule": "每個 git worktree 跑 Rust 建置與測試時用自己的 `FD2_RUST_TARGET`（例如 `target-<工作樹名>`），不和主樹或其他工作樹共用。腳本把工作樹都掛成容器內的 `/src`，cargo 以檔案修改時間判斷新舊，共用的 target 會讓舊樹編好的測試檔被當成最新。",
       "why": "2026-11-30 #332 第一片的子代理在 work/wt-maplayer 用共用的 target-shop 跑全套，只跑出 741 項，審查表內容也是別的樹的；改用獨立的 target-maplayer 後是 888 項。",
       "evidence": "remake-rs/crates/fd2-game/PORTING.md「#332 第一片」驗證段"
+    },
+    {
+      "id": "rust-window-toolbar-coordinates",
+      "date": "2026-12-05",
+      "area": "工具鏈",
+      "rule": "`tools/rust_r6_theme_window.sh` 以邏輯 x 座標點工具列，座標要對應 `player_toolbar.rs` 的 `BUTTONS`。改工具列版面時一起改腳本的每個 `toolbar N` 呼叫，再跑一次視窗測試。視窗測試等不到設定寫入時，先看記錄檔有沒有 `[theme]` 行：沒有代表請求沒發出，先查點擊，不要先假設載入變慢。",
+      "why": "2026-11-29 `287958b9` 加入「能力」鈕，前 11 個鈕左移 27 點，腳本仍點舊座標。2026-11-30 的視窗測試以 `toolbar 105` 點在 HD 鈕（55..103）與介面鈕（107..199）之間，主題請求沒發出，等設定 80 秒逾時，當時記成 HD 主題載入失敗。2026-12-05 實測 `load_theme_art` 約 5 秒。",
+      "evidence": "work/r6-readme-20261130/f2.log 沒有 [theme] 行；work/r6-theme-load-20261205",
+      "guard": {
+        "kind": "present",
+        "paths": [
+          "tools/rust_r6_theme_window.sh"
+        ],
+        "pattern": "對應\\ `player_toolbar\\.rs`\\ 的\\ `BUTTONS`"
+      }
+    },
+    {
+      "id": "rust-window-click-outlasts-frame",
+      "date": "2026-12-05",
+      "area": "工具鏈",
+      "rule": "視窗測試裡遊戲時間可能遠慢於牆鐘：幀間隔超過 5/60 秒時，`fd2-app/src/clock.rs`（同 Ebiten）每幀只跑一次 Update，軟體繪製下標題畫面的幀間隔是 0.1 到 1.8 秒。所以 xdotool 的按住時間要長過最長的幀間隔（外殼每幀取樣一次滑鼠，按下與放開落在同一間隔內就看不到），等待一律等可觀察的狀態（設定檔欄位、連續兩次相同的擷取、記錄檔行），不用固定秒數，逾時要印出原因。要調整按住或等待時間前，先用 `FD2_FRAME_TIMING=1` 量 `interval`。",
+      "why": "2026-12-05 修正工具列座標後，視窗測試仍時好時壞：點擊後截圖顯示游標在 HD 鈕內，鈕沒有反應（按住只有 0.35 秒）；標題選單在記錄檔說好了之後 1 秒還沒畫出；工具列 90 個 Update 的自動收起要 10 到 75 秒，腳本 30 秒就默默放棄，截到開著工具列的畫面。量到的幀間隔平均 120 到 840 ms、最長 1.8 秒，update、draw、place 合計約 2 ms。",
+      "evidence": "work/r6-window-20261205-dbg 的 debug-toolbar-*.png；r6-window-20261205-r7、r9 的 title-hd.png 與 title-hd-interface-original-art.png；各 *.log 的 [frame-timing] interval",
+      "guard": {
+        "kind": "present",
+        "paths": [
+          "tools/rust_r6_theme_window.sh"
+        ],
+        "pattern": "click_hold=\"\\$\\{FD2_WINDOW_CLICK_HOLD:\\-2\\.5\\}\""
+      }
+    },
+    {
+      "id": "rust-window-builds-own-binary",
+      "date": "2026-12-05",
+      "area": "工具鏈",
+      "rule": "視窗測試的收據要記錄它跑的是哪一份執行檔。`tools/rust_r6_theme_window.sh` 每次先從目前工作樹建置 release，並把 HEAD、`remake-rs` 未提交檔數與執行檔 SHA-256 寫進收據的 `binary.txt`；看別的收據時先讀這一份。",
+      "why": "腳本原本只拿 `<target>/release/fd2` 來跑，不會建置。2026-11-30 記成「在主線 cf72996e 跑」的視窗測試，實際跑的是 2026-11-29 02:27 建的執行檔，早於 #333、#334 與 cf72996e。",
+      "evidence": "work/rust-build/target-measure/release/fd2 在 2026-12-05 重建前的修改時間；work/r6-window-20261205-dbg/binary.txt",
+      "guard": {
+        "kind": "present",
+        "paths": [
+          "tools/rust_r6_theme_window.sh"
+        ],
+        "pattern": "cargo\\ build\\ \\-\\-offline\\ \\-\\-locked\\ \\-\\-release\\ \\-p\\ fd2\\-app\\ \\-\\-bins"
+      }
     }
   ]
 }

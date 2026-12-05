@@ -9,6 +9,18 @@ build="${FD2_RUST_BUILD:-$root/work/rust-build}/${FD2_RUST_TARGET:-target}"
 orig="${FD2_ASSET_PACK:-$root/remake/generated-assets/fd2-original-b97caf22}"
 hd="${FD2_MODERN_THEME_PACK:-$root/../fd2-assets-private/packs/fd2-modern-handpainted-a}"
 ttf="${FD2_TTF_FONT:-/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc}"
+cargo_home="${FD2_RUST_BUILD:-$root/work/rust-build}/cargo"
+test -d "$cargo_home" && mkdir -p "$build"
+# 每次都從目前工作樹建置；cargo 是增量建置，已是最新時只花幾秒。不建置就會拿到上次留下的舊執行檔。
+echo "== 建置 fd2-app（release，$(basename "$build")）"
+timeout 3600s docker run --rm --network none --pids-limit 1024 --log-opt max-size=10m --log-opt max-file=3 \
+  --user "$(id -u):$(id -g)" --memory 8g --cpus 4 \
+  -e HOME=/tmp/h -e CARGO_HOME=/build/cargo -e CARGO_TARGET_DIR=/build/target-x \
+  --mount "type=bind,source=$root/remake-rs,target=/src,readonly" \
+  --mount "type=bind,source=$root/LICENSE,target=/LICENSE,readonly" \
+  --mount "type=bind,source=$cargo_home,target=/build/cargo" \
+  --mount "type=bind,source=$build,target=/build/target-x" -w /src fd2-rust:1.99.1-r3 \
+  cargo build --offline --locked --release -p fd2-app --bins
 test -f "$ttf" && test -f "$build/release/fd2" && test -d "$hd" && test -d "$orig"
 test -d "$root/remake/assets" && test -d "$root/work"
 [[ "$out" == "$root"/work/* && "$out" != *'/../'* && ! -e "$out" ]]
@@ -17,6 +29,11 @@ common=(--rm --network none --pids-limit 128 --user "$(id -u):$(id -g)")
 timeout 20s docker run "${common[@]}" --memory 128m --cpus 1 \
   --mount "type=bind,source=$root/work,target=/work" fd2-rust:1.99.1-r3 \
   mkdir -p "/work/$relative/socket" "/work/$relative/profile" "/work/$relative/rejected"
+{
+  echo "head $(git -C "$root" rev-parse HEAD)"
+  echo "dirty_remake_rs $(git -C "$root" status --porcelain -- remake-rs | wc -l)"
+  echo "fd2_sha256 $(sha256sum "$build/release/fd2" | cut -d' ' -f1)"
+} >"$out/binary.txt"
 hd="$(cd "$hd" && pwd -P)"
 name=
 native_reference=()
@@ -51,22 +68,25 @@ window() {
       rm -f /tmp/.X11-unix/X96
       width=1280
       if [[ "$MODE" == poster* ]]; then width=1808; fi
-      Xvfb :96 -screen 0 "${width}x800x24" -nolisten tcp -ac >"/out/$MODE-xvfb.log" 2>&1 &
+      # -noreset：控制端的 xdotool 每 0.1 秒連線找視窗，最後一個客戶端斷線時 Xvfb 預設會重設伺服器，
+      # fd2 若在重設中連線就會 XOpenDisplayFailed（2026-12-05 四次中兩次）。
+      Xvfb :96 -screen 0 "${width}x800x24" -nolisten tcp -ac -noreset >"/out/$MODE-xvfb.log" 2>&1 &
       xvfb=$!
       trap "kill $xvfb 2>/dev/null || true" EXIT
       for _ in $(seq 1 60); do test ! -S /tmp/.X11-unix/X96 || break; sleep 0.1; done
       test -S /tmp/.X11-unix/X96
-      timeout 420s /bins/fd2 >"/out/$MODE.log" 2>&1
+      timeout 1500s /bins/fd2 >"/out/$MODE.log" 2>&1
     ' >/dev/null
 }
 
 drive() {
-  timeout 400s docker run "${common[@]}" --name "$name-driver" --memory 512m --cpus 1 \
+  timeout 1440s docker run "${common[@]}" --name "$name-driver" --memory 512m --cpus 1 \
     --mount "type=bind,source=$out,target=/out" \
     --mount "type=bind,source=$out/socket,target=/tmp/.X11-unix,readonly" \
     "${native_reference[@]}" \
     -e DISPLAY=:96 -e "MODE=$1" -e "CHECK_SHOP_PURCHASE=${FD2_R6_SHOP_PURCHASE:-0}" \
     -e "CHECK_SHOP_SELL=${FD2_R6_SHOP_SELL:-0}" -w /out fd2-promo-local:latest bash -euc '
+      set -E
       trap "echo \"視窗測試 $MODE 失敗，腳本第 \$LINENO 行\" >&2" ERR
       for _ in $(seq 1 200); do
         wid="$(xdotool search --onlyvisible --name "fd2_re rust" 2>/dev/null | head -1)"
@@ -75,12 +95,18 @@ drive() {
       done
       test -n "$wid"
       xdotool windowfocus --sync "$wid"
+      # 外殼每個顯示幀取樣一次滑鼠，按下與放開落在同一幀間隔內的點擊會遺失。軟體繪製下標題畫面的幀間隔
+      # 實測平均 120 到 840 ms、最長 1.8 秒（work/r6-window-20261205-dbg，FD2_FRAME_TIMING=1），所以按住 2.5 秒。
+      # 這些點擊目標都在按下時動作，按久不會重複觸發。
+      click_hold="${FD2_WINDOW_CLICK_HOLD:-2.5}"
       key() {
         xdotool windowfocus --sync "$wid"
         xdotool keydown "$1"
         sleep 0.45
         xdotool keyup "$1"
       }
+      # 參數是工具列的邏輯 x 座標，對應 `player_toolbar.rs` 的 `BUTTONS`。2026-11-29 加入「能力」鈕後，
+      # 前面 11 個鈕左移 27 點；版面再變動時要一起改這裡的每個呼叫。
       toolbar() {
         local x=$((2 * $1))
         local rest_x=640 rest_y=400
@@ -89,15 +115,25 @@ drive() {
         xdotool mousemove --window "$wid" "$x" 2
         sleep 0.6
         xdotool mousemove --window "$wid" "$x" 24 mousedown 1
-        sleep 0.35
+        sleep "$click_hold"
         xdotool mouseup 1 mousemove --window "$wid" "$rest_x" "$rest_y"
-        for _ in $(seq 1 60); do
+        # 工具列在游標離開 90 個 Update 後收起。幀間隔超過 5/60 秒時時鐘每幀只跑一次 Update
+        # （`fd2-app/src/clock.rs`，同 Ebiten），軟體繪製下要 10 到 75 秒，所以以時間為限等它收起。
+        # 收起要連續兩次擷取都看到，兩次相隔超過一個幀間隔；只看一次會拿到還沒畫完的幀。
+        local collapsed=0 deadline=$((SECONDS + 180))
+        while test "$SECONDS" -lt "$deadline"; do
           capture /tmp/fd2-toolbar.png
           if test "$(convert /tmp/fd2-toolbar.png -format "%[pixel:p{0,0}]" info:)" != "srgb(17,24,37)"; then
-            return
+            collapsed=$((collapsed + 1))
+            if test "$collapsed" -ge 2; then return; fi
+            sleep "$click_hold"
+            continue
           fi
-          sleep 0.2
+          collapsed=0
+          sleep 0.5
         done
+        echo "工具列 180 秒內沒有收起：toolbar $1" >&2
+        return 1
       }
       capture() { import -window "$wid" -depth 8 -define png:exclude-chunks=date,time "$1"; }
       same() { compare -metric AE "$1" "$2" null: 2>/dev/null; }
@@ -139,15 +175,24 @@ drive() {
           sleep 0.3
         done
         grep -Fq "[cutscene] title menu ready" "$MODE.log" || { echo "未抵達標題選單：$MODE" >&2; return 1; }
-        sleep 1
-        capture "$1"
+        # 記錄檔先於選單畫出；幀間隔可到 1.8 秒，等到相隔超過一個幀間隔的兩次擷取相同才算畫好。
+        capture /tmp/fd2-menu-settle.png
+        for _ in $(seq 1 20); do
+          sleep "$click_hold"
+          capture "$1"
+          if same /tmp/fd2-menu-settle.png "$1"; then return; fi
+          cp "$1" /tmp/fd2-menu-settle.png
+        done
+        echo "標題選單畫面一直在變：$MODE" >&2
+        return 1
       }
-      wait_for_preference() {
+      # value 是 JSON 原文：字串要自帶引號，數字不帶。
+      wait_for_json() {
         local field="$1" value="$2"
         local settings=profile/fd2_re/fd2_settings.json
         if [[ "$MODE" == loadslots-native ]]; then settings=empty/fd2_re/fd2_settings.json; fi
         for _ in $(seq 1 160); do
-          if test -f "$settings" && grep -q "\"$field\": \"$value\"" "$settings"; then
+          if test -f "$settings" && grep -q "\"$field\": $value" "$settings"; then
             echo "設定已寫入 $field=$value"
             return
           fi
@@ -156,6 +201,7 @@ drive() {
         echo "逾時等候 $field=$value" >&2
         return 1
       }
+      wait_for_preference() { wait_for_json "$1" "\"$2\""; }
       wait_for_setting() { wait_for_preference theme_id "$1"; }
       check_title_art() {
         local actual="$1" expected="$2"
@@ -179,7 +225,7 @@ drive() {
       poster_click() {
         poster_point "$1" "$2"
         xdotool mousedown 1
-        sleep 0.35
+        sleep "$click_hold"
         xdotool mouseup 1
         sleep 0.5
       }
@@ -227,7 +273,7 @@ drive() {
           xdotool mousemove --window "$wid" 640 705
           sleep 1
           xdotool mousedown 1
-          sleep 0.45
+          sleep "$click_hold"
           xdotool mouseup 1 mousemove --window "$wid" 30 70
           for _ in $(seq 1 60); do
             if test "$(grep -Fc "[title] load slots opened" "$MODE.log" || true)" -gt "$previous"; then
@@ -288,7 +334,7 @@ drive() {
         xdotool mousemove --window "$wid" 1248 2
         sleep 1
         xdotool mousemove --window "$wid" 1248 24 mousedown 1
-        sleep 0.45
+        sleep "$click_hold"
         xdotool mouseup 1
       }
       verify_chapter_guide() {
@@ -297,7 +343,7 @@ drive() {
           capture chapter-guide.png
           if test "$(convert chapter-guide.png -format "%[pixel:p{100,80}]" info:)" = "srgb(17,24,37)"; then
             xdotool mousemove --window "$wid" 940 110 mousedown 1
-            sleep 0.45
+            sleep "$click_hold"
             xdotool mouseup 1
             wait_for_change chapter-guide.png chapter-guide-details.png
             key Escape
@@ -448,7 +494,7 @@ drive() {
       case "$MODE" in
         f2)
           first_visible_frame opening-before.png
-          toolbar 105
+          toolbar 78
           wait_for_change opening-before.png opening-loading.png
           wait_for_setting modern-handpainted-a
           grep -q "\"interface_mode\": \"original\"" profile/fd2_re/fd2_settings.json
@@ -463,7 +509,7 @@ drive() {
           ;;
         missing)
           first_visible_frame missing-opening.png
-          toolbar 105
+          toolbar 78
           wait_for_event "[theme] 現代主題不可用"
           wait_for_menu title-missing-pack.png
           different title-hd.png title-missing-pack.png
@@ -484,7 +530,7 @@ drive() {
           key F11
           sleep 1
           wait_for_picture title-shortcuts-retired.png title-start-selected.png
-          toolbar 180
+          toolbar 153
           wait_for_preference interface_mode hd
           wait_for_change title-start-selected.png title-hd-interface-hd-art.png
           check_title_art title-hd-interface-hd-art.png title-hd.png
@@ -493,13 +539,13 @@ drive() {
           wait_for_change title-hd-interface-hd-art.png title-hd-interface-original-art.png
           check_title_art title-hd-interface-original-art.png title-missing-pack.png
           different title-hd-interface-original-art.png title-missing-pack.png
-          toolbar 180
+          toolbar 153
           wait_for_preference interface_mode original
           wait_for_picture title-original-toggle.png title-missing-pack.png
-          toolbar 105
+          toolbar 78
           wait_for_setting modern-handpainted-a
           wait_for_picture title-hd-toggle.png title-hd.png
-          toolbar 180
+          toolbar 153
           wait_for_preference interface_mode hd
           wait_for_picture title-both-restored.png title-hd-interface-hd-art.png
           key Return
@@ -512,7 +558,7 @@ drive() {
           sleep 1
           first_visible_frame story-original.png
           different story-hd.png story-original.png
-          toolbar 105
+          toolbar 78
           wait_for_setting modern-handpainted-a
           sleep 1
           first_visible_frame story-hd-restored.png
@@ -524,16 +570,30 @@ drive() {
           first_visible_frame interface-opening.png
           wait_for_menu title-interface-cold.png
           wait_for_picture title-interface-cold.png title-hd-interface-hd-art.png
-          toolbar 590
+          toolbar 563
           wait_for_change title-interface-cold.png controls-from-toolbar.png
           key Escape
           wait_for_picture title-controls-closed.png title-interface-cold.png
-          toolbar 270
+          toolbar 243
           wait_for_preference bgm_source mt32
-          toolbar 345
-          grep -q "\"font_scale\": 1.1" profile/fd2_re/fd2_settings.json
-          toolbar 400
-          grep -q "\"game_speed\": 2" profile/fd2_re/fd2_settings.json
+          toolbar 318
+          wait_for_json font_scale 1.1
+          # 速度鈕只開關速度選單（2026-11-29 `5181c475`）；2 倍是 `PLAYER_GENERAL_SPEED_CHOICES[1]`，邏輯座標 (438..496, 54..74)。
+          # 工具列收起時選單也會關（`player_toolbar.rs` 的 `toolbar_ticks == 0`），所以不用 toolbar()：
+          # 按下速度鈕後游標直接移進選單，選單內的游標讓工具列保持展開。
+          xdotool windowfocus --sync "$wid"
+          xdotool mousemove --window "$wid" 746 2
+          sleep 0.6
+          xdotool mousemove --window "$wid" 746 24 mousedown 1
+          sleep "$click_hold"
+          xdotool mouseup 1 mousemove --window "$wid" 934 128
+          sleep 0.6
+          xdotool mousedown 1
+          sleep "$click_hold"
+          xdotool mouseup 1
+          wait_for_json game_speed 2
+          key Escape
+          xdotool mousemove --window "$wid" 640 400
           ;;
         no-font)
           first_visible_frame no-font-opening.png
@@ -605,11 +665,11 @@ drive() {
           ;;
         locale-cycle)
           wait_for_menu locale-title.png
-          toolbar 300
+          toolbar 273
           wait_for_preference locale_id zh-Hans
-          toolbar 300
+          toolbar 273
           wait_for_preference locale_id ja
-          toolbar 300
+          toolbar 273
           wait_for_preference locale_id en
           key F4
           grep -q "\"locale_id\": \"en\"" profile/fd2_re/fd2_settings.json
@@ -639,17 +699,17 @@ drive() {
           ;;
         gold-dialogue)
           wait_for_menu gold-title.png
-          toolbar 180
+          toolbar 153
           wait_for_preference interface_mode hd
           capture_locale_dialogue gold-original-art.png en
-          toolbar 180
+          toolbar 153
           wait_for_preference interface_mode original
           capture original-original-art.png
           check_dialogue_border gold-original-art.png original-original-art.png
-          toolbar 105
+          toolbar 78
           wait_for_setting modern-handpainted-a
           capture original-hd-art.png
-          toolbar 180
+          toolbar 153
           wait_for_preference interface_mode hd
           capture gold-hd-art.png
           check_dialogue_border original-hd-art.png gold-hd-art.png
@@ -665,7 +725,7 @@ drive() {
         loadslots|loadslots-native|native-save)
           wait_for_menu slots-title.png
           open_loadslots slots-original.png
-          toolbar 180
+          toolbar 153
           wait_for_preference interface_mode hd
           sleep 1
           capture slots-hd.png
@@ -684,7 +744,7 @@ drive() {
             open_loadslots slots-reopened.png
             loadslots_key_until_event "[title] slot 1 loaded=true" Return space Return
             wait_for_loaded_dialogue slots-battle.png
-            toolbar 180
+            toolbar 153
             wait_for_preference interface_mode original
             wait_for_loaded_dialogue slots-battle-original.png
             for name in battle battle-original; do

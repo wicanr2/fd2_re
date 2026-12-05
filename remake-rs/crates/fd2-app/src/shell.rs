@@ -580,6 +580,7 @@ fn drive(
     }
     if let Some(timing) = shell.frame_timing.as_mut() {
         timing.record(
+            t_frame,
             (t_update - t_frame).as_secs_f64() * 1e3,
             (t_draw - t_update).as_secs_f64() * 1e3,
             t_draw.elapsed().as_secs_f64() * 1e3,
@@ -592,17 +593,24 @@ fn drive(
 }
 
 /// 每 60 幀輸出一次 update／draw／放置（含貼圖上傳準備）的平均與最大毫秒；單幀合計超過 50 ms 另記一行。
+/// `interval` 是相鄰兩次進入本系統的牆鐘間隔，含 Bevy 繪製與呈現；實體輸入每個間隔取樣一次，
+/// 按下與放開落在同一間隔內的點擊不會被看到。
 #[derive(Default)]
 struct FrameTiming {
     frames: u64,
     window: [(f64, f64); 3],
+    interval: (f64, f64),
+    last_start: Option<Instant>,
     count: u32,
     hd: u32,
 }
 
 impl FrameTiming {
-    fn record(&mut self, update: f64, draw: f64, place: f64, hd: bool) {
+    fn record(&mut self, start: Instant, update: f64, draw: f64, place: f64, hd: bool) {
         self.frames += 1;
+        let interval = self.last_start.replace(start).map_or(0.0, |last| (start - last).as_secs_f64() * 1e3);
+        self.interval.0 += interval;
+        self.interval.1 = self.interval.1.max(interval);
         if update + draw + place > 50.0 {
             eprintln!(
                 "[frame-timing] slow frame={} update={update:.1} draw={draw:.1} place={place:.1} hd={hd}",
@@ -627,10 +635,19 @@ impl FrameTiming {
                 .and_then(|kib| kib.parse::<u64>().ok())
                 .map_or(0, |kib| kib / 1024);
             eprintln!(
-                "[frame-timing] frames={} hd={}/60 update avg={:.1} max={:.1} draw avg={:.1} max={:.1} place avg={:.1} max={:.1} rss={rss}MiB",
-                self.frames, self.hd, u.0, u.1, d.0, d.1, p.0, p.1
+                "[frame-timing] frames={} hd={}/60 interval avg={:.1} max={:.1} update avg={:.1} max={:.1} draw avg={:.1} max={:.1} place avg={:.1} max={:.1} rss={rss}MiB",
+                self.frames,
+                self.hd,
+                self.interval.0 / 60.0,
+                self.interval.1,
+                u.0,
+                u.1,
+                d.0,
+                d.1,
+                p.0,
+                p.1
             );
-            *self = FrameTiming { frames: self.frames, ..Default::default() };
+            *self = FrameTiming { frames: self.frames, last_start: self.last_start, ..Default::default() };
         }
     }
 }
