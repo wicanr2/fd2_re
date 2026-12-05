@@ -6,12 +6,14 @@
 
 use std::process::ExitCode;
 
+use fd2_app::BUILD_VERSION as VERSION;
+
 fn main() -> ExitCode {
     // Go `main` 的第一步（`main.go:13499`）：FD2_PACKAGE_SELF_CHECK=1 時只驗封包資料，不開視窗。
     if std::env::var("FD2_PACKAGE_SELF_CHECK").as_deref() == Ok("1") {
         return match fd2_game::package_self_check() {
             Ok(()) => {
-                println!("FD2 {} 封裝自我檢查通過", env!("CARGO_PKG_VERSION"));
+                println!("FD2 {VERSION} 封裝自我檢查通過");
                 ExitCode::SUCCESS
             }
             Err(err) => {
@@ -30,7 +32,7 @@ fn main() -> ExitCode {
         return ExitCode::from(status.code().unwrap_or(1).clamp(0, 255) as u8);
     }
     // Go `main` 在建立視窗前呼叫 `openRunLog()`（`main.go:13506`）。
-    fd2_game::open_run_log(env!("CARGO_PKG_VERSION"));
+    fd2_game::open_run_log(VERSION);
     match fd2_app::shell::run() {
         bevy::app::AppExit::Success => ExitCode::SUCCESS,
         bevy::app::AppExit::Error(code) => ExitCode::from(code.get()),

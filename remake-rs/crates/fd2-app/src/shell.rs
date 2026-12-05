@@ -240,9 +240,9 @@ pub fn run() -> AppExit {
     let mut app = App::new();
     app.add_plugins(DefaultPlugins.set(ImagePlugin::default_nearest()).set(WindowPlugin {
         primary_window: Some(Window {
-            // Go `main.go:13482`：`炎龍騎士團2 重製 (fd2_re <版本>)`。
-            title: format!("炎龍騎士團2 重製 (fd2_re rust {})", env!("CARGO_PKG_VERSION")),
-            // Go `main.go:13481`：`SetWindowSize(logicalW*2, height*2)`，可調整大小。
+            // Go `main.go:13514`：`炎龍騎士團2 重製 (fd2_re <buildVersion>)`；Rust 版另標 `rust`。
+            title: format!("炎龍騎士團2 重製 (fd2_re rust {})", crate::BUILD_VERSION),
+            // Go `main.go:13513`：`SetWindowSize(logicalW*2, height*2)`，可調整大小。
             resolution: WindowResolution::new(w, h),
             resizable: true,
             present_mode,

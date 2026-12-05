@@ -47,6 +47,17 @@ pub(crate) fn join_path(parts: &[&str]) -> String {
     out.to_string_lossy().into_owned()
 }
 
+/// 把 Windows verbatim 路徑還原成一般路徑：`\\?\C:\dir` 變 `C:\dir`，`\\?\UNC\host\share` 變 `\\host\share`。
+/// 不是這兩種形式（例如 `\\?\Volume{...}`、`\\?\GLOBALROOT`）就回傳 `None`，維持原樣。
+pub(crate) fn strip_verbatim_prefix(path: &str) -> Option<String> {
+    if let Some(rest) = path.strip_prefix(r"\\?\UNC\") {
+        return Some(format!(r"\\{rest}"));
+    }
+    let rest = path.strip_prefix(r"\\?\")?;
+    let bytes = rest.as_bytes();
+    (bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':').then(|| rest.to_string())
+}
+
 /// exeDir 回傳執行檔所在目錄(符號連結已解),取不到則回傳 ""。
 ///
 /// Go：`assets.go:33`，`func exeDir() string`
@@ -60,6 +71,14 @@ pub(crate) fn exe_dir() -> String {
     };
     if let Ok(rp) = std::fs::canonicalize(&p) {
         p = rp;
+        // Windows 的 `canonicalize` 回傳 `\\?\` 開頭的 verbatim 路徑，這種路徑不做分隔字元正規化；後面接
+        // `assets/locales` 這類以 `/` 分隔的相對路徑，開檔會得到 ERROR_INVALID_NAME（os error 123）。
+        // Go 的 `filepath.EvalSymlinks` 在 Windows 回傳一般路徑，所以這裡把前綴還原（2026-12-05 R7 Wine 封包自檢發現）。
+        if cfg!(windows)
+            && let Some(plain) = strip_verbatim_prefix(&p.to_string_lossy())
+        {
+            p = PathBuf::from(plain);
+        }
     }
     let dir = p.parent().map(|d| d.to_string_lossy().into_owned()).unwrap_or_else(|| String::from("."));
     *EXE_DIR_CACHED.write().unwrap() = dir.clone();
@@ -485,5 +504,22 @@ mod package_self_check_test {
             return;
         };
         package_self_check().unwrap_or_else(|err| panic!("package_self_check: {err}"));
+    }
+}
+
+#[cfg(test)]
+mod verbatim_prefix_test {
+    use super::strip_verbatim_prefix;
+
+    /// Rust 新增（R7 封包自檢發現）：Windows `canonicalize` 的 verbatim 前綴要還原成一般路徑，否則後接的 `/` 路徑無法開檔。
+    #[test]
+    fn strip_verbatim_prefix_restores_drive_and_unc_paths_only() {
+        assert_eq!(strip_verbatim_prefix(r"\\?\C:\games\fd2").as_deref(), Some(r"C:\games\fd2"));
+        assert_eq!(strip_verbatim_prefix(r"\\?\z:\repo").as_deref(), Some(r"z:\repo"));
+        assert_eq!(strip_verbatim_prefix(r"\\?\UNC\host\share\fd2").as_deref(), Some(r"\\host\share\fd2"));
+        assert_eq!(strip_verbatim_prefix(r"C:\games\fd2"), None);
+        assert_eq!(strip_verbatim_prefix(r"\\?\Volume{0123}\fd2"), None);
+        assert_eq!(strip_verbatim_prefix(r"\\?\C"), None);
+        assert_eq!(strip_verbatim_prefix("/usr/bin"), None);
     }
 }

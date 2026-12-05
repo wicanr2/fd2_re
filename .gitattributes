@@ -4,3 +4,4 @@
 *.sh text eol=lf
 LICENSE text eol=lf
 VERSION text eol=lf
+remake-rs/packaging/*.bat text eol=crlf

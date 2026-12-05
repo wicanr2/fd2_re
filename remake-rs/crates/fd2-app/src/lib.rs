@@ -8,6 +8,14 @@
 //! （Ebiten v2.6.6 的 `audio/vorbis`、`audio/wav`、`audio/internal/convert`），以及它們共用的 Go `io` 契約
 //! [`go_io`]。原授權在各模組文件與 `third_party/`。
 
+/// 封包的版本字串，對應 Go 的 `buildVersion`（`-ldflags "-X main.buildVersion=..."`）。封包腳本（`remake-rs/packaging/`）
+/// 以編譯期環境變數 `FD2_BUILD_VERSION` 傳入根目錄 `VERSION` 檔的內容；沒有設定的開發建置退回 Cargo 套件版本。
+/// Go 用在自我檢查訊息、執行紀錄與視窗標題（`main.go:13503`～`13514`）。
+pub const BUILD_VERSION: &str = match option_env!("FD2_BUILD_VERSION") {
+    Some(version) => version,
+    None => env!("CARGO_PKG_VERSION"),
+};
+
 pub mod audio;
 pub mod clock;
 pub mod go_ebiten_audio;
