@@ -191,12 +191,13 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 **Linux 的 glibc 下限**
 - Go 版在 Debian 12 建置（glibc 2.36）。Rust 版在 Debian 13 建置，README 寫需要 glibc 2.38 以上。
 - 執行檔本身的非弱版本需求最高是 2.35（`hypotf`）。`pidfd_spawnp` 等 2.39 的符號是 Rust std 以弱符號引用，載入時不要求。內附的 Debian 13 libudev、libcap 需要 2.38。
-- `inner-appimage.sh` 用 `readelf -V` 算出執行檔加內附共享庫的非弱需求，高於 README 的數字就建置失敗。這個檢查在審查時加入，還沒有端對端重建過。
+- `inner-appimage.sh` 用 `readelf -V` 算出執行檔加內附共享庫的非弱需求，高於 README 的數字就建置失敗。
 - 因此 Ubuntu 22.04（2.35）與 Debian 12（2.36）跑不了這個 AppImage。要支援就得內附較舊的 libudev、libcap，或改用主機的，待使用者決定。
 
 **驗證**（工作樹，`af384f85` 之上）
 - 三平台冷建置一次完成：Windows 48 分、macOS arm64 55 分、Linux 約 40 分。收據 `work/r7-desktop-wt-r7`（`VALIDATION.json`、`build-local-release.log`、`macos-static-check.log`）。
-- 收據的 `source_dirty` 是 true（當時還沒提交），glibc 欄位也是修正前的 2.39；提交後要重建一次，取得乾淨收據。
+- 工作樹收據的 `source_dirty` 是 true（當時還沒提交），glibc 欄位也是修正前的 2.39。
+- 2026-12-06 在主線 `04fe80aa` 重建三平台：三份收據 `source_dirty` 都是 false，`collect` 不加 `--allow-dirty` 就收下。Linux 與 Windows 自檢 `passed`、反例照預期失敗，macOS `static-verified`。排除弱符號的 glibc 核對端對端通過：執行檔 2.35，加內附共享庫 2.38，與 README 相同。收據 `work/r7-desktop-clean-04fe80aa`（`SHA256SUMS.json`、各平台 smoke 紀錄）。
 - `Cargo.lock` 沒有變動。主線驗證見「主線合併驗證」。
 
 **未完成**

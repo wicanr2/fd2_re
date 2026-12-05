@@ -6358,3 +6358,4 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 - 主線驗證：fd2-game 1172、設施 40 項通過，30 章重播與 `0abad3d5` 相同，截圖比對 13 案相同，視窗測試六段 PASS。
 - R7 Linux AppImage 在 `7e85f95f` 重建，排除弱符號的 glibc 核對端對端通過（執行檔 2.35，加內附共享庫 2.38，與 README 相同），自檢與三個反例都照預期。但建置期間主線已開始改這一片，收據記 `source_dirty=true`，提交後再重建一次。收據 `work/r7-linux-clean-7e85f95f`。
 - 已合併的工作樹 `wt-perf`、`wt-r7`、`wt-segv` 移除前把差異存到 `work/wt-archive-20261205/`；R7 工作樹的三平台包（`source_dirty`）移到 `work/r7-desktop-wt-r7/dist-source-dirty/`。
+- 三平台在 `04fe80aa` 乾淨重建：收據 `source_dirty` 都是 false，`collect` 不加 `--allow-dirty` 收下；Linux、Windows 自檢通過，macOS 靜態檢查通過。收據 `work/r7-desktop-clean-04fe80aa`。
