@@ -292,7 +292,7 @@ impl Game {
                 image: picture.clone(),
                 source: None,
                 rect: rect(x, y, x + 48, y + 48),
-                band: WindowLayerBand::AboveGame,
+                band: WindowLayerBand::BelowPortrait,
                 brightness,
             });
         }

@@ -777,16 +777,6 @@ impl Game {
                 if !modern && let Some(title) = ta.and_then(|t| t.title.as_ref()) {
                     screen.draw_image(title, &op);
                 }
-                if let Some(menu) = self.hd_title_interface_picture() {
-                    if !self.modern_hd_separate_world {
-                        let rect = title_interface_rect();
-                        let mut op = DrawImageOptions::default();
-                        op.geo_m.scale(1.0 / 3.0, 1.0 / 3.0);
-                        op.geo_m.translate(rect.min.x as f64, rect.min.y as f64);
-                        screen.draw_image(menu, &op);
-                    }
-                    return;
-                }
                 // 選單項(置中;y 位置對照原版標題畫面下半)
                 for i in 0..3i64 {
                     let mut st = 0usize;

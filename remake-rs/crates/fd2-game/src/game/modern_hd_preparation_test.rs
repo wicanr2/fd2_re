@@ -305,7 +305,7 @@ fn f2_roster_draws_hd_units_over_the_town_scene() {
             assert_eq!((unit.group, unit.palette_band), (50, !selected));
         }
         let layers = game.window_layers();
-        let above: Vec<_> = layers.iter().filter(|l| l.band == WindowLayerBand::AboveGame).collect();
+        let above: Vec<_> = layers.iter().filter(|l| l.band == WindowLayerBand::BelowPortrait).collect();
         assert_eq!(above.len(), 2, "variant {variant}");
         assert_eq!(layers.iter().filter(|l| l.band == WindowLayerBand::BelowGame).count(), 2, "場景加城鎮游標");
         for (layer, unit) in above.iter().zip(&plan.units) {
@@ -324,7 +324,7 @@ fn f2_roster_draws_hd_units_over_the_town_scene() {
         assert_eq!(dst[3], src[3]);
         // 變暗的圖有快取：下一次取同一張。
         assert!(Arc::ptr_eq(
-            &game.window_layers().iter().filter(|l| l.band == WindowLayerBand::AboveGame).nth(1).unwrap().image,
+            &game.window_layers().iter().filter(|l| l.band == WindowLayerBand::BelowPortrait).nth(1).unwrap().image,
             &above[1].image
         ));
     }
@@ -335,7 +335,7 @@ fn f2_roster_draws_hd_units_over_the_town_scene() {
 fn roster_layers_hide_with_the_native_ui_state() {
     let Some(mut game) = town_prep_game(2, Some(art_set())) else { return };
     assert!(game.draw_native_preparation(&mut Picture::new_image(640, 400)));
-    let above = |g: &Game| g.window_layers().iter().filter(|l| l.band == WindowLayerBand::AboveGame).count();
+    let above = |g: &Game| g.window_layers().iter().filter(|l| l.band == WindowLayerBand::BelowPortrait).count();
     assert_eq!(above(&game), 2);
     for hide in ["confirm", "slots", "job", "transient", "status", "unselecting", "help", "white", "fade-out"] {
         let mut hidden = Game { ..Default::default() };
@@ -351,7 +351,7 @@ fn roster_layers_hide_with_the_native_ui_state() {
             "white" => hidden.native_full_dac_white = true,
             _ => hidden.fade = Some(StoryFade { out: true, t: 4, total: 4, ..Default::default() }),
         }
-        let count = hidden.window_layers().iter().filter(|l| l.band == WindowLayerBand::AboveGame).count();
+        let count = hidden.window_layers().iter().filter(|l| l.band == WindowLayerBand::BelowPortrait).count();
         assert_eq!(count, if hide == "fade-out" { 2 } else { 0 }, "{hide}");
         if hide == "fade-out" {
             assert!(hidden.window_layers().iter().all(|l| l.band == WindowLayerBand::BelowGame || l.brightness == 0.0));
@@ -645,7 +645,7 @@ fn real_art_preparation_draws_over_the_town_scenes() {
         let members = game.preparation_roster_hd.as_ref().expect("名冊計畫").units.len();
         assert_eq!(members, 2, "variant {variant}");
         let layers = game.window_layers();
-        let above = layers.iter().filter(|l| l.band == WindowLayerBand::AboveGame).count();
+        let above = layers.iter().filter(|l| l.band == WindowLayerBand::BelowPortrait).count();
         assert_eq!(above, 2, "variant {variant}");
         let transparent = opaque_cells(&screen).iter().filter(|&&o| !o).count();
         // 整備的狀態與名冊面板蓋住大半個畫面，場景只從原城鎮視窗未被蓋住的地方透出來。

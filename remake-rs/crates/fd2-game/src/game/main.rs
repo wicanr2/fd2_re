@@ -229,7 +229,7 @@ pub struct Game {
     pub(crate) prep_shot_cycle_frozen: bool,
     /// 0x1956b 前的 town 畫面或 0x2cc04 黑色來源
     pub(crate) prep_prompt_source: Vec<u8>,
-    pub(crate) prep_town_source: Option<NativeTownFrameSource>,
+    pub(crate) prep_town_source: Option<Arc<NativeTownFrameSource>>,
     pub(crate) prep_dialogue_hd: Option<Arc<ModernHDPreparationDialogue>>,
     pub(crate) facility_dialogue_hd: Option<ModernHDFacilityDialogue>,
     pub(crate) shop_comparison_hd: Option<Arc<ModernHDShopComparison>>,
@@ -356,7 +356,6 @@ pub struct Game {
     pub(crate) native_dialogue_hd_masks: Option<ModernStoryDialogueMasks>,
     pub(crate) native_dialogue_mask_motion: (i64, i64, i64),
     pub(crate) native_dialogue_chrome: Option<ModernHDDialogueChrome>,
-    pub(crate) window_dialogue_border: Option<(Arc<Picture>, Rectangle)>,
     pub(crate) native_dialogue_chrome_bounds: BTreeMap<campaign::NativeDialogueFramePhase, Vec<Rectangle>>,
     pub(crate) native_dialogue_glyph_steps: Vec<Vec<bool>>,
     /// caller-specific sub_165AC五階段格網
@@ -883,8 +882,6 @@ pub struct Game {
     pub(crate) modern_story_portraits: Option<ModernStoryPortraitSet>,
     pub(crate) modern_opening: Option<super::modern_opening::ModernOpening>,
     pub(crate) modern_opening_view: Option<Arc<Picture>>,
-    /// F11 的標題選單畫面，三種選取與一個全未選狀態。
-    pub(crate) hd_title_menu: Option<[Arc<Picture>; 4]>,
     /// 切回原版時留存已通過預檢的 HD 美術。
     pub(crate) modern_theme_cache: Option<ModernThemeArt>,
     /// 第一次切到 HD 的背景載入；nil 表示沒有進行中的載入
@@ -8035,7 +8032,7 @@ impl Game {
         }
         if global && self.player_interface_requested {
             self.player_interface_requested = false;
-            self.cycle_hd_title_interface();
+            self.cycle_interface_mode();
         }
         if global && self.player_font_requested {
             // 全域：切換字級
@@ -10042,8 +10039,10 @@ pub(crate) fn load_native_command_labels() -> BTreeMap<i64, String> {
 /// - 亂數種子：Go 沒有 `FD2_SEED` 時用 `time.Now().UnixNano()`；`fd2-game` 不讀主機時間，改用
 ///   `VIRTUAL_CLOCK_ORIGIN` 的奈秒值（KNOWN_DIFFERENCES `load-game-seed-no-wall-clock`），要不同種子的
 ///   外殼設定 `FD2_SEED` 或在載入後換掉 `rng`。
-/// - HD 美術讀取 `FD2_THEME` 或設定的 `modern-handpainted-a`。一般啟動將素材驗證交給背景執行緒。
-///   HD 介面、結局預覽、晚期整備截圖、截圖隊伍及快轉另行移植。
+/// - HD 美術讀取 `FD2_THEME` 或設定的 `modern-handpainted-a`，介面模式讀 `FD2_INTERFACE_MODE` 或設定的 `interface_mode`。
+///   一般啟動將素材驗證交給背景執行緒（[`plan_startup_theme`]）。Go 在地圖載入前就決定模式並載入主題包，Rust 的主題
+///   安裝要用到地圖與單位，所以放在最後一段，載入期間 `interface_mode` 固定原版。
+///   結局預覽、晚期整備截圖、截圖隊伍及快轉另行移植。
 pub(crate) fn load_game() -> Option<Game> {
     fn env(name: &str) -> String {
         std::env::var(name).unwrap_or_default()
@@ -10116,6 +10115,8 @@ pub(crate) fn load_game() -> Option<Game> {
         g.load_err = format!("interface: unsupported mode {mode}");
         return Some(g);
     }
+    // Go 在這裡依設定決定 `interfaceMode` 並載入主題包。Rust 的主題安裝要等地圖與單位載入完（`install_modern_theme_art`
+    // 讀它們），所以載入期間先固定原版，最後一段（`plan_startup_theme`）才照 Go 的順序決定模式、安裝或延後載入主題。
     g.interface_mode = PLAYER_INTERFACE_ORIGINAL.into();
     let bgm = env("FD2_BGM_SOURCE");
     if !bgm.is_empty() && BGM_SOURCE_NAME.get(&bgm).is_some_and(|n| !n.is_empty()) {
@@ -10515,20 +10516,77 @@ pub(crate) fn load_game() -> Option<Game> {
         }
     }
     if g.load_err.is_empty() {
-        if (mode == PLAYER_INTERFACE_HD || (mode.is_empty() && configured.interface_mode == PLAYER_INTERFACE_HD))
-            && let Err(err) = g.enable_hd_title_interface()
+        let plan = plan_startup_theme(modern_theme_startup_deferred(), modern_art, &mode, &configured.interface_mode);
+        g.interface_mode = plan.interface_mode.clone();
+        if plan.sync_art
+            && let Err(err) = g.load_startup_modern_theme()
         {
-            g.msg = format!("介面切換失敗：{err}");
+            g.load_err = format!("modern theme: {err}");
         }
-        if modern_art {
-            if modern_theme_startup_deferred() {
-                g.request_modern_theme_art(false);
-            } else if let Err(err) = g.load_startup_modern_theme() {
-                g.load_err = format!("modern theme: {err}");
+        if g.load_err.is_empty() {
+            g.defer_startup_modern_theme(
+                plan.defer_art,
+                plan.defer_interface,
+                &configured.theme_id,
+                &configured.interface_mode,
+            );
+        }
+        if g.load_err.is_empty() && plan.sync_cache {
+            match load_theme_art() {
+                Ok(art) => g.modern_theme_cache = Some(art),
+                Err(err) => g.load_err = format!("interface: {err}"),
             }
         }
     }
     Some(g)
+}
+
+/// 啟動時的主題與介面決定（Go `loadGame` 的 `deferTheme` 到 `loadPlayerModernTheme` 那一段，`main.go:11683`～`11731`）。
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct StartupThemePlan {
+    /// 啟動後的 `interface_mode`。延後載入主題時 HD 介面先以原版進入，主題載入完成後補做切換。
+    pub(crate) interface_mode: String,
+    /// 同步載入並安裝 HD 美術（工具路徑，或沒有延後時的設定）。
+    pub(crate) sync_art: bool,
+    /// 延後到背景載入完成後補做美術切換。
+    pub(crate) defer_art: bool,
+    /// 延後到背景載入完成後補做的介面切換。
+    pub(crate) defer_interface: Option<ModernThemePending>,
+    /// 同步把主題包載進快取（只要 HD 介面、不換美術）。
+    pub(crate) sync_cache: bool,
+}
+
+/// `deferred` 是 [`modern_theme_startup_deferred`]；`modern_art` 是 `FD2_THEME` 或設定指定現代手繪；`env_mode` 是
+/// `FD2_INTERFACE_MODE`；`configured_mode` 是設定檔的 `interface_mode`（空字串表示沒有指定）。
+///
+/// Go：`main.go:11683`，`loadGame`。照 Go 的順序：
+/// 1. 一般啟動（`deferred`）時，設定指定 HD 美術改成背景載入，這時不安裝主題。
+/// 2. 介面模式取環境變數，沒有就取設定。兩者都沒有指定時，預設原版；美術同步載入成功（`load_theme_art` 保證有 HD 素材，
+///    Go 看 `hasHD`）就是 HD；美術延後時改記 `InterfaceAuto`，主題載入完成後看有沒有 HD 素材。
+/// 3. 一般啟動時，介面是 HD 但主題還沒載入（延後時快取一定是空的）：以原版進入，記下補做介面切換。
+/// 4. 介面是 HD、不換美術、也不是延後時：同步把主題包載進快取。
+pub(crate) fn plan_startup_theme(
+    deferred: bool,
+    modern_art: bool,
+    env_mode: &str,
+    configured_mode: &str,
+) -> StartupThemePlan {
+    let defer_art = deferred && modern_art;
+    let sync_art = modern_art && !deferred;
+    let mut interface_mode = if env_mode.is_empty() { configured_mode } else { env_mode }.to_string();
+    let mut defer_interface = None;
+    if interface_mode.is_empty() {
+        interface_mode = if sync_art { PLAYER_INTERFACE_HD } else { PLAYER_INTERFACE_ORIGINAL }.to_string();
+        if defer_art {
+            defer_interface = Some(ModernThemePending::InterfaceAuto);
+        }
+    }
+    if deferred && interface_mode == PLAYER_INTERFACE_HD {
+        interface_mode = PLAYER_INTERFACE_ORIGINAL.to_string();
+        defer_interface = Some(ModernThemePending::Interface);
+    }
+    let sync_cache = interface_mode == PLAYER_INTERFACE_HD && !sync_art;
+    StartupThemePlan { interface_mode, sync_art, defer_art, defer_interface, sync_cache }
 }
 
 pub(crate) const PHASE_BANNER_ENEMY_HOLD_MILLIS: i64 = 20;
@@ -10992,17 +11050,15 @@ impl Game {
             None
         };
         // 穩定畫格的來源與 HD 世界（Go 的 `nativeMapFrameSource`，凍結給到期框、獎勵訊息、完整獎勵與各個演出用）：來源（凍結的輸入）
-        // 無條件記下，演出建立之後才開 F2 或換主題時才有東西重新準備；HD 世界只在 HD 地圖美術開著時備好，失敗不讓合成失敗，
-        // 凍結時才回報（見 `modern_hd_steady_world.rs`）。
+        // 無條件記下，演出建立之後才開 F2 或換主題時才有東西重新準備；HD 世界只在 HD 繪圖路徑的合成（`modern_hd_map_composing`）
+        // 順便備好，同 Go `main.go:12727` 只在 `modernHDMapComposing` 時準備。其他呼叫端的合成（例如第 20 章鏡頭平移每格的合成）
+        // 不為快照多準備一張世界，凍結時才由 `steady_world_from` 以快照重新準備（`theme` 為 0 表示沒有備好的世界）。
         let steady = match motion {
             ModernHDMapMotion::Steady => {
                 let hd_theme = self.modern_story_portraits.as_ref().filter(|theme| theme.map_sprites_hd.len() == 125);
                 let frame = match (hd_theme, &modern) {
                     (Some(_), Some(frame)) => (self.modern_theme_token(), Ok(Arc::new(frame.clone()))),
-                    (Some(theme), None) => (
-                        self.modern_theme_token(),
-                        self.prepare_hd_map(&in_, stage.as_ref(), candidate_dac, motion, false, theme).map(Arc::new),
-                    ),
+                    (Some(_), None) => (0, Err(game_err!("modern HD world: not prepared outside the HD map path"))),
                     (None, _) => {
                         (0, Err(game_err!("modern HD world: no HD map art when the steady frame was composed")))
                     }

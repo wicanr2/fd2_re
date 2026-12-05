@@ -72,16 +72,28 @@ impl NativeTownFrameSource {
     ///
     /// 簽名改寫：`&self`（Go 複製 `scene` 後才改背景）；`fill` 是值（Go 只讀 `*fill`）；`font` 可為 nil。
     pub(crate) fn compose(&self, fill: Option<u8>, cursor: bool, font: Option<&fdtxt::Font>) -> (Vec<u8>, bool) {
-        let mut scene = self.scene.clone();
-        if let Some(fill) = fill {
-            scene.backgrounds[self.variant as usize] = vec![fill; 320 * 200];
-        }
+        // Go 複製的是 `scene` 的結構（切片共用同一塊底層陣列），只換掉這個城鎮的背景。`compose_native_town_frame` 只讀
+        // `backgrounds[variant]`，所以沒有填色時直接借用整份場景，有填色時另外兩張背景留空，不複製 128 KB 的原圖。
+        let filled;
+        let scene = match fill {
+            None => &self.scene,
+            Some(fill) => {
+                let mut backgrounds: [Vec<u8>; 3] = Default::default();
+                backgrounds[self.variant as usize] = vec![fill; 320 * 200];
+                filled = campaign::NativeTownAssets {
+                    backgrounds,
+                    label: self.scene.label.clone(),
+                    pulse: self.scene.pulse.clone(),
+                };
+                &filled
+            }
+        };
         let compose = if cursor {
             campaign::compose_native_town_frame
         } else {
             campaign::compose_native_town_frame_without_cursor
         };
-        match compose(Some(&scene), self.strings.as_ref(), font, self.variant, self.selection, self.pulse) {
+        match compose(Some(scene), self.strings.as_ref(), font, self.variant, self.selection, self.pulse) {
             Ok(frame) => (frame, true),
             Err(_) => (Vec::new(), false),
         }
@@ -102,7 +114,7 @@ impl Game {
         }
         d.indexed = frame.clone();
         self.prep_prompt_source = frame;
-        self.prep_town_source = Some(d);
+        self.prep_town_source = Some(Arc::new(d));
     }
 }
 

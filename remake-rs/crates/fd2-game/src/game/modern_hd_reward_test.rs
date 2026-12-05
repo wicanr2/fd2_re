@@ -571,7 +571,11 @@ fn real_art_reward_message_draws_over_the_frozen_hd_world() {
     g.modern_theme_epoch = 1;
     art_only(&mut g);
     g.compose_native_map_frame().expect("compose");
-    assert!(matches!(g.native_map_hd_steady.as_ref().map(|s| s.frame.is_ok()), Some(true)), "穩定合成沒有記下 HD 世界");
+    // 這種合成不在 HD 繪圖路徑上，快照只記來源；HD 世界在凍結（建立演出）時才由快照準備。
+    let steady = g.native_map_hd_steady.clone().expect("穩定合成沒有留下快照");
+    assert!(steady.frame.is_err() && steady.theme == 0, "非 HD 繪圖路徑的合成準備了 HD 世界");
+    let vga = g.native_map_vga.clone();
+    g.steady_world_from(&steady, &vga).expect("凍結時沒能用快照準備 HD 世界");
     g.begin_native_death_reward_message(
         PendingNativeDeathRewardMessage { killer: Some(actor), kind: 1, value: 123 },
         actor,

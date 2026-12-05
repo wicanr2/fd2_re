@@ -391,7 +391,7 @@ impl Game {
                 image: image.clone(),
                 source: Some(rect(r.min_x * 6, r.min_y * 6, r.max_x * 6, r.max_y * 6)),
                 rect: rect(dx * 2, dy * 2, (dx + r.dx()) * 2, (dy + r.dy()) * 2),
-                band: WindowLayerBand::AboveGame,
+                band: WindowLayerBand::BelowPortrait,
                 brightness,
             });
         }

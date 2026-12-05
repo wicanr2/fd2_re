@@ -6320,3 +6320,10 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 - `FD2_FRAME_TIMING=1` 多記相鄰兩幀的牆鐘間隔 `interval`。
 - 新教訓 `rust-window-toolbar-coordinates`、`rust-window-click-outlasts-frame`、`rust-window-builds-own-binary`。
 - 過程中失敗的視窗收據 `work/r6-window-20261205`、`-dbg`、`-r3` 到 `-r9` 留在 `work/`，不入庫。
+
+## 2026-12-05 Rust R6：打開介面開關
+
+- 開關前片由 sonnet 子代理在工作樹 `work/wt-open2` 完成：審查 2026-11-30 中斷的補丁並補上啟動流程（`plan_startup_theme`、延後載入期間保留設定、美術與介面分兩次 Update 補做）、拿掉 `hd_title_menu` 舊路徑、圖層加 `BelowPortrait`、移動面板端到端測試，並照 Go 移除兩項每幀成本。子代理沒有做 git 寫入。
+- 主迴圈對照 Go `main.go:11683`～`11731` 與 `player_theme_loader.go:138` 審查啟動與背景載入，套用到主線後重跑：fd2-game 1082 項、fd2-app Clippy、`rust_r6_facility.sh` 39 項、視窗測試六段通過；30 章重播在工作樹跑，與 0abad3d5 相同。細節見 119「R6 開關前：打開開關」。
+- 子代理第一次跑視窗測試在 f2 段失敗：工作樹副本沒有產生過的 `remake/assets/map.json`，腳本又寫死 `$root/remake/assets`。腳本改成讀 `FD2_REMAKE_ASSETS`，預設不變。
+- README 的 HD 標題換成正式路徑的擷取，介面開關的狀態改成已打開。

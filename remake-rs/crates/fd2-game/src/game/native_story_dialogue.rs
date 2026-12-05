@@ -91,16 +91,6 @@ impl Game {
                 });
             }
         }
-        if self.hd_title_menu.is_some()
-            && let Some(chrome) = self.native_dialogue_chrome.as_mut()
-        {
-            let bottom = top + 198.0 * scale;
-            let size = Point { x: 620 * 3, y: (bottom * 3.0).round() as i64 - (top * 3.0).round() as i64 };
-            if let Some(border) = chrome.gold_border_for_size(size) {
-                let extent = rect(10, top.round() as i64, 630, bottom.round() as i64);
-                self.window_dialogue_border = Some((border, extent));
-            }
-        }
         if self.dlg_phase != 0 {
             return;
         }
@@ -366,11 +356,7 @@ impl Game {
         self.native_dialogue_hd_masks = None;
         self.native_dialogue_chrome_bounds = BTreeMap::new();
         self.native_dialogue_glyph_steps = Vec::new();
-        // Go 在這裡把 `nativeDialogueChrome` 清成 nil。Rust 只在 HD 介面開著時清：F11 標題介面（`hd_title_menu`）
-        // 的路徑自己凍結一份外框放在同一個欄位，HD 介面關閉時不能被每一句對白的準備清掉。
-        if self.modern_hd_interface_enabled() {
-            self.native_dialogue_chrome = None;
-        }
+        self.native_dialogue_chrome = None;
         if self.dialog.last().is_none_or(|d| d.native_dialogue.is_none()) {
             if !self.dialog.is_empty() && self.modern_hd_interface_enabled() {
                 return self.prepare_modern_hd_story_dialogue_chrome();
@@ -1009,17 +995,6 @@ impl Game {
             op.geo_m.scale(2.0, 2.0);
             op.geo_m.translate((rect.min.x * 2) as f64, (rect.min.y * 2) as f64);
             screen.draw_image(&portrait, &op);
-        }
-        if self.hd_title_menu.is_some()
-            && self.native_dialogue_layout.is_some()
-            && let (Some(area), Some(chrome)) = (
-                self.native_dialogue_chrome_bounds.get(&phase).and_then(|bounds| bounds.get(index as usize)),
-                self.native_dialogue_chrome.as_mut(),
-            )
-            && let Some(border) = chrome.gold_border(*area)
-        {
-            let extent = canvas::rect(area.min.x * 2, area.min.y * 2, area.max.x * 2, area.max.y * 2);
-            self.window_dialogue_border = Some((border, extent));
         }
         if self.modern_hd_text.is_some() && self.native_dialogue_layout.is_some() {
             let area = self

@@ -4311,7 +4311,7 @@ Go 的 `applyTheme(set)` 先對每一種進行中的工作做階段式準備，�
 | `restage-tentative-install` | 以暫時裝上目標狀態加失敗還原取代 Go 的 `candidate := *g` 複本 | 準備期間 `Game` 的主題與介面模式暫時是目標值；單執行緒，準備完成前沒有繪製 |
 | `ch23-no-source-freeze` | 保留：第 23 章迴圈不凍結候選畫面的輸入（`freezeModernHDCh23Source`），重新準備取最近一次穩定合成的來源快照 | 失敗即關閉與原生退路與 Go 相同 |
 | `indexed-transition-no-signature` | 索引轉場沒有 `modernHDSignature` 封印，重新準備以工作持有的凍結原生幀重新推導 | 工作持有的幀被改時，重新推導的 HD 幀與原生幀對不上而失敗，與 Go 的簽章失敗等效 |
-| `settings-no-startup-defer` | `save_display_settings` 沒有 `startupThemeSettings`（啟動延後載入期間保留玩家原本選的值） | Rust 啟動不延後載入主題，沒有對應狀態 |
+| `settings-no-startup-defer` | （已解除：「R6 開關前：打開開關」）`save_display_settings` 沒有 `startupThemeSettings` | 見該節 |
 
 沒有移植（維持 `r8`）：`refreshThemeVisuals` 的其餘部分（指令環以外的視覺重整，由 `finish_modern_theme_art_switch` 負責已接部分）、`loadPlayerModernTheme`、`stageModernHDSystemInfo`、`stageModernHDItemPanels`、`stageModernBattlePanelText`（先前各片的安裝路徑自己準備）、`freezeModernHDCh23Source`、`modernHDSignature`（索引轉場）、`freezeHealHDInput`、`freezeModernHDHealScene`、`validateModernHDHealSource`（治療以 `ModernHDHealOwned` 取代，見上）。
 
@@ -4370,6 +4370,98 @@ Go 的 `applyTheme(set)` 先對每一種進行中的工作做階段式準備，�
 
 #### 仍未完成
 
-- 開關仍固定原版：`main.rs` 的 `interface_mode` 與工具列介面鈕沒有接，切換邏輯只由單元測試驗證。
+- （已解除：見「R6 開關前：打開開關」）開關仍固定原版：`main.rs` 的 `interface_mode` 與工具列介面鈕沒有接，切換邏輯只由單元測試驗證。
 - 0x22253 單位登場在正式圖包下的演出途中切換重新準備 7.4 秒，沒有最佳化；Go 同。
 - `src` 內 R6 的 `todo!` 在 #334 整合後為 0，這一片沒有新增；剩下的 `todo!` 都是 R8（`FD2_SHOT_*` 截圖模式與章重播未涵蓋的動作）。
+
+### R6 開關前：打開開關
+
+打開 F11（工具列「介面」鈕）的 HD 介面開關，拿掉 Rust 專用的 `hd_title_menu` 路徑。Go 版是行為規格（`remake/` 凍結）；Go 沒有的行為一律失敗即關閉。2026-11-30 的 `wt-open-unverified-20261130.patch`（`cf72996e` 之上，未驗證）逐項對 Go 審過再保留或修正。
+
+#### 啟動、背景載入與設定
+
+| Go | Rust | 內容 |
+|---|---|---|
+| `main.go:11683`～`11731` `loadGame` 的主題與介面決定 | `plan_startup_theme`（`main.rs`，純函式，表格式單元測試） | 介面模式取 `FD2_INTERFACE_MODE`，沒有就取設定；兩者皆空：美術同步載入就是 HD，美術延後則記 `InterfaceAuto`；一般啟動（延後載入）時 HD 介面先以原版進入、記下補做的 `Interface`；工具路徑且只要 HD 介面時同步把主題包載進快取 |
+| `player_theme_loader.go:111` `deferStartupModernTheme`、`:201` `startupThemeSettings` | `Game::defer_startup_modern_theme`、`Game::startup_theme_settings`（`player_theme_loader.rs`） | 美術與介面兩個補做旗標登記在同一次背景載入，載入期間 `save_display_settings` 寫回啟動時的設定值（`player_interface.go:161`） |
+| `player_theme_loader.go:138` `pollModernThemeLoad` | `Game::poll_modern_theme_load` | 載入完成先換美術，介面切換留到相鄰的下一次 Update（不在同一幀做兩次完整的主題準備）；兩次的訊息合併成「主題：…　介面：HD」；`InterfaceAuto` 只在主題包有 HD 素材時才切 |
+| `settings.go:202` `cycleFontScale` | `Game::cycle_font_scale` | HD 介面開著時走 `set_interface_mode` 重新準備整個介面，失敗還原字級並顯示失敗訊息 |
+| `player_toolbar.go:225`～`245` | `Game::toolbar_labels`、`draw_toolbar`、`toolbar_render_key` | 介面鈕的文字與選取狀態、繪製鍵都讀 `modern_hd_interface_enabled()`；點擊走 `cycle_interface_mode` |
+
+鍵盤 F2、F11 維持退役：`b330e787`（使用者 2026-11-22 決定把設定移到工具列）把 `player_theme_requested`、`player_interface_requested` 的鍵盤來源拿掉，這一片不恢復，視窗測試 `title-shortcuts-retired` 的期望不變。
+
+#### 拿掉的 Rust 專用路徑
+
+`hd_title_menu`、`enable_hd_title_interface`、`cycle_hd_title_interface`、`prepare_hd_title_interface`、`hd_title_interface_picture`、`title_interface_rect`、`window_dialogue_border`、`publish_title_slot_border`，以及外殼的 `dialogue_border` 精靈。標題選單、讀檔槽外框與故事對白外框改走 Go 的正式路徑：`modern_hd_text` 的文字列與 `panels`（`modern_hd_title_interface.go`、`modern_hd_presentation.go`）。`prepare_native_dialogue_frames` 每一句都先把 `native_dialogue_chrome` 清成 `None`（Go `native_story_dialogue.go:107`），HD 介面才另外準備外框。
+
+#### 圖層順序
+
+Go `DrawFinalScreen`（`modern_hd_presentation.go:182`）的順序是：HUD 與面板群、對話頭像（`drawModernHDOverlay`）、面板頭像、金幣、HD 文字、服務圖示。`WindowLayerBand` 新增 `BelowPortrait`，`window_layer_depths` 依頻帶排深度（HD 世界 −1、`BelowGame`、原版畫格 0、`BelowPortrait`、頭像 0.5、`AboveGame`、設定面板 1），外殼（`fd2-app/src/shell.rs`）直接用它擺放。
+
+| 頻帶 | 圖層 |
+|---|---|
+| `BelowPortrait` | 獨立 HUD、移動面板、整備名冊、設施名冊與清單名冊、對話框外框（薄框與金框）、確認框、系統資訊 |
+| `AboveGame` | 面板頭像、金幣面板、HD 文字、服務圖示 |
+
+故事對白有頭像時，外框在頭像之下，文字在頭像之上。
+
+#### 移動面板的 `user_scale`
+
+`prepare_modern_hd_movement_panel` 把現行字型的 `user_scale`（與 `hd_heavy` 的倍率）複製到配方的字型複本。Go 的配方字型與 `g.font`（或其 `hdFonts` 項）是同一個 `*Font`，`applyFontScale` 改倍率時面板自動跟著；Rust 的 `Font` 是值，配方在凍結當下複製一份，複製之後的倍率改變不會自動傳過去，所以取點陣前同步。兩者等效。新增端到端測試 `prepare_native_player_movement_builds_the_hd_panel_end_to_end` 走正式入口 `prepare_native_player_movement`：計畫與配方由原版單位記錄算出，字級改變後圖與快取鍵都變、換回後逐位元相同。
+
+#### 兩項每幀成本
+
+| 項目 | 原因 | 處理 | 前 | 後 |
+|---|---|---|---|---|
+| 非 HD 繪圖路徑的穩定合成多準備一張 HD 世界（例如第 20 章鏡頭平移每格的 `compose_native_map_frame`） | `compose_native_map_frame_buffers` 在 HD 美術開著、`modern_hd_map_composing` 為假時仍呼叫 `prepare_hd_map`；Go 只在 `modernHDMapComposing` 時準備（`main.go:12727`） | 快照只記來源（`theme` 為 0、`frame` 為錯誤），凍結時由 `steady_world_from` 重新準備 | 5.44 ms（原版 0.62 ms） | 1.04 ms、0.52 ms（原版 0.54、0.59 ms，兩次量測） |
+| 整備名冊階段每幀複製 `NativeTownAssets` | `prep_town_source.clone()` 每幀兩處、`NativeTownFrameSource::compose` 每次複製整份場景（3 張 64000 位元組背景加標籤與動畫格），背景畫兩次填色各合成一次；Go 以指標共用 | `prep_town_source` 改 `Option<Arc<NativeTownFrameSource>>`；`compose` 無填色時借用整份場景，有填色時只建該城鎮的背景 | clone 0.127 ms、compose 0.443 ms，每幀約 1.1 ms | clone 0.000 ms、compose 0.036～0.044 ms，每幀約 0.1 ms |
+
+量測在 facility 測試建置（優化加除錯資訊），同機有別人的負載，同一段不變的程式碼（HD 繪圖路徑 5.4、12.3、9.8 ms）在三次量測間差到 2 倍，所以只看數量級。凍結時重新準備一張世界 9 到 11 ms（沿用合成當下的世界只要 0.2 ms），只在建立演出的那一刻付一次。整備畫面每幀 20 到 26 ms 不是這兩項造成，沒有處理。
+
+#### 新增與改動的測試
+
+新增 9 項單元測試與 1 項 `real_art_*`，另一項既有的 `real_art_*` 加量測：
+
+| 檔 | 項 | 內容 |
+|---|---|---|
+| `player_interface_test.rs` | 7 | 啟動決定表（延後與否、有無美術、環境變數與設定、空字串）、延後載入期間保留設定、美術與介面分在相鄰兩次更新並合併訊息、只要介面（快取、失敗）、`InterfaceAuto` 看 HD 素材、工具列介面鈕（標籤、選取、繪製鍵、存設定）、字級切換重新準備與失敗還原 |
+| `modern_hd_story_text_test.rs` | 1 | `window_layer_depths` 的頻帶與疊放順序；另在既有的 `steady_page_draws_hd_text_over_the_restored_window` 加外框深度在頭像之下、文字在頭像之上的斷言 |
+| `modern_hd_movement_panel_test.rs` | 1 | 移動面板端到端（見上） |
+| `modern_hd_restage_test.rs` | `real_art_*` 1 | 非 HD 路徑合成不準備世界、凍結時才準備，量三種合成的時間 |
+| `modern_hd_preparation_hd_test.rs` | 既有 `real_art_*` 加量測 | 城鎮來源複製與合成的每幀成本 |
+
+既有測試的改動：10 項把面板群的頻帶從 `AboveGame` 改成 `BelowPortrait`（獨立 HUD、確認框、對話外框、設施名冊與清單、整備名冊）；`preparing_a_dialogue_freezes_the_story_chrome` 的原版介面分支改成每一句都清掉外框；`modern_hd_compound_map_test.rs` 與 `modern_hd_reward_test.rs` 各一處不再假設非 HD 路徑的合成備好世界。沒有刪除測試。
+
+#### KNOWN_DIFFERENCES
+
+| 名稱 | 差異 | 影響 |
+|---|---|---|
+| `settings-no-startup-defer` | 解除 | 見上 |
+| `startup-theme-after-campaign` | Rust 的主題與介面決定在 `load_game` 最後（進入起始節點之後）才套用；Go 在載入主題後立刻設 `interfaceMode`。原因：`install_modern_theme_art` 需要地圖與單位，這個順序在這一片之前就有 | 沒有實測有差；起始節點的對白在 `update` 之後才啟動，介面模式此時已設。工具路徑（非延後）設 HD 介面時，若 `enter_node` 內就準備了依介面模式決定的素材，會差一步 |
+| `startup-hd-assumed` | 介面模式與設定皆空且美術同步載入時，Rust 一律視為 HD；Go 看 `hasHD`，沒有 HD 素材的主題包照樣載入、介面預設原版。Rust 的 `load_theme_art` 在沒有 HD 素材時整個失敗（失敗即關閉） | 缺 HD 素材的圖包在 Rust 啟動失敗而非降級 |
+| `keyboard-f2-f11-retired` | Go 的 `keyJustPressed(KeyF2/F11)` 在 Rust 沒有對應（`b330e787`） | 只能由工具列切換 |
+| `town-source-prompt-copy` | `prep_prompt_source.clone()`（64000 位元組）每幀仍複製；Go 傳切片 | 沒有量測，沒有處理 |
+
+#### 驗證
+
+2026-12-05，工作樹 `work/wt-open2`（`a805a4c9` 之上），建置目錄 `target-wt-open2`。併入主線後在主線重跑 fd2-game 全套（1082 項）、fd2-app Clippy、`rust_r6_facility.sh`（39 項）與視窗測試六段（收據 `work/r6-window-20261205-open`），全部通過。
+
+| 命令 | 結果 |
+|---|---|
+| `tools/rust_game_test.sh`（fd2-game） | `cargo fmt --check`、`cargo clippy --all-targets -D warnings` 通過；`cargo test` 1082 passed、0 failed、61 ignored（相對上一節 1073 加 9 項，ignored 60 加 1 項） |
+| `cargo clippy -p fd2-app --all-targets -- -D warnings`、`cargo fmt --all --check` | 通過 |
+| `tools/rust_r6_facility.sh`（私人 HD 圖包） | 39 passed（38 加 1 項 `real_art_*`） |
+| `tools/rust_parity_all.sh`（30 章重播，收據 `work/rust-parity-all-wt-open2`） | 失敗 0 章；`summary.tsv` 取第 1、2、3、5 欄與基線 `rust-parity-all-0abad3d5` 比對，無差異 |
+| `tools/rust_r6_theme_window.sh`（收據 `work/r6-window-wt-open2-r2`） | f2、cold、missing、toggle、interface-cold、no-font 六段 PASS |
+
+- 30 章重播以預設設定（原版介面）跑，只證明原版模式沒有改變，沒有走到 HD 介面的程式。
+- 視窗測試的 toggle 與 interface-cold 經工具列第 153 點的介面鈕切換 `interface_mode`，檢查設定檔寫入與標題畫面；地圖、戰鬥與對白在 HD 介面下的畫面由單元測試與 `real_art_*` 驗證，沒有經視窗逐章操作。
+- 視窗腳本改動一處：`tools/rust_r6_theme_window.sh` 新增 `FD2_REMAKE_ASSETS`（預設仍是 `$root/remake/assets`），與 `rust_r6_facility.sh` 一致。工作樹副本沒有產生過的 `remake/assets/map.json`，第一次執行（收據 `work/r6-window-wt-open2-r1`）在 f2 段以 `loadGame：open /assets/map.json` 失敗；各段的期望與比對沒有改。
+
+#### 仍未完成
+
+- 鍵盤 F2、F11 仍退役（`b330e787`），Go 的 `keyJustPressed(F2/F11)`（`main.go:8445`～`8450`）沒有對應。
+- 啟動決定的兩處差異見上節 `startup-theme-after-campaign`、`startup-hd-assumed`。
+- HD 介面下的地圖、戰鬥、對白、設施與整備畫面沒有經真實視窗逐章操作，只有單元測試與 `real_art_*`。
+- 整備畫面每幀 20 到 26 ms（優化加除錯資訊建置）沒有處理；Go 的對應數字沒有量。
+- `prep_prompt_source.clone()` 每幀複製仍在。

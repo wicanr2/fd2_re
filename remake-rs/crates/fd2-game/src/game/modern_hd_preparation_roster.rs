@@ -133,7 +133,7 @@ impl Game {
         let source = self.prep_prompt_source.clone();
         let mut compose =
             |g: &mut Game, source: &[u8]| g.compose_native_preparation_on_parts(source, draw_units, draw_cursor);
-        if !self.draw_modern_hd_preparation_background(screen, town.as_ref(), &source, &mut compose, capture) {
+        if !self.draw_modern_hd_preparation_background(screen, town.as_deref(), &source, &mut compose, capture) {
             if let Some(capture) = capture {
                 capture.lock().runs.clear();
             }
@@ -177,7 +177,7 @@ impl Game {
             source: None,
             // 邏輯座標是 HD 座標的三分之一；名冊格都落在整數邏輯像素（`x * 6 / 3`）。
             rect: rect(area.min.x / 3, area.min.y / 3, area.max.x / 3, area.max.y / 3),
-            band: WindowLayerBand::AboveGame,
+            band: WindowLayerBand::BelowPortrait,
             brightness,
         };
         if let Some(cursor) = &plan.cursor {

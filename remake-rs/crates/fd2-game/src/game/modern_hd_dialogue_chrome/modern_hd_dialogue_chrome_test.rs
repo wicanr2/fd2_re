@@ -69,20 +69,14 @@ fn freeze_modern_hd_dialogue_chrome_rejects_bad_sources() {
     assert!(freeze_modern_hd_dialogue_chrome(&cells[..13], &palette).is_err());
 }
 #[test]
-fn gold_border_matches_reference_pixels_and_reuses_size() {
+fn gold_border_matches_reference_pixels() {
     let Some(path) = crate::test_support::docs_file("figures/hd1-gold-dialogue-frame-reference.png") else { return };
     let reference = decode_png_picture(&std::fs::read(path).unwrap()).unwrap();
-    let mut chrome = ModernHDDialogueChrome {
-        gold: decode_png_picture(&MODERN_HD_GOLD_DIALOGUE_TILE).map(Arc::new),
-        ..Default::default()
-    };
-    let area = rect(5, 112, 315, 198);
-    let border = chrome.gold_border(area).unwrap();
+    let tile = decode_png_picture(&MODERN_HD_GOLD_DIALOGUE_TILE).unwrap();
+    // 面板 (5,112)-(315,198) 放大 6 倍。外殼不再另存對話外框的快取（外框走 `modern_hd_text.panels` 的正式路徑）。
+    let border = gold_border_picture(&tile, Point { x: 6 * 310, y: 6 * 86 });
     assert_eq!((border.width, border.height), (1860, 516));
     assert!(border.read_pixels() == reference.read_pixels());
-    let shifted = rect(5, 6, 315, 92);
-    assert!(Arc::ptr_eq(&border, &chrome.gold_border(shifted).unwrap()));
-    assert!(chrome.gold_border(Rectangle::default()).is_none());
 }
 
 // ---- #330 第六片：外框貼片與圖層 ----
@@ -130,9 +124,6 @@ fn patch_matches_the_independent_bevel_rule() {
             assert_eq!(patch.read_pixels()[at..at + 4], [c.r, c.g, c.b, c.a], "patch differs at {x},{y}");
         }
     }
-    // 凍結的顏色不跟著之後改的調色盤（`thin_border` 與 `patch_for` 同一個貼片）。
-    let mut again = chrome.clone();
-    assert_eq!(again.thin_border(rect(0, 0, 620, 172)).read_pixels(), chrome.patch_for(1860, 516).read_pixels());
 }
 
 fn text_game_with_panels(panels: Vec<ModernHDDialoguePanel>) -> Game {
@@ -156,7 +147,7 @@ fn panel_layers_place_the_thin_and_gold_borders() {
     for layer in &layers {
         assert_eq!(layer.rect, rect(10, 224, 630, 396));
         assert_eq!((layer.image.width, layer.image.height), (1860, 516));
-        assert_eq!((layer.source, layer.band, layer.brightness), (None, WindowLayerBand::AboveGame, 0.5));
+        assert_eq!((layer.source, layer.band, layer.brightness), (None, WindowLayerBand::BelowPortrait, 0.5));
     }
     // 薄邊框是原生斜角貼片；金框的外框帶取自金色素材，兩者不同、內部都透明。
     assert_eq!(layers[0].image.read_pixels(), chrome.patch_for(1860, 516).read_pixels());

@@ -295,7 +295,7 @@ impl Game {
             let source = self.prep_prompt_source.clone();
             if self.draw_modern_hd_preparation_background(
                 screen,
-                town.as_ref(),
+                town.as_deref(),
                 &source,
                 &mut |g: &mut Game, source: &[u8]| g.compose_native_preparation_on(source),
                 capture,

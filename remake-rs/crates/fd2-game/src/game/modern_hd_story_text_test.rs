@@ -1,8 +1,7 @@
 //! #331 第二片：故事對白的 HD 文字層、外框與準備流程測試。
 //!
 //! Go 沒有直接測 `modernHDStoryTextFrame` 的單元測試（只有 GPU 收據 `TestModernHDGoldStoryGameGPU`）；這裡新增：
-//! 逐字文字列與原生視窗還原、未知字模的原生退路、非繁中語系的前綴文字、HD 介面的外框準備（含 F11 標題介面共用欄位
-//! 不被清掉）、`presentNativeStoryDialogueFrame` 的外框面板、舊式對白框的實體像素外框與圖層對齊。
+//! 逐字文字列與原生視窗還原、未知字模的原生退路、非繁中語系的前綴文字、HD 介面的外框準備、`presentNativeStoryDialogueFrame` 的外框面板、舊式對白框的實體像素外框與圖層對齊。
 //!
 //! 需要原版素材包（`FD2_ASSET_PACK`）與系統 Noto CJK，缺檔時略過。
 
@@ -151,7 +150,7 @@ fn other_locales_show_a_prefix_of_each_row() {
 }
 
 /// HD 介面下準備每一句對白：外框凍結存在 `nativeDialogueChrome`；沒有原生對白的舊式句子也準備外框；
-/// HD 介面關閉時不清掉 F11 標題介面放在同一欄位的外框。
+/// 原版介面每一句都清掉外框。
 #[test]
 fn preparing_a_dialogue_freezes_the_story_chrome() {
     let Some(mut g) = story_game("FFEC", "zh-Hant", &["我們"]) else { return };
@@ -166,13 +165,13 @@ fn preparing_a_dialogue_freezes_the_story_chrome() {
     g.native_dialogue_chrome = None;
     g.prepare_native_dialogue_frames().expect("empty");
     assert!(g.native_dialogue_chrome.is_none());
-    // 原版介面：F11 路徑放進來的外框保留。
+    // 原版介面：每一句都先清掉外框（Go `prepareNativeStoryDialogue` 無條件把 `nativeDialogueChrome` 設成 nil），不準備新的。
     g.dialog = vec![battle::DialogLine { speaker: 0, text: String::from("測試"), ..Default::default() }];
     g.interface_mode = PLAYER_INTERFACE_ORIGINAL.into();
     let ui = g.native_class_ui.clone().unwrap();
     g.native_dialogue_chrome = freeze_modern_hd_dialogue_chrome(&ui.dialogue, &ui.palette).unwrap();
     g.prepare_native_dialogue_frames().expect("original");
-    assert!(g.native_dialogue_chrome.is_some(), "原版介面清掉了 F11 的外框");
+    assert!(g.native_dialogue_chrome.is_none(), "原版介面沒有清掉上一句的外框");
     // 準備失敗不留下半個外框。
     g.interface_mode = PLAYER_INTERFACE_HD.into();
     g.native_dialogue_chrome = None;
@@ -311,6 +310,24 @@ fn steady_page_draws_hd_text_over_the_restored_window() {
         layers.iter().position(|layer| layer.image.width == 1920 && layer.rect == rect(0, 0, LOGICAL_W, LOGICAL_H)),
     );
     assert!(chrome_at.is_some() && text_at.is_some() && chrome_at < text_at, "外框 {chrome_at:?} 文字面 {text_at:?}");
+    // Go `DrawFinalScreen`（`modern_hd_presentation.go:182`）：面板群（外框）先畫、對話頭像（`WindowPortrait`，z 0.5）
+    // 其次、HD 文字最後；外殼依 `window_layer_depths` 擺放，外框在頭像之下，文字在頭像之上。
+    let (chrome_at, text_at) = (chrome_at.unwrap(), text_at.unwrap());
+    let depths = window_layer_depths(&layers);
+    assert_eq!(
+        (layers[chrome_at].band, layers[text_at].band),
+        (WindowLayerBand::BelowPortrait, WindowLayerBand::AboveGame)
+    );
+    assert!(
+        WINDOW_GAME_DEPTH < depths[chrome_at] && depths[chrome_at] < WINDOW_PORTRAIT_DEPTH,
+        "外框要在原版畫格之上、頭像之下：{}",
+        depths[chrome_at]
+    );
+    assert!(
+        WINDOW_PORTRAIT_DEPTH < depths[text_at] && depths[text_at] < WINDOW_PANEL_DEPTH,
+        "文字要在頭像之上、設定面板之下：{}",
+        depths[text_at]
+    );
     if let Some(done) = done.as_mut() {
         done(&mut g);
     }
@@ -386,4 +403,35 @@ fn legacy_box_chrome_uses_physical_pixels() {
     g.modern_hd_text = None;
     g.draw_legacy_story_dialogue(&mut screen);
     assert!(g.modern_hd_text.is_none());
+}
+
+/// `window_layer_depths`：頻帶決定上下（HD 世界 < `BelowGame` < 原版畫格 < `BelowPortrait` < 頭像 < `AboveGame` < 設定面板），
+/// 同一頻帶依清單順序往上疊，清單順序與頻帶的穿插不影響各頻帶的相對位置。
+#[test]
+fn window_layer_depths_follow_the_go_draw_order() {
+    let layer = |band| WindowLayer {
+        image: Arc::new(Picture::new_image(1, 1)),
+        source: None,
+        rect: rect(0, 0, 1, 1),
+        band,
+        brightness: 1.0,
+    };
+    use WindowLayerBand::{AboveGame, BelowGame, BelowPortrait};
+    let layers = [AboveGame, BelowPortrait, BelowGame, BelowPortrait, AboveGame, BelowGame].map(layer);
+    let d = window_layer_depths(&layers);
+    assert_eq!(d.len(), layers.len());
+    // 同一頻帶依清單順序遞增。
+    assert!(d[2] < d[5] && d[1] < d[3] && d[0] < d[4]);
+    // 所有 BelowGame 在原版畫格（0）之下、HD 世界（-1）之上。
+    assert!([d[2], d[5]].iter().all(|&z| -1.0 < z && z < WINDOW_GAME_DEPTH));
+    // BelowPortrait 在原版畫格之上、頭像之下；AboveGame 在頭像之上、設定面板之下。
+    assert!([d[1], d[3]].iter().all(|&z| WINDOW_GAME_DEPTH < z && z < WINDOW_PORTRAIT_DEPTH));
+    assert!([d[0], d[4]].iter().all(|&z| WINDOW_PORTRAIT_DEPTH < z && z < WINDOW_PANEL_DEPTH));
+    // 外殼的精靈池是 48 張（`fd2-app` 的 `WINDOW_LAYER_SPRITES`）：同一頻帶疊滿 48 張也不會越過相鄰的頻帶。
+    let many = vec![layer(BelowPortrait); 48];
+    assert!(window_layer_depths(&many).iter().all(|&z| WINDOW_GAME_DEPTH < z && z < WINDOW_PORTRAIT_DEPTH));
+    let many = vec![layer(AboveGame); 48];
+    assert!(window_layer_depths(&many).iter().all(|&z| WINDOW_PORTRAIT_DEPTH < z && z < WINDOW_PANEL_DEPTH));
+    let many = vec![layer(BelowGame); 48];
+    assert!(window_layer_depths(&many).iter().all(|&z| -1.0 < z && z < WINDOW_GAME_DEPTH));
 }

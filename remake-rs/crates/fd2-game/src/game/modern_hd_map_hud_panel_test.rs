@@ -192,7 +192,7 @@ fn independent_hud_layer_follows_the_go_conditions_and_is_cached() {
     let layers = hud_layers(&g);
     assert_eq!(layers.len(), 1);
     let layer = &layers[0];
-    assert_eq!((layer.rect, layer.band, layer.source), (rect(0, 0, 640, 400), WindowLayerBand::AboveGame, None));
+    assert_eq!((layer.rect, layer.band, layer.source), (rect(0, 0, 640, 400), WindowLayerBand::BelowPortrait, None));
     // 圖層是 1920×1200 的世界圖：面板範圍內是面板底圖，範圍外透明。
     assert_eq!(pixel(&layer.image, panel.rect.min.x, panel.rect.min.y), [0x5a, 0x5a, 0x5a, 255]);
     assert_eq!(pixel(&layer.image, panel.rect.min.x - 1, panel.rect.min.y), [0; 4]);

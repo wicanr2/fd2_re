@@ -9,51 +9,12 @@ pub(crate) const PLAYER_INTERFACE_ORIGINAL: &str = "original";
 pub(crate) const PLAYER_INTERFACE_HD: &str = "hd";
 
 impl Game {
-    pub(crate) fn enable_hd_title_interface(&mut self) -> Result<()> {
-        if self.title_phase == "loadslots"
-            && !self
-                .native_load_slots_ui
-                .as_ref()
-                .is_some_and(|assets| assets.title_slot_chrome_valid(self.title_load_slots_fallback))
-        {
-            return Err(game_err!("modern HD load slots: source unavailable or changed"));
-        }
-        let menu = self.prepare_hd_title_interface()?;
-        if self.native_dialogue_chrome.is_none() {
-            let assets = load_native_class_ui_assets()?.ok_or_else(|| game_err!("HD dialogue: source unavailable"))?;
-            self.native_dialogue_chrome = freeze_modern_hd_dialogue_chrome(&assets.dialogue, &assets.palette)?;
-        }
-        self.hd_title_menu = Some(menu);
-        Ok(())
-    }
-
-    pub(crate) fn cycle_hd_title_interface(&mut self) {
-        if self.hd_title_menu.is_some() {
-            self.hd_title_menu = None;
-        } else if let Err(err) = self.enable_hd_title_interface() {
-            self.msg = format!("介面切換失敗：{err}");
-            if self.cutscene_log {
-                eprintln!("[theme] {}", self.msg);
-            }
-            return;
-        }
-        let mut settings = load_settings();
-        let (mode, label) = if self.hd_title_menu.is_some() {
-            (PLAYER_INTERFACE_HD, "HD")
-        } else {
-            (PLAYER_INTERFACE_ORIGINAL, "原版")
-        };
-        settings.interface_mode = mode.into();
-        save_settings(&settings);
-        self.msg = format!("介面：{label}");
-    }
-
     /// 切換介面（F11）：原版、HD 之間，進行中的工作（演出、故事對白、標題、戰場資訊、單位狀態與道具面板）以新模式重新準備；
     /// 任何一項失敗整個切換失敗，`interface_mode` 與所有進行中的工作都沒有改變。
     ///
     /// Go：`player_interface.go:67`，`func (g *Game) setInterfaceMode(mode string) error`（`candidate := *g` 的複本成功才 `*g = candidate`）。
     ///
-    /// 簽名改寫：Rust 的 `Game` 不能複製，暫時裝上新模式（與清空的 HUD 圖庫、HD 標題選單），失敗時還原，準備與發布分兩段
+    /// 簽名改寫：Rust 的 `Game` 不能複製，暫時裝上新模式（與清空的 HUD 圖庫），失敗時還原，準備與發布分兩段
     /// （[`Game::stage_modern_hd_jobs`]）。第一次切到 HD 而主題包還在背景載入時回 [`THEME_LOADING_ERROR`]（Go `errModernThemeLoading`）。
     pub(crate) fn set_interface_mode(&mut self, mode: &str) -> Result<()> {
         if mode != PLAYER_INTERFACE_ORIGINAL && mode != PLAYER_INTERFACE_HD {
@@ -61,12 +22,10 @@ impl Game {
         }
         let previous_mode = std::mem::replace(&mut self.interface_mode, mode.to_string());
         let previous_hud_art = std::mem::take(&mut self.modern_hd_map_hud_art);
-        let previous_title = self.hd_title_menu.clone();
         let result = self.apply_interface_mode(mode);
         if result.is_err() {
             self.interface_mode = previous_mode;
             self.modern_hd_map_hud_art = previous_hud_art;
-            self.hd_title_menu = previous_title;
         }
         result
     }
@@ -87,14 +46,6 @@ impl Game {
         }
         if mode == PLAYER_INTERFACE_HD && !self.dialog.is_empty() {
             self.prepare_modern_hd_story_dialogue_chrome()?;
-        }
-        // 標題的 HD 選單隨介面（Go 的標題由 `modernHDInterfaceEnabled()` 決定外觀；Rust 預備好圖放在 `hd_title_menu`）。
-        if mode == PLAYER_INTERFACE_HD {
-            if self.title_assets.is_some() || !self.title_phase.is_empty() {
-                self.enable_hd_title_interface()?;
-            }
-        } else {
-            self.hd_title_menu = None;
         }
         // 穩定畫格的世界：有 HD 美術就以新介面重新準備整張（HUD 面板隨介面），原版美術加 HD 介面只重畫左下 HUD 面板。
         let steady =
@@ -178,8 +129,7 @@ impl Game {
         self.msg = format!("介面：{}", if mode == PLAYER_INTERFACE_HD { "HD" } else { "原版" });
     }
 
-    /// 存顯示設定：介面模式、主題、字級、語系與音源。Go 另在啟動延後載入主題期間保留玩家原本選的值（`startupThemeSettings`），
-    /// Rust 的啟動不延後（主題在背景載入完成前不存設定的路徑由 `finish_modern_theme_art_switch` 負責），沒有這一段。
+    /// 存顯示設定：介面模式、主題、字級、語系與音源。啟動延後載入主題期間，保留玩家原本選的值（`startup_theme_settings`）。
     ///
     /// Go：`player_interface.go:160`，`func (g *Game) saveDisplaySettings()`
     pub(crate) fn save_display_settings(&self) {
@@ -187,6 +137,15 @@ impl Game {
         settings.interface_mode = self.interface_mode.clone();
         settings.theme_id =
             if self.modern_story_portraits.is_some() { MODERN_HANDPAINTED_THEME_ID } else { "faithful" }.into();
+        if let Some((theme_id, interface)) = self.startup_theme_settings() {
+            // 啟動時的 HD 主題還在背景載入，畫面暫用原版；設定保留玩家原本選的值。
+            if self.modern_story_portraits.is_none() {
+                settings.theme_id = theme_id.to_string();
+            }
+            if self.interface_mode == PLAYER_INTERFACE_ORIGINAL {
+                settings.interface_mode = interface.to_string();
+            }
+        }
         settings.font_scale = self.font_scale;
         settings.locale_id = self.locale_id.clone();
         settings.bgm_source = self.bgm_source.clone();

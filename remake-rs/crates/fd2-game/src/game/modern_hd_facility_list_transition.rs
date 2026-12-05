@@ -835,7 +835,7 @@ impl Game {
                 image: picture.clone(),
                 source: (part != picture.bounds()).then_some(part),
                 rect: rect(visible.min.x / 3, visible.min.y / 3, visible.max.x / 3, visible.max.y / 3),
-                band: WindowLayerBand::AboveGame,
+                band: WindowLayerBand::BelowPortrait,
                 brightness,
             });
         }

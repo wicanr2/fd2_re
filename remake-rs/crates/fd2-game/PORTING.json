@@ -11118,7 +11118,7 @@
           "rust": "fd2_game::game::Game::preflight_modern_hd_title_interface",
           "status": "ported",
           "go_line": 255,
-          "note": "setInterfaceMode 還沒有 Rust 對應；F11 標題介面走 enable_hd_title_interface"
+          "note": "setInterfaceMode 由 Game::set_interface_mode 實作；標題選單與讀檔槽外框走 modern_hd_text（enable_hd_title_interface、hd_title_menu 已移除）"
         }
       ],
       "depends_on": [
@@ -21663,6 +21663,20 @@
           "calls": [
             "player_interface.go:Game.modernHDInterfaceEnabled"
           ]
+        },
+        {
+          "name": "deferStartupModernTheme",
+          "recv": "Game",
+          "rust": "fd2_game::game::Game::defer_startup_modern_theme",
+          "status": "ported",
+          "go_line": 111
+        },
+        {
+          "name": "startupThemeSettings",
+          "recv": "Game",
+          "rust": "fd2_game::game::Game::startup_theme_settings",
+          "status": "ported",
+          "go_line": 201
         }
       ],
       "depends_on": [
@@ -25055,7 +25069,7 @@
         "func": "preflightModernHDTitleInterface",
         "rust": "fd2_game::game::Game::preflight_modern_hd_title_interface",
         "todo_branches": [],
-        "note": "setInterfaceMode 還沒有 Rust 對應；F11 標題介面走 enable_hd_title_interface"
+        "note": "setInterfaceMode 由 Game::set_interface_mode 實作；標題選單與讀檔槽外框走 modern_hd_text（enable_hd_title_interface、hd_title_menu 已移除）"
       },
       {
         "go": "native_system_info_locale.go:33",
@@ -27325,14 +27339,14 @@
         "func": "saveDisplaySettings",
         "rust": "fd2_game::game::Game::save_display_settings",
         "todo_branches": [],
-        "note": "沒有啟動延後載入期間保留玩家原本選的值那一段（startupThemeSettings）"
+        "note": "啟動延後載入期間保留玩家原本選的值（startupThemeSettings）由 Game::startup_theme_settings 實作"
       },
       {
         "go": "player_theme_loader.go:34",
         "func": "requestModernThemeLoad",
         "rust": "fd2_game::game::Game::request_modern_theme",
         "todo_branches": [],
-        "note": "待補做的美術與介面切換旗標（pendingArt、pendingInterface）"
+        "note": "待補做的美術與介面切換旗標（pendingArt、pendingInterface、pendingInterfaceAuto），ModernThemePending 三種；啟動時由 plan_startup_theme 決定"
       },
       {
         "go": "native_unit_present.go:121",

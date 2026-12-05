@@ -237,21 +237,25 @@ impl Game {
     ///
     /// Go：`settings.go:181`，`func (g *Game) applyFontScale(scale float64)`
     /// Go 檢查接收者是否為 nil；Rust 的 `self` 不會是 null，該分支不移植。
-    /// F7 與工具列的字級循環；HD 標題介面以新字級重建失敗時還原。
+    /// F7 與工具列的字級循環；HD 介面開著時以新字級重新準備整個介面（`set_interface_mode`），失敗時還原字級。
     ///
-    /// Go：`settings.go:202`，`func (g *Game) cycleFontScale()`。Go 以 `setInterfaceMode` 重建 HD 介面，Rust 目前只有
-    /// HD 標題介面需要依字級重建（`enable_hd_title_interface`）。
+    /// Go：`settings.go:202`，`func (g *Game) cycleFontScale()`
     pub(crate) fn cycle_font_scale(&mut self) {
         let current = normalize_font_scale(self.font_scale);
         let index = FONT_SCALES.iter().position(|&scale| scale == current);
         let next = index.map_or(FONT_SCALES[0], |i| FONT_SCALES[(i + 1) % FONT_SCALES.len()]);
         self.apply_font_scale(next);
-        if self.hd_title_menu.is_some()
-            && let Err(err) = self.enable_hd_title_interface()
-        {
-            self.apply_font_scale(current);
-            self.msg = format!("字級切換失敗：{err}");
-            return;
+        if self.modern_hd_interface_enabled() {
+            let mode = if self.interface_mode.is_empty() {
+                PLAYER_INTERFACE_HD.to_string()
+            } else {
+                self.interface_mode.clone()
+            };
+            if let Err(err) = self.set_interface_mode(&mode) {
+                self.apply_font_scale(current);
+                self.msg = format!("字級切換失敗：{}", err.message());
+                return;
+            }
         }
         let mut configured = load_settings();
         configured.font_scale = next;

@@ -103,7 +103,6 @@ impl Game {
     pub(crate) fn draw_title_load_slots(&mut self, screen: &mut Picture) {
         self.title_load_slots_fallback = !self.draw_native_load_slots(screen);
         if !self.title_load_slots_fallback {
-            self.publish_title_slot_border(false, rect(10, 224, 630, 396));
             return;
         }
         if let Some(title) = self.title_assets.as_ref().and_then(|assets| assets.title.as_ref()) {
@@ -120,7 +119,6 @@ impl Game {
         op.geo_m.translate(JSON_LOAD_BOX.min.x as f64, JSON_LOAD_BOX.min.y as f64);
         screen.draw_image(&panel, &op);
         self.append_modern_hd_json_load_frame();
-        self.publish_title_slot_border(true, JSON_LOAD_BOX);
 
         let (controls, ok) = self.locale_message("title.load.controls", &[]);
         if !ok {
@@ -215,21 +213,6 @@ impl Game {
             }
         }
         true
-    }
-
-    fn publish_title_slot_border(&mut self, json: bool, area: Rectangle) {
-        if self.hd_title_menu.is_none() {
-            return;
-        }
-        let Some(assets) = self.native_load_slots_ui.as_mut().filter(|assets| assets.title_slot_chrome_valid(json))
-        else {
-            return;
-        };
-        let Some(hd) = assets.hd.as_mut() else { return };
-        let chrome = if json { &mut hd.json_chrome } else { &mut hd.chrome };
-        if let Some(chrome) = chrome {
-            self.window_dialogue_border = Some((chrome.thin_border(area), area));
-        }
     }
 
     /// confirmTitleLoadSlot 是標題四槽 selector 的正式確認擁有者。原版槽只有在

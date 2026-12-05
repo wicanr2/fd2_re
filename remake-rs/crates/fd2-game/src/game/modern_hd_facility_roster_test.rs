@@ -224,7 +224,7 @@ fn opaque_at(screen: &Picture, x: i64, y: i64) -> [u8; 4] {
     [screen.pix[i], screen.pix[i + 1], screen.pix[i + 2], screen.pix[i + 3]]
 }
 
-/// 底圖：每個人物格換成面板底圖（2 倍），其餘不動；圖層：每人一張 48×48 的邏輯矩形，`AboveGame`。
+/// 底圖：每個人物格換成面板底圖（2 倍），其餘不動；圖層：每人一張 48×48 的邏輯矩形，`BelowPortrait`。
 #[test]
 fn roster_underlay_and_layers_follow_go() {
     let set = roster_set();
@@ -262,7 +262,7 @@ fn roster_underlay_and_layers_follow_go() {
     assert_eq!(layers.len(), 6);
     for (row, layer) in layers.iter().enumerate() {
         let (ox, oy) = (14 + 132 * (row as i64 % 2), 117 + 26 * (row as i64 / 2));
-        assert_eq!((layer.band, layer.source, layer.brightness), (WindowLayerBand::AboveGame, None, 1.0));
+        assert_eq!((layer.band, layer.source, layer.brightness), (WindowLayerBand::BelowPortrait, None, 1.0));
         // Go：`Scale(1/3)`＋`Translate(origin*2)`，144 的圖落在 48×48。
         let mut geo = GeoM::default();
         geo.scale(1.0 / 3.0, 1.0 / 3.0);

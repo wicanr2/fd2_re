@@ -29,27 +29,6 @@ pub(crate) struct ModernHDDialogueChrome {
 }
 
 impl ModernHDDialogueChrome {
-    pub(crate) fn thin_border(&mut self, area: Rectangle) -> Arc<Picture> {
-        if let Some(border) = &self.gpu {
-            return border.clone();
-        }
-        let border = Arc::new(self.patch_for(rect_dx(&area) * 3, rect_dy(&area) * 3));
-        self.gpu = Some(border.clone());
-        border
-    }
-
-    pub(crate) fn gold_border(&mut self, area: Rectangle) -> Option<Arc<Picture>> {
-        self.gold_border_for_size(Point { x: 6 * rect_dx(&area), y: 6 * rect_dy(&area) })
-    }
-
-    pub(crate) fn gold_border_for_size(&mut self, size: Point) -> Option<Arc<Picture>> {
-        if size.x < 36 || size.y < 36 {
-            return None;
-        }
-        let tile = self.gold.clone()?;
-        self.gold_gpu.entry(size).or_insert_with(|| Some(Arc::new(gold_border_picture(&tile, size)))).clone()
-    }
-
     /// Go：`modern_hd_dialogue_chrome.go:140`，`func (c *modernHDDialogueChrome) patch() *image.RGBA`：310×86 面板的貼片。
     pub(crate) fn patch(&self) -> Picture {
         self.patch_for(310 * 6, 86 * 6)
@@ -285,7 +264,7 @@ impl Game {
                         image: surface,
                         source: None,
                         rect: rect(0, 0, LOGICAL_W, LOGICAL_H),
-                        band: WindowLayerBand::AboveGame,
+                        band: WindowLayerBand::BelowPortrait,
                         brightness,
                     });
                     return;
@@ -295,7 +274,13 @@ impl Game {
                 } else {
                     (image.clone(), (local != image.bounds()).then_some(local))
                 };
-                layers.push(WindowLayer { image, source, rect: target, band: WindowLayerBand::AboveGame, brightness });
+                layers.push(WindowLayer {
+                    image,
+                    source,
+                    rect: target,
+                    band: WindowLayerBand::BelowPortrait,
+                    brightness,
+                });
             };
             place(&texture);
             if let Some(values) = &panel.values {

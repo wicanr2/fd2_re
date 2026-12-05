@@ -777,7 +777,8 @@ fn roster_phase_draws_every_hd_layer_in_the_go_order() {
     let mut screen = Picture::new_image(640, 400);
     assert!(game.draw_native_preparation(&mut screen));
     let layers = game.window_layers();
-    let above: Vec<&WindowLayer> = layers.iter().filter(|l| l.band == WindowLayerBand::AboveGame).collect();
+    // Go `DrawFinalScreen`：名冊與對話外框在對話頭像之下（`BelowPortrait`），文字面在頭像之上（`AboveGame`）。
+    let above: Vec<&WindowLayer> = layers.iter().filter(|l| l.band == WindowLayerBand::BelowPortrait).collect();
     // 順序：名冊（游標加兩位人物）、對話外框（人數面板兩個，各帶數值或不帶，加狀態面板外框與數值）、文字。
     let rosters =
         above.iter().take_while(|l| l.rect.max.x - l.rect.min.x == 48 && l.rect.max.y - l.rect.min.y == 48).count();
@@ -793,7 +794,9 @@ fn roster_phase_draws_every_hd_layer_in_the_go_order() {
             rect(184, 14, 630, 186)
         ]
     );
-    assert_eq!(above.last().unwrap().rect, rect(0, 0, 640, 400), "文字面在最後");
+    let text_face = layers.iter().rev().find(|l| l.band == WindowLayerBand::AboveGame).expect("文字面");
+    assert_eq!(text_face.rect, rect(0, 0, 640, 400), "文字面在頭像之上");
+    assert_eq!(layers.last().unwrap().rect, rect(0, 0, 640, 400), "文字面在最後");
 }
 
 /// 正式 HD 圖包：整備的人數面板用真實的人頭圖，狀態面板用真實的面板圖示，整個名冊階段畫得出來。
@@ -834,6 +837,20 @@ fn real_art_preparation_hd_interface_uses_the_registered_icons() {
     time(
         "prepare_modern_hd_preparation_roster",
         Box::new(|g| assert!(g.prepare_modern_hd_preparation_roster().is_some())),
+    );
+    // 城鎮來源的複製（Go 以指標共用）：每幀整備名冊與背景各取一份，背景畫兩次填色各合成一次。
+    time(
+        "prep_town_source.clone()（每幀兩處）",
+        Box::new(|g| {
+            std::hint::black_box(g.prep_town_source.clone());
+        }),
+    );
+    time(
+        "town.compose(Some(0), false)（每幀兩次）",
+        Box::new(|g| {
+            let town = g.prep_town_source.clone().expect("城鎮來源");
+            assert!(town.compose(Some(0), false, town.font.as_ref()).1);
+        }),
     );
     time(
         "draw_native_preparation 加 window_layers",

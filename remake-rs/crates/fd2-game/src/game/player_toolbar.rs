@@ -9,7 +9,7 @@ use super::*;
 pub(crate) const PLAYER_TOOLBAR_HEIGHT: i64 = 24;
 
 #[derive(Clone, Copy)]
-enum ToolbarAction {
+pub(super) enum ToolbarAction {
     Art(bool),
     Interface,
     Audio,
@@ -26,7 +26,7 @@ enum ToolbarAction {
 
 /// 2026-11-29 加入「能力」鈕（使用者決定把能力設定放進工具列）：前面 11 個鈕左移 27 點，「原版」鈕縮窄，
 /// 「事件／祕店」留在原位（`chapter_parity_replay_test.rs` 的祕密商店以 x=624 點它）。
-const BUTTONS: [(i64, i64, ToolbarAction); 13] = [
+pub(super) const BUTTONS: [(i64, i64, ToolbarAction); 13] = [
     (8, 51, ToolbarAction::Art(false)),
     (55, 103, ToolbarAction::Art(true)),
     (107, 199, ToolbarAction::Interface),
@@ -91,14 +91,14 @@ impl Game {
         focused && (0..LOGICAL_W).contains(&input.cursor.0) && (0..24).contains(&input.cursor.1)
     }
 
-    fn activate_toolbar(&mut self, action: ToolbarAction) {
+    pub(super) fn activate_toolbar(&mut self, action: ToolbarAction) {
         match action {
             ToolbarAction::Art(hd) => {
                 if hd != self.modern_story_portraits.is_some() {
                     self.cycle_theme_art();
                 }
             }
-            ToolbarAction::Interface => self.cycle_hd_title_interface(),
+            ToolbarAction::Interface => self.cycle_interface_mode(),
             ToolbarAction::Audio => {
                 self.bgm_source = if self.bgm_source == "mt32" { "fm" } else { "mt32" }.into();
                 let mut settings = load_settings();
@@ -161,9 +161,9 @@ impl Game {
     /// `playerThemeLabels`、`:225` 介面、`:241` 全螢幕、`:251` 按鍵，`player_poster_controls.go:34`
     /// `posterLabels().button`）；Rust 的格式（不帶 F2／F11 提示、介面與模式間用空白）不變。
     /// 繁中維持 Rust 的文字。Go 沒有的鈕（音源、音樂）與 Go 本身不分語系的鈕（能力、事件／祕店）不換。
-    fn toolbar_labels(&self) -> [String; 13] {
+    pub(super) fn toolbar_labels(&self) -> [String; 13] {
         let locale = self.locale_id.as_str();
-        let hd_interface = self.hd_title_menu.is_some();
+        let hd_interface = self.modern_hd_interface_enabled();
         let interface = if hd_interface { "HD" } else { "原版" };
         let audio = if self.bgm_source == "mt32" { "MT-32" } else { "FM" };
         let pick = |en: &'static str, ja: &'static str, hans: &'static str, hant: &'static str| match locale {
@@ -211,9 +211,10 @@ impl Game {
 
     pub(crate) fn toolbar_render_key(&self) -> String {
         format!(
-            "toolbar {:?} {} {} {} {} {} {}",
+            "toolbar {:?} {} {} {} {} {} {} {}",
             self.toolbar_labels(),
             self.modern_story_portraits.is_some(),
+            self.modern_hd_interface_enabled(),
             self.posters.render_key(),
             self.speed_menu_open,
             self.player_speed,
@@ -236,6 +237,7 @@ impl Game {
                 continue;
             }
             let selected = matches!(action, ToolbarAction::Art(hd) if hd == self.modern_story_portraits.is_some())
+                || matches!(action, ToolbarAction::Interface if self.modern_hd_interface_enabled())
                 || matches!(action, ToolbarAction::Posters if self.posters.menu_open())
                 || matches!(action, ToolbarAction::Speed
                     if self.player_speed > 1 || self.player_battle_speed > 0 || self.speed_menu_open);

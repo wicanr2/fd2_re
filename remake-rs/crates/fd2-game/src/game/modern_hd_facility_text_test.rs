@@ -304,7 +304,10 @@ fn church_with_scene_and_hd_text_orders_money_and_text_over_the_scene() {
     let layers = game.window_layers();
     let bands: Vec<WindowLayerBand> = layers.iter().map(|l| l.band).collect();
     assert_eq!(bands[0], WindowLayerBand::BelowGame, "場景在原版畫格下層");
-    assert!(bands[1..].iter().all(|&b| b == WindowLayerBand::AboveGame));
+    // Go `DrawFinalScreen`：原版畫格之上先是面板群（`BelowPortrait`），再是對話頭像，之後才是面板頭像、金幣與文字（`AboveGame`）。
+    let first_above = bands.iter().position(|&b| b == WindowLayerBand::AboveGame).expect("上層");
+    assert!(bands[1..first_above].iter().all(|&b| b == WindowLayerBand::BelowPortrait));
+    assert!(bands[first_above..].iter().all(|&b| b == WindowLayerBand::AboveGame), "頭像之上不再有面板群");
     // 上層的順序：（頭像）…、金幣底圖、文字。金幣底圖是 378×90，文字面是 1920×1200。
     let money = layers.iter().position(|l| (l.image.width, l.image.height) == (378, 90)).expect("金幣底圖");
     let text = layers

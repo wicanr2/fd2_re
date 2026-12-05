@@ -429,7 +429,9 @@ fn modifier_palette_binding_rejects_changes_outside_entry_zero() {
 #[test]
 fn tinted_world_blends_towards_the_target() {
     let Some(mut g) = type21_game(Some(hd_theme(125))) else { return };
-    let frame = g.native_map_hd_steady.as_ref().unwrap().frame.clone().unwrap();
+    // 夾具的合成不在 HD 繪圖路徑上：快照只記來源，世界在凍結時由快照準備（Go 只在 `modernHDMapComposing` 時準備）。
+    let vga = g.native_map_vga.clone();
+    let frame = g.freeze_modern_hd_steady_world(&vga).expect("凍結的世界");
     let mut screen = Picture::new_image(LOGICAL_W, LOGICAL_H);
     assert!(g.draw_prepared_modern_hd_map_frame_tinted(&mut screen, &frame, Some(([1.0, 0.0, 0.0], 1.0))));
     let world = g.modern_hd_map_gpu.as_ref().unwrap().world.clone().unwrap();

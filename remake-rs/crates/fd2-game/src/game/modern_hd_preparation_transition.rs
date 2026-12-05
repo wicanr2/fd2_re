@@ -41,7 +41,7 @@ pub(crate) struct NativePreparationTransitionText {
     pub(crate) identity: i64,
     pub(crate) start: i64,
     pub(crate) closing: bool,
-    pub(crate) town: Option<NativeTownFrameSource>,
+    pub(crate) town: Option<Arc<NativeTownFrameSource>>,
 }
 
 impl Game {
@@ -205,8 +205,13 @@ impl Game {
             Some(frame) => (frame, true),
             None => (Vec::new(), false),
         };
-        if self.draw_modern_hd_preparation_background(screen, d.town.as_ref(), &d.source, &mut compose, Some(&capture))
-        {
+        if self.draw_modern_hd_preparation_background(
+            screen,
+            d.town.as_deref(),
+            &d.source,
+            &mut compose,
+            Some(&capture),
+        ) {
             return true;
         }
         if self.modern_hd_text.is_none() || self.font.is_none() {

@@ -260,7 +260,11 @@ fn independent_hud_layer_carries_the_event_write_patch() {
     g.native_interface_hud_visible = true;
     assert!(g.native_interface_hud.is_some(), "夾具的 HUD 面板");
     let layer_of = |g: &Game| -> Arc<Picture> {
-        g.window_layers().into_iter().find(|layer| layer.band == WindowLayerBand::AboveGame).expect("HUD 圖層").image
+        g.window_layers()
+            .into_iter()
+            .find(|layer| layer.band == WindowLayerBand::BelowPortrait)
+            .expect("HUD 圖層")
+            .image
     };
     let bare = layer_of(&g);
     assert_eq!(pixel(&bare, 219, 909), [0, 0, 0, 0], "沒有事件時補丁的位置是空的");

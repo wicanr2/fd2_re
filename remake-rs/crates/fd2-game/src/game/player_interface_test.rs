@@ -1,12 +1,13 @@
 //! R6 開關前：F11 介面切換（Go `player_interface.go` 的 `setInterfaceMode`、`cycleInterfaceMode`）的測試。
 //!
-//! 開關仍固定原版（`main.rs` 的 `interface_mode`、工具列「介面」鈕）；這裡直接呼叫切換函式，證明打開開關後它能正確運作：
+//! 開關已打開（F11 與工具列「介面」鈕走 `cycle_interface_mode`，啟動依設定決定模式，見 `main.rs` 的 `plan_startup_theme`）：
 //! 成功時模式與進行中的演出一起換，任何一項失敗整個切換失敗、模式與演出都不變，第一次切到 HD 而主題包還在載入時延後。
 //! 夾具是第一章合成的素材加合成的 HD 主題（事件 61 的夾具同款），需要 Noto Sans CJK（`cjk_font_available`）。
 
 use super::*;
 use crate::game::modern_hd_indexed_transition::tests::{game as transition_game, hd_theme, spec};
 use crate::game::native_map_frame_input::native_map_frame_input_test::complete_native_map_frame_fixture;
+use crate::game::player_toolbar::{BUTTONS, ToolbarAction};
 use crate::test_support::cjk_font_available;
 
 fn game(theme: Option<ModernStoryPortraitSet>) -> Option<Game> {
@@ -94,7 +95,7 @@ fn switching_the_interface_restages_the_running_presentations() {
     assert_eq!(transition.indexed_transition.as_ref().unwrap().hd_frames.len(), 41);
 }
 
-/// 切換中任何一項失敗整個失敗：進行中的轉場壞了（原生來源被改），模式與 HD 標題選單都不變。
+/// 切換中任何一項失敗整個失敗：進行中的轉場壞了（原生來源被改），模式都不變。
 #[test]
 fn a_failing_presentation_fails_the_switch_and_restores_the_mode() {
     let Some(font_game) = game(Some(hd_theme(125))) else { return };
@@ -107,6 +108,245 @@ fn a_failing_presentation_fails_the_switch_and_restores_the_mode() {
     let err = g.set_interface_mode(PLAYER_INTERFACE_HD).unwrap_err();
     assert!(err.message().contains("modern HD indexed transition"), "{}", err.message());
     assert_eq!(g.interface_mode, "", "失敗的切換改了模式");
-    assert!(g.hd_title_menu.is_none());
     assert_eq!(g.indexed_transition.as_ref().unwrap().hd_frames, before);
+}
+
+// ---- 開關前片：啟動決定、背景載入完成後的補做、設定保留、字級與工具列 ----
+
+fn theme_art(set: ModernStoryPortraitSet) -> ModernThemeArt {
+    ModernThemeArt { set, opening: Default::default() }
+}
+
+fn finished_loading(
+    pending: (bool, bool, bool),
+    startup: Option<(&str, &str)>,
+    result: Result<ModernThemeArt>,
+) -> ModernThemeLoad {
+    ModernThemeLoad::finished_for_test(pending, startup, result)
+}
+
+/// Go `loadGame`（`main.go:11683`～`11731`）的啟動決定：一般啟動（延後載入）時 HD 介面先以原版進入、記下補做的切換；
+/// 工具路徑（環境變數指定，同步載入）直接進 HD。環境變數的介面模式優先於設定。
+#[test]
+fn startup_plan_follows_the_go_table() {
+    use ModernThemePending::{Interface, InterfaceAuto};
+    let plan = |deferred, art, env: &str, configured: &str| plan_startup_theme(deferred, art, env, configured);
+    let expect =
+        |interface_mode: &str, sync_art, defer_art, defer_interface: Option<ModernThemePending>, sync_cache| {
+            StartupThemePlan { interface_mode: interface_mode.into(), sync_art, defer_art, defer_interface, sync_cache }
+        };
+    // 一般啟動、忠實美術。
+    assert_eq!(plan(true, false, "", ""), expect("original", false, false, None, false));
+    assert_eq!(plan(true, false, "", "original"), expect("original", false, false, None, false));
+    assert_eq!(plan(true, false, "", "hd"), expect("original", false, false, Some(Interface), false));
+    // 一般啟動、設定指定現代手繪：美術延後；沒有指定介面時主題載入完成後看有沒有 HD 素材。
+    assert_eq!(plan(true, true, "", ""), expect("original", false, true, Some(InterfaceAuto), false));
+    assert_eq!(plan(true, true, "", "original"), expect("original", false, true, None, false));
+    assert_eq!(plan(true, true, "", "hd"), expect("original", false, true, Some(Interface), false));
+    // 工具路徑：同步安裝美術；沒有指定介面時有 HD 素材就是 HD。
+    assert_eq!(plan(false, true, "", ""), expect("hd", true, false, None, false));
+    assert_eq!(plan(false, true, "", "original"), expect("original", true, false, None, false));
+    assert_eq!(plan(false, true, "", "hd"), expect("hd", true, false, None, false));
+    // 工具路徑、忠實美術但指定 HD 介面：同步把主題包載進快取。
+    assert_eq!(plan(false, false, "hd", ""), expect("hd", false, false, None, true));
+    assert_eq!(plan(false, false, "", "hd"), expect("hd", false, false, None, true));
+    assert_eq!(plan(false, false, "", ""), expect("original", false, false, None, false));
+    // 環境變數優先於設定。
+    assert_eq!(plan(false, false, "original", "hd"), expect("original", false, false, None, false));
+    assert_eq!(plan(false, true, "hd", "original"), expect("hd", true, false, None, false));
+}
+
+/// 啟動延後載入：美術與介面兩個切換都登記在同一次背景載入上，載入期間存設定保留玩家原本選的值（Go `startupThemeSettings`）。
+#[test]
+fn startup_deferral_keeps_the_configured_settings_while_loading() {
+    let name = "startup_deferral_keeps_the_configured_settings_while_loading";
+    let Some(_) = f_child_env(module_path!(), name, |d| vec![("XDG_DATA_HOME", d.into())]) else { return };
+    let Some(mut g) = game(None) else { return };
+    g.interface_mode = PLAYER_INTERFACE_ORIGINAL.into();
+    // 沒有要補做的切換：不起載入。
+    g.defer_startup_modern_theme(false, None, "faithful", "");
+    assert!(g.modern_theme_loading.is_none() && g.startup_theme_settings().is_none());
+    g.defer_startup_modern_theme(
+        true,
+        Some(ModernThemePending::Interface),
+        MODERN_HANDPAINTED_THEME_ID,
+        PLAYER_INTERFACE_HD,
+    );
+    let load = g.modern_theme_loading.as_ref().expect("沒有開始背景載入");
+    assert!(load.pending_art && load.pending_interface && !load.pending_interface_auto);
+    assert_eq!(g.startup_theme_settings(), Some((MODERN_HANDPAINTED_THEME_ID, PLAYER_INTERFACE_HD)));
+    // 畫面仍是原版，存設定時寫回原本的 HD 設定。
+    assert!(g.modern_story_portraits.is_none() && g.interface_mode == PLAYER_INTERFACE_ORIGINAL);
+    g.save_display_settings();
+    let saved = load_settings();
+    assert_eq!((saved.theme_id.as_str(), saved.interface_mode.as_str()), (MODERN_HANDPAINTED_THEME_ID, "hd"));
+    // 玩家在載入期間已經手動換到 HD 介面時，介面以現況為準，主題仍保留。
+    g.interface_mode = PLAYER_INTERFACE_HD.into();
+    g.save_display_settings();
+    assert_eq!(load_settings().interface_mode, "hd");
+    // 沒有啟動載入（一般的背景載入）：存目前的狀態。
+    g.modern_theme_loading = Some(finished_loading((true, false, false), None, Err(game_err!("x"))));
+    g.interface_mode = PLAYER_INTERFACE_ORIGINAL.into();
+    g.save_display_settings();
+    let saved = load_settings();
+    assert_eq!((saved.theme_id.as_str(), saved.interface_mode.as_str()), ("faithful", "original"));
+}
+
+/// 啟動補做美術與介面：兩個切換分在相鄰的兩次更新（Go 避免同一幀做兩次完整的主題預備），訊息合併顯示，設定寫成 HD。
+#[test]
+fn art_and_interface_switch_in_adjacent_updates() {
+    let name = "art_and_interface_switch_in_adjacent_updates";
+    let Some(_) = f_child_env(module_path!(), name, |d| vec![("XDG_DATA_HOME", d.into())]) else { return };
+    let Some(mut g) = game(None) else { return };
+    g.interface_mode = PLAYER_INTERFACE_ORIGINAL.into();
+    g.modern_theme_loading = Some(finished_loading(
+        (true, true, false),
+        Some((MODERN_HANDPAINTED_THEME_ID, PLAYER_INTERFACE_HD)),
+        Ok(theme_art(hd_theme(125))),
+    ));
+    g.poll_modern_theme_load();
+    assert!(g.modern_story_portraits.is_some(), "第一次更新沒有換美術：{}", g.msg);
+    assert_eq!(g.interface_mode, PLAYER_INTERFACE_ORIGINAL, "兩個切換不能在同一次更新");
+    assert_eq!(g.msg, "主題：現代手繪");
+    let follow = g.modern_theme_loading.as_ref().expect("沒有排下一次更新的介面切換");
+    assert!(follow.pending_interface && !follow.pending_art && follow.art_message.as_deref() == Some("主題：現代手繪"));
+    assert!(g.startup_theme_settings().is_none(), "補做階段不再保留啟動時的設定值");
+    g.poll_modern_theme_load();
+    assert_eq!(g.interface_mode, PLAYER_INTERFACE_HD, "{}", g.msg);
+    assert!(g.modern_hd_interface_enabled() && g.modern_theme_loading.is_none());
+    assert_eq!(g.msg, "主題：現代手繪　介面：HD");
+    let saved = load_settings();
+    assert_eq!((saved.theme_id.as_str(), saved.interface_mode.as_str()), (MODERN_HANDPAINTED_THEME_ID, "hd"));
+    // 沒有排程的更新不做任何事。
+    g.poll_modern_theme_load();
+    assert!(g.modern_theme_loading.is_none() && g.msg == "主題：現代手繪　介面：HD");
+}
+
+/// 只要介面（忠實美術加 HD 介面）：主題包放進快取、不換美術，補做介面切換；沒有 HD 素材的主題包不切。
+#[test]
+fn interface_only_pending_fills_the_cache_without_installing_the_art() {
+    let name = "interface_only_pending_fills_the_cache_without_installing_the_art";
+    let Some(_) = f_child_env(module_path!(), name, |d| vec![("XDG_DATA_HOME", d.into())]) else { return };
+    let Some(mut g) = game(None) else { return };
+    g.interface_mode = PLAYER_INTERFACE_ORIGINAL.into();
+    g.modern_theme_loading = Some(finished_loading((false, true, false), None, Ok(theme_art(hd_theme(125)))));
+    g.poll_modern_theme_load();
+    assert!(g.modern_story_portraits.is_none(), "只要介面時不換美術");
+    assert!(g.modern_theme_cache.is_some(), "主題包沒有進快取");
+    assert_eq!(g.interface_mode, PLAYER_INTERFACE_HD, "{}", g.msg);
+    assert_eq!(g.msg, "介面：HD");
+    assert!(g.modern_theme_loading.is_none());
+    let saved = load_settings();
+    assert_eq!((saved.theme_id.as_str(), saved.interface_mode.as_str()), ("faithful", "hd"));
+    // 載入失敗：留在原版並顯示原因。
+    let Some(mut failed) = game(None) else { return };
+    failed.interface_mode = PLAYER_INTERFACE_ORIGINAL.into();
+    failed.modern_theme_loading = Some(finished_loading((false, true, false), None, Err(game_err!("pack missing"))));
+    failed.poll_modern_theme_load();
+    assert_eq!(failed.interface_mode, PLAYER_INTERFACE_ORIGINAL);
+    assert!(failed.msg.starts_with("現代主題不可用：") && failed.msg.contains("pack missing"), "{}", failed.msg);
+}
+
+/// 設定沒有指定介面（`InterfaceAuto`）：主題包有 HD 素材才切到 HD 介面。
+#[test]
+fn auto_interface_waits_for_hd_content() {
+    let name = "auto_interface_waits_for_hd_content";
+    let Some(_) = f_child_env(module_path!(), name, |d| vec![("XDG_DATA_HOME", d.into())]) else { return };
+    let Some(mut with_hd) = game(None) else { return };
+    with_hd.interface_mode = PLAYER_INTERFACE_ORIGINAL.into();
+    with_hd.modern_theme_loading = Some(finished_loading((false, false, true), None, Ok(theme_art(hd_theme(125)))));
+    with_hd.poll_modern_theme_load();
+    assert_eq!(with_hd.interface_mode, PLAYER_INTERFACE_HD, "{}", with_hd.msg);
+    let Some(mut without) = game(None) else { return };
+    without.interface_mode = PLAYER_INTERFACE_ORIGINAL.into();
+    let no_hd = ModernStoryPortraitSet::default();
+    assert!(!no_hd.has_hd);
+    without.modern_theme_loading = Some(finished_loading((false, false, true), None, Ok(theme_art(no_hd))));
+    without.poll_modern_theme_load();
+    assert_eq!(without.interface_mode, PLAYER_INTERFACE_ORIGINAL, "沒有 HD 素材卻切了介面");
+    assert!(without.modern_theme_cache.is_some());
+}
+
+/// F11 與工具列「介面」鈕走同一個 `cycle_interface_mode`：原版與 HD 互換、存設定，工具列標籤與選取狀態看 `modern_hd_interface_enabled()`。
+#[test]
+fn toolbar_interface_button_cycles_the_mode_and_follows_the_label() {
+    let name = "toolbar_interface_button_cycles_the_mode_and_follows_the_label";
+    let Some(_) = f_child_env(module_path!(), name, |d| vec![("XDG_DATA_HOME", d.into())]) else { return };
+    let Some(mut g) = game(Some(hd_theme(125))) else { return };
+    g.interface_mode = PLAYER_INTERFACE_ORIGINAL.into();
+    let interface_label = |g: &Game| g.toolbar_labels()[2].clone();
+    assert_eq!(interface_label(&g), "介面 原版");
+    let original_key = g.toolbar_render_key();
+    g.activate_toolbar(ToolbarAction::Interface);
+    assert_eq!((g.interface_mode.as_str(), g.msg.as_str()), (PLAYER_INTERFACE_HD, "介面：HD"));
+    assert_eq!(interface_label(&g), "介面 HD");
+    assert!(g.toolbar_render_key() != original_key, "工具列的繪製鍵沒有跟著介面變");
+    assert_eq!(load_settings().interface_mode, "hd");
+    g.activate_toolbar(ToolbarAction::Interface);
+    assert_eq!((g.interface_mode.as_str(), g.msg.as_str()), (PLAYER_INTERFACE_ORIGINAL, "介面：原版"));
+    assert_eq!(load_settings().interface_mode, "original");
+    assert_eq!(g.toolbar_render_key(), original_key);
+    // 沒有指定模式（舊夾具）：看主題有沒有 HD 素材（Go `modernHDInterfaceEnabled` 的預設分支）。
+    g.interface_mode = String::new();
+    assert_eq!(interface_label(&g), "介面 HD");
+    g.modern_story_portraits = None;
+    assert_eq!(interface_label(&g), "介面 原版");
+    // 工具列選取：介面鈕在 HD 介面時亮起，與美術鈕各自獨立。
+    let Some(font) = load_font() else { return };
+    g.font = Some(font);
+    let selected_of = |g: &mut Game, action: fn(&ToolbarAction) -> bool| {
+        let mut surface = Picture::new_image(LOGICAL_W * 3, 72);
+        g.draw_toolbar(&mut surface);
+        let &(left, right, _) = BUTTONS.iter().find(|(_, _, a)| action(a)).unwrap();
+        let at = ((12 * surface.width + left * 3 + 2) * 4) as usize;
+        let pixel = &surface.read_pixels()[at..at + 3];
+        assert!(right > left);
+        pixel == [57, 77, 108]
+    };
+    let is_interface = |a: &ToolbarAction| matches!(a, ToolbarAction::Interface);
+    let is_hd_art = |a: &ToolbarAction| matches!(a, ToolbarAction::Art(true));
+    g.interface_mode = PLAYER_INTERFACE_HD.into();
+    assert!(selected_of(&mut g, is_interface) && !selected_of(&mut g, is_hd_art), "只開 HD 介面");
+    g.interface_mode = PLAYER_INTERFACE_ORIGINAL.into();
+    g.modern_story_portraits = Some(hd_theme(125));
+    assert!(!selected_of(&mut g, is_interface) && selected_of(&mut g, is_hd_art), "只開 HD 美術");
+}
+
+/// 字級切換在 HD 介面開著時以新字級重新準備整個介面（Go `cycleFontScale` 走 `setInterfaceMode`）：成功時存設定，
+/// 任何一項失敗就還原字級並顯示失敗訊息。
+#[test]
+fn font_scale_cycle_restages_the_hd_interface_and_restores_on_failure() {
+    let name = "font_scale_cycle_restages_the_hd_interface_and_restores_on_failure";
+    let Some(_) = f_child_env(module_path!(), name, |d| vec![("XDG_DATA_HOME", d.into())]) else { return };
+    let Some(mut g) = game(Some(hd_theme(125))) else { return };
+    g.interface_mode = PLAYER_INTERFACE_HD.into();
+    g.apply_font_scale(1.0);
+    g.cycle_font_scale();
+    let next = g.font_scale;
+    assert!(next != 1.0, "字級沒有換");
+    assert_eq!(g.msg, format!("字級：{:.0}%", next * 100.0));
+    assert_eq!(load_settings().font_scale, next);
+    // 失敗：進行中的轉場壞了，切換失敗，字級回到原值、設定不變。
+    let Some(font_game) = game(Some(hd_theme(125))) else { return };
+    let mut broken = transition_game(Some(hd_theme(125)));
+    broken.font = font_game.font;
+    broken.base_map_tileset = font_game.base_map_tileset;
+    broken.start_native_indexed_transition(&spec(), "", Box::new(|_| {})).unwrap();
+    broken.interface_mode = PLAYER_INTERFACE_HD.into();
+    broken.apply_font_scale(1.0);
+    broken.indexed_transition.as_mut().unwrap().frame_work[0][5] ^= 1;
+    broken.cycle_font_scale();
+    assert_eq!(broken.font_scale, 1.0, "失敗後字級沒有還原");
+    assert!(
+        broken.msg.starts_with("字級切換失敗：") && broken.msg.contains("modern HD indexed transition"),
+        "{}",
+        broken.msg
+    );
+    assert_eq!(load_settings().font_scale, next, "失敗時改了設定");
+    // 原版介面只換字級，不重新準備。
+    let Some(mut original) = game(None) else { return };
+    original.interface_mode = PLAYER_INTERFACE_ORIGINAL.into();
+    original.apply_font_scale(1.0);
+    original.cycle_font_scale();
+    assert!(original.font_scale != 1.0 && original.msg.starts_with("字級："));
 }

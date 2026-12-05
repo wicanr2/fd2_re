@@ -36,8 +36,8 @@ use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured, save_to_dis
 use bevy::window::{MonitorSelection, PresentMode, PrimaryWindow, WindowMode, WindowResolution};
 use bevy::winit::{UpdateMode, WinitSettings};
 use fd2_game::game::{
-    AudioVoice, Key as GameKey, Picture, RawDevices, VoiceSlot, WindowLayer, WindowLayerBand, WindowPortrait,
-    display_list,
+    AudioVoice, Key as GameKey, Picture, RawDevices, VoiceSlot, WINDOW_PANEL_DEPTH, WINDOW_PORTRAIT_DEPTH, WindowLayer,
+    WindowLayerBand, WindowPortrait, display_list, window_layer_depths,
 };
 use fd2_game::{PlayerRunner, RunnerStep};
 use serde_json::json;
@@ -67,7 +67,6 @@ struct Shell {
     hd_world_sprite: Option<Entity>,
     hd_world_source: Option<Arc<Picture>>,
     hd_portrait: Option<WindowOverlaySprite>,
-    dialogue_border: Option<WindowOverlaySprite>,
     /// 設施場景、面板與 HD 文字等另外貼的 HD 圖層（`WindowLayer`）用的精靈池。
     layer_sprites: Vec<WindowOverlaySprite>,
     /// 上一幀上傳的原版畫格是否保留透明（HD 世界或下層 HD 圖層要從透明處透出來）。
@@ -194,7 +193,6 @@ pub fn run() -> AppExit {
         hd_world_sprite: None,
         hd_world_source: None,
         hd_portrait: None,
-        dialogue_border: None,
         layer_sprites: Vec::new(),
         last_frame_transparent: false,
         panel_image: Handle::default(),
@@ -270,12 +268,10 @@ fn setup(mut commands: Commands, mut images: ResMut<Assets<Image>>, mut shell: N
         RenderAssetUsages::MAIN_WORLD | RenderAssetUsages::RENDER_WORLD,
     );
     world.sampler = ImageSampler::linear();
-    let mut border = world.clone();
-    border.sampler = ImageSampler::nearest();
-    for (overlay, texture) in [(&mut shell.hd_portrait, world.clone()), (&mut shell.dialogue_border, border)] {
-        let image = images.add(texture);
+    {
+        let image = images.add(world.clone());
         let entity = commands.spawn((Sprite::from_image(image.clone()), Visibility::Hidden)).id();
-        *overlay = Some(WindowOverlaySprite { image, entity, cached: None });
+        shell.hd_portrait = Some(WindowOverlaySprite { image, entity, cached: None });
     }
     for _ in 0..WINDOW_LAYER_SPRITES {
         let image = images.add(world.clone());
@@ -925,20 +921,16 @@ fn place_window_overlays(
         .and_then(|e| sprites.get(e).ok())
         .and_then(|(sprite, t, _)| Some((sprite.custom_size?, t.translation)));
     let portrait = shell.script.is_none().then(|| shell.runner.window_portrait()).flatten();
-    let border = shell.script.is_none().then(|| shell.runner.window_dialogue_border()).flatten();
-    for (target, overlay, depth) in
-        [(&mut shell.hd_portrait, portrait, 0.5), (&mut shell.dialogue_border, border, 0.25)]
-    {
-        if let Some(target) = target {
-            place_window_overlay(target, overlay, depth, game, images, sprites);
-        }
+    if let Some(target) = &mut shell.hd_portrait {
+        place_window_overlay(target, portrait, WINDOW_PORTRAIT_DEPTH, game, images, sprites);
     }
 }
 
 /// 精靈池大小。整備名冊最多 30 位成員各一張 HD 人物，再加設施場景、城鎮游標與成功演出補丁，其餘留給面板與文字。
 const WINDOW_LAYER_SPRITES: usize = 48;
 
-/// 依 `WindowLayer` 清單擺放精靈：下層放在 HD 世界（z −1）與原版畫格（z 0）之間，上層放在頭像（z 0.5）與設定面板
+/// 依 `WindowLayer` 清單擺放精靈：深度由 `window_layer_depths` 決定（Go `DrawFinalScreen` 的順序）。`BelowGame` 在 HD 世界
+/// （z −1）與原版畫格（z 0）之間，`BelowPortrait` 在原版畫格與對話頭像（z 0.5）之間，`AboveGame` 在頭像與設定面板
 /// （z 1）之間，同一層依清單順序往上疊。超過精靈池的圖層不畫並印一次訊息，不靜默丟棄。
 fn place_window_layers(
     shell: &mut Shell,
@@ -955,7 +947,7 @@ fn place_window_layers(
         static WARNED: std::sync::Once = std::sync::Once::new();
         WARNED.call_once(|| eprintln!("HD 圖層 {} 張，超過精靈池 {} 張", layers.len(), shell.layer_sprites.len()));
     }
-    let (mut below, mut above) = (0usize, 0usize);
+    let depths = window_layer_depths(layers);
     for (index, target) in shell.layer_sprites.iter_mut().enumerate() {
         let Ok((mut sprite, mut transform, mut visibility)) = sprites.get_mut(target.entity) else { continue };
         let (Some(layer), Some((size, origin))) = (layers.get(index), game) else {
@@ -975,16 +967,7 @@ fn place_window_layers(
             image.data = Some(straight_alpha(layer.image.read_pixels()));
             target.cached = Some((layer.image.clone(), 1.0));
         }
-        let depth = match layer.band {
-            WindowLayerBand::BelowGame => {
-                below += 1;
-                -1.0 + below as f32 * 0.01
-            }
-            WindowLayerBand::AboveGame => {
-                above += 1;
-                0.5 + above as f32 * 0.01
-            }
-        };
+        let depth = depths[index];
         let (min, max) = (layer.rect.min, layer.rect.max);
         let scale = size / Vec2::new(LOGICAL_W as f32, LOGICAL_H as f32);
         let dimensions = Vec2::new((max.x - min.x) as f32, (max.y - min.y) as f32);
@@ -1066,7 +1049,7 @@ fn place_controls_panel(
         if sprite.custom_size != size {
             sprite.custom_size = size;
         }
-        let t = Vec3::new(translation.x, translation.y, 1.0);
+        let t = Vec3::new(translation.x, translation.y, WINDOW_PANEL_DEPTH);
         if transform.translation != t {
             transform.translation = t;
         }

@@ -21,7 +21,7 @@ pub(crate) struct NativeTownDepartureJob {
     pub(crate) step: i64,
     pub(crate) drawn: bool,
     pub(crate) then: Option<Box<dyn FnOnce(&mut Game) + Send>>,
-    pub(crate) source: Option<NativeTownFrameSource>,
+    pub(crate) source: Option<Arc<NativeTownFrameSource>>,
 }
 
 impl Game {

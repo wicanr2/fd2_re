@@ -234,7 +234,13 @@ impl Game {
         let Some(image) = d.image.clone() else {
             return;
         };
-        layers.push(WindowLayer { image, source: None, rect: d.rect, band: WindowLayerBand::AboveGame, brightness });
+        layers.push(WindowLayer {
+            image,
+            source: None,
+            rect: d.rect,
+            band: WindowLayerBand::BelowPortrait,
+            brightness,
+        });
     }
 }
 

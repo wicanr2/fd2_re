@@ -269,3 +269,71 @@ fn layer_places_the_panel_at_the_draw_rect() {
     g.append_modern_hd_movement_panel_layers(&mut native, 1.0);
     assert!(native.is_empty());
 }
+
+/// 端到端：`prepare_native_player_movement` 從原版單位記錄與移動成本表算出移動計畫，收集面板文字配方並凍結（HD 介面下
+/// 沒有配方就失敗），再畫出 894×252 的面板；字級改變時以新倍率重畫，圖與快取鍵都跟著變（Go 的配方與 `g.font` 是同一個
+/// `*Font`，改字級自動跟著；Rust 的配方存字型複本，`prepare_modern_hd_movement_panel` 把倍率同步過去）。
+/// 夾具與 `movement_game` 相同的第一章 map0 單位，但計畫與面板都由正式入口算出，不手動凍結。
+#[test]
+fn prepare_native_player_movement_builds_the_hd_panel_end_to_end() {
+    if !cjk_font_available() {
+        return;
+    }
+    let Some((mut g, actor, _)) = ordinary_command_test_game() else { return };
+    let Some(font) = load_font() else { return };
+    g.font = Some(font);
+    g.apply_font_scale(1.0);
+    g.sel = Some(actor);
+    let st = g.st.as_mut().unwrap();
+    {
+        let unit = &mut st.units[actor];
+        (unit.native_record_byte6, unit.has_native_record_byte6) = (2, true);
+        (unit.native_record_byte8, unit.has_native_record_byte8) = (0, true);
+        (unit.lv, unit.hp, unit.max_hp, unit.mp, unit.max_mp, unit.mv) = (7, 120, 130, 30, 40, 5);
+        // 單位表裡每個單位都要有完整的原始記錄來源（`native_ai_scoring_records`）：補上其餘四個欄位。
+        (unit.has_native_record_byte34, unit.has_native_record_byte35, unit.has_native_record_byte36) =
+            (true, true, true);
+        (unit.native_record_byte34, unit.native_record_byte35, unit.native_record_byte36) = (0, 0, 0);
+        (unit.has_native_record_word46, unit.native_record_word46) = (true, 0);
+    }
+    // 夾具的其他單位沒有原始記錄來源；單位表只留下我方單位與一個站在 (1, 0) 的敵方單位（同一份原始記錄欄位）。
+    let mut enemy = st.units[actor].clone();
+    assert!(enemy.set_map_placement(1, 0, 1));
+    enemy.materialize_native_map_presentation().unwrap();
+    (enemy.camp, enemy.native_record_byte6) = (battle::ENEMY, 1);
+    let own = st.units[actor].clone();
+    st.units = vec![own, enemy];
+    // 原版介面：計畫與原生面板備好，不凍結 HD 配方以外的東西也不報錯。
+    g.interface_mode = PLAYER_INTERFACE_ORIGINAL.into();
+    g.prepare_native_player_movement(actor).unwrap_or_else(|e| panic!("原版介面備移動計畫失敗：{}", e.message()));
+    assert!(g.native_move_plan.is_some() && g.native_move_panel.is_some() && !g.reach.is_empty());
+    g.clear_native_player_movement();
+    assert!(g.movement_panel_hd.is_none() && g.native_move_plan.is_none());
+    // HD 介面：同一個入口也凍結 HD 面板來源，游標在左側（visible_cursor_x < 7）時面板放右邊（x = 160）。
+    g.interface_mode = PLAYER_INTERFACE_HD.into();
+    g.prepare_native_player_movement(actor).unwrap_or_else(|e| panic!("HD 介面備移動計畫失敗：{}", e.message()));
+    assert_eq!(g.native_move_panel_x, 160);
+    assert!(g.movement_panel_hd.as_ref().is_some_and(|h| h.plan.as_ref() == g.native_move_plan.as_ref()));
+    g.preflight_modern_hd_movement_panel().expect("預檢");
+    let (first, first_key) = g.prepare_modern_hd_movement_panel().expect("面板");
+    assert_eq!((first.width, first.height), (894, 252));
+    assert_eq!(g.movement_panel_hd.as_ref().unwrap().picture_key, first_key);
+    // 沒變就是同一張圖（快取）。
+    let (again, again_key) = g.prepare_modern_hd_movement_panel().expect("面板");
+    assert!(Arc::ptr_eq(&first, &again) && first_key == again_key, "沒變卻重畫");
+    // 字級改變：圖與快取鍵都換，尺寸不變，擁有者核對仍通過。
+    g.apply_font_scale(1.5);
+    let (scaled, scaled_key) = g.prepare_modern_hd_movement_panel().expect("換字級後的面板");
+    assert_eq!((scaled.width, scaled.height), (894, 252));
+    assert!(scaled_key != first_key, "字級改變後快取鍵沒變，配方沒有跟著字型的倍率");
+    assert!(scaled.read_pixels() != first.read_pixels());
+    // 換回原字級，回到第一次的圖。
+    g.apply_font_scale(1.0);
+    let (back, back_key) = g.prepare_modern_hd_movement_panel().expect("換回字級後的面板");
+    assert_eq!(back_key, first_key);
+    assert_eq!(back.read_pixels(), first.read_pixels());
+    // 切到原版介面再回來（`preflight` 是切換準備的一步）：預檢仍通過。
+    g.interface_mode = PLAYER_INTERFACE_ORIGINAL.into();
+    g.interface_mode = PLAYER_INTERFACE_HD.into();
+    g.preflight_modern_hd_movement_panel().expect("切換後的預檢");
+}

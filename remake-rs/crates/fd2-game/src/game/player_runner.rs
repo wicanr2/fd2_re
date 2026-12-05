@@ -187,32 +187,18 @@ impl PlayerRunner {
     }
 
     pub fn has_hd_window_layers(&self) -> bool {
-        self.game.hd_title_interface_picture().is_some()
-            || self.game.modern_story_portraits.as_ref().is_some_and(|set| {
-                set.map_sprites_hd.len() == 125
+        self.game.modern_story_portraits.as_ref().is_some_and(|set| {
+            set.map_sprites_hd.len() == 125
                     || (self.game.modern_opening.is_some() && !self.game.title_phase.is_empty())
                     // HD 戰鬥世界（1920x1200）也是獨立世界，顯示走 CPU 路徑（GPU 顯示清單只有 640x400 的邏輯畫面）。
                     || set.has_battle_animations()
                     || set.has_battle_surfaces()
-            })
-            || self.game.has_facility_scene_layers()
+        }) || self.game.has_facility_scene_layers()
             || self.game.modern_hd_interface_enabled()
     }
 
     pub fn window_portrait(&self) -> Option<WindowPortrait> {
-        if let Some(image) = self.game.hd_title_interface_picture() {
-            return Some(WindowPortrait {
-                image: image.clone(),
-                rect: title_interface_rect(),
-                brightness: 1.0,
-                mirror_x: false,
-            });
-        }
         self.game.window_portrait()
-    }
-
-    pub fn window_dialogue_border(&self) -> Option<WindowPortrait> {
-        self.game.window_dialogue_border()
     }
 
     /// 這一幀另外貼的 HD 圖層（設施場景、面板、HD 文字等），依疊放順序排列。

@@ -8,6 +8,8 @@ out="$root/${1:?需要工作區相對輸出路徑}"
 build="${FD2_RUST_BUILD:-$root/work/rust-build}/${FD2_RUST_TARGET:-target}"
 orig="${FD2_ASSET_PACK:-$root/remake/generated-assets/fd2-original-b97caf22}"
 hd="${FD2_MODERN_THEME_PACK:-$root/../fd2-assets-private/packs/fd2-modern-handpainted-a}"
+# 在工作樹副本執行時，產生過的 remake/assets（map.json 等）不在副本裡；與 rust_r6_facility.sh 一樣可由環境變數指向主工作區的。
+assets="${FD2_REMAKE_ASSETS:-$root/remake/assets}"
 ttf="${FD2_TTF_FONT:-/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc}"
 cargo_home="${FD2_RUST_BUILD:-$root/work/rust-build}/cargo"
 test -d "$cargo_home" && mkdir -p "$build"
@@ -22,7 +24,7 @@ timeout 3600s docker run --rm --network none --pids-limit 1024 --log-opt max-siz
   --mount "type=bind,source=$build,target=/build/target-x" -w /src fd2-rust:1.99.1-r3 \
   cargo build --offline --locked --release -p fd2-app --bins
 test -f "$ttf" && test -f "$build/release/fd2" && test -d "$hd" && test -d "$orig"
-test -d "$root/remake/assets" && test -d "$root/work"
+test -d "$assets" && test -d "$root/work"
 [[ "$out" == "$root"/work/* && "$out" != *'/../'* && ! -e "$out" ]]
 relative="${out#"$root"/work/}"
 common=(--rm --network none --pids-limit 128 --user "$(id -u):$(id -g)")
@@ -50,7 +52,7 @@ window() {
   name="fd2-r6-theme-window-$$-$mode"
   docker run -d "${common[@]}" --init --name "$name" --memory 6g --cpus 4 \
     --mount "type=bind,source=$build/release,target=/bins,readonly" \
-    --mount "type=bind,source=$root/remake/assets,target=/assets,readonly" \
+    --mount "type=bind,source=$assets,target=/assets,readonly" \
     --mount "type=bind,source=$orig,target=/original,readonly" \
     --mount "type=bind,source=$hd,target=/hd,readonly" \
     "${fonts[@]}" \

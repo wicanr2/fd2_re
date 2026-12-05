@@ -255,7 +255,7 @@ fn f2_draws_the_hd_scene_with_native_pixels_only_under_the_write_mask() {
                 assert!(opaque > 0 && opaque < 64000, "遮罩不是整張畫面也不是空的");
                 // 名冊圖層：面板移動時才有，圖在面板可視範圍內。
                 let layers = g.window_layers();
-                let list_layers: Vec<_> = layers.iter().filter(|l| l.band == WindowLayerBand::AboveGame).collect();
+                let list_layers: Vec<_> = layers.iter().filter(|l| l.band == WindowLayerBand::BelowPortrait).collect();
                 if rect_empty(&area) {
                     assert!(
                         g.facility_list_roster_hd.is_none() && list_layers.is_empty(),

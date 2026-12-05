@@ -31,7 +31,8 @@ pub struct WindowPortrait {
 }
 
 /// 原版畫格之外另外貼的 HD 圖層。Go `DrawFinalScreen`（`modern_hd_presentation.go:182`）在 `drawDefaultFinalScreen`
-/// 之前畫設施場景，之後畫面板、HD 文字與圖示；外殼依 `band` 放在原版畫格的下層或上層，同一層依清單順序疊。
+/// 之前畫設施場景，之後依序畫 HUD 與面板群、對話頭像（`drawModernHDOverlay`）、面板頭像、HD 文字與圖示；
+/// 外殼依 `band` 決定上下，同一層依清單順序疊（深度見 [`window_layer_depths`]）。
 #[derive(Clone)]
 pub struct WindowLayer {
     pub image: Arc<Picture>,
@@ -47,8 +48,44 @@ pub struct WindowLayer {
 pub enum WindowLayerBand {
     /// 原版畫格下層：原版畫格在這裡是透明的（Go `presentModernFacilityFrame` 只畫遮罩內的原生像素）。
     BelowGame,
-    /// 原版畫格上層。
+    /// 原版畫格上層、對話頭像（`WindowPortrait`）下層：Go 在 `drawModernHDOverlay(overlay)` 之前畫的 HUD 與面板群
+    /// （移動面板、整備與設施名冊、對話框外框、確認框、戰場資訊）。
+    BelowPortrait,
+    /// 對話頭像上層：Go 在 `drawModernHDOverlay(overlay)` 之後畫的面板頭像、金幣面板、HD 文字與服務圖示。
     AboveGame,
+}
+
+/// 對話頭像（`WindowPortrait`）的深度；原版畫格是 0，設定面板是 1.0。
+pub const WINDOW_PORTRAIT_DEPTH: f32 = 0.5;
+
+/// 原版畫格（z 0）的深度。
+pub const WINDOW_GAME_DEPTH: f32 = 0.0;
+
+/// 設定面板與工具列疊層的深度，比所有 HD 圖層都高。
+pub const WINDOW_PANEL_DEPTH: f32 = 1.0;
+
+/// 圖層清單裡每一張的外殼深度，順序與 Go `DrawFinalScreen` 相同：HD 世界（z −1）、`BelowGame`、原版畫格（z 0）、
+/// `BelowPortrait`、對話頭像（z 0.5）、`AboveGame`、設定面板（z 1）；同一頻帶依清單順序往上疊。
+/// 外殼（`fd2-app/src/shell.rs`）直接用這個函式擺放，圖層順序的測試也看它。
+pub fn window_layer_depths(layers: &[WindowLayer]) -> Vec<f32> {
+    let (mut below_game, mut below_portrait, mut above) = (0usize, 0usize, 0usize);
+    layers
+        .iter()
+        .map(|layer| match layer.band {
+            WindowLayerBand::BelowGame => {
+                below_game += 1;
+                -1.0 + below_game as f32 * 0.01
+            }
+            WindowLayerBand::BelowPortrait => {
+                below_portrait += 1;
+                WINDOW_GAME_DEPTH + below_portrait as f32 * 0.005
+            }
+            WindowLayerBand::AboveGame => {
+                above += 1;
+                WINDOW_PORTRAIT_DEPTH + above as f32 * 0.01
+            }
+        })
+        .collect()
 }
 
 impl WindowPortrait {
@@ -84,8 +121,8 @@ impl Game {
     ///    （`append_modern_hd_service_icon_layers`）：`!fullDACWhite && !fullDACBlack && !DAC 全黑` 才畫，不看說明畫面與暫時介面
     ///    （說明畫面開著時文字列已被 `clearModernHDText` 清掉）
     ///
-    /// 第 5 到 7 項在外殼都是 `AboveGame`，同一頻帶依清單順序疊；外殼把 `AboveGame` 放在 `WindowPortrait` 之上，
-    /// Go 的名冊與面板群在對話頭像之下。兩者不會同時出現（設施畫面沒有劇情對話頭像），所以不影響畫面。
+    /// 第 4 與 5 項是 `BelowPortrait`，第 7 與 8 項是 `AboveGame`，第 6 項是外殼的 `WindowPortrait`；
+    /// 深度由 [`window_layer_depths`] 決定，與 Go 的畫圖順序相同（故事對白有頭像時，外框在頭像之下，文字在頭像之上）。
     pub(crate) fn window_layers(&self) -> Vec<WindowLayer> {
         let mut layers = Vec::new();
         self.append_facility_scene_layers(&mut layers);
@@ -178,7 +215,7 @@ impl Game {
             image,
             source: None,
             rect: rect(0, 0, LOGICAL_W, LOGICAL_H),
-            band: WindowLayerBand::AboveGame,
+            band: WindowLayerBand::BelowPortrait,
             brightness: 1.0,
         });
     }
@@ -263,16 +300,6 @@ impl Game {
             rect: on_screen,
             brightness: self.window_overlay_brightness()?,
             mirror_x: overlay.mirror_x,
-        })
-    }
-
-    pub(crate) fn window_dialogue_border(&self) -> Option<WindowPortrait> {
-        let (image, rect) = self.window_dialogue_border.as_ref()?;
-        Some(WindowPortrait {
-            image: image.clone(),
-            rect: *rect,
-            brightness: self.window_overlay_brightness()?,
-            mirror_x: false,
         })
     }
 

@@ -121,6 +121,34 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 
 ## 進度
 
+### R6 開關前：打開開關（RUNTIME-E1，2026-12-05）
+
+工具列「介面」鈕改走 `cycle_interface_mode`，照 Go 的 `interface_mode` 切換原版與 HD 介面。由 sonnet 子代理在工作樹審查 2026-11-30 中斷的補丁並補完，主迴圈審查 Go 對照後併入。Go 對照、測試清單與成本表見 `remake-rs/crates/fd2-game/PORTING.md`「R6 開關前：打開開關」。
+
+- 啟動：`plan_startup_theme` 照 Go `main.go:11683`～`11731` 決定介面模式，一般啟動時 HD 設定先以原版進入，背景載入完成後補做。載入期間存設定會寫回啟動時的值（Go `startupThemeSettings`）。
+- 背景載入完成後先換美術，介面切換留到下一次 Update，訊息合併（Go `pollModernThemeLoad`）。
+- 拿掉 Rust 專用的 `hd_title_menu` 舊路徑；標題選單、讀檔槽與故事對白的外框改走 Go 的 HD 文字與面板路徑。HD 介面標題與舊路徑的擷取只差選單文字的 2672 個像素。
+- 圖層新增 `BelowPortrait` 頻帶，深度照 Go `DrawFinalScreen`：對白外框在頭像之下，文字在頭像之上。
+- 字級切換在 HD 介面開著時走 `set_interface_mode`，失敗還原字級。
+- 兩項成本照 Go 移除：非 HD 繪圖路徑的合成不再多準備 HD 世界（5.44 ms 降到約 1 ms），整備名冊不再每幀複製 `NativeTownAssets`（每幀約 1.1 ms 降到約 0.1 ms）。
+- 移動面板補端到端測試；`user_scale` 以複本同步，效果等同 Go 共用字型指標。
+
+**驗證**
+- 主線套用後：fd2-game 1082 項通過（新增 9 項），fmt、fd2-game 與 fd2-app Clippy 通過，`tools/rust_r6_facility.sh` 39 項通過。
+- 30 章重播在工作樹跑（`work/rust-parity-all-wt-open2`），與 `0abad3d5` 相同。重播用原版介面，只證明原版模式沒變。
+- 視窗測試六段在主線全部通過（`work/r6-window-20261205-open`，執行檔 SHA-256 `145df24f` 與工作樹相同）。
+
+**與 Go 的差異**（PORTING.md KNOWN_DIFFERENCES）
+- `startup-theme-after-campaign`：主題與介面在 `load_game` 最後才套用，因為安裝主題要用到地圖與單位。沒有實測出差異。
+- `startup-hd-assumed`：設定與環境變數都沒指定介面時，Rust 同步載入成功就視為 HD；沒有 HD 素材的圖包在 Rust 啟動失敗，Go 降級成原版介面。
+- `keyboard-f2-f11-retired`：鍵盤 F2、F11 依使用者 2026-11-22 決定退役，只能由工具列切換。
+- 背景載入沒有 Go 的進度訊息與「切換前先在背景解碼目前地圖的地形」（`warmModernThemeTerrain`），在這一片之前就是如此。
+
+**未驗證與未完成**
+- HD 介面下的地圖、戰鬥、對白、設施與整備沒有在視窗逐章操作，只有單元測試與 `real_art_*`。
+- 對話外框的實體範圍不是 3 的倍數時，外殼以向外取整近似（#330 第六片所記），沒有核對版面。
+- 整備畫面每幀 20 到 26 ms（優化加除錯資訊建置）與 `prep_prompt_source` 每幀複製 64000 位元組沒有處理，併入 #329。
+
 ### R6 視窗測試（2026-12-05）
 
 主線建置下，`tools/rust_r6_theme_window.sh` 預設的六段全部通過：f2、cold、missing、toggle、interface-cold、no-font（收據 `work/r6-window-20261205-r10`，不入庫）。toggle 段仍經舊的 `hd_title_menu` 路徑切換介面，美術與介面的四種組合都有截圖比對。2026-11-30 那次視窗測試的勘誤見 WORKLOG 2026-12-05。
@@ -167,9 +195,7 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 
 **視窗測試**：見上一節「R6 視窗測試（2026-12-05）」。
 
-**開關前片中斷**
-
-接著的開關前片（標題選單舊路徑、故事對白圖層順序、移動面板測試、兩項成本量測、打開介面開關）做到一半時使用者要求暫停。未驗證的改動保存在 `work/patches/wt-open-unverified-20261130.patch`，基底是 `cf72996e`，沒有進主線。
+**開關前片**：2026-11-30 做到一半時使用者要求暫停，未驗證的改動存成 `work/patches/wt-open-unverified-20261130.patch`。2026-12-05 審查後完成並併入主線，見「R6 開關前：打開開關（2026-12-05）」。
 
 **驗證**
 - fd2-game 1073 項（新增 34 項）通過，fd2-app Clippy 通過。既有測試改了九處斷言，從「原版不建立來源」改成「原版建立來源但沒有準備好的世界」。
@@ -307,7 +333,7 @@ Go 在原版模式也無條件執行下列檢查，失敗就取消演出。Rust 
 
 - 指令環：HD 世界與原生世界的環、備用環，以及金框圖示（`modern_gold_action.go`、`modern_hd_action_icon.go`）。
 - 左下 HUD：面板底圖、地形格、單位格。只開 F2 時，左下單位格從原生 24×24 換成 HD 大頭圖，Go 也是這樣，Rust 之前沒做。
-- HD 介面加原版美術時，獨立 HUD 改畫成 `AboveGame` 圖層。
+- HD 介面加原版美術時，獨立 HUD 改畫成 `AboveGame` 圖層（2026-12-05 起改為 `BelowPortrait`，見「R6 開關前：打開開關」）。
 - 列震動：`start_native_24b4d` 照 Go 同步準備兩張 HD 幀。換主題後主題序號不符，退回原生畫格（`row-shake-no-frozen-source`）。
 - 24 個 Go 函式改為 `ported`。
 
@@ -347,7 +373,7 @@ Go 在原版模式也無條件執行下列檢查，失敗就取消演出。Rust 
 
 只開 F2 時，若講者沒有 HD 頭像、主題不是恰好 125 組 HD 地圖人物，或穩定合成的世界不可用，確認框打不開（含結束回合）。Go `prepareModernHDSystemConfirmation` 也是這樣。正式圖包的 `real_art_*` 測試能開，其他章節未實測。
 
-**開開關前要處理的事**
+**開開關前要處理的事**（2026-12-05 已處理，見「R6 開關前：打開開關」）
 - F11 標題介面的 `hd_title_menu` 舊路徑與 Go 的 HD 文字路徑並存，兩者同時成立會重複畫外框與選單。開開關時要拿掉舊路徑。
 - 故事對白有頭像時，外殼把 `AboveGame` 圖層放在頭像之上，與 Go 相反。目前外框帶與頭像不重疊，要逐章核對。
 - 移動面板：
@@ -382,7 +408,7 @@ Go 在凍結時用借用素材的 `nativeMapFrameSource` 重新準備 HD 世界�
 
 **待量測**
 
-開著 F2 時，`compose_native_map_frame` 若不是從 HD 繪製路徑呼叫（例如第 20 章天空之鑰的鏡頭平移），每一格會多準備一次 HD 世界並複製一份 VGA。成本還沒量，開開關前一併量。
+開著 F2 時，`compose_native_map_frame` 若不是從 HD 繪製路徑呼叫（例如第 20 章天空之鑰的鏡頭平移），每一格會多準備一次 HD 世界並複製一份 VGA。2026-12-05 量測後照 Go 移除，見「R6 開關前：打開開關」。
 
 **驗證**
 - fd2-game 832 項（新增 27 項）通過，fd2-app Clippy 通過。
@@ -400,7 +426,7 @@ Go 在凍結時用借用素材的 `nativeMapFrameSource` 重新準備 HD 世界�
 - 51 個 Go 函式改 `ported`。
 
 開開關前要再處理的兩點：
-- 整備背景的 HD 文字分支每幀照 Go 各合成一次填 0 與填 255 的畫面求 `writes` 遮罩，每次都複製整份 `NativeTownAssets`，成本還沒量。
+- 整備背景的 HD 文字分支每幀照 Go 各合成一次填 0 與填 255 的畫面求 `writes` 遮罩，每次都複製整份 `NativeTownAssets`。2026-12-05 改成共用來源，見「R6 開關前：打開開關」。
 - 對話外框的實體範圍不是 3 的倍數時，外殼圖層（640×400 邏輯座標）以向外取整近似。只有故事對白用得到，#331 啟用時要核對版面，或改畫進 1920×1200 的文字層。
 
 驗證：

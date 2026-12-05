@@ -77,6 +77,48 @@ fn staging_without_jobs_changes_nothing() {
     assert!(g.modern_story_portraits.is_none() && g.interface_mode == PLAYER_INTERFACE_HD);
 }
 
+/// 非 HD 繪圖路徑的穩定合成（`modern_hd_map_composing` 為假，例如第 20 章鏡頭平移每格呼叫的 `compose_native_map_frame`）：
+/// HD 美術開著時 Go 不準備 HD 世界（只在 `modernHDMapComposing` 時準備，`main.go:12727`），凍結（演出建立）時才用
+/// 快照重新準備。量三種合成的時間，並確認這種合成留下的快照不帶準備好的世界、凍結時才準備。
+#[test]
+#[ignore = "需要正式 HD 圖包，由 tools/rust_r6_facility.sh 執行"]
+fn real_art_compose_outside_the_hd_path_does_not_prepare_the_world() {
+    use crate::game::modern_hd_facility_test_support::real_theme_set;
+    use crate::game::native_command_target_ui::native_command_target_ui_test::ordinary_command_test_game;
+    let Some((mut g, _, _)) = ordinary_command_test_game() else { return };
+    g.interface_mode = PLAYER_INTERFACE_ORIGINAL.into();
+    const RUNS: u32 = 10;
+    let time = |g: &mut Game, composing: bool| {
+        g.modern_hd_map_composing = composing;
+        g.compose_native_map_frame().expect("compose");
+        let started = std::time::Instant::now();
+        for _ in 0..RUNS {
+            g.compose_native_map_frame().expect("compose");
+        }
+        g.modern_hd_map_composing = false;
+        started.elapsed() / RUNS
+    };
+    let native = time(&mut g, false);
+    g.modern_story_portraits = Some(real_theme_set());
+    g.modern_theme_epoch = 1;
+    let outside = time(&mut g, false);
+    let steady_outside = g.native_map_hd_steady.clone().expect("穩定合成的快照");
+    let inside = time(&mut g, true);
+    let vga = g.native_map_vga.clone();
+    let started = std::time::Instant::now();
+    let world = g.steady_world_from(&steady_outside, &vga);
+    let restage = started.elapsed();
+    eprintln!(
+        "穩定合成一次：原版 {native:?}；HD 美術開著但不在 HD 繪圖路徑 {outside:?}；HD 繪圖路徑（準備世界）{inside:?}；\
+         凍結時用非 HD 路徑的快照重新準備一張世界 {restage:?}"
+    );
+    assert!(
+        steady_outside.frame.is_err() && steady_outside.theme == 0,
+        "非 HD 繪圖路徑的合成不該準備 HD 世界（Go 只在 modernHDMapComposing 時準備）"
+    );
+    assert!(world.is_ok(), "凍結時應能用快照重新準備世界：{:?}", world.err().map(|e| e.message().to_string()));
+}
+
 /// 原版模式每次穩定合成多做的事（來源快照：凍結的輸入、暫存緩衝、VGA、DAC 的複本）的成本，與一次穩定合成比較。第一章 map0 的真實
 /// 素材（原版 FLAME2 與分離素材包）。只量時間，不下結論；數字記在 PORTING.md。
 #[test]

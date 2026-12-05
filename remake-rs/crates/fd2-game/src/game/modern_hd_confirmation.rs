@@ -349,7 +349,7 @@ impl Game {
                 image: picture,
                 source,
                 rect: rect(visible.min.x / 3, visible.min.y / 3, visible.max.x / 3, visible.max.y / 3),
-                band: WindowLayerBand::AboveGame,
+                band: WindowLayerBand::BelowPortrait,
                 brightness,
             });
         }

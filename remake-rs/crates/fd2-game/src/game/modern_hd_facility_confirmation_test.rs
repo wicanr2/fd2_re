@@ -577,7 +577,7 @@ fn confirmation_layers_render_cached_buttons_at_the_native_positions() {
         assert_eq!((layer.image.width, layer.image.height), (144, choice.cell.unwrap().height * 6));
         let (x, y) = (choice.rect.min.x * 2, choice.rect.min.y * 2);
         assert_eq!(layer.rect, rect(x, y, x + 48, y + choice.cell.unwrap().height * 2));
-        assert_eq!((layer.source, layer.band, layer.brightness), (None, WindowLayerBand::AboveGame, 0.75));
+        assert_eq!((layer.source, layer.band, layer.brightness), (None, WindowLayerBand::BelowPortrait, 0.75));
     }
     // 外框色（`ink`）填滿邊緣、標籤畫在中間：不是純色。
     let first = layers[0].image.read_pixels();
