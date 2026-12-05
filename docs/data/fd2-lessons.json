@@ -6155,6 +6155,21 @@
         ],
         "pattern": "cargo\\ build\\ \\-\\-offline\\ \\-\\-locked\\ \\-\\-release\\ \\-p\\ fd2\\-app\\ \\-\\-bins"
       }
+    },
+    {
+      "id": "rust-exit-crash-check-after-main",
+      "date": "2026-12-05",
+      "area": "重製端",
+      "rule": "Rust 外殼偶發的結束碼 139／124／134 先在 `main` 回傳處印時間戳記，確定是行程拆除階段後，用祖先行程 exec 成 gdb 附掛（Yama ptrace_scope=1 只准祖先）取全部執行緒回溯，看誰在 `exit()` 時還握著 GPU。`gdb run` 預設關 ASLR 又拖慢執行緒，常常重現不了。Bevy 外殼維持 `RenderPlugin.synchronous_pipeline_compilation = true`，不要讓非同步管線編譯的工作活過 App。",
+      "why": "截圖模式端對端比對時 Rust 偶發 SIGSEGV；`gdb run` 20 次 0 失敗，直接執行或附掛 gdb 共 153 次有 16 次失敗。附掛回溯顯示 Bevy PipelineCache 在 Async Compute 執行緒池的編譯工作握著 wgpu Instance 最後參照，與主執行緒 exit() 在 Mesa lavapipe／LLVM 上競爭。",
+      "evidence": "work/rust-shot-segv-attach2-20261205、work/rust-shot-segv-attachall-20261205 的 gdb.txt；修正後 work/rust-shot-segv-sync-20261205 60 次全數正常",
+      "guard": {
+        "kind": "present",
+        "paths": [
+          "remake-rs/crates/fd2-app/src/shell.rs"
+        ],
+        "pattern": "synchronous_pipeline_compilation:\\ true"
+      }
     }
   ]
 }

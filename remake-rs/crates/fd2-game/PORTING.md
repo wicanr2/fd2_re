@@ -4572,6 +4572,7 @@ Go `warmModernThemeTerrain`（`player_theme_loader.go:180`）與 `terrainHDMapRe
 | `tools/rust_parity_all.sh`（30 章重播，收據 `work/rust-parity-all-wt-perf`） | 失敗 0 章；`summary.tsv` 取第 1、2、3、5 欄與基線 `rust-parity-all-0abad3d5` 比對，無差異 |
 | `tools/rust_r6_theme_window.sh`，`FD2_R6_PERFORMANCE=1`（收據 `work/r6-window-wt-perf-r4`：f2、cold、missing；`work/r6-window-wt-perf-r6`：toggle、interface-cold、no-font，以 r4 為基準目錄；同一個 release 執行檔） | 六段 PASS |
 
+- 主線套用後（`ac5a1b9f` 之上，與 R7 打包、結束階段修正同一棵樹）：fd2-game 1168 passed、fd2-app 53 passed、設施 39 passed，30 章重播第 1、2、3、5 欄與基線相同，視窗測試六段 PASS（`work/r6-window-main-combo`）。見 119「主線合併驗證」。
 - `Cargo.lock` 沒有變動，沒有新增套件。
 - 30 章重播以預設設定（原版介面）跑，只證明原版模式沒有改變；效能觀測、稽核欄位與沒有 HD 素材的啟動降級不在這條路徑上，由單元測試與視窗測試承擔。
 - 效能報告：視窗測試每一段各寫一份 `<模式>-performance.jsonl`（`O_EXCL`、權限 `0600`），欄位與型別如「效能觀測」一節。畫面在軟體繪製（llvmpipe）下，`graphics_library` 是 `Unknown`、`map_raster_size` 是 `[0,0]`，場景只有 `world-or-ui`（標題與序幕）。視窗測試以 `docker stop` 結束行程，外殼不是以 `AppExit::Success` 離開，所以報告沒有 `final: true` 的最後一行，與 Go 被信號終止時相同。
@@ -4694,7 +4695,7 @@ Go `warmModernThemeTerrain`（`player_theme_loader.go:180`）與 `terrainHDMapRe
 - 11 個畫面都是原版介面的 FD2 點陣字，沒有 TTF 文字，所以沒有用到 `ttf-raster-coverage` 的允許範圍，差異是 0 個像素。沒有遮蔽任何像素。
 - 收據：`work/rust-shot-wt-shot-1`、`-2`、`-3`（每個案例的圖片、旁車、記錄、結束碼與 `compare.log`、`summary.json`、`binary.txt`）。第 1 次沒有設 `FD2_SHOT_DETERMINISTIC`，兩張戰場圖各有 9388 個像素不同（單位與樹的動畫相位隨牆鐘），所以腳本改成兩邊都固定虛擬時鐘；第 2 次起戰場圖相同。第 1、2 次的旁車差異都只有 `frame`（Go 5 對 Rust 3、Go 92 對 Rust 90），見 `shot-go-frame-count`。
 - `HD` 主題包沒有掛，所以沒有走到 `shot-hd-world-linear` 的拒絕路徑；該路徑由單元測試 `capture_shot_rejects_visible_hd_world` 驗證。
-- 第 3 次有兩個 Rust 案例（`title_menu`、`shop_equip_panel`）在存完圖後以 139（SIGSEGV）結束，圖片與旁車都完整；第 1、2 次與另跑的 10 次 `title_menu` 都是 0。崩潰發生在 `screenshot ->` 那行之後的結束階段（軟體 Vulkan，主機負載高時），沒有進一步追查是否與 `AppExit` 的拆除順序有關。收據 `work/rust-shot-wt-shot-segv`。
+- 第 3 次有兩個 Rust 案例（`title_menu`、`shop_equip_panel`）在存完圖後以 139（SIGSEGV）結束，圖片與旁車都完整；第 1、2 次與另跑的 10 次 `title_menu` 都是 0。崩潰發生在 `screenshot ->` 那行之後的結束階段，原因與修正見下節「外殼結束階段的崩潰與卡住」。收據 `work/rust-shot-wt-shot-segv`。
 
 #### 仍未完成
 
@@ -4702,4 +4703,45 @@ Go `warmModernThemeTerrain`（`player_theme_loader.go:180`）與 `terrainHDMapRe
 - HD 介面下的 F2、F11 截圖沒有端對端比對（沒有掛 HD 主題包）。
 - `battle_snapshot_test.go` 的整合測試與其他 `fastForwardShotCampaign` 使用者沒有移植，原因見上表。
 - 需要 `FD2_LATE_CHAPTER_SLOT_SAVE` 的晚期整備測試，本機沒有外部審查存檔，兩項略過。
-- Rust `fd2` 在存圖後的結束階段偶發 SIGSEGV（上述），沒有追查。
+
+## 外殼結束階段的崩潰與卡住
+
+2026-12-05。截圖模式端對端比對時，Rust `fd2` 存完圖、`main` 已回傳後偶發 SIGSEGV（139）、卡住到逾時（124）或 abort（134）。這條路徑與玩家關閉視窗相同（`AppExit` 後 `App::run` 回傳、`main` 回傳），不限截圖模式。
+
+### 量測
+
+同一個 release 執行檔、`title_menu` 截圖案例（`FD2_SHOT_FRAME=2`）、軟體 Vulkan（Mesa lavapipe）、主機一分鐘平均負載 19 到 50，每次一個新容器：
+
+| 執行方式 | 次數 | SIGSEGV | 卡住 | abort |
+|---|---|---|---|---|
+| 直接執行 | 30 | 1 | 1 | 0 |
+| 直接執行，加結束時間戳記 | 40 | 2 | 3 | 0 |
+| 卡住時以 gdb 附掛 | 42 | 4 | 1 | 1 |
+| 啟動就以 gdb 附掛 | 41 | 2 | 1 | 0 |
+| gdb 下執行（關閉 ASLR） | 20 | 0 | 0 | 0 |
+| 修正後直接執行 | 60 | 0 | 0 | 0 |
+
+時間戳記顯示每一次失敗都在 `main` 回傳之後，遊戲本身已經結束。
+
+### 原因
+
+Bevy 的 `PipelineCache` 預設在全域的 Async Compute 執行緒池非同步編譯渲染管線。那個工作比 `App` 活得久：`App` 解構後，它仍握著 wgpu `BindGroupLayout`，經 `Global` 到 `Instance` 的最後參照。主執行緒的 `exit()` 執行共享庫的解構函式時，三種結果取決於時序：
+
+- SIGSEGV：那個執行緒還在用 LLVM MCJIT 編譯 lavapipe 管線（`libvulkan_lvp.so` → `LLVMGetPointerToGlobal` → `TargetPassConfig::addPass`），LLVM 的全域狀態已被解構。
+- 卡住：工作結束，在那個執行緒上丟掉最後參照而呼叫 `vkDestroyInstance`，與主執行緒 `exit()` 裡 lavapipe 的結束處理互等（另一個 Mesa 執行緒停在 `pthread_barrier_wait`）。
+- abort：同一競爭下 futex 回傳非預期錯誤（`The futex facility returned an unexpected error code.`）。
+
+回溯在收據的 `gdb.txt`。
+
+### 修正
+
+`fd2-app/src/shell.rs` 的 `RenderPlugin` 設 `synchronous_pipeline_compilation: true`。管線在渲染世界內同步編譯，沒有活過 `App` 的工作，裝置與 `Instance` 在 `App` 解構時於主執行緒釋放。Bevy 文件註明這個設定在 macOS、Wasm、iOS 沒有作用（那些平台本來就同步編譯）。Go／Ebiten 沒有對應的非同步編譯，玩家可見行為不變；代價是第一次用到某條管線的那一幀多花編譯時間。
+
+### 收據
+
+- `work/rust-shot-segv-plain-20261205`、`work/rust-shot-segv-trace-20261205`：修正前直接執行。
+- `work/rust-shot-segv-attach2-20261205`、`work/rust-shot-segv-attachall-20261205`：gdb 回溯。
+- `work/rust-shot-segv-gdb-20261205`：gdb 下執行，沒有重現。
+- `work/rust-shot-segv-sync-20261205`：修正後 60 次。
+- `work/rust-shot-main-combo`：修正併入主線後的截圖比對，13 個案例的結束碼都與 Go 相同，沒有 139。
+- 診斷用映像 `fd2-rust-gdb:1.99.1-r1`（`fd2-rust:1.99.1-r3` 加 gdb），只供本機診斷。

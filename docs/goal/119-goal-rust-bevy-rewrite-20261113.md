@@ -121,6 +121,88 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 
 ## 進度
 
+### 主線合併驗證（2026-12-05）
+
+下面三片在主線一起套用（`ac5a1b9f` 之上），整棵樹驗證一次，再分成三個提交。建置目錄 `target-wt-perf`。
+
+| 命令 | 結果 |
+|---|---|
+| `tools/rust_game_test.sh`（fd2-game，含 fmt 與 Clippy） | 1168 passed、0 failed、61 ignored。截圖模式之後是 1130，效能觀測加 37 項，R7 的 Windows 路徑修正加 1 項 |
+| fd2-app 的 Clippy（`-D warnings`）與測試 | 通過；53 passed、0 failed、1 ignored |
+| `tools/rust_r6_facility.sh`（私人 HD 圖包） | 39 passed |
+| `tools/rust_parity_all.sh`（30 章重播，`work/rust-parity-all-main-combo`） | `summary.tsv` 第 1、2、3、5 欄與 `0abad3d5` 相同 |
+| `tools/rust_shot_compare.sh`（`work/rust-shot-main-combo`） | 13 個案例：11 張截圖與 Go 逐像素相同，旁車 JSON 的比對結果都是 same；2 個拒收案例兩邊都以 1 結束。Rust 沒有出現 139 |
+| `tools/rust_r6_theme_window.sh`，`FD2_R6_PERFORMANCE=1`（`work/r6-window-main-combo`） | 六段 PASS。主機忙碌，用 `FD2_WINDOW_KEY_HOLD=1.5`、`FD2_WINDOW_CLICK_HOLD=4`、`FD2_WINDOW_HOVER=6`、`FD2_WINDOW_WAIT_SCALE=3` |
+
+### 外殼結束階段的崩潰與卡住（2026-12-05）
+
+截圖模式端對端比對時出現的 139，追到外殼結束階段的競爭。Rust `fd2` 在 `main` 回傳之後偶發 SIGSEGV、卡住或 abort。這條路徑與玩家關閉視窗相同，不限截圖模式。
+
+- 原因：Bevy 的 `PipelineCache` 在 Async Compute 執行緒池非同步編譯渲染管線。那個工作比 `App` 活得久，握著 wgpu `Instance` 的最後參照。主執行緒的 `exit()` 解構共享庫時，它可能還在用 lavapipe 的 LLVM 編譯管線（SIGSEGV），或在自己的執行緒呼叫 `vkDestroyInstance`，與 lavapipe 的結束處理互等（卡住）。
+- 修正：`fd2-app/src/shell.rs` 的 `RenderPlugin` 設 `synchronous_pipeline_compilation: true`。管線在渲染世界內同步編譯，`App` 解構時裝置與 `Instance` 在主執行緒釋放。代價是第一次用到某條管線的那一幀要多花編譯時間；Go／Ebiten 沒有非同步編譯，玩家可見行為不變。
+- 量測：同一個 `title_menu` 截圖案例，修正前直接執行或以 gdb 附掛共 153 次，16 次失敗（SIGSEGV 9、卡住 6、abort 1）；修正後 60 次全部正常。在 gdb 下執行（關閉 ASLR）20 次沒有重現。
+- 量測都在軟體 Vulkan（Mesa lavapipe）上，GPU 驅動下沒有量。
+
+回溯、各執行方式的次數與收據見 `remake-rs/crates/fd2-game/PORTING.md`「外殼結束階段的崩潰與卡住」。教訓登在 `docs/data/fd2-lessons.json` 的 `rust-exit-crash-check-after-main`。
+
+### R7 桌面三平台引擎包（2026-12-05）
+
+照凍結的 Go 版 `remake/packaging/` 寫 Rust 版的打包腳本，全部在 Docker 內建置。由子代理在工作樹 `work/wt-r7` 完成，主迴圈審查後併入。入口是 `remake-rs/packaging/build-local-release.sh [linux] [windows] [macos]`，產物在 `remake-rs/packaging/dist/<版本>/`，不入庫。
+
+| 平台 | 映像 | 作法 | 驗證 |
+|---|---|---|---|
+| Linux x86_64 | `fd2-rust-appimage:1.99.1-r1` | AppImage；linuxdeploy 帶進 libcap、libffi、libudev，逐一附 Debian 授權文字 | Xvfb 下封包自檢通過；拿掉一項必要資產時以 1 結束 |
+| Windows x86_64 | `fd2-rust-mingw:1.99.1-r1` | mingw-w64 交叉建置，GUI 子系統 | Wine 加 Xvfb 自檢通過，反例同上 |
+| macOS universal | `fd2-rust-osxcross:1.99.1-sdk15.5-r1` | osxcross 分別編 x86_64 與 arm64，再 `lipo` | 只做靜態檢查：兩個架構、`minos` 11.0、arm64 有簽章段、只連系統庫、Info.plist 與 bundle 結構 |
+
+- 三個包都有 577 個公開資產、`LICENSE`、`FD2-RELEASE.json` 與 `third-party/`。第三方授權由 `cargo metadata` 的相依圖逐 crate 收集，依 SHA-256 去重。
+- 收據比 Go 版多記 `engine: rust-bevy`、`rustc` 與 `source_dirty`。工作樹有未提交變更時，`collect` 預設拒收。
+- `assemble-local-full.sh` 把引擎包、原版分離素材與 HD 主題組成本機完整版。Linux 版組好後，在 Xvfb 下可以到標題選單（截圖含原版美術，只留本機）。
+- 版本字串：`fd2-app` 的 `BUILD_VERSION` 取編譯期的 `FD2_BUILD_VERSION`，沒設就用 `CARGO_PKG_VERSION`，對應 Go 的 `-X main.buildVersion`。自檢訊息、執行紀錄與視窗標題都用它，標題格式照 Go `main.go:13514`。
+- Windows 路徑修正：`std::fs::canonicalize` 在 Windows 回傳 `\\?\` 開頭的路徑，接上含 `/` 的相對路徑會得到 os error 123，語系包載不到。`assets.rs` 新增 `strip_verbatim_prefix`，只在 Windows 去掉這個前綴。
+- `.gitattributes` 讓 `remake-rs/packaging/*.bat` 以 CRLF 簽出。
+
+**Linux 的 glibc 下限**
+- Go 版在 Debian 12 建置（glibc 2.36）。Rust 版在 Debian 13 建置，README 寫需要 glibc 2.38 以上。
+- 執行檔本身的非弱版本需求最高是 2.35（`hypotf`）。`pidfd_spawnp` 等 2.39 的符號是 Rust std 以弱符號引用，載入時不要求。內附的 Debian 13 libudev、libcap 需要 2.38。
+- `inner-appimage.sh` 用 `readelf -V` 算出執行檔加內附共享庫的非弱需求，高於 README 的數字就建置失敗。這個檢查在審查時加入，還沒有端對端重建過。
+- 因此 Ubuntu 22.04（2.35）與 Debian 12（2.36）跑不了這個 AppImage。要支援就得內附較舊的 libudev、libcap，或改用主機的，待使用者決定。
+
+**驗證**（工作樹，`af384f85` 之上）
+- 三平台冷建置一次完成：Windows 48 分、macOS arm64 55 分、Linux 約 40 分。收據 `work/r7-desktop-wt-r7`（`VALIDATION.json`、`build-local-release.log`、`macos-static-check.log`）。
+- 收據的 `source_dirty` 是 true（當時還沒提交），glibc 欄位也是修正前的 2.39；提交後要重建一次，取得乾淨收據。
+- `Cargo.lock` 沒有變動。主線驗證見「主線合併驗證」。
+
+**未完成**
+- Windows、macOS 沒有原生執行，實體桌面的輸入與音訊也沒有驗（#303～#305）。
+- Windows、macOS 沒有簽署，macOS 沒有公證。
+- CI 沒有改。`.github/workflows/` 改建 Rust 版要使用者同意。子代理的建議是 Linux 改跑 `build-appimage.sh`；Windows 與 macOS 各有兩案：在 ubuntu runner 用同一套 Docker 交叉建置（只有 Wine 自檢或靜態檢查），或保留原生 runner，保有原生自檢。
+- 網頁版在另一個工作樹進行中，手機還沒有開始。
+
+### R6 開關前：效能觀測、稽核欄位與啟動降級（RUNTIME-E1，2026-12-05）
+
+照 Go 補上 Rust 缺的效能報告、輸入稽核的 HD 欄位，以及沒有 HD 素材時的啟動降級。由子代理在工作樹 `work/wt-perf` 移植，主迴圈對照 Go 審查後併入。Go 對照、測試清單與 KNOWN_DIFFERENCES 見 `remake-rs/crates/fd2-game/PORTING.md`「R6 開關前：效能觀測、稽核欄位與啟動降級」。
+
+- 效能報告：設了 `FD2_PERFORMANCE_REPORT=<路徑>` 時，每秒追加一行 JSON，欄位、型別與順序照 Go `performance_trace.go`。外殼在載入戰役之後開檔（Go `main.go:13529`），開檔或環境變數有誤時以結束碼 1 結束。
+- 稽核欄位：輸入稽核與死亡稽核補上 HD 主題、限時對白、指令與戰鬥圖層、HD 世界、面板與系統資訊等欄位，鍵名與順序照 Go 的 `encoding/json`。
+- 啟動降級：沒有 HD 素材的主題包照 Go 載入成功，介面預設原版，解除 `startup-hd-assumed`。
+- 地形暖機：背景載入完成後，先解碼目前地圖的 HD 地形再切換（Go `warmModernThemeTerrain`）。
+- 整備提示底圖改以 `Arc` 共用，每幀不再複製 64000 位元組。
+- 審查時照 Go 改了兩處：`FD2_PERFORMANCE_CPU_PROFILE` 只在報告路徑也設了時才拒絕啟動（Go 只在開了報告後才讀它）；報告改在載入戰役之後才開檔。
+
+**與 Go 的差異**（PORTING.md KNOWN_DIFFERENCES，共 13 項）
+- `perf-cpu-profile`：Go 用 `runtime/pprof` 剖析，Rust 不新增套件，設了就拒絕啟動。
+- `perf-terrain-counters`：地形貼圖計數在 Go 數 GPU 貼圖，Rust 的世界圖在 CPU 合成，兩邊只能比趨勢。
+- `perf-graphics-library`：軟體繪製下讀不到轉接器，寫 `Unknown`。
+
+**未完成**
+- HD 介面下的地圖、戰鬥、對白、設施與整備沒有在視窗逐章操作，只有單元測試與 `real_art_*`。
+- 整備畫面每幀 20 到 26 ms（優化加除錯資訊建置）沒有處理。
+- GPU 上的效能報告沒有量；軟體繪製下場景只有 `world-or-ui`。
+- 沒有 HD 素材的主題包只用合成的最小圖包測試。
+- 視窗測試受主機負載影響：一分鐘平均負載 20 到 55 時，要加大 `FD2_WINDOW_*` 的等候旋鈕才會通過。
+- 背景載入沒有 Go 的進度數字（`modernThemeLoadProgressMessage`）。
+
 ### fd2-tools 截圖模式（#329，RUNTIME-E1，2026-12-05）
 
 照 Go 移植 `FD2_SHOT` 系列，fd2-game 正式路徑的截圖模式 `todo!` 全部移除，`PORTING.json` 35 個 Go 函式改 `ported`。由 sonnet 子代理在工作樹 `work/wt-shot` 移植，主迴圈對照 Go `main.go:10214`（`captureShot`）與 `:12044`～`12140`（載入前置）審查後併入。Go 對照與測試清單見 `PORTING.md`「fd2-tools 截圖模式」。
@@ -138,8 +220,7 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 - HD 世界圖可見時，Go 以線性濾鏡把 1920×1200 世界圖縮成 640×400 再疊畫面；Rust 畫布沒有線性濾鏡，改成失敗即關閉，不輸出近似圖。HD 地圖與 HD 戰鬥畫面因此還不能用截圖模式。
 - 序章快轉開始時虛擬時鐘若是零值，先設成 `VIRTUAL_CLOCK_ORIGIN`（Go 讀的 `time.Now()` 不會是零）。
 
-**未完成**
-- 端對端第 3 次有 2 個 Rust 案例存完圖後在結束階段以 SIGSEGV（139）結束，圖片與旁車完整；同案例另跑 10 次都正常。原因待查。
+端對端第 3 次有 2 個 Rust 案例存完圖後在結束階段以 SIGSEGV（139）結束，圖片與旁車完整。原因與修正見「外殼結束階段的崩潰與卡住」。
 
 ### R6 開關前：打開開關（RUNTIME-E1，2026-12-05）
 
@@ -160,14 +241,14 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 
 **與 Go 的差異**（PORTING.md KNOWN_DIFFERENCES）
 - `startup-theme-after-campaign`：主題與介面在 `load_game` 最後才套用，因為安裝主題要用到地圖與單位。沒有實測出差異。
-- `startup-hd-assumed`：設定與環境變數都沒指定介面時，Rust 同步載入成功就視為 HD；沒有 HD 素材的圖包在 Rust 啟動失敗，Go 降級成原版介面。
+- `startup-hd-assumed`：設定與環境變數都沒指定介面時，Rust 同步載入成功就視為 HD；沒有 HD 素材的圖包在 Rust 啟動失敗，Go 降級成原版介面。下一片已照 Go 改成降級。
 - `keyboard-f2-f11-retired`：鍵盤 F2、F11 依使用者 2026-11-22 決定退役，只能由工具列切換。
-- 背景載入沒有 Go 的進度訊息與「切換前先在背景解碼目前地圖的地形」（`warmModernThemeTerrain`），在這一片之前就是如此。
+- 背景載入沒有 Go 的進度訊息與「切換前先在背景解碼目前地圖的地形」（`warmModernThemeTerrain`），在這一片之前就是如此。地形暖機在下一片移植，進度訊息仍沒有。
 
 **未驗證與未完成**
 - HD 介面下的地圖、戰鬥、對白、設施與整備沒有在視窗逐章操作，只有單元測試與 `real_art_*`。
 - 對話外框的實體範圍不是 3 的倍數時，外殼以向外取整近似（#330 第六片所記），沒有核對版面。
-- 整備畫面每幀 20 到 26 ms（優化加除錯資訊建置）與 `prep_prompt_source` 每幀複製 64000 位元組沒有處理，併入 #329。
+- 整備畫面每幀 20 到 26 ms（優化加除錯資訊建置）與 `prep_prompt_source` 每幀複製 64000 位元組沒有處理，併入 #329。下一片拿掉了複製，每幀時間仍沒有處理。
 
 ### R6 視窗測試（2026-12-05）
 

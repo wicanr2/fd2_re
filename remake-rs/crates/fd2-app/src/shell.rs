@@ -238,18 +238,28 @@ pub fn run() -> AppExit {
         WinitSettings::default()
     };
     let mut app = App::new();
-    app.add_plugins(DefaultPlugins.set(ImagePlugin::default_nearest()).set(WindowPlugin {
-        primary_window: Some(Window {
-            // Go `main.go:13514`：`炎龍騎士團2 重製 (fd2_re <buildVersion>)`；Rust 版另標 `rust`。
-            title: format!("炎龍騎士團2 重製 (fd2_re rust {})", crate::BUILD_VERSION),
-            // Go `main.go:13513`：`SetWindowSize(logicalW*2, height*2)`，可調整大小。
-            resolution: WindowResolution::new(w, h),
-            resizable: true,
-            present_mode,
-            ..default()
-        }),
-        ..default()
-    }))
+    // 管線同步編譯：Bevy 預設在全域的 Async Compute 執行緒池非同步編譯渲染管線，那個工作比 App 活得久，`main` 回傳後
+    // 還握著 wgpu Instance 的最後參照。Mesa lavapipe 下它與主執行緒的 `exit()` 競爭：LLVM 已解構還在編譯（SIGSEGV）、
+    // 在那個執行緒上 `vkDestroyInstance` 與 Mesa 的結束處理互等（卡住）、futex 錯誤（abort）。同步編譯後沒有活過 App
+    // 的工作，裝置與 Instance 在 App 解構時於主執行緒釋放。收據：`work/rust-shot-segv-*-20261205`（修正前 153 次中
+    // 16 次失敗，修正後 60 次全數正常）。Go／Ebiten 沒有對應的非同步編譯，行為不變。
+    app.add_plugins(
+        DefaultPlugins
+            .set(ImagePlugin::default_nearest())
+            .set(bevy::render::RenderPlugin { synchronous_pipeline_compilation: true, ..default() })
+            .set(WindowPlugin {
+                primary_window: Some(Window {
+                    // Go `main.go:13514`：`炎龍騎士團2 重製 (fd2_re <buildVersion>)`；Rust 版另標 `rust`。
+                    title: format!("炎龍騎士團2 重製 (fd2_re rust {})", crate::BUILD_VERSION),
+                    // Go `main.go:13513`：`SetWindowSize(logicalW*2, height*2)`，可調整大小。
+                    resolution: WindowResolution::new(w, h),
+                    resizable: true,
+                    present_mode,
+                    ..default()
+                }),
+                ..default()
+            }),
+    )
     .insert_resource(ClearColor(Color::BLACK))
     .insert_resource(winit);
     // R5 r5g：GPU 模式接到渲染世界（不可用時 ShellGpu 記下原因，退回 CPU）。

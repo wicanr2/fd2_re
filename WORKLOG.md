@@ -6342,3 +6342,12 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 - 子代理第一次跑全套時 `test_chapter_zero_fast_forward_reaches_first_battle` 失敗：Rust 載入時虛擬時鐘是零值，Go 讀牆鐘不會是零，快轉開頭補設原點後通過，登記為 KNOWN_DIFFERENCE。
 - 端對端兩個 Rust 案例存完圖後在結束階段 SIGSEGV，另跑 10 次沒有重現，原因待查。
 - 同一時段另有兩組子代理（效能追蹤與 R6 剩餘差異、R7 桌面打包）因清理空間暫停後恢復，還在進行。
+
+## 2026-12-05 Rust：結束階段崩潰、效能觀測與 R7 桌面打包
+
+- 截圖模式留下的「結束階段 SIGSEGV」查到原因：Bevy 非同步編譯渲染管線的工作活過 `App`，握著 wgpu `Instance` 的最後參照，與主執行緒 `exit()` 在 lavapipe 裡競爭，結果是 SIGSEGV、卡住或 abort。修正前 153 次有 16 次失敗，`RenderPlugin` 改同步編譯後 60 次全部正常。細節見 119「外殼結束階段的崩潰與卡住」。
+- 容器內非 root 使用者受 Yama `ptrace_scope=1` 限制，加了 `--cap-add SYS_PTRACE` 仍附掛不了。啟動腳本先跑 `fd2` 再 `exec` 成 gdb，gdb 成為父行程才附掛得上；`gdb run` 會關閉 ASLR 並改變時序，20 次沒有重現。診斷映像 `fd2-rust-gdb:1.99.1-r1` 只供本機。
+- 效能觀測、稽核欄位與啟動降級（工作樹 `work/wt-perf`）審查時照 Go 改兩處：`FD2_PERFORMANCE_CPU_PROFILE` 只在報告路徑也設了時才拒絕啟動，報告在載入戰役之後才開檔。
+- R7 桌面打包（工作樹 `work/wt-r7`）勘誤：子代理回報 Linux 要 glibc 2.39，但 2.39 的符號是 Rust std 的弱符號；執行檔本身是 2.35，內附的 Debian 13 libudev、libcap 是 2.38。README 改寫 2.38，`inner-appimage.sh` 加上排除弱符號的核對。Debian 12、Ubuntu 22.04 因此跑不了，要不要支援待使用者決定。
+- 三片在主線一起驗證一次：fd2-game 1168、fd2-app 53、設施 39 項通過，30 章重播與 `0abad3d5` 相同，截圖比對 13 案相同且沒有 139，視窗測試六段 PASS。第一次啟動驗證時，審查改的測試沒跑 `cargo fmt`，停下格式化後重跑。
+- 網頁版（全部檔案走虛擬檔案系統）的子代理還在進行。
