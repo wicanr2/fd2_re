@@ -6351,3 +6351,10 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 - R7 桌面打包（工作樹 `work/wt-r7`）勘誤：子代理回報 Linux 要 glibc 2.39，但 2.39 的符號是 Rust std 的弱符號；執行檔本身是 2.35，內附的 Debian 13 libudev、libcap 是 2.38。README 改寫 2.38，`inner-appimage.sh` 加上排除弱符號的核對。Debian 12、Ubuntu 22.04 因此跑不了，要不要支援待使用者決定。
 - 三片在主線一起驗證一次：fd2-game 1168、fd2-app 53、設施 39 項通過，30 章重播與 `0abad3d5` 相同，截圖比對 13 案相同且沒有 139，視窗測試六段 PASS。第一次啟動驗證時，審查改的測試沒跑 `cargo fmt`，停下格式化後重跑。
 - 網頁版（全部檔案走虛擬檔案系統）的子代理還在進行。
+
+## 2026-12-06 Rust R6：主題地圖圖集
+
+- 核對 `remake/assets/themes/modern/catalog.json` 裡 22 個執行期 role 在 Rust 非測試碼有沒有對應的載入程式，只有 `map_tileset_set`（33 張戰場的 24×24 圖集）沒有。`map_tilesets` 欄位與 `load_map` 的讀取都在，沒有人寫入；現代主題下法術與道具選單開著時，Rust 的地圖仍是原版圖塊。照 Go 補上載入與主題切換時的重切圖塊，細節見 119「R6 主題地圖圖集」。教訓 `rust-theme-catalog-role-has-writer`。
+- 主線驗證：fd2-game 1172、設施 40 項通過，30 章重播與 `0abad3d5` 相同，截圖比對 13 案相同，視窗測試六段 PASS。
+- R7 Linux AppImage 在 `7e85f95f` 重建，排除弱符號的 glibc 核對端對端通過（執行檔 2.35，加內附共享庫 2.38，與 README 相同），自檢與三個反例都照預期。但建置期間主線已開始改這一片，收據記 `source_dirty=true`，提交後再重建一次。收據 `work/r7-linux-clean-7e85f95f`。
+- 已合併的工作樹 `wt-perf`、`wt-r7`、`wt-segv` 移除前把差異存到 `work/wt-archive-20261205/`；R7 工作樹的三平台包（`source_dirty`）移到 `work/r7-desktop-wt-r7/dist-source-dirty/`。

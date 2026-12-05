@@ -92,6 +92,7 @@ pub(crate) fn load_theme_art_from(catalog: &Path, root: &Path, original: &Path) 
     let mut set = ModernStoryPortraitSet::default();
     set.load_story_portraits(catalog, root)?;
     set.load_map_art(catalog, root)?;
+    set.load_map_tilesets(catalog, root)?;
     set.load_facility_art(catalog, root)?;
     set.load_ui_icon_art(catalog, root)?;
     set.load_battle_art(catalog, root)?;
@@ -237,8 +238,38 @@ impl Game {
     }
 
     /// 啟動時同步載入的主題（Go `loadGame` 的 `loadModernStoryPortraitSet`，已在 `plan_startup_theme` 之前載好）。
+    ///
+    /// Go 在 `loadMap` 之前就設好主題，`loadMap` 直接採用主題的地圖圖集；Rust 在戰役載入之後才安裝
+    /// （`startup-theme-after-campaign`），所以安裝後補切一次圖塊，結果與 Go 的 `loadMap` 相同。
     pub(crate) fn install_startup_modern_theme(&mut self, art: ModernThemeArt) -> Result<()> {
-        self.install_modern_theme_art(art)
+        self.install_modern_theme_art(art)?;
+        self.refresh_theme_map_tiles();
+        Ok(())
+    }
+
+    /// Go：`player_shortcuts.go:284`，`refreshThemeVisuals` 的地圖圖塊部分。目前這張地圖在主題裡有圖集就用它，
+    /// 否則回到原版 `tileset.png`，重新切圖塊；戰況、游標與鏡頭不動。還沒載入地圖時不做（Go 的呼叫端
+    /// `applyTheme` 只在 `cycleThemeArt` 確認過 `baseMapTileset` 與 `m` 之後才走到）。
+    ///
+    /// 其餘部分：指令環圖示在 `refresh_ring_icons`；人物圖庫由 `draw_unit_sprite` 依主題查 `map_sprites`；
+    /// `loadSprites`、`loadPortraits` 重讀基底素材，與主題無關。
+    pub(crate) fn refresh_theme_map_tiles(&mut self) {
+        let (Some(base), Some(m)) = (self.base_map_tileset.clone(), self.m.as_ref()) else {
+            return;
+        };
+        let mut tileset = base;
+        self.modern_map_tileset_loaded = false;
+        if let Some(modern) =
+            self.modern_story_portraits.as_ref().and_then(|set| set.map_tilesets.get(&self.current_map_id))
+        {
+            // Go map 值是 image.Image；nil 項目照樣採用（與 `load_map` 相同）。
+            if let Some(modern) = modern.clone() {
+                tileset = modern;
+            }
+            self.modern_map_tileset_loaded = true;
+        }
+        self.tiles = map_tiles(&tileset, m);
+        self.tileset = Some(tileset);
     }
 
     pub(crate) fn poll_modern_theme_load(&mut self) {
@@ -493,7 +524,8 @@ impl Game {
     }
 
     fn finish_modern_theme_art_switch(&mut self, persist: bool) {
-        // Go `refreshThemeVisuals` 的指令環部分：金框圖示快取與環的備用圖示隨主題換。
+        // Go `refreshThemeVisuals`：地圖圖塊、金框圖示快取與環的備用圖示隨主題換。
+        self.refresh_theme_map_tiles();
         self.refresh_ring_icons();
         let modern = self.modern_story_portraits.is_some();
         self.msg = if modern { "主題：現代手繪" } else { "主題：忠實原版" }.into();

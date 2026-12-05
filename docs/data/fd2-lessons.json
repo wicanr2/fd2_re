@@ -6170,6 +6170,21 @@
         ],
         "pattern": "synchronous_pipeline_compilation:\\ true"
       }
+    },
+    {
+      "id": "rust-theme-catalog-role-has-writer",
+      "date": "2026-12-05",
+      "area": "重製端",
+      "rule": "要說 Rust「主題清冊全部素材可載入」之前，列出 `remake/assets/themes/modern/catalog.json` 每一個 role，逐一確認 Rust 非測試碼有讀它的載入器。結構欄位存在、繪圖端也讀它，不代表有人寫入；Go 在一個大迴圈逐 role 分派，Rust 拆成各群組的載入器，漏掉的 role 不會報錯。",
+      "why": "`map_tileset_set`（33 張戰場的 24×24 圖集）在 Rust 有 `map_tilesets` 欄位、`load_map` 也讀它，但沒有載入器，R6 盤點時沒有發現；現代主題下法術與道具選單開著時地圖仍是原版圖塊。",
+      "evidence": "PORTING.md「R6 主題地圖圖集」；role 對 Rust 載入器的核對見 WORKLOG 2026-12-05",
+      "guard": {
+        "kind": "present",
+        "paths": [
+          "remake-rs/crates/fd2-game/src/game/player_theme_loader.rs"
+        ],
+        "pattern": "set\\.load_map_tilesets\\(catalog,\\ root\\)"
+      }
     }
   ]
 }

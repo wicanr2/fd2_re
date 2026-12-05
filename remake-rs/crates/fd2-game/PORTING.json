@@ -21533,10 +21533,10 @@
         {
           "name": "refreshThemeVisuals",
           "recv": "Game",
-          "rust": "fd2_game::game::Game::refresh_theme_visuals",
-          "status": "r8",
+          "rust": "fd2_game::game::Game::refresh_theme_map_tiles",
+          "status": "ported",
           "go_line": 284,
-          "note": "只移植指令環部分（refresh_ring_icons：金框快取清空與環備用圖示）；地圖圖塊與人物圖庫維持 r8"
+          "note": "地圖圖塊在 refresh_theme_map_tiles（r6_map_tilesets），指令環在 refresh_ring_icons；人物圖庫由 draw_unit_sprite 依主題查 map_sprites，loadSprites／loadPortraits 重讀基底素材、與主題無關"
         },
         {
           "name": "drawPlayerHelp",
@@ -27792,7 +27792,7 @@
         "func": "FD2_PERFORMANCE_REPORT",
         "rust": "fd2_game::game::performance_report_path",
         "todo_branches": [],
-        "note": "FD2_PERFORMANCE_CPU_PROFILE、_SCENE 設了就失敗即關閉（perf-cpu-profile）"
+        "note": "報告路徑與 FD2_PERFORMANCE_CPU_PROFILE 都設了才失敗即關閉（perf-cpu-profile，同 Go 只在開了報告後才讀）；只設 _SCENE 不剖析"
       },
       {
         "go": "input_audit_trace.go:44",
@@ -27854,6 +27854,38 @@
       {
         "rust": "fd2_game::game::Game::prep_prompt_source",
         "note": "Vec<u8> 改 Arc<Vec<u8>>：每幀共用，不複製 64000 位元組"
+      }
+    ]
+  },
+  "r6_map_tilesets": {
+    "rule": "R6 主題地圖圖集（map_tileset_set，33 張戰場的 24×24 圖集）：Go 在 loadModernStoryPortraitSetWithProgress 逐項載入並驗證，loadMap 與 refreshThemeVisuals 以它取代原版 tileset.png。Rust 之前沒有載入（map_tilesets 永遠是空的），主題也不會換圖塊。細節見 PORTING.md「R6 主題地圖圖集」。",
+    "functions": [
+      {
+        "go": "modern_story_portrait.go:286",
+        "func": "map_tileset_set（loadModernStoryPortraitSet 的一段）",
+        "rust": "fd2_game::game::ModernStoryPortraitSet::load_map_tilesets",
+        "todo_branches": [],
+        "note": "拒收條件與順序照 Go；Rust 是獨立的清冊掃描，全有或全無"
+      },
+      {
+        "go": "player_shortcuts.go:284",
+        "func": "refreshThemeVisuals（地圖圖塊）",
+        "rust": "fd2_game::game::Game::refresh_theme_map_tiles",
+        "todo_branches": [],
+        "note": "主題安裝、卸下與啟動安裝後呼叫"
+      },
+      {
+        "go": "main.go:6587",
+        "func": "loadMap（切圖塊）",
+        "rust": "fd2_game::game::map_tiles",
+        "todo_branches": [],
+        "note": "loadMap 與 refreshThemeVisuals 共用的切圖塊"
+      }
+    ],
+    "rust_only": [
+      {
+        "rust": "fd2_game::game::Game::install_startup_modern_theme",
+        "note": "安裝後補切圖塊：Go 先設主題再 loadMap，Rust 在戰役載入之後才安裝（startup-theme-after-campaign）"
       }
     ]
   }

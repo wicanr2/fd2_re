@@ -277,6 +277,41 @@ fn a_theme_without_hd_assets_installs_and_toggles() {
     assert!(g.modern_theme_loading.is_none() && g.modern_opening.is_none());
 }
 
+/// Go `applyTheme` 結尾的 `refreshThemeVisuals` 與 `loadGame` 先設主題再 `loadMap`：背景載入完成後安裝、F2 來回切換與
+/// 啟動時同步安裝，目前地圖的圖塊都跟著主題的地圖圖集換（Rust 啟動時在戰役載入之後才安裝主題，所以安裝後補切）。
+#[test]
+fn theme_switches_and_startup_install_retile_the_current_map() {
+    let name = "theme_switches_and_startup_install_retile_the_current_map";
+    let Some(_) = f_child_env(module_path!(), name, |d| vec![("XDG_DATA_HOME", d.into())]) else { return };
+    let modern = Arc::new(Picture::from_nrgba(48, 24, &[200, 100, 50, 255].repeat(48 * 24)));
+    let themed = |g: &Game| ModernStoryPortraitSet {
+        map_tilesets: [(g.current_map_id, Some(modern.clone()))].into_iter().collect(),
+        ..Default::default()
+    };
+    let tiles = |g: &Game| (g.modern_map_tileset_loaded, g.tiles.len());
+    let Some(mut g) = game(None) else { return };
+    g.interface_mode = PLAYER_INTERFACE_ORIGINAL.into();
+    g.tiles = map_tiles(g.base_map_tileset.as_ref().unwrap(), g.m.as_ref().unwrap());
+    assert_eq!(tiles(&g), (false, 1));
+    let set = themed(&g);
+    g.modern_theme_loading = Some(finished_loading((true, false, true), None, Ok(theme_art(set))));
+    g.poll_modern_theme_load();
+    assert!(g.modern_story_portraits.is_some(), "沒有裝上主題：{}", g.msg);
+    assert_eq!(tiles(&g), (true, 2), "背景載入完成後沒有換圖塊");
+    assert_eq!(g.tiles[0].as_ref().unwrap().read_pixels()[..4], [200, 100, 50, 255]);
+    g.cycle_theme_art();
+    assert!(g.modern_story_portraits.is_none(), "{}", g.msg);
+    assert_eq!(tiles(&g), (false, 1), "換回忠實美術沒有換回原版圖塊");
+    g.cycle_theme_art();
+    assert!(g.modern_story_portraits.is_some(), "{}", g.msg);
+    assert_eq!(tiles(&g), (true, 2), "從快取裝回現代主題沒有換圖塊");
+
+    let Some(mut startup) = game(None) else { return };
+    let set = themed(&startup);
+    startup.install_startup_modern_theme(theme_art(set)).unwrap();
+    assert_eq!(tiles(&startup), (true, 2), "啟動時安裝主題沒有換圖塊");
+}
+
 /// 一張 HD 地形（單一畫格、全不透明）的主題包與對應的原生圖庫：地形圖按需解碼，解碼前 `ready` 為假。
 fn terrain_theme(map_id: u8, break_file: bool) -> (ModernThemeArt, Arc<fdicon::Bank>, std::path::PathBuf) {
     let root = crate::test_support::temp_dir("theme-warm-terrain");

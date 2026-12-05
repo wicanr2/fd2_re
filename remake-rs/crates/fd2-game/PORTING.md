@@ -4745,3 +4745,40 @@ Bevy 的 `PipelineCache` 預設在全域的 Async Compute 執行緒池非同步�
 - `work/rust-shot-segv-sync-20261205`：修正後 60 次。
 - `work/rust-shot-main-combo`：修正併入主線後的截圖比對，13 個案例的結束碼都與 Go 相同，沒有 139。
 - 診斷用映像 `fd2-rust-gdb:1.99.1-r1`（`fd2-rust:1.99.1-r3` 加 gdb），只供本機診斷。
+
+## R6 主題地圖圖集
+
+2026-12-05。Go `loadModernStoryPortraitSetWithProgress` 的 `map_tileset_set` 分支（`modern_story_portrait.go:286`）載入 33 張戰場各自的 24×24 圖集，`loadMap`（`main.go:6629`）與 `refreshThemeVisuals`（`player_shortcuts.go:284`）用它取代原版 `tileset.png`。現代主題開著時原版完整索引幀不採用（`nativeMapFrameAdmission`），HD 世界圖也不採用的畫面就由這組圖塊畫地圖，例如法術或道具選單開著、施法中（`modernHDMapFrameAdmission`），以及沒有 125 組 HD 人物的主題包。
+
+Rust 之前 `map_tilesets` 一直是空的：`load_map` 會讀它，但沒有載入器，主題切換也不重切圖塊，所以上述畫面在 Rust 仍是原版圖塊。
+
+### 移植
+
+| Go | Rust |
+|---|---|
+| `map_tileset_set` 分支 | `ModernStoryPortraitSet::load_map_tilesets`，在 `load_theme_art_from` 載入地圖人物之後呼叫 |
+| `refreshThemeVisuals` 的地圖圖塊部分 | `Game::refresh_theme_map_tiles`：目前地圖在主題裡有圖集就用它，否則回到 `base_map_tileset`，重新切圖塊；戰況、劇本與游標不動 |
+| `loadMap`、`refreshThemeVisuals` 的切圖塊 | `map_tiles`（兩處共用） |
+| `loadGame` 先設主題再 `loadMap` | Rust 在戰役載入之後才安裝主題（`startup-theme-after-campaign`），`install_startup_modern_theme` 安裝後補切一次，結果同 Go |
+
+- 拒收條件與順序照 Go：狀態不是 `runtime_candidate`／`runtime_ready`；契約不是 `map_tileset_indexed_geometry_v1`、`map_id` 不在 0..33、圖塊不是 24×24、欄數不是 16、寬度不是欄數乘 24、高度不是 24 的正倍數、`tile_count` 不等於列數乘欄數；重複；檔名不是單純的 `.png`；讀檔失敗；SHA-256 不同；PNG 尺寸與清冊不同。任何一張不合格整組不採用，集合不變。錯誤文字照 Go，讀檔的部分是 Rust 的。
+- 這組圖集不是 HD 素材，不影響 `has_hd`（Go 同）。
+- `refreshThemeVisuals` 其餘部分：指令環在 `refresh_ring_icons`；人物圖庫由 `draw_unit_sprite` 依主題查 `map_sprites`，效果與 Go 換掉 `g.sprites` 相同；`loadSprites`、`loadPortraits` 重讀基底素材，與主題無關。`PORTING.json` 的 `refreshThemeVisuals` 因此改為 `ported`。
+
+### 測試
+
+| 測試 | 對應 Go | 內容 |
+|---|---|---|
+| `map_tilesets_follow_the_go_contract_and_fail_closed` | `TestLoadModernStoryPortraitSetAdmitsVariableMapGeometry` | 高度 432 與 576 都收；16 種拒收各自的錯誤，集合不變 |
+| `load_map_uses_the_catalog_tileset` | `TestModernThemeMap0UsesCatalogTileset` | 第 0 張 288 塊，第 17 塊取自圖集 (24, 24) |
+| `refresh_theme_map_tiles_swaps_tiles_without_touching_the_battle` | `TestRefreshThemeVisualsKeepsLiveBattleState` | 換上與換回圖集，戰況、劇本與游標不變；還沒載入地圖時不做 |
+| `theme_switches_and_startup_install_retile_the_current_map` | 無（Go 在 `applyTheme` 與 `loadMap`） | 背景載入完成、F2 來回切換與啟動安裝都換圖塊 |
+| `real_art_map_tilesets_cover_all_33_maps`（私人圖包） | `TestModernThemePrivateCatalogAdmitsAllMaps` | 33 張都在；另核對每張地圖用到的圖塊編號都在圖集內（Go 沒有這一項） |
+
+### 驗證
+
+主線（`7e85f95f` 之上），建置目錄 `target-wt-perf`：fd2-game 1172 passed、0 failed、62 ignored；fd2-app 的 Clippy 與測試通過；`tools/rust_r6_facility.sh` 40 passed（含 `real_art_map_tilesets_cover_all_33_maps`）；30 章重播第 1、2、3、5 欄與 `0abad3d5` 相同；截圖比對 13 案相同；視窗測試六段 PASS（`work/r6-window-main-tileset`）。重播與截圖比對用原版美術，只證明原版模式沒變。
+
+### 仍未完成
+
+- 現代美術、法術或道具選單開著的地圖畫面沒有在視窗比對 Go。

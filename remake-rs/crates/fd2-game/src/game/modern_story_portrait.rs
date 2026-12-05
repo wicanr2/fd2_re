@@ -130,7 +130,89 @@ struct PortraitAsset {
     sha256: String,
 }
 
+#[derive(Deserialize)]
+#[serde(tag = "role")]
+enum MapTilesetCatalogEntry {
+    #[serde(rename = "map_tileset_set")]
+    Tileset(MapTilesetAsset),
+    #[serde(other)]
+    Other,
+}
+
+/// Go `modernThemeAsset` 中 `map_tileset_set` 用到的欄位；缺欄位是零值（Go `encoding/json`）。
+#[derive(Deserialize)]
+struct MapTilesetAsset {
+    #[serde(default)]
+    map_id: i64,
+    #[serde(default)]
+    status: String,
+    #[serde(default)]
+    consumer_contract: String,
+    #[serde(default)]
+    width: i64,
+    #[serde(default)]
+    height: i64,
+    #[serde(default)]
+    tile_width: i64,
+    #[serde(default)]
+    tile_height: i64,
+    #[serde(default)]
+    columns: i64,
+    #[serde(default)]
+    tile_count: i64,
+    #[serde(default)]
+    file: String,
+    #[serde(default)]
+    sha256: String,
+}
+
 impl ModernStoryPortraitSet {
+    /// Go：`modern_story_portrait.go:286`，`loadModernStoryPortraitSetWithProgress` 的 `map_tileset_set` 分支。
+    ///
+    /// 33 張戰場各自的 24×24 圖集（16 欄），由 `load_map` 與主題切換的 `refresh_theme_map_tiles` 取代原版
+    /// `tileset.png`。檢查順序與拒收條件照 Go；讀檔與解碼的錯誤文字是 Rust 的（教訓 `rust-port-no-go-stdlib`）。
+    /// 任何一張不合格整組不採用，`self` 不變。
+    pub(crate) fn load_map_tilesets(&mut self, catalog: &Path, root: &Path) -> Result<()> {
+        let mut tilesets = BTreeMap::new();
+        for entry in read_theme_catalog(catalog)? {
+            let MapTilesetCatalogEntry::Tileset(asset) = entry else {
+                continue;
+            };
+            let id = asset.map_id;
+            if !matches!(asset.status.as_str(), "runtime_candidate" | "runtime_ready") {
+                return Err(game_err!("modern theme map {id} has unsupported status {:?}", asset.status));
+            }
+            if asset.consumer_contract != "map_tileset_indexed_geometry_v1"
+                || !(0..33).contains(&id)
+                || asset.tile_width != 24
+                || asset.tile_height != 24
+                || asset.columns != 16
+                || asset.width != asset.columns * asset.tile_width
+                || asset.height <= 0
+                || asset.height % asset.tile_height != 0
+                || asset.tile_count != (asset.height / asset.tile_height) * asset.columns
+            {
+                return Err(game_err!("modern theme map {id} violates the tileset contract"));
+            }
+            if tilesets.contains_key(&id) {
+                return Err(game_err!("modern theme map {id} is duplicated"));
+            }
+            if theme_file_extension(&asset.file) != Some("png") {
+                return Err(game_err!("modern theme map {id} has an unsafe path"));
+            }
+            let bytes = read_verified_theme_file(&root.join(&asset.file), &asset.sha256)
+                .map_err(|err| game_err!("modern theme map {id}: {err}"))?;
+            // Go `image.Decode` 後在 `loadMap`／`refreshThemeVisuals` 以 `NewImageFromImage` 轉成圖塊來源；
+            // 預乘與原版 `tileset.png` 同一個解碼器（`decode_png_picture`）。
+            let picture = decode_png_picture(&bytes)
+                .filter(|p| (p.width, p.height) == (asset.width, asset.height))
+                .ok_or_else(|| game_err!("modern theme map {id} has invalid PNG geometry"))?;
+            tilesets.insert(id, Some(Arc::new(picture)));
+        }
+        self.map_tilesets = tilesets;
+        Ok(())
+    }
+
     pub(crate) fn load_story_portraits(&mut self, catalog: &Path, root: &Path) -> Result<()> {
         let mut base = BTreeMap::new();
         let mut hd = BTreeMap::new();

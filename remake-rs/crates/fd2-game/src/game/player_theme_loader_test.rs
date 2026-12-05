@@ -151,3 +151,43 @@ fn startup_without_hd_assets_keeps_the_original_interface() {
         assert_eq!(deferred.defer_interface, Some(ModernThemePending::InterfaceAuto));
     }
 }
+
+/// Go `TestRefreshThemeVisualsKeepsLiveBattleState`：主題有目前地圖的圖集就換圖塊，換回忠實主題就回到原版圖集；
+/// 戰況、劇本與游標不動。
+#[test]
+fn refresh_theme_map_tiles_swaps_tiles_without_touching_the_battle() {
+    let base = Arc::new(Picture::from_nrgba(48, 24, &[10, 20, 30, 255].repeat(48 * 24)));
+    let modern = Arc::new(Picture::from_nrgba(48, 24, &[200, 100, 50, 255].repeat(48 * 24)));
+    let mut state = battle::State::default();
+    state.turn = 7;
+    let live = |g: &Game| (g.st.as_ref().map(|st| st.turn), g.sc.is_some(), g.cur_x, g.cur_y);
+    let mut g = Game {
+        m: Some(MapData { tile_w: 24, tile_h: 24, cols: 2, ..Default::default() }),
+        base_map_tileset: Some(base),
+        current_map_id: 0,
+        st: Some(state),
+        sc: Some(battle::Scenario::default()),
+        cur_x: 7,
+        cur_y: 9,
+        modern_story_portraits: Some(ModernStoryPortraitSet {
+            map_tilesets: [(0, Some(modern))].into_iter().collect(),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    g.refresh_theme_map_tiles();
+    assert!(g.modern_map_tileset_loaded && g.tiles.len() == 2, "現代圖集沒有套用");
+    assert_eq!(g.tiles[1].as_ref().unwrap().read_pixels()[..4], [200, 100, 50, 255]);
+    assert_eq!(live(&g), (Some(7), true, 7, 9), "主題切換改動戰況");
+
+    g.modern_story_portraits = None;
+    g.refresh_theme_map_tiles();
+    assert!(!g.modern_map_tileset_loaded && g.tiles.len() == 2, "沒有回到原版圖集");
+    assert_eq!(g.tiles[0].as_ref().unwrap().read_pixels()[..4], [10, 20, 30, 255]);
+    assert_eq!(live(&g), (Some(7), true, 7, 9), "切回忠實主題破壞戰況");
+
+    // 還沒載入地圖：不做。
+    let mut empty = Game::default();
+    empty.refresh_theme_map_tiles();
+    assert!(empty.tiles.is_empty() && !empty.modern_map_tileset_loaded);
+}

@@ -121,6 +121,32 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 
 ## 進度
 
+### R6 主題地圖圖集（RUNTIME-E1，2026-12-05）
+
+主線合併後核對清冊的每一個 role 是否都有 Rust 載入器，發現 `map_tileset_set`（33 張戰場各自的 24×24 圖集）沒有。Rust 有 `map_tilesets` 欄位，`load_map` 也讀它，但沒有人寫入，主題切換也不重切圖塊。Go 在現代主題開著、HD 世界圖不採用的畫面用這組圖塊畫地圖，例如法術或道具選單開著、施法中，以及沒有 HD 人物的主題包；這些畫面在 Rust 仍是原版圖塊。其餘 21 個 role 都在 Rust 非測試碼的載入程式裡出現。Go 對照、拒收條件與測試見 `remake-rs/crates/fd2-game/PORTING.md`「R6 主題地圖圖集」。
+
+- 載入：`ModernStoryPortraitSet::load_map_tilesets` 照 Go `modern_story_portrait.go:286` 的拒收條件與順序，任何一張不合格整組不採用。
+- 換圖塊：`Game::refresh_theme_map_tiles` 對應 Go `refreshThemeVisuals`（`player_shortcuts.go:284`）的地圖圖塊部分，主題安裝與卸下時呼叫。`PORTING.json` 的 `refreshThemeVisuals` 改為 `ported`。
+- 啟動：Go 先設主題再 `loadMap`；Rust 在戰役載入之後才安裝主題，所以安裝後補切一次。
+- 新增 5 項測試，其中私人圖包那項另外核對每張地圖用到的圖塊編號都在圖集內（Go 沒有這一項）。
+
+**驗證**
+主線（`7e85f95f` 之上），建置目錄 `target-wt-perf`：
+
+| 命令 | 結果 |
+|---|---|
+| `tools/rust_game_test.sh`（含 fmt 與 Clippy） | 1172 passed、0 failed、62 ignored（加 4 項，ignored 加私人圖包那 1 項） |
+| fd2-app 的 Clippy 與測試 | 通過 |
+| `tools/rust_r6_facility.sh`（私人 HD 圖包） | 40 passed；33 張圖集都載入，每張地圖用到的圖塊都在圖集內 |
+| `tools/rust_parity_all.sh`（`work/rust-parity-all-main-tileset`） | 第 1、2、3、5 欄與 `0abad3d5` 相同 |
+| `tools/rust_shot_compare.sh`（`work/rust-shot-main-tileset`） | 13 個案例相同，結束碼與 Go 相同 |
+| `tools/rust_r6_theme_window.sh`（`work/r6-window-main-tileset`） | 六段 PASS |
+
+重播、截圖比對都用原版美術，只證明原版模式沒變；視窗測試的 F2 段會切到現代美術。
+
+**未完成**
+- 現代美術、法術選單開著的地圖畫面沒有在視窗比對 Go。
+
 ### 主線合併驗證（2026-12-05）
 
 下面三片在主線一起套用（`ac5a1b9f` 之上），整棵樹驗證一次，再分成三個提交。建置目錄 `target-wt-perf`。

@@ -6602,6 +6602,19 @@ pub(crate) const SFX_CURSOR: i64 = 0;
 
 pub(crate) const SFX_CONFIRM: i64 = 12;
 
+/// `loadMap` 與 `refreshThemeVisuals`（`main.go:6587`、`player_shortcuts.go:284`）共用的切圖塊：`Cols` 是 0 時
+/// 以圖集寬度推算欄數，列數取整數，由左上逐列切。Go 以 `SubImage` 共用像素，Rust 複製成獨立的 `Picture`。
+pub(crate) fn map_tiles(tileset: &Picture, m: &MapData) -> Vec<Option<Arc<Picture>>> {
+    let cols = if m.cols == 0 { tileset.width / m.tile_w } else { m.cols };
+    let n = (tileset.height / m.tile_h) * cols;
+    (0..n)
+        .map(|i| {
+            let (sx, sy) = ((i % cols) * m.tile_w, (i / cols) * m.tile_h);
+            Some(Arc::new(crop_picture(tileset, sx, sy, m.tile_w, m.tile_h)))
+        })
+        .collect()
+}
+
 impl Game {
     /// loadMap 載入一張戰場(dir 下的 map.json + tileset.png,並切圖塊)。
     /// dir 例:"assets"(map0 舊結構)或 "assets/maps/map3"(全 33 圖匯出結構)。
@@ -6653,15 +6666,7 @@ impl Game {
             // Go `g.currentMapID, _ = strconv.Atoi(...)`：解析失敗寫 0。
             self.current_map_id = rest.parse::<i64>().unwrap_or(0);
         }
-        self.tiles = Vec::new();
-        let ts_w = tileset.width;
-        let cols = if m.cols == 0 { ts_w / m.tile_w } else { m.cols };
-        let n = (tileset.height / m.tile_h) * cols;
-        for i in 0..n {
-            let sx = (i % cols) * m.tile_w;
-            let sy = (i / cols) * m.tile_h;
-            self.tiles.push(Some(Arc::new(crop_picture(&tileset, sx, sy, m.tile_w, m.tile_h))));
-        }
+        self.tiles = map_tiles(&tileset, &m);
         self.tileset = Some(tileset);
         self.m = Some(m);
         // Keep the existing PNG map playable, but expose native resources only as
