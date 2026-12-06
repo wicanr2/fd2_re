@@ -145,6 +145,16 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 - 封包 README 改寫 glibc 2.35 以上（Ubuntu 22.04、Debian 12 或更新版本）。glibc 2.39 以前的系統啟動時，載入器會為 Rust std 以弱符號引用的 `pidfd_spawnp` 等函式印一行 `weak version GLIBC_2.39 not found`，README 一併說明。Ubuntu 22.04 容器內實測一般啟動：父程序照常以 `Command` 重新啟動自己（警告印兩次，父子各一），子程序跑到 Bevy 建立事件迴圈，因容器沒有顯示器而停止。
 - `remake-rs/packaging/check-glibc-floor.sh` 在 Debian 12 與 Ubuntu 22.04 的官方映像（只加 `libasound2`、`libwayland-client0`）上跑 AppImage 自檢，`build-linux.yml` 也跑這一步。
 
+**驗證**
+- 本機在 `e4810f2d` 乾淨重建 Linux 包，收據 `source_dirty` 是 false。執行檔與內附共享庫的非弱需求都是 GLIBC_2.35，與 README 相同；內附庫為 libffi8 與 Debian 12 的 libudev1，`system-libraries.json` 記原檔 SHA-256 與 build ID。Xvfb 下自檢通過，三個反例以 1 結束。
+- 同一個 AppImage 在 Debian 12（glibc 2.36）與 Ubuntu 22.04（glibc 2.35）自檢通過，底層映像 digest 記在紀錄裡。收據 `work/r7-linux-glibc235-e4810f2d`。
+- CI（各流程手動觸發）：
+  - Linux run 47638860329（`bb8ba06e`，14 分）：非弱需求 2.35，自檢與三個反例照預期，Debian 12、Ubuntu 22.04 自檢通過，收據 `source_dirty` false、狀態 `passed`。
+  - Windows：release run 47638490666 的 Windows 工作（`e4810f2d`，冷編譯 23 分）在原生 Windows 自檢通過，三個反例以 1 結束，沒有動態連結 mingw 執行期 DLL。C 執行期與本機 Docker 版不同：CI 版經 `api-ms-win-crt-*` 連 UCRT，本機 mingw 版連 `msvcrt.dll`，Windows 10 以上兩者都有。
+  - macOS run 47638863071（`bb8ba06e`，兩個架構各編 15 分）：靜態檢查與 `inner-macos.sh` 相同（SDK 15.5、`minos` 11.0、arm64 有簽章段、只連系統庫）。原生自檢 arm64 通過，x86_64 切片經 Rosetta 也通過，三個反例以 1 結束。這是 Rust 版第一次在 macOS 上執行。
+  - 網頁版 run 47638866143（`bb8ba06e`，13 分）：`fd2_bg.wasm`、`fd2.js`、`index.html` 的 SHA-256 與本機主線建置（`f9ca1826`）相同；字型雜湊相符。資產包沒有分離素材，產物停在缺素材的阻擋畫面。
+- 第一次 release run 的 Linux 與 macOS 失敗在腳本本身，修正見 `344711e6`、`bb8ba06e`，教訓 `ci-macos-bash32-brace-before-cjk`、`ci-fresh-checkout-no-work-dir`。
+
 ### R7 網頁版：虛擬檔案系統與標題選單（RUNTIME-E1，2026-12-06）
 
 使用者 2026-12-05 定案：網頁版的檔案讀寫全部改走虛擬檔案系統。Rust 版現在可以建成 `wasm32-unknown-unknown`，在瀏覽器啟動到標題選單。設計、已知差異與驗證細節見 `remake-rs/crates/fd2-game/PORTING.md`「R7 網頁版：虛擬檔案系統」。
@@ -255,7 +265,7 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 - `Cargo.lock` 沒有變動。主線驗證見「主線合併驗證」。
 
 **未完成**
-- Windows、macOS 沒有原生執行，實體桌面的輸入與音訊也沒有驗（#303～#305）。
+- Windows、macOS 的原生執行只有 CI 的封包自檢（見「R7 CI 改建 Rust 版與 Linux glibc 2.35」），實體桌面的輸入與音訊沒有驗（#303～#305）。
 - Windows、macOS 沒有簽署，macOS 沒有公證。
 - CI：使用者 2026-12-06 決定改建 Rust 版、Windows 與 macOS 保留原生 runner，見「R7 CI 改建 Rust 版與 Linux glibc 2.35」。
 - 網頁版在另一個工作樹進行中，手機還沒有開始。

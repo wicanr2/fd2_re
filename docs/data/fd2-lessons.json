@@ -6200,6 +6200,36 @@
         ],
         "pattern": "FD2_SHOT_SPELL"
       }
+    },
+    {
+      "id": "ci-macos-bash32-brace-before-cjk",
+      "date": "2026-12-06",
+      "area": "工具鏈",
+      "rule": "要在 macOS 跑的 bash 腳本，變數後面直接接中文或全形符號時一律寫成 `${var}`。GitHub macOS runner 的 `/bin/bash` 是 3.2，會把 `$triple（` 讀成變數 `triple（`，`set -u` 下以 unbound variable 中止；Linux 的 bash 5 不會，所以本機跑不出來。",
+      "why": "2026-12-06 CI 改建 Rust 版的第一次 release run（47638490666），macOS 在 `native-macos.sh` 第 31 行 `echo \"== 編譯 $triple（release…\"` 就中止，還沒開始編譯。",
+      "evidence": "remake-rs/packaging/native-macos.sh；提交 344711e6",
+      "guard": {
+        "kind": "absent",
+        "paths": [
+          "remake-rs/packaging/native-macos.sh"
+        ],
+        "pattern": "\\$[A-Za-z_][A-Za-z_0-9]*[^\\x00-\\x7F]"
+      }
+    },
+    {
+      "id": "ci-fresh-checkout-no-work-dir",
+      "date": "2026-12-06",
+      "area": "工具鏈",
+      "rule": "CI 用的腳本要假設工作區剛 checkout：`work/`、`dist/`、cargo 快取都還不存在。正規化可能還不存在的路徑用 `readlink -m`，不要用 `readlink -f`（中間目錄不存在時回傳 1，`set -e` 下沒有任何輸出就結束）。本機一直有 `work/`，跑不出這個錯。",
+      "why": "2026-12-06 第一次 release run（47638490666）的 Linux 在 `cargo-fetch.sh` 一開始就以 1 結束、沒有輸出：`lib.sh` 以 `readlink -f \"$root/work/rust-build\"` 算建置根目錄，CI 工作區沒有 `work/`。",
+      "evidence": "remake-rs/packaging/lib.sh；提交 bb8ba06e",
+      "guard": {
+        "kind": "absent",
+        "paths": [
+          "remake-rs/packaging/lib.sh"
+        ],
+        "pattern": "readlink -f"
+      }
     }
   ]
 }

@@ -6366,3 +6366,15 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 - 子代理在工作樹 `wt-web`（基底 `ac5a1b9f`）做的虛擬檔案系統與 wasm32 入口，重定基底到 `a9168d99`。衝突在 `bin/fd2.rs`、`shell.rs`、`player_theme_loader.rs` 與 `PORTING.md`；主線新加的效能觀測（`performance_trace.rs`）仍直接用 `std::time::Instant` 與 `std::fs::OpenOptions`，wasm32 會編不過，改走 `platform` 與 `vfs`。合併前的差異存在 `work/wt-archive-20261206/`。
 - 主線驗證（`f9ca1826`，驗證時的暫存提交 `8ffd9662` 是同一份樹）：三個 crate 438／656／530、fd2-game 1172 passed，設施 40 項，30 章重播與 `0abad3d5` 相同，截圖比對 13 案相同，視窗測試六段 PASS；wasm 重建後瀏覽器標題選單與桌面參考 0 個像素不同，設定檔經 `localStorage` 存讀相同位元組。細節見 119「R7 網頁版」與 `PORTING.md`「R7 網頁版：虛擬檔案系統」。
 - 子代理回報「F7 沒接線」不是缺口：使用者 2026-11-22 把設定移到工具列，`b330e787` 一併拿掉 F2、F3、F4、F6、F7、F8、F11 的鍵盤來源。
+
+## 2026-12-06 Rust R7：CI 改建 Rust 版與 Linux glibc 2.35
+
+- 使用者決定：CI 改建 Rust 版，Windows、macOS 保留原生 runner；支援 Debian 12 與 Ubuntu 22.04；R8 等 GPU／音訊、HD 畫面與 Windows 實機的人工驗收之後才切換。記在 119「定案（使用者 2026-12-06）」。
+- glibc：第一次試建時 linuxdeploy 確實帶進 Debian 12 的 libudev，但把它的 RUNPATH 改成 `$ORIGIN`，`release.py` 原本比對 AppDir 內的檔案雜湊，因此擋下整包。改成原檔比 SHA-256、AppDir 那一份比 GNU build ID 後通過。
+- `check-glibc-floor.sh` 頭兩次中斷都在腳本本身：`ldd --version | head -1` 在 `pipefail` 下吃到 SIGPIPE；Ubuntu 22.04 的底層映像是 BuildKit 拉的，沒有具名映像可 inspect。改用 `sed -n 1p`，映像不在本機時先 `docker pull`。
+- glibc 2.39 以前的系統載入時印 `weak version GLIBC_2.39 not found`。Ubuntu 22.04 容器內實測一般啟動，父程序照常重新啟動子程序，子程序跑到 Bevy 建立事件迴圈，因沒有顯示器而停止。封包 README 已說明這行警告。
+- 本機收據 `work/r7-linux-glibc235-e4810f2d`。新建映像 `fd2-rust-appimage:1.99.1-r2`、`fd2-glibc-floor:debian-bookworm-r1`、`fd2-glibc-floor:ubuntu-22.04-r1`，並拉了 `ubuntu:22.04`。被取代的 `fd2-rust-appimage:1.99.1-r1` 依全域規則不自行 `rmi`，列為清理候選。
+- 第一次 release run（47638490666，`e4810f2d`）Linux 與 macOS 都失敗在腳本：`lib.sh` 的 `readlink -f` 在沒有 `work/` 的新工作區回傳 1，`cargo-fetch.sh` 無聲結束；macOS 的 bash 3.2 把 `$triple（` 讀成變數 `triple（`。修正 `344711e6`、`bb8ba06e`，各登一條教訓。Windows 在同一個 run 通過。
+- CI 的 Windows 包經 `api-ms-win-crt-*` 連 UCRT，本機 Docker mingw 包連 `msvcrt.dll`，Windows 10 以上兩者都有。實機驗收用哪一份要記在收據裡。
+- CI 網頁版的 `fd2_bg.wasm` 與本機 `f9ca1826` 建置逐位元相同。
+- macOS run 47638863071：原生自檢 arm64 與 Rosetta 下的 x86_64 切片都通過，三個反例照預期。Linux run 47638860329、網頁版 run 47638866143 也通過。
