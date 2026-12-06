@@ -492,3 +492,26 @@ Linux靜態執行期沿官方type2-runtime 20251108的[MIT授權全文](../../re
 [合成器](../../tools/build_fd2_release_promo.py)及
 [驗證器](../../tools/verify_fd2_promo.py)，使用
 [錄影工具鏈](../../tools/docker/fd2-promo.Dockerfile)。來源素材維持唯讀，所有正式媒體留本機。
+
+## Rust 版 CI 與 Linux glibc 下限（2026-12-06）
+
+使用者 2026-12-06 決定 `.github/workflows/` 改建 Rust 版（`remake-rs/`），定案與驗證見 [119](../goal/119-goal-rust-bevy-rewrite-20261113.md)。Go 版不再由 CI 建置；`remake/packaging/` 註解裡提到的 `build-*.yml` 指切換前的版本，以 `git show db5c7f05:.github/workflows/build-macos.yml` 查看。
+
+| 流程 | runner | 作法 |
+|---|---|---|
+| `build-linux.yml` | `ubuntu-24.04` | 建 `fd2-rust`、`fd2-rust-appimage` 映像；[cargo-fetch.sh](../../remake-rs/packaging/cargo-fetch.sh) 抓 crate，是唯一開網路的步驟；[build-appimage.sh](../../remake-rs/packaging/build-appimage.sh) 在無網路容器內編譯、組 AppImage、Xvfb 下自檢正反例 |
+| `build-windows.yml` | `windows-2022` | rustup 鎖 1.99.1，目標 `x86_64-pc-windows-gnu`，以 MSYS2 mingw64 連結；[native-windows.ps1](../../remake-rs/packaging/native-windows.ps1) 原生自檢正反例 |
+| `build-macos.yml` | `macos-15` | 兩個 Apple 目標各編一次再 `lipo`；[native-macos.sh](../../remake-rs/packaging/native-macos.sh) 的靜態檢查與 `inner-macos.sh` 相同，另跑原生自檢正反例，runner 有 Rosetta 時 x86_64 切片也自檢 |
+| `build-wasm.yml` | `ubuntu-24.04` | [build_rust_wasm.sh](../../tools/build_rust_wasm.sh)；分離素材給空目錄，產物停在缺素材的阻擋畫面 |
+| `release.yml` | `ubuntu-24.04` | `remake-rs/packaging/release.py collect` 只收 `passed` 且來源提交相同的收據；R8 切換前，tag 只建預先發行 |
+
+- CI 收據的 `builder` 是 `github-actions`，自檢在原生系統執行。本機 Docker 版維持 `local-docker`：Windows 在 Wine 自檢，macOS 只做靜態檢查（`static-verified`）。
+- `CARGO_TARGET_DIR` 放在 runner 暫存目錄。`remake-rs/target` 沒有被 `.gitignore` 排除，放在儲存庫內會讓收據的 `source_dirty` 成立。
+- Windows runner 預設 `core.autocrlf=true`，checkout 前先關掉。
+
+**Linux glibc 下限**
+
+- 執行檔本身的非弱版本需求最高是 2.35。Debian 13 的 libudev 與它連結的 libcap 需要 2.38。
+- `fd2-rust-appimage:1.99.1-r2` 多一個 Debian 12 階段：把 `libudev1` 252.39-1~deb12u2 的 `libudev.so.1`（需要 2.34，不連結 libcap）連同授權檔與 `manifest.json`（套件、版本、SHA-256）放進 `/opt/fd2-oldlibs`。
+- `inner-appimage.sh` 以 `LD_LIBRARY_PATH` 讓 linuxdeploy 帶這一份。linuxdeploy 會把它的 RUNPATH 改成 `$ORIGIN`，檔案雜湊因此改變。`release.py system-licenses` 先核對映像內原檔的 SHA-256 等於 manifest，再核對 AppDir 那一份的 GNU build ID 與原檔相同，任一段不符就建置失敗；授權文字取這個套件版本的，記在 `third-party/system/system-libraries.json` 的 `pinned`。
+- 封包 README 寫需要 glibc 2.35 以上（Ubuntu 22.04、Debian 12 或更新版本）。`inner-appimage.sh` 以 `readelf -V` 算出執行檔加內附共享庫的非弱需求，高於 README 的數字就建置失敗。

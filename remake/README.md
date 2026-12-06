@@ -71,6 +71,8 @@ macOS 走 GitHub Actions（`.github/workflows/build-macos.yml`）；最新
 已在 `macos-14` 完成 arm64／amd64、`lipo` universal、bundle 自我檢查、DMG／tar.gz
 與可攜 SHA-256 manifest artifact。Go CGO 跨編 macOS 需要 Apple SDK，不像 Linux／Windows 能在純 Linux
 Docker 內完成；實體 Mac 的視窗、輸入、存檔、音訊與 Gatekeeper 仍須另行驗收。
+2026-12-06 起 CI 改建 Rust 版（`remake-rs/`），上述流程已不建 Go 版；Go 版的 macOS 包改用
+`packaging/build-local-release.sh` 的 osxcross 本機建置，見 `41` 的「Rust 版 CI 與 Linux glibc 下限」。
 
 打包內容只含**已入庫的原創資產**(`assets/scenarios/`、`assets/story/`、`assets/spells.json`);
 `maps`/`sprites`/`music`/`portraits` 等 ROM 衍生素材是版權物,不隨散布物打包。玩家需自備原版跑

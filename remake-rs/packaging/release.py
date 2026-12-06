@@ -35,8 +35,12 @@ RUST_TRIPLES = {
 }
 ENGINE = "rust-bevy"
 # Linux 封包需要的最低 glibc。inner-appimage.sh 以執行檔與內附共享庫的非弱版本需求核對，README 不能低於實際需求。
-# 2026-12-05：執行檔本身是 2.35（hypotf；pidfd_spawnp 等 2.39 是 Rust std 的弱符號），內附的 Debian 13 libudev、libcap 是 2.38。
-LINUX_GLIBC_MIN = "2.38"
+# 執行檔本身是 2.35（hypotf；pidfd_spawnp 等 2.39 是 Rust std 的弱符號）。內附的 libudev 取自 Debian 12（2.34，不連結
+# libcap），見 tools/docker/fd2-rust-appimage.Dockerfile；Debian 13 的 libudev、libcap 是 2.38。使用者 2026-12-06 決定
+# 支援 Debian 12 與 Ubuntu 22.04。
+LINUX_GLIBC_MIN = "2.35"
+# 不取自建置系統、改由映像內 Debian 12 提供的共享庫（manifest.json 記套件、版本、雜湊與授權檔名）。
+OLD_LIBS = Path("/opt/fd2-oldlibs")
 # 與 Go 版同一組：授權文字檔名樣式，再加 Rust crate 常見的 COPYRIGHT／UNLICENSE。
 LICENSE_NAME = re.compile(r"^(licen[cs]e|copying|notice|copyright|unlicen[cs]e)([._-]|$)", re.I)
 # 這些路徑下的同名檔是測試資料或範例，不是該 crate 的授權文字。
@@ -213,8 +217,10 @@ Windows：%USERPROFILE%\\.local\\share\\fd2_re\\
 Windows：解壓後執行 fd2.exe 或 start-fd2.bat。
 macOS：解壓後開啟 FD2.app，同時支援 Intel 與 Apple Silicon。
 Linux：chmod +x FD2-*.AppImage 後執行。沒有 FUSE 時可使用 --appimage-extract-and-run。
-Linux 在 Debian 13 建置，需要 glibc {LINUX_GLIBC_MIN} 以上
-（例如 Ubuntu 24.04、Debian 13），以及 X11 或 Wayland、Vulkan 或 OpenGL 驅動與 ALSA 執行環境。
+Linux 需要 glibc {LINUX_GLIBC_MIN} 以上（例如 Ubuntu 22.04、Debian 12 或更新版本），
+以及 X11 或 Wayland、Vulkan 或 OpenGL 驅動與 ALSA 執行環境。
+glibc 2.39 以前的系統啟動時，載入器會印一行 weak version `GLIBC_2.39' not found 的警告，
+那是 Rust 標準函式庫以弱符號引用的新函式，缺少時不影響執行。
 
 封包通過程序資料自檢；這不等於實體桌面輸入、音訊或長時間遊玩驗收。
 Windows / macOS 未簽署；macOS 尚未公證，系統可能要求使用者另行允許執行。
@@ -324,12 +330,42 @@ def make_zip(source, archive):
                 raise ValueError("非ASCII ZIP名稱缺少UTF-8旗標")
 
 
+def elf_build_id(path):
+    """ELF 的 GNU build ID（readelf -n）。patchelf 改 RUNPATH 不會動它，用來認出被 linuxdeploy 改過的同一個共享庫。"""
+    match = re.search(r"Build ID: ([0-9a-f]+)", subprocess.check_output(["readelf", "-n", str(path)], text=True))
+    if match is None:
+        raise ValueError(f"{path} 沒有 GNU build ID")
+    return match.group(1)
+
+
 def system_licenses(appdir):
-    """AppDir 內由 linuxdeploy 帶進去的系統函式庫，逐一收 Debian 套件的授權文字（需 dpkg，容器內執行）。"""
+    """AppDir 內由 linuxdeploy 帶進去的系統函式庫，逐一收 Debian 套件的授權文字（需 dpkg，容器內執行）。
+
+    `OLD_LIBS/manifest.json` 列的共享庫（取自 Debian 12）不問建置系統的 dpkg，授權文字用同一個目錄裡那個套件版本的
+    copyright。身分分兩段核對：映像內原檔的 SHA-256 必須等於 manifest；linuxdeploy 會把 AppDir 那一份的 RUNPATH 改成
+    $ORIGIN，檔案雜湊因此不同，所以 AppDir 那一份比 GNU build ID（patchelf 不改）。任一段不符就失敗，不退回 dpkg。
+    """
     libs = sorted(p for p in (appdir / "usr/lib").rglob("*") if p.is_file() and ".so" in p.name)
+    old = json.loads((OLD_LIBS / "manifest.json").read_text(encoding="utf-8")) if OLD_LIBS.is_dir() else {}
     owners = {}
+    pinned = {}
     for lib in libs:
         name = lib.name
+        if name in old:
+            entry = old[name]
+            pristine = OLD_LIBS / name
+            if sha(pristine) != entry["sha256"]:
+                raise ValueError(f"{pristine} 的 SHA-256 是 {sha(pristine)}，manifest 記 {entry['sha256']}")
+            build_id = elf_build_id(pristine)
+            if elf_build_id(lib) != build_id:
+                raise ValueError(f"{name} 應取自 {entry['distribution']}（build ID {build_id}），AppDir 內的是 {elf_build_id(lib)}")
+            pinned.setdefault(entry["package"], {
+                "version": entry["version"], "distribution": entry["distribution"], "copyright": entry["copyright"],
+                "libraries": [], "source_sha256": {}, "build_id": {}})
+            pinned[entry["package"]]["libraries"].append(name)
+            pinned[entry["package"]]["source_sha256"][name] = entry["sha256"]
+            pinned[entry["package"]]["build_id"][name] = build_id
+            continue
         owner = None
         for candidate in (f"/usr/lib/x86_64-linux-gnu/{name}", f"/lib/x86_64-linux-gnu/{name}", f"*/{name}"):
             result = subprocess.run(["dpkg", "-S", candidate], capture_output=True, text=True)
@@ -341,15 +377,23 @@ def system_licenses(appdir):
         owners.setdefault(owner, []).append(name)
     target = appdir / "third-party/system"
     target.mkdir(parents=True, exist_ok=True)
+    overlap = set(owners) & set(pinned)
+    if overlap:
+        raise ValueError(f"同一個套件同時取自建置系統與 {OLD_LIBS}：{', '.join(sorted(overlap))}")
     for package in sorted(owners):
         copyright_file = Path("/usr/share/doc") / package / "copyright"
         if not copyright_file.is_file():
             raise ValueError(f"{package} 缺少 /usr/share/doc/{package}/copyright")
         shutil.copyfile(copyright_file, target / f"{package}-copyright")
+    for package, entry in sorted(pinned.items()):
+        shutil.copyfile(OLD_LIBS / entry["copyright"], target / f"{package}-copyright")
     write_json(target / "system-libraries.json", {
-        "note": "linuxdeploy 帶進 AppImage 的系統函式庫與所屬 Debian 套件；授權文字是各套件的 copyright 檔",
-        "packages": {package: sorted(names) for package, names in sorted(owners.items())}})
-    print(f"系統函式庫 {len(libs)} 個，所屬 Debian 套件 {len(owners)} 個：{', '.join(sorted(owners))}")
+        "note": "linuxdeploy 帶進 AppImage 的系統函式庫與所屬 Debian 套件；授權文字是各套件的 copyright 檔。"
+                "pinned 是不取自建置系統、改用較舊發行版的套件",
+        "packages": {package: sorted(names) for package, names in sorted(owners.items())},
+        "pinned": {package: {**entry, "libraries": sorted(entry["libraries"])} for package, entry in sorted(pinned.items())}})
+    labels = sorted(owners) + ["{}（{} {}）".format(p, e["distribution"], e["version"]) for p, e in sorted(pinned.items())]
+    print(f"系統函式庫 {len(libs)} 個，所屬 Debian 套件 {len(labels)} 個：{', '.join(labels)}")
 
 
 # 本機交叉建置的 macOS 無法在 Linux 執行，只能做 Mach-O／bundle 靜態檢查；

@@ -45,7 +45,10 @@ install -m 0644 "$pk/fd2.appdata.xml" "$stage/usr/share/metainfo/fd2.appdata.xml
 mkdir -p /tmp/fd2-appimage
 cd /tmp/fd2-appimage
 # NO_STRIP：執行檔已在連結時 strip，linuxdeploy 內附的 strip 也看不懂較新的 .relr.dyn 區段。
-NO_STRIP=1 ARCH=x86_64 /opt/appimage-tools/linuxdeploy.AppImage --appimage-extract-and-run \
+# LD_LIBRARY_PATH：libudev 改取映像內 Debian 12 的那一份（/opt/fd2-oldlibs，見 fd2-rust-appimage.Dockerfile），
+# Debian 13 的需要 glibc 2.38。linuxdeploy 會改它的 RUNPATH；實際帶進去的是哪一份，由下方 system-licenses 以原檔雜湊加 build ID 核對。
+test -f /opt/fd2-oldlibs/manifest.json
+LD_LIBRARY_PATH=/opt/fd2-oldlibs NO_STRIP=1 ARCH=x86_64 /opt/appimage-tools/linuxdeploy.AppImage --appimage-extract-and-run \
   --appdir "$stage" --executable "$stage/usr/bin/fd2" \
   --desktop-file "$stage/fd2.desktop" --icon-file "$stage/fd2.png" 2>&1 | tee "$smoke/linux-linuxdeploy.log"
 python3 "$pk/release.py" system-licenses "$stage" | tee "$smoke/linux-system-licenses.log"

@@ -1,8 +1,14 @@
+# Rust 版三平台引擎包（docs/goal/119）。三個建置流程見 build-{linux,windows,macos}.yml，彙整用
+# remake-rs/packaging/release.py collect，只接受原生自檢通過（passed）且來源提交相同的收據。
+# R8 切換（#314）要等 GPU／音訊、HD 畫面與 Windows 實機的人工驗收（使用者 2026-12-06 決定）；在那之前，
+# tag 觸發的發行只建成預先發行（prerelease），不標成最新版，也不宣稱可玩。
 name: FD2 official release
 on:
   push:
     branches: ['release/v.*']
     tags: ['v.*']
+  # 手動觸發只跑三平台建置與彙整；publish 只在 tag 上執行。
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -32,10 +38,11 @@ jobs:
         run: |
           set -euo pipefail
           version=$(cat VERSION)
-          python3 remake/packaging/release.py collect work/release-downloads --output "dist-all/$version/patch"
+          python3 remake-rs/packaging/release.py collect work/release-downloads --output "dist-all/$version/patch"
           mkdir -p "dist-all/$version/smoke"
           mv "dist-all/$version/patch/SHA256SUMS.json" "dist-all/$version/SHA256SUMS.json"
           mv "dist-all/$version/patch/VALIDATION.json" "dist-all/$version/smoke/VALIDATION.json"
+          find work/release-downloads -path '*-smoke/*' \( -name '*.log' -o -name '*.txt' \) -exec cp {} "dist-all/$version/smoke/" \;
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
@@ -83,27 +90,26 @@ jobs:
               throw new Error('Release already exists; do not overwrite');
             } catch (error) { if (error.status !== 404) throw error; }
             const body = [
-              '《炎龍騎士團 2》重製的第一版正式引擎發行。',
+              '《炎龍騎士團 2》重製 Rust／Bevy 改寫版的引擎包（預先發行）。',
               '',
               '- macOS：Intel／Apple Silicon 通用 .app ZIP。',
               '- Windows：x86_64 ZIP。',
-              '- Linux：x86_64 AppImage。',
-              '- 30 章依各章受控流程政策通過；第 1、2 章限定保存差異逐筆揭露。',
-              '- HD、所有分支、自然難度與實體桌面音訊／輸入驗收仍未完成。',
+              '- Linux：x86_64 AppImage，需要 glibc 2.35 以上（Ubuntu 22.04、Debian 12 或更新版本）。',
+              '- R8 切換前不宣稱可玩；可玩的版本是 Go 版發行包。GPU／音訊、HD 畫面與 Windows 實機驗收尚未完成。',
               '',
               '公開包只含引擎與可散布資料，需玩家自備完整合法分離素材。',
               '現有 extract_all.py 與 fd2-asset-import 各自只有部分輸出，單獨執行不能建立完整可玩包。',
               '使用說明、存檔位置、RRSAL-1.0 與第三方授權均隨包附上。',
               'Windows／macOS 未簽署，macOS 尚未公證；原生 CI 自檢不等於實體桌面驗收。',
               '',
-              '[逐章驗收與限制](https://github.com/' + owner + '/' + repo + '/blob/' + version + '/docs/REMAKE-STATUS.md)',
+              '[Rust 改寫計畫與進度](https://github.com/' + owner + '/' + repo + '/blob/' + version + '/docs/goal/119-goal-rust-bevy-rewrite-20261113.md)',
               '[素材分離契約](https://github.com/' + owner + '/' + repo + '/blob/' + version + '/docs/knowledge-base/60-editor-separated-assets-spec.md)',
               '',
               'SHA256SUMS.json 記錄三包雜湊，VALIDATION.json 記錄三平台原生程序自檢範圍。',
               'Source commit: ' + context.sha
             ].join('\n');
             const release = (await github.rest.repos.createRelease({
-              owner, repo, tag_name: version, name: version, body, draft: true, prerelease: false
+              owner, repo, tag_name: version, name: version, body, draft: true, prerelease: true
             })).data;
             const uploads = manifest.files.map(row => [row.file, path.join(root, 'patch', row.file)]);
             uploads.push(['SHA256SUMS.json', path.join(root, 'SHA256SUMS.json')]);
@@ -116,6 +122,6 @@ jobs:
               });
             }
             await github.rest.repos.updateRelease({
-              owner, repo, release_id: release.id, draft: false, prerelease: false, make_latest: 'true'
+              owner, repo, release_id: release.id, draft: false, prerelease: true, make_latest: 'false'
             });
             core.info(release.html_url);

@@ -9,6 +9,14 @@
 | 動機 | 與 dosgolem-rust 統一工具鏈；長期維護與擴充引擎；處理 Windows 閃爍、效能與當機；網頁與手機版 |
 | 本輪產出 | 計畫書，加上第一個可驗證切片 |
 
+## 定案（使用者 2026-12-06）
+
+| 項目 | 決定 |
+|---|---|
+| CI | `.github/workflows/` 改建 Rust 版。Windows、macOS 留在 GitHub 的原生機器（`windows-2022`、`macos-15`）建置並原生自檢；Linux 與網頁版在 `ubuntu-24.04` 用 Docker。CI 不放 Apple SDK。 |
+| Linux glibc 下限 | 支援 Debian 12 與 Ubuntu 22.04：AppImage 連同內附共享庫的需求不超過 glibc 2.35。 |
+| R8 切換時機 | 等 GPU／音訊、HD 畫面與 Windows 實機的人工驗收之後才切換。在那之前不宣稱 Rust 版可玩，tag 觸發的發行只建成預先發行。 |
+
 ## Go 版凍結的意思
 
 - 凍結點是 `v.1.1.11-20261113`，來源提交 `5186e022`；之後 `remake/` 不再新增遊戲功能，也不再發新版。
@@ -121,6 +129,22 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 
 ## 進度
 
+### R7 CI 改建 Rust 版與 Linux glibc 2.35（2026-12-06）
+
+依本檔「定案（使用者 2026-12-06）」。各流程的步驟見 `docs/knowledge-base/41-packaging.md`「Rust 版 CI 與 Linux glibc 下限」。
+
+**CI**
+- `build-linux.yml`、`build-wasm.yml` 在 `ubuntu-24.04` 建鎖版映像。`remake-rs/packaging/cargo-fetch.sh` 抓 crate，是唯一開網路的步驟；之後的編譯、組包與自檢都在 `--network none` 的容器內。
+- `build-windows.yml` 在 `windows-2022`、`build-macos.yml` 在 `macos-15` 原生建置。`native-windows.ps1`、`native-macos.sh` 的目標、連結參數與反例清單照本機的 `inner-windows.sh`、`inner-macos.sh`，自檢改在原生系統執行，收據 `builder` 是 `github-actions`、狀態 `passed`。
+- `release.yml` 改用 `remake-rs/packaging/release.py collect`，只收原生自檢通過的收據。加上手動觸發，只跑三平台建置與彙整；publish 仍只在 tag 上執行，R8 切換前建成預先發行。
+- `CARGO_TARGET_DIR` 放在 runner 暫存目錄：`remake-rs/target` 沒有被 `.gitignore` 排除，放在儲存庫內會讓收據的 `source_dirty` 成立。
+
+**Linux glibc 下限**
+- `fd2-rust-appimage:1.99.1-r2` 多一個 Debian 12 階段，取 `libudev1` 252.39-1~deb12u2 的 `libudev.so.1`（需要 2.34，不連結 libcap）。AppImage 內附共享庫剩 libffi 與這個 libudev。
+- linuxdeploy 會把內附庫的 RUNPATH 改成 `$ORIGIN`，檔案雜湊因此改變。`release.py system-licenses` 先核對映像內原檔的 SHA-256 等於 manifest，再以 GNU build ID 認出 AppDir 那一份，授權文字附 Debian 12 那個版本的。
+- 封包 README 改寫 glibc 2.35 以上（Ubuntu 22.04、Debian 12 或更新版本）。glibc 2.39 以前的系統啟動時，載入器會為 Rust std 以弱符號引用的 `pidfd_spawnp` 等函式印一行 `weak version GLIBC_2.39 not found`，README 一併說明。Ubuntu 22.04 容器內實測一般啟動：父程序照常以 `Command` 重新啟動自己（警告印兩次，父子各一），子程序跑到 Bevy 建立事件迴圈，因容器沒有顯示器而停止。
+- `remake-rs/packaging/check-glibc-floor.sh` 在 Debian 12 與 Ubuntu 22.04 的官方映像（只加 `libasound2`、`libwayland-client0`）上跑 AppImage 自檢，`build-linux.yml` 也跑這一步。
+
 ### R7 網頁版：虛擬檔案系統與標題選單（RUNTIME-E1，2026-12-06）
 
 使用者 2026-12-05 定案：網頁版的檔案讀寫全部改走虛擬檔案系統。Rust 版現在可以建成 `wasm32-unknown-unknown`，在瀏覽器啟動到標題選單。設計、已知差異與驗證細節見 `remake-rs/crates/fd2-game/PORTING.md`「R7 網頁版：虛擬檔案系統」。
@@ -222,7 +246,7 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 - Go 版在 Debian 12 建置（glibc 2.36）。Rust 版在 Debian 13 建置，README 寫需要 glibc 2.38 以上。
 - 執行檔本身的非弱版本需求最高是 2.35（`hypotf`）。`pidfd_spawnp` 等 2.39 的符號是 Rust std 以弱符號引用，載入時不要求。內附的 Debian 13 libudev、libcap 需要 2.38。
 - `inner-appimage.sh` 用 `readelf -V` 算出執行檔加內附共享庫的非弱需求，高於 README 的數字就建置失敗。
-- 因此 Ubuntu 22.04（2.35）與 Debian 12（2.36）跑不了這個 AppImage。要支援就得內附較舊的 libudev、libcap，或改用主機的，待使用者決定。
+- 使用者 2026-12-06 決定支援 Ubuntu 22.04 與 Debian 12。內附的 libudev 改取 Debian 12 的版本，整包降到 2.35，見「R7 CI 改建 Rust 版與 Linux glibc 2.35」。
 
 **驗證**（工作樹，`af384f85` 之上）
 - 三平台冷建置一次完成：Windows 48 分、macOS arm64 55 分、Linux 約 40 分。收據 `work/r7-desktop-wt-r7`（`VALIDATION.json`、`build-local-release.log`、`macos-static-check.log`）。
@@ -233,7 +257,7 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 **未完成**
 - Windows、macOS 沒有原生執行，實體桌面的輸入與音訊也沒有驗（#303～#305）。
 - Windows、macOS 沒有簽署，macOS 沒有公證。
-- CI 沒有改。`.github/workflows/` 改建 Rust 版要使用者同意。子代理的建議是 Linux 改跑 `build-appimage.sh`；Windows 與 macOS 各有兩案：在 ubuntu runner 用同一套 Docker 交叉建置（只有 Wine 自檢或靜態檢查），或保留原生 runner，保有原生自檢。
+- CI：使用者 2026-12-06 決定改建 Rust 版、Windows 與 macOS 保留原生 runner，見「R7 CI 改建 Rust 版與 Linux glibc 2.35」。
 - 網頁版在另一個工作樹進行中，手機還沒有開始。
 
 ### R6 開關前：效能觀測、稽核欄位與啟動降級（RUNTIME-E1，2026-12-05）

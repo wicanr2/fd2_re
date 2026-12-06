@@ -1,3 +1,6 @@
+# Rust 版 Linux x86_64 AppImage（docs/goal/119 R7）。流程與本機 remake-rs/packaging/build-appimage.sh 相同：
+# 鎖版映像、只有抓 crate 的步驟開網路，編譯、組包、Xvfb 下封包自檢正反例都在 --network none 的一次性容器內。
+# 凍結的 Go 版改在 remake/packaging/ 由本機重現，不再由 CI 建置（使用者 2026-12-06 決定 CI 改建 Rust 版）。
 name: Build Linux x86_64 AppImage
 on:
   workflow_call:
@@ -7,15 +10,40 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 180
+    env:
+      FD2_RELEASE_BUILDER: github-actions
     steps:
       - uses: actions/checkout@v4
+      - name: 騰出 runner 磁碟空間
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h / "$GITHUB_WORKSPACE"
       - name: 建立鎖版工具映像
-        run: docker build -f remake/packaging/Dockerfile.appimage -t fd2-build-appimage:latest .
-      - name: 隔離建置及實際 AppImage 自檢
-        run: timeout 1200s bash remake/packaging/build-appimage.sh
+        run: |
+          docker build -f tools/docker/fd2-rust.Dockerfile -t fd2-rust:1.99.1-r3 tools/docker
+          docker build -f tools/docker/fd2-rust-appimage.Dockerfile -t fd2-rust-appimage:1.99.1-r2 tools/docker
+      - name: 下載 Cargo.lock 鎖定的 crate
+        run: bash remake-rs/packaging/cargo-fetch.sh
+      - name: 隔離建置及 AppImage 自檢
+        run: bash remake-rs/packaging/build-appimage.sh
+      - name: 在最低系統（Debian 12、Ubuntu 22.04）跑封包自檢
+        run: bash remake-rs/packaging/check-glibc-floor.sh remake-rs/packaging/dist/*/build/linux-x86_64/patch/*.AppImage
+      - name: 收據
+        if: always()
+        run: |
+          shopt -s nullglob
+          for file in remake-rs/packaging/dist/*/build/linux-x86_64/smoke/linux-binary.txt remake-rs/packaging/dist/*/build/linux-x86_64/patch/*.json; do
+            echo "== $file"; cat "$file"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: linux-x86_64
-          path: dist-all/*/patch/*
+          path: remake-rs/packaging/dist/*/build/linux-x86_64/patch/*
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-x86_64-smoke
+          path: remake-rs/packaging/dist/*/build/linux-x86_64/smoke/*
+          if-no-files-found: ignore

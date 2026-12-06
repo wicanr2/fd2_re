@@ -8,6 +8,7 @@
 #   FD2_CLEAN=1      同一版本的該平台已有組包或輸出時，先刪掉再做（只刪 dist/<版本>/ 底下該平台的目錄）
 #   FD2_ALLOW_DIRTY=1  允許 remake-rs／VERSION／remake/assets 有未提交變更；收據會記 source_dirty=true
 #   FD2_BUILD_TIMEOUT  單一平台建置的外層逾時秒數。預設 14400（macOS 要編兩個架構，主機忙碌時冷建置單一架構要 55 分鐘）
+#   FD2_RELEASE_BUILDER  收據的建置者。預設 local-docker；GitHub Actions 設 github-actions
 set -euo pipefail
 packaging_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 root="$(cd "$packaging_dir/../.." && pwd -P)"
@@ -17,7 +18,7 @@ target_name="${FD2_RUST_TARGET:-target}"
 dist="$packaging_dir/dist"
 out_root="$dist/$version"
 
-image_appimage=fd2-rust-appimage:1.99.1-r1
+image_appimage=fd2-rust-appimage:1.99.1-r2
 image_mingw=fd2-rust-mingw:1.99.1-r1
 image_osxcross=fd2-rust-osxcross:1.99.1-sdk15.5-r1
 
@@ -61,7 +62,7 @@ fd2_docker_args() {
     --mount "type=bind,source=$build_root/$target_name,target=/build/target"
     --mount "type=bind,source=$dist,target=/repo/remake-rs/packaging/dist"
     -e HOME=/tmp/fd2-home -e CARGO_HOME=/build/cargo -e CARGO_TARGET_DIR=/build/target -e CARGO_NET_OFFLINE=true
-    -e FD2_BUILD_VERSION="$version" -e FD2_RELEASE_BUILDER=local-docker
+    -e FD2_BUILD_VERSION="$version" -e FD2_RELEASE_BUILDER="${FD2_RELEASE_BUILDER:-local-docker}"
     -e GIT_OPTIONAL_LOCKS=0 -e GIT_CONFIG_GLOBAL=/dev/null -e GIT_CONFIG_SYSTEM=/dev/null)
   if [[ -f "$root/.git" ]]; then
     local common

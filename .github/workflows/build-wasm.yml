@@ -1,7 +1,8 @@
-# build-wasm.yml — 產出網頁版的可重現 WASM 產物。
+# build-wasm.yml — Rust 版網頁產物（docs/goal/119 R7，tools/build_rust_wasm.sh）。
 #
-# 產物包含資產打包檔，但**不含原版衍生素材**——那要靠 FD2_ASSET_PACK 提供，公開
-# 庫裡沒有。所以 CI 產出的東西會停在「缺原版素材」畫面，那是正確行為，不是失敗。
+# 資產包含 remake/assets 與 TTF 字型，**不含原版衍生素材**：分離素材包要靠 FD2_ASSET_PACK 提供，公開庫裡沒有，
+# 這裡給空目錄。所以 CI 產物會停在缺素材的失敗即關閉畫面，那是正確行為，不是失敗。
+# 字型是 Ubuntu 24.04 fonts-noto-cjk 的 NotoSansCJK-Regular.ttc，雜湊由 tools/rust_ttf_font.sh 核對。
 name: Build WebAssembly
 
 on:
@@ -9,33 +10,52 @@ on:
   push:
     tags: ['v.*']
 
+permissions:
+  contents: read
+
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
 
-      - name: 建立鎖定的 Go 工具映像
+      - name: 騰出 runner 磁碟空間
         run: |
-          docker build \
-            -f tools/docker/fd2-go-test.Dockerfile \
-            -t fd2-go-test-local:latest .
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h / "$GITHUB_WORKSPACE"
 
-      - name: 以一次性無網路容器建置 WASM
-        run: tools/build_wasm.sh "$GITHUB_WORKSPACE/remake/web/dist"
+      - name: 建立鎖版工具映像
+        run: |
+          docker build -f tools/docker/fd2-rust.Dockerfile -t fd2-rust:1.99.1-r3 tools/docker
+          docker build -f tools/docker/fd2-rust-web.Dockerfile -t fd2-rust-web:1.99.1-r1 tools/docker
+
+      - name: 下載 Cargo.lock 鎖定的 crate
+        run: bash remake-rs/packaging/cargo-fetch.sh
+
+      - name: 安裝 TTF 字型
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends fonts-noto-cjk
+          dpkg -l fonts-noto-cjk | tail -1
+
+      - name: 以無網路容器建置 wasm 與資產包
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/work/ci-empty-pack"
+          FD2_ASSET_PACK="$GITHUB_WORKSPACE/work/ci-empty-pack" FD2_WEB_CPUS=4 \
+            bash tools/build_rust_wasm.sh "$GITHUB_WORKSPACE/work/rust-web"
 
       - name: 檢查產物存在且非空
         run: |
-          cd "$GITHUB_WORKSPACE/remake/web/dist"
-          for name in fd2.wasm wasm_exec.js index.html assets-manifest.json assets.pak; do
+          cd "$GITHUB_WORKSPACE/work/rust-web"
+          for name in index.html fd2.js fd2_bg.wasm assets.pak BUILD.json; do
             test -s "$name" || { echo "缺少產物：$name"; exit 1; }
           done
-          # wasm_exec.js 要是 Go 附的那一份，不是任何被改過的複本。
-          grep -q "globalThis.Go" wasm_exec.js
+          cat BUILD.json
           ls -lh
 
       - uses: actions/upload-artifact@v4
         with:
-          name: fd2-wasm
-          path: remake/web/dist/
+          name: fd2-rust-wasm
+          path: work/rust-web/
           if-no-files-found: error

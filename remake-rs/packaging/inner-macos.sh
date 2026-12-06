@@ -1,6 +1,6 @@
 #!/bin/bash
 # 容器內（fd2-rust-osxcross）：兩個 Apple 目標各編一次、lipo 成 universal、組 FD2.app、靜態檢查、zip、收據。
-# 由 build-macos.sh 呼叫。對照 Go 版 build-local-release.sh 的 macOS 段與 .github/workflows/build-macos.yml。
+# 由 build-macos.sh 呼叫。對照 Go 版 build-local-release.sh 的 macOS 段；CI 的原生版是 native-macos.sh（多跑原生自檢）。
 # Linux 上無法執行 Mach-O，收據標為 static-verified，不冒充原生自檢。
 set -euo pipefail
 # shellcheck source=inner-common.sh
