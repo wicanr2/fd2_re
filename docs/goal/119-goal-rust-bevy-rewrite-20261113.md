@@ -153,6 +153,7 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
   - Windows：release run 47638490666 的 Windows 工作（`e4810f2d`，冷編譯 23 分）在原生 Windows 自檢通過，三個反例以 1 結束，沒有動態連結 mingw 執行期 DLL。C 執行期與本機 Docker 版不同：CI 版經 `api-ms-win-crt-*` 連 UCRT，本機 mingw 版連 `msvcrt.dll`，Windows 10 以上兩者都有。
   - macOS run 47638863071（`bb8ba06e`，兩個架構各編 15 分）：靜態檢查與 `inner-macos.sh` 相同（SDK 15.5、`minos` 11.0、arm64 有簽章段、只連系統庫）。原生自檢 arm64 通過，x86_64 切片經 Rosetta 也通過，三個反例以 1 結束。這是 Rust 版第一次在 macOS 上執行。
   - 網頁版 run 47638866143（`bb8ba06e`，13 分）：`fd2_bg.wasm`、`fd2.js`、`index.html` 的 SHA-256 與本機主線建置（`f9ca1826`）相同；字型雜湊相符。資產包沒有分離素材，產物停在缺素材的阻擋畫面。
+- 完整 release run 47641915537（`34bd7b26`，手動觸發）：三平台建置與 `collect` 全部通過，publish 依設計略過。`VALIDATION.json` 的三份收據都是 `passed`、`github-actions`、原生自檢、`source_dirty` false；`SHA256SUMS.json` 記三包大小與雜湊。收據與自檢紀錄存本機 `work/r7-ci-release-34bd7b26`（不含封包本身）。
 - 第一次 release run 的 Linux 與 macOS 失敗在腳本本身，修正見 `344711e6`、`bb8ba06e`，教訓 `ci-macos-bash32-brace-before-cjk`、`ci-fresh-checkout-no-work-dir`。
 
 ### R7 網頁版：虛擬檔案系統與標題選單（RUNTIME-E1，2026-12-06）
@@ -179,8 +180,21 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 - 有 GPU 的瀏覽器沒有量幀率。軟體繪製下 1280x800 約每秒 1.5 個遊戲幀，只能證明流程。
 - 只驗證到標題選單與設定檔存讀；第 2 章以後的戰鬥、城鎮與存檔槽沒有在瀏覽器跑過。
 - 手機、觸控、全螢幕與手把在瀏覽器沒有驗證。
-- wasm 141 MB，沒有跑 `wasm-opt`；資產包 210 MB 要整包下載完才啟動。
-- 沒有接進 CI 與發行包（改 CI 要使用者同意）。
+- 資產包 210 MB（gzip 後 115 MB）要整包下載完才啟動，下載量的大頭在這裡。
+- CI 的 `build-wasm.yml` 會建網頁產物（見「R7 CI 改建 Rust 版與 Linux glibc 2.35」），三平台發行包不含網頁版。
+
+**wasm 體積（2026-12-06）**
+
+`fd2_bg.wasm` 的 141 MB 有 65 MB 是 `name` 區段（函式名稱，只用在瀏覽器的 panic 堆疊）。`tools/build_rust_wasm.sh` 改為預設以 wasm-bindgen 的 `--remove-name-section` 拿掉它，`FD2_WEB_KEEP_NAMES=1` 保留；`BUILD.json` 記 `name_section`。
+
+| 版本 | 原始大小 | gzip 後 |
+|---|---|---|
+| 含 `name` 區段 | 141.2 MB | 22.9 MB |
+| 拿掉 `name` 區段（現行） | 75.9 MB | 17.4 MB |
+| 再跑 `wasm-opt -O2`（binaryen 120） | 66.0 MB | 17.8 MB |
+| 再跑 `wasm-opt -Oz` | 48.1 MB | 17.2 MB |
+
+`wasm-opt` 壓縮後只再少 0.2 MB，卻要多 11～17 分鐘建置與一個工具鏈相依，對執行速度的影響也沒量，所以不採用。拿掉 `name` 區段後重跑 `tools/rust_web_title.sh`（收據 `work/rust-web-title-nonames`）：標題選單與桌面外殼 0 個像素不同，音訊 running、峰值 0.891，設定檔存進 `localStorage` 後重新載入讀回相同位元組，console 32 則。`fd2.js` 與拿掉前相同。
 
 ### R6 主題地圖圖集（RUNTIME-E1，2026-12-05）
 

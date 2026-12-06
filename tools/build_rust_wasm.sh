@@ -14,7 +14,8 @@
 # 用法：tools/build_rust_wasm.sh [輸出目錄]（預設 work/rust-web；只保留最後一份產物，輸出目錄既有內容會被換掉）
 # 環境變數：FD2_RUST_WEB_IMAGE（預設 fd2-rust-web:1.99.1-r1，由 tools/docker/fd2-rust-web.Dockerfile 建）、
 #   FD2_RUST_BUILD／FD2_RUST_TARGET（建置目錄，預設 work/rust-build／target）、FD2_ASSET_PACK、FD2_REMAKE_ASSETS、
-#   FD2_TTF_FONT、FD2_WEB_CPUS（預設 4）。
+#   FD2_TTF_FONT、FD2_WEB_CPUS（預設 4）、FD2_WEB_KEEP_NAMES（設 1 保留 wasm 的 name 區段，瀏覽器的 panic 堆疊才看得到
+#   函式名稱；預設拿掉，約占 wasm 的一半）。
 #
 # 邊界：容器一律 --rm、--network none、帶目前使用者 UID/GID；原始輸入唯讀掛載。
 set -euo pipefail
@@ -26,6 +27,7 @@ target="${FD2_RUST_TARGET:-target}"
 packsrc="${FD2_ASSET_PACK:-$root/remake/generated-assets/fd2-original-b97caf22}"
 assets="${FD2_REMAKE_ASSETS:-$root/remake/assets}"
 cpus="${FD2_WEB_CPUS:-4}"
+if [[ "${FD2_WEB_KEEP_NAMES:-}" == 1 ]]; then name_section=kept; bindgen_names=""; else name_section=removed; bindgen_names=--remove-name-section; fi
 out="${1:-$root/work/rust-web}"
 for d in "$packsrc" "$assets" "$build/cargo" "$root/remake-rs" "$root/tools/rust_web"; do
   test -d "$d" || { echo "找不到 $d" >&2; exit 2; }
@@ -66,7 +68,7 @@ timeout 1800s docker run "${common[@]}" --memory 4g --cpus "$cpus" \
   bash -euo pipefail -c '
     got="$(wasm-bindgen --version | cut -d" " -f2)"
     test "$got" = "'"$lock_ver"'" || { echo "wasm-bindgen 命令列 $got 不等於 Cargo.lock 的 '"$lock_ver"'" >&2; exit 4; }
-    wasm-bindgen --target web --no-typescript --out-dir /out --out-name fd2 /in/fd2.wasm'
+    wasm-bindgen --target web --no-typescript '"$bindgen_names"' --out-dir /out --out-name fd2 /in/fd2.wasm'
 
 echo "== 資產包"
 timeout 1800s docker run "${common[@]}" --memory 4g --cpus 1 \
@@ -87,6 +89,7 @@ done
   echo '{'
   echo "  \"image\": \"$image\","
   echo "  \"wasm_bindgen\": \"$lock_ver\","
+  echo "  \"name_section\": \"$name_section\","
   echo "  \"ttf_sha256\": \"$ttf_font_sha\","
   echo '  "files": {'
   first=1

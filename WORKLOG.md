@@ -6378,3 +6378,5 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 - CI 的 Windows 包經 `api-ms-win-crt-*` 連 UCRT，本機 Docker mingw 包連 `msvcrt.dll`，Windows 10 以上兩者都有。實機驗收用哪一份要記在收據裡。
 - CI 網頁版的 `fd2_bg.wasm` 與本機 `f9ca1826` 建置逐位元相同。
 - macOS run 47638863071：原生自檢 arm64 與 Rosetta 下的 x86_64 切片都通過，三個反例照預期。Linux run 47638860329、網頁版 run 47638866143 也通過。
+- 完整 release run 47641915537（`34bd7b26`）：三平台與 `collect` 通過，三份收據都是原生自檢 `passed`。#329 依驗收關閉（封包自檢、稽核、效能追蹤、截圖模式都有 Rust 入口與測試，CI 改用 Rust 的封包自檢）。
+- 網頁版 wasm 141 MB 裡 65 MB 是 `name` 區段，`build_rust_wasm.sh` 預設拿掉（76 MB，gzip 17.4 MB）。`wasm-opt -O2`／`-Oz` 在一次性容器量過，gzip 後只差 0.2 MB，不採用。標題檢查重跑通過，收據 `work/rust-web-title-nonames`。量測容器需要 apt 裝 binaryen，以 root 執行，結束時把輸出改回目前使用者並已刪除。
