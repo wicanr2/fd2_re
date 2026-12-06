@@ -4958,6 +4958,8 @@ wasm32 沒有 `std::thread`。四處在 wasm32 改成同步執行，非 wasm32 �
 
 這條路徑只有一般鍵盤輸入，沒有除錯捷徑或改檔；仍是 SwiftShader 下的 RUNTIME-E1，不是一般玩家在實體瀏覽器的驗收。
 
+受版控的紀錄是 `docs/data/ui-traces/wasm-browser-player-path-e1.json`（`tools/rust_web_battle_trace.py` 由收據目錄產生），檢查是 `tools/test_wasm_browser_player_path_receipt.py`（`python3 -I` 直接執行）。
+
 #### 仍未完成
 
 - 在有 GPU 的瀏覽器上量幀率；目前只在 SwiftShader 軟體繪製下驗證。

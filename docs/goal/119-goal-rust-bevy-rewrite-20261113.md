@@ -152,7 +152,7 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
   - Linux run 47638860329（`bb8ba06e`，14 分）：非弱需求 2.35，自檢與三個反例照預期，Debian 12、Ubuntu 22.04 自檢通過，收據 `source_dirty` false、狀態 `passed`。
   - Windows：release run 47638490666 的 Windows 工作（`e4810f2d`，冷編譯 23 分）在原生 Windows 自檢通過，三個反例以 1 結束，沒有動態連結 mingw 執行期 DLL。C 執行期與本機 Docker 版不同：CI 版經 `api-ms-win-crt-*` 連 UCRT，本機 mingw 版連 `msvcrt.dll`，Windows 10 以上兩者都有。
   - macOS run 47638863071（`bb8ba06e`，兩個架構各編 15 分）：靜態檢查與 `inner-macos.sh` 相同（SDK 15.5、`minos` 11.0、arm64 有簽章段、只連系統庫）。原生自檢 arm64 通過，x86_64 切片經 Rosetta 也通過，三個反例以 1 結束。這是 Rust 版第一次在 macOS 上執行。
-  - 網頁版 run 47638866143（`bb8ba06e`，13 分）：`fd2_bg.wasm`、`fd2.js`、`index.html` 的 SHA-256 與本機主線建置（`f9ca1826`）相同；字型雜湊相符。資產包沒有分離素材，產物停在缺素材的阻擋畫面。
+  - 網頁版 run 47638866143（`bb8ba06e`，13 分）：`fd2_bg.wasm`、`fd2.js`、`index.html` 的 SHA-256 與本機主線建置（`f9ca1826`，`fd2_bg.wasm` 為 `4fbf783d909a9512…`，本機 `BUILD.json` 留在 `work/rust-web-title-main-web/BUILD-rust-web-main-web.json`）相同；字型雜湊相符。資產包沒有分離素材，產物停在缺素材的阻擋畫面。
 - 完整 release run 47641915537（`34bd7b26`，手動觸發）：三平台建置與 `collect` 全部通過，publish 依設計略過。`VALIDATION.json` 的三份收據都是 `passed`、`github-actions`、原生自檢、`source_dirty` false；`SHA256SUMS.json` 記三包大小與雜湊。收據與自檢紀錄存本機 `work/r7-ci-release-34bd7b26`（不含封包本身）。
 - 第一次 release run 的 Linux 與 macOS 失敗在腳本本身，修正見 `344711e6`、`bb8ba06e`，教訓 `ci-macos-bash32-brace-before-cjk`、`ci-fresh-checkout-no-work-dir`。
 
@@ -190,6 +190,8 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 | console | 75 則，0 個未處理例外；錯誤只有 `favicon.ico` 的 404，警告是第一次按鍵前的 `AudioContext` 政策 |
 
 細節與按鍵統計見 `remake-rs/crates/fd2-game/PORTING.md`「網頁版第一關玩家路徑」。
+
+使用者 2026-12-06 決定以這份收據關閉 worklist #7（`wasm-web-release`）。`tools/rust_web_battle_trace.py` 把收據整理成 `docs/data/ui-traces/wasm-browser-player-path-e1.json`（輸入、節點與遊戲幀、console、`localStorage` 前後值、截圖 SHA-256；截圖含原版美術，只留本機），`tools/test_wasm_browser_player_path_receipt.py` 核對前景、非 headless、只有一般按鍵、存檔與讀回是同一份。
 
 **未完成**
 - 有 GPU 的瀏覽器沒有量幀率。軟體繪製下 1280x800 約每秒 1.5 個遊戲幀，只能證明流程。
