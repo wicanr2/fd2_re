@@ -11,7 +11,7 @@ name="$(basename "$appimage")"
 version="$(tr -d '\r\n' < "$(dirname "$0")/../../VERSION")"
 for base in debian:bookworm ubuntu:22.04; do
   tag="fd2-glibc-floor:${base/:/-}-r1"
-  echo "== $base（$tag）"
+  echo "== ${base}（${tag}）"
   docker image inspect "$base" >/dev/null 2>&1 || timeout 600s docker pull -q "$base" >/dev/null
   timeout 1200s docker build -q -t "$tag" - <<EOF >/dev/null
 FROM $base

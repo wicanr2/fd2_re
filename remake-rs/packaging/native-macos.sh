@@ -28,7 +28,7 @@ python3 "$pk/release.py" stage "$app/Contents/Resources" --platform "$platform"
 
 for arch in arm64 x86_64; do
   if [[ "$arch" == arm64 ]]; then triple=aarch64-apple-darwin; else triple=x86_64-apple-darwin; fi
-  echo "== 編譯 $triple（release，strip=symbols）"
+  echo "== 編譯 ${triple}（release，strip=symbols）"
   (cd "$root/remake-rs" && cargo rustc --offline --locked --release -p fd2-app --bin fd2 --target "$triple" \
     -- -C strip=symbols) 2>&1 | tee "$smoke/macos-$arch-cargo-build.log"
   install -m 0755 "$target_dir/$triple/release/fd2" "$work/fd2-$arch"
@@ -59,7 +59,7 @@ python3 "$pk/release.py" verify "$app/Contents/Resources" --platform "$platform"
 echo "== 靜態檢查（與 inner-macos.sh 同一組）"
 static_log="$smoke/macos-static-check.log"
 {
-  echo "MACOSX_DEPLOYMENT_TARGET=$MACOSX_DEPLOYMENT_TARGET；$(xcrun --show-sdk-version 2>/dev/null | sed 's/^/SDK /')"
+  echo "MACOSX_DEPLOYMENT_TARGET=${MACOSX_DEPLOYMENT_TARGET}；$(xcrun --show-sdk-version 2>/dev/null | sed 's/^/SDK /')"
   lipo -info "$app/Contents/MacOS/fd2"
   lipo "$app/Contents/MacOS/fd2" -verify_arch arm64 x86_64
   for arch in arm64 x86_64; do
