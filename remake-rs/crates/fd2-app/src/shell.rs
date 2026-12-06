@@ -649,7 +649,8 @@ fn drive(
     let game_frame = runner.game_frame();
     #[cfg(target_arch = "wasm32")]
     {
-        crate::web::publish_progress(&progress.0, &progress.1, game_frame);
+        let (battle, cx, cy) = runner.battle_state();
+        crate::web::publish_progress(&progress.0, &progress.1, game_frame, battle, (cx, cy));
         crate::web::poll_probe();
     }
     let lb = centered_game(w, h, shell.runner.poster_side_width());

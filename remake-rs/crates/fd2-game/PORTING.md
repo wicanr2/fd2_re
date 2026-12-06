@@ -4835,6 +4835,8 @@ wasm32 沒有 `std::thread`。四處在 wasm32 改成同步執行，非 wasm32 �
 | `tools/build_rust_wasm.sh` | 在映像內建 `fd2-app` 的 wasm32 release、跑 `wasm-bindgen --target web`、打資產包（`tools/build_asset_pak.py --with-music`，含 TTF 字型 `assets/fonts/cjk.ttc`），輸出 `index.html`、`fd2.js`、`fd2_bg.wasm`、`assets.pak` 與 `BUILD.json`（各檔大小與 SHA-256）到 `work/` 底下。指令列工具版本與 `Cargo.lock` 不同時失敗 |
 | `tools/rust_web/index.html` | 載入頁：抓資產包放進 `fd2Pak`、載入 wasm、包 `AudioContext` 建構子並在第一次輸入時 `resume()` |
 | `tools/rust_web_title.sh`、`tools/rust_web/title_check.mjs` | Playwright 映像的 headless Chromium（直接用 DevTools 協定，映像沒有 playwright 的 npm 套件）載入產物，等標題選單，截圖與桌面外殼的視窗截圖逐像素比較，收集 console 訊息；`--persist` 做存檔讀檔驗證 |
+| `tools/rust_web_battle.sh`、`tools/rust_web/battle_check.mjs` | 第一關玩家路徑：容器內以 `xvfb-run`（`docker run --init`）開完整 Chromium，確認頁面在前景，從開場只按一般鍵走到第一關可操作、移動游標、F5 存檔、重新載入、標題 LOAD 讀回。預設視窗 640x400 |
+| `tools/rust_web/lib.mjs` | 兩支檢查共用：內建 HTTP 伺服器、啟動 Chromium 與 CDP 連線、PNG 解碼與比較、按鍵與略過開場 |
 | `tools/rust_web/title-menu-1280x800.json` | 桌面參考用的 `fd2-app-script/1` 腳本（`tools/rust_r5_app_frames.sh` 執行） |
 | `tools/build_asset_pak.py` | 新增 `--with-music`（連 `music`、`music_fm`、`music_mt32` 一起打包）；沒有旗標時行為不變，Go 的 `tools/build_wasm.sh` 不受影響 |
 | `tools/rust_formats_test.sh` | 補上與其他三個測試腳本相同的環境變數（`FD2_RUST_BUILD`、`FD2_RUST_TARGET`、`FD2_*` 輸入路徑）；都沒設時行為不變 |
@@ -4860,7 +4862,7 @@ wasm32 沒有 `std::thread`。四處在 wasm32 改成同步執行，非 wasm32 �
 | 音訊 | Bevy 的音訊（cpal 的 WebAudio 後端），沒有略過。瀏覽器在第一次使用者操作之前不讓 `AudioContext` 出聲，`index.html` 在第一次按鍵、點擊或觸控時 `resume()`。出聲只以送進瀏覽器的取樣峰值與 `currentTime` 前進驗證，沒有人耳聽過 |
 | 繪製 | Bevy 外殼走 WebGL2（`webgl2` 在 `bevy` 預設功能內）。headless Chromium 沒有 GPU，走 SwiftShader 軟體繪製，每個遊戲幀的時間與視窗像素數成正比：同一段開場，320x200 每秒 30 個遊戲幀、640x400 每秒 7.5 個、1280x800 約 1.5 個。有 GPU 的瀏覽器沒有量 |
 | 視窗 | 畫布選擇器 `#fd2-canvas`，`fit_canvas_to_parent`。放大與置中與桌面外殼是同一份程式碼 |
-| 沒有 wasm-bindgen 匯出 | 工作區 `unsafe_code = "forbid"` 與 `#[wasm_bindgen]` 巨集衝突。JavaScript 與 Rust 之間用全域變數交換：`fd2Pak`（`index.html` 設資產包位元組）、`fd2Progress`、`fd2Error`、`fd2Probe`／`fd2ProbeResult`（`web.rs` 設） |
+| 沒有 wasm-bindgen 匯出 | 工作區 `unsafe_code = "forbid"` 與 `#[wasm_bindgen]` 巨集衝突。JavaScript 與 Rust 之間用全域變數交換：`fd2Pak`（`index.html` 設資產包位元組）、`fd2Progress`、`fd2Error`、`fd2Probe`／`fd2ProbeResult`（`web.rs` 設）。`fd2Progress` 是 `{phase, node, frame, battle, cursor}`：`battle` 取 `PlayerRunner::battle_state`，即 Go `battleSnapshotBlocker()` 的回傳值，空字串代表戰鬥中可操作；`cursor` 是地圖游標格 |
 
 ### KNOWN_DIFFERENCES
 
@@ -4941,10 +4943,24 @@ wasm32 沒有 `std::thread`。四處在 wasm32 改成同步執行，非 wasm32 �
 | 音訊 | 第一次按鍵後 `AudioContext` 為 `running`（44100 Hz），2 秒內 `currentTime` 前進 1.9 秒，建立 1578 個來源節點（2 秒後 1619），送進瀏覽器的取樣峰值 0.89 |
 | 存檔讀檔 | 在標題點工具列「字級」鈕，遊戲寫出 `fd2fs:.local/share/fd2_re/fd2_settings.json`（121 位元組，`font_scale` 1.1）；重新載入頁面（wasm 與資產包整個重來）後經讀取探針讀回，SHA-256 `6dd9a0e8…` 與寫入相同；另探資產包內 `pack/manifest.json`（18,503,126 位元組），SHA-256 與從 `assets.pak` 檔切出的那一段相同 |
 
+網頁版第一關玩家路徑（2026-12-06，`tools/rust_web_battle.sh work/rust-web-battle work/rust-web-battle-check-r3`，主線 `5ffdaa1a` 加上 `fd2Progress` 的 `battle`、`cursor` 兩欄）：
+
+| 項目 | 結果 |
+|---|---|
+| 瀏覽器 | Xvfb 上的完整 Chromium 141（userAgent 沒有 HeadlessChrome），SwiftShader 軟體繪製，視窗 640x400。`Page.bringToFront` 後 `visibilityState` 是 `visible`、`hasFocus()` 為真；重新載入後仍是 `visible` |
+| 開場到標題 | 載入後 4.5 秒開始播開場，按 Esc 略過，37 秒到標題選單（遊戲幀 194） |
+| 序章到第一關 | 按 Enter 選 START，序章全程按 Enter，1,568 秒後 `battle_ch01` 可操作（遊戲幀 9,089，游標 (7,14)）。序章約每秒 5.6 幀；同一份產物前一次執行 826 秒、約每秒 11 幀，兩次的差別沒有查原因 |
+| 操作 | 按右鍵，游標 (7,14) 到 (8,14) |
+| 存檔 | 按 F5 後頁面沒有重新整理（遊戲攔下瀏覽器的 F5），`localStorage` 出現 `fd2fs:.local/share/fd2_re/fd2_save.json`，134,777 位元組，節點 `battle_ch01`，戰場快照版本 1、游標 (8,14) |
+| 讀回 | 先換到 `about:blank` 再重新載入，Esc 略過開場，標題按下、Enter 進選槽畫面，Enter 讀第 1 槽。回到 `battle_ch01` 可操作，游標 (8,14)；讀取探針經虛擬檔案系統讀到的存檔與 F5 寫入的 SHA-256 相同 |
+| 畫面 | 存檔前與讀回後兩張截圖單位位置、游標格與地形資訊相同；12,592 個像素不同，是單位待機動畫的畫格與讀回後底部的「已讀檔（槽位 1：battle_ch01）」訊息。屬相近狀態，不是逐像素比較 |
+| 輸入與 console | 共按鍵 2,523 次（Enter 2,480、Esc 40、右、下、F5 各 1）；console 75 則、0 個未處理例外，錯誤是三次 `favicon.ico` 的 404，警告是第一次按鍵前 BGM 不能播放的 `AudioContext` 政策（46 則）。本項不檢查音訊，音訊見上方標題驗證 |
+
+這條路徑只有一般鍵盤輸入，沒有除錯捷徑或改檔；仍是 SwiftShader 下的 RUNTIME-E1，不是一般玩家在實體瀏覽器的驗收。
+
 #### 仍未完成
 
-- 在有 GPU 的瀏覽器上量幀率；本次只在 SwiftShader 軟體繪製下驗證。
-- 第 2 章以後在瀏覽器遊玩（戰鬥、城鎮、存檔槽、讀檔）沒有驗證；本次只驗證到標題選單與設定檔存讀。
+- 在有 GPU 的瀏覽器上量幀率；目前只在 SwiftShader 軟體繪製下驗證。
+- 第一關之後在瀏覽器遊玩（戰鬥結束、城鎮、存檔槽的其他用法）沒有驗證；目前驗證到標題選單、設定檔存讀，以及第一關的快速存檔與標題讀檔。
 - 手機與觸控、全螢幕、手把在瀏覽器的行為沒有驗證。
-- 沒有跑 `wasm-opt`，wasm 141 MB。
 - `PORTING.json` 的 `excluded_go_files` 沒有重產（`web-porting-json`）。

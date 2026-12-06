@@ -25,7 +25,8 @@
 //      鍵名與編碼同 Go 網頁版（remake/web/index.html 的 writableFS：fd2fs:<路徑>，base64）。
 //   2. 載入 fd2.js／fd2_bg.wasm；wasm 的 main 自動執行，進入 Bevy 外殼。
 //
-// 網頁讀得到的狀態：globalThis.fd2Progress（{phase, node, frame}；phase "menu" 是標題選單）、
+// 網頁讀得到的狀態：globalThis.fd2Progress（{phase, node, frame, battle, cursor}；phase "menu" 是標題選單，
+// battle 空字串代表戰鬥中可操作，cursor 是地圖游標格）、
 // globalThis.fd2Error（失敗訊息）、globalThis.fd2Audio（AudioContext 清單）。這些只給網頁與驗證腳本看。
 
 const status = document.getElementById("status");

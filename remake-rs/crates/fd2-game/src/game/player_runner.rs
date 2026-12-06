@@ -270,4 +270,10 @@ impl PlayerRunner {
         let node = self.game.camp.as_ref().map(|c| c.node_id()).unwrap_or_default();
         (self.game.title_phase.clone(), node)
     }
+
+    /// 診斷用：戰場能不能接受玩家操作與地圖游標格。第一項是 Go `battleSnapshotBlocker()` 的回傳值，空字串代表
+    /// 戰鬥中可操作（F5 會附戰場快照）；不在戰鬥節點時是 `"no battle"` 或 `"not a battle node"`。
+    pub fn battle_state(&self) -> (&'static str, i64, i64) {
+        (self.game.battle_snapshot_blocker(), self.game.cur_x, self.game.cur_y)
+    }
 }

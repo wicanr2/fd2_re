@@ -163,7 +163,7 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 - 檔案：正式程式碼的讀寫走 `fd2_formats::vfs`。桌面直接重新匯出 `std::fs`；wasm32 從資產包讀，寫入進可寫層並同步存進 `localStorage`，鍵名與 base64 格式與 Go 網頁版（`remake/web/index.html`）相同，同一個瀏覽器來源的存檔互通。
 - 時間與行程編號走 `fd2_formats::platform`，wasm32 用 `web-time`。
 - 執行緒：HD 主題載入、開場預取與 HD 地形、戰鬥主題解碼在 wasm32 改成同步執行，載入期間畫面不動；桌面路徑不變。
-- 工具：`tools/build_rust_wasm.sh`（映像 `fd2-rust-web:1.99.1-r1`）建 wasm、跑 wasm-bindgen、打資產包；`tools/rust_web_title.sh` 用 headless Chromium 檢查標題選單、音訊與存讀檔。
+- 工具：`tools/build_rust_wasm.sh`（映像 `fd2-rust-web:1.99.1-r1`）建 wasm、跑 wasm-bindgen、打資產包；`tools/rust_web_title.sh` 用 headless Chromium 檢查標題選單、音訊與存讀檔；`tools/rust_web_battle.sh` 在 Xvfb 上開完整 Chromium，從開場走到第一關、存檔、重新載入並讀回。
 
 **驗證**
 主線 `f9ca1826`：三個 crate 與 fd2-game 測試、設施、30 章重播、截圖比對與視窗測試都與 `04fe80aa` 相同。網頁版（SwiftShader 軟體繪製）：
@@ -176,9 +176,24 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 | 存讀檔 | 工具列「字級」寫出的設定檔（121 位元組）進 `localStorage`，重新載入頁面後讀回相同位元組 |
 | console | 32 則，沒有錯誤 |
 
+**第一關玩家路徑（2026-12-06）**
+
+`fd2Progress` 多兩欄：`battle` 是 Go `battleSnapshotBlocker()` 的回傳值，空字串代表戰鬥中可操作；`cursor` 是地圖游標格。`tools/rust_web_battle.sh work/rust-web-battle work/rust-web-battle-check-r3`（主線 `5ffdaa1a` 加上這兩欄）在 Xvfb 上的完整 Chromium 141、視窗 640x400 執行，全程只送一般鍵盤輸入：
+
+| 項目 | 結果 |
+|---|---|
+| 前景 | `Page.bringToFront` 後 `visibilityState` 是 `visible`、`hasFocus()` 為真，userAgent 沒有 HeadlessChrome |
+| 到第一關 | Esc 略過開場，37 秒到標題；START 後序章按 Enter，1,568 秒後 `battle_ch01` 可操作（遊戲幀 9,089）。前一次執行同一段 826 秒，兩次的速度差沒有查原因 |
+| 操作與存檔 | 右鍵把游標從 (7,14) 移到 (8,14)；F5 沒有觸發瀏覽器的重新整理，存檔 134,777 位元組進 `localStorage`，節點 `battle_ch01`，戰場快照游標 (8,14) |
+| 讀回 | 重新載入頁面，標題 LOAD 讀第 1 槽，回到 `battle_ch01` 可操作、游標 (8,14)；經虛擬檔案系統讀到的存檔與寫入的 SHA-256 相同 |
+| 畫面 | 存檔前與讀回後單位位置、游標與地形資訊相同；不同的 12,592 個像素是單位待機動畫的畫格與「已讀檔」訊息，屬相近狀態 |
+| console | 75 則，0 個未處理例外；錯誤只有 `favicon.ico` 的 404，警告是第一次按鍵前的 `AudioContext` 政策 |
+
+細節與按鍵統計見 `remake-rs/crates/fd2-game/PORTING.md`「網頁版第一關玩家路徑」。
+
 **未完成**
 - 有 GPU 的瀏覽器沒有量幀率。軟體繪製下 1280x800 約每秒 1.5 個遊戲幀，只能證明流程。
-- 只驗證到標題選單與設定檔存讀；第 2 章以後的戰鬥、城鎮與存檔槽沒有在瀏覽器跑過。
+- 驗證到標題選單、設定檔存讀，以及第一關的快速存檔與標題讀檔；第一關之後的戰鬥、城鎮與存檔槽其他用法沒有在瀏覽器跑過。
 - 手機、觸控、全螢幕與手把在瀏覽器沒有驗證。
 - 資產包 210 MB（gzip 後 115 MB）要整包下載完才啟動，下載量的大頭在這裡。
 - CI 的 `build-wasm.yml` 會建網頁產物（見「R7 CI 改建 Rust 版與 Linux glibc 2.35」），三平台發行包不含網頁版。

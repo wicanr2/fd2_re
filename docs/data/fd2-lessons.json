@@ -6230,6 +6230,36 @@
         ],
         "pattern": "readlink -f"
       }
+    },
+    {
+      "id": "docker-xvfb-run-needs-init",
+      "area": "工具鏈",
+      "date": "2026-12-06",
+      "rule": "容器的入口命令是 `xvfb-run` 時，`docker run` 要加 `--init`。xvfb-run 靠 Xvfb 送來的 USR1 得知畫面就緒，它當 PID 1 時收不到這個訊號，會一直等，裡面的程式根本不會啟動；外表看起來只是跑得很慢。",
+      "why": "2026-12-06 網頁版第一關檢查第一次執行，容器跑了三分鐘只有 xvfb-run 與 Xvfb 兩個程序，node 沒有啟動，紀錄停在第一行。",
+      "evidence": "tools/rust_web_battle.sh",
+      "guard": {
+        "kind": "present",
+        "paths": [
+          "tools/rust_web_battle.sh"
+        ],
+        "pattern": "docker run --rm --init"
+      }
+    },
+    {
+      "id": "browser-slow-frame-key-hold",
+      "area": "重製端",
+      "date": "2026-12-06",
+      "rule": "在軟體繪製的瀏覽器裡驅動遊戲時，按鍵要按住超過一個顯示幀：遊戲每幀才取樣一次按鍵狀態，按下與放開落在同一幀之間就看不到。只認「剛按下」的選單鍵可以按久（1.5 秒以上），不會重複。略過開場要用下一個畫面不當成確認的鍵（標題選單不理 Escape，空白鍵會選到 START）。",
+      "why": "2026-12-06 網頁版第一關檢查重新載入後，標題選單只有每秒約 2 幀，按住 400 毫秒的「下」沒有被看到，接著的 Enter 選了 START 而不是 LOAD。",
+      "evidence": "tools/rust_web/battle_check.mjs",
+      "guard": {
+        "kind": "present",
+        "paths": [
+          "tools/rust_web/battle_check.mjs"
+        ],
+        "pattern": "skipToMenu\\(\"重新載入後標題選單\", timeoutSec, KEYS\\.Escape\\)"
+      }
     }
   ]
 }
