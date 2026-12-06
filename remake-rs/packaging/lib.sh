@@ -13,7 +13,8 @@ set -euo pipefail
 packaging_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 root="$(cd "$packaging_dir/../.." && pwd -P)"
 version="$(tr -d '\r\n' < "$root/VERSION")"
-build_root="$(readlink -f "${FD2_RUST_BUILD:-$root/work/rust-build}")"
+# readlink -m：CI 的新工作區還沒有 work/，-f 在中間目錄不存在時會失敗（set -e 下無聲中止）。
+build_root="$(readlink -m "${FD2_RUST_BUILD:-$root/work/rust-build}")"
 target_name="${FD2_RUST_TARGET:-target}"
 dist="$packaging_dir/dist"
 out_root="$dist/$version"
