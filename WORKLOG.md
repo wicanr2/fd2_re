@@ -6413,3 +6413,8 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 - 比較工具 `tools/fd2_abbr_physical_compare.py` 加上鏈開始時的記錄比對（攻守雙方以外的 x、y、`+5`）。同一次原版執行：修正前 10 段有記錄差異，修正後 0 段；第 7、8、11 段變成每張索引像素全等。收據 `docs/data/ui-traces/ai-acted-bit7-ch02-20261207.json`。
 - 第一次跑比較時暫存腳本把輸出目錄建在 repo 根目錄（`compare-r2-prefix/`），已確認是空目錄並刪除。
 - 驗證：`tools/rust_game_test.sh` 1190 項通過（含 fmt、clippy）；30 章重播 `work/rust-parity-all-bit7` 全數通過，每章狀態、檢查點數與最後存檔 SHA-256 都與 `work/rust-parity-all-335b` 相同；第 2 章 r2 重播 `work/abbr/ch02-rust-r3` 通過。
+
+## 2026-12-07 FDOTHER #64 同步私人素材庫
+
+- 使用者同意後，把本機分離包 `remake/generated-assets/fd2-original-b97caf22` 的 `sfx/FDOTHER_064/`（`resource.json` 與 6 個 OGG）和 `manifest.json` 複製到 `fd2-assets-private/packs/fd2-original-b97caf22/`。複製前確認私人庫仍為 private、兩邊只差這 7 檔與 manifest 的對應條目，逐檔 SHA-256 與 manifest 相符；複製後兩邊 `diff -rq` 一致。
+- 私人庫提交 `4ed8eb721f04beeb5eed3381125692a4e2c72db4`，本機與遠端 HEAD 相同。新 manifest SHA-256 `2ce1a39d2bc7e283aff5984dfa93730fc6dc28e5095de1ba28550e7c497eadd3`。
