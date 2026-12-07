@@ -1,0 +1,35 @@
+# #335 r2：第2章建構槽 slot0 的 0x53AF9 以 tools/fd2_slot_system_option.py 設成 1（系統選單「戰鬥演出」關閉後存檔的狀態）。
+# 正常 LOAD、出戰；第一、二回合只把記錄 0 沿北側石板路往西移動後待機（不攻擊），其餘不行動，每回合 END，
+# 讓敵方物理攻擊記錄 0 並由它反擊，兩段都走 0x1548E 簡略鏈。r1 的敵人只打 camp 1 村民，沒有反擊。章內零注入。
+{"key":"","steps":20000000,"repeat":8}
+{"key":"down","steps":3000000}
+{"key":"enter","steps":20000000}
+{"key":"","steps":20000000,"repeat":6}
+{"key":"enter","steps":20000000}
+{"await_ui":"town","steps":2000000,"max":80}
+{"mark":"town_loaded","steps":1000000}
+{"key":"left","steps":10000000}
+{"key":"","steps":2000000,"repeat":2}
+{"key":"left","steps":10000000}
+{"key":"","steps":2000000,"repeat":2}
+{"key":"enter","steps":20000000}
+{"key":"","steps":10000000,"repeat":14}
+{"mark":"departure_prompt","steps":1000000}
+{"key":"enter","steps":20000000}
+{"await":"enemy_alive>=1","steps":2000000,"max":200}
+{"await_ui":"cursor","steps":2000000,"max":180}
+{"mark":"battle_start","steps":1000000}
+{"move_unit":{"from_index":0,"to_any":[[16,14],[17,14],[17,15],[18,15]]},"steps":2000000}
+{"sweep_round":true,"max_units":0,"stop_on_auto_end":true,"steps":2000000}
+{"await":"round>=2","steps":2000000,"max":600,"abort_if":"ally_alive==0"}
+{"await_ui":"cursor","steps":2000000,"max":600}
+{"mark":"round2","steps":1000000}
+{"move_unit":{"from_index":0,"to_any":[[13,14],[13,15],[14,15],[12,14],[14,14]]},"steps":2000000}
+{"sweep_round":true,"max_units":0,"stop_on_auto_end":true,"steps":2000000}
+{"await":"round>=3","steps":2000000,"max":600,"abort_if":"ally_alive==0"}
+{"await_ui":"cursor","steps":2000000,"max":600}
+{"mark":"round3","steps":1000000}
+{"sweep_round":true,"max_units":0,"stop_on_auto_end":true,"steps":2000000}
+{"await":"round>=4","steps":2000000,"max":600,"abort_if":"ally_alive==0"}
+{"await_ui":"cursor","steps":2000000,"max":600}
+{"mark":"round4","steps":1000000}

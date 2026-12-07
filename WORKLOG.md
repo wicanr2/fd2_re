@@ -6394,3 +6394,13 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 - #315 的前提不成立，使用者改要 Rust 設定：能力設定「敵人強度」頁加「敵方施法與道具得經驗」，預設關。打開時，敵方指令 0～22、26、27 與敵方道具把同一筆寫入端累加量照玩家規則發給施術的敵人。原版道具分支在清零前都有寫入端：回復型走 `0x211A4` → `0x1C916`，20／24 型在 `0x20FCB`、21 型經 `0x2111A` 都走 `0x1C75E` → `0x1C81F`。依原版算式，攻擊法術與傷害道具只在守方 `+7 >= 0x44` 時累加，敵人打我方通常是 0。`main.rs` 的 `+5` 寫入條件顯示 AI 回合可能替 `+6 == 2` 的單位行動，發放入口因此加上 `ActionExperienceSource` 區分控制器，AI 路徑只發給敵方。#315 的內文與驗收已照此改寫。
 - 指令經驗除數的 30 章重播跑到第 7 章時開始改 #315 的 Rust 程式；重播每章都重新編譯即時掛載的 `remake-rs`，第 8 章起混進新程式，於是停掉重播與自己的容器，等兩項都完成後重跑。前 7 章結果與參考相同，但不採用。新教訓 `rust-parity-replay-compiles-live-source`。
 - 驗證：`tools/rust_rules_test.sh` 662 項、`tools/rust_game_test.sh` 1177 項通過（含 fmt、clippy）。兩項修改完成後的 30 章重播 `work/rust-parity-all-enemy-exp` 全部通過，章節、狀態、檢查點數與存檔 SHA-256 四欄和 `work/rust-parity-all-main-web` 完全相同；設定預設關，重播的玩家路徑沒有受除數影響的存檔差異。
+
+## 2026-12-07 #335 敵方物理簡略演出
+
+- 原版鏈：`byte_53AF9` 非零時 `0x1548E` 在 `0x154F5` 分支走 `0x11CAC(0)`、`0x1EB05` 開框、`0x1E7F6` 血條、`0x134E4`、`0x1E856` 揮擊、反擊前 `0x1E611`、`0x15627` 收尾。證據 `docs/data/ida/fd2_ai_abbreviated_physical_20261207.json`（IDA 9.4），規格在 56「2026-12-07 #335 敵方物理簡略演出」。FDOTHER #64（6 個子樣本）加進分離音效 `sfx/FDOTHER_064`。
+- Rust：新模組 `native_ai_abbreviated_physical`，兩條敵方物理入口（一般 `0x1548E`、模式 11）在戰鬥演出關閉時進來。前提檢查、候選狀態預演、預算整段畫面都在交易前；任一不成立就失敗即關閉，不改用完整演出。規則層加 `NativePhysicalStrikeRule::Abbreviated` 與 `native_equipped_weapon_record_byte0`。
+- 原版同狀態比對：`tools/fd2_slot_system_option.py` 把第 2 章建構槽 slot 0 的 `0x53AF9` 改成 1（章節後設資料 +7，校驗和重算）。r1 計畫的敵人只打村民，沒有反擊，Rust 重播對 r1 通過（5 段）。r2 讓記錄 0 前兩回合移到石板路，原版 12 段簡略鏈中 7 段帶反擊，在 `j___delay`（`0x375B2`）入口取畫面。收據 `docs/data/ui-traces/ai-abbreviated-physical-ch02-20261207.json`：12 段 `delay` 畫面張數全等，第 0 段主攻加反擊 68 張逐像素與 DAC 全等；第 7、8、11 段只有底圖差異；其餘 8 段的演出層差異只在攻守雙方所在格與下一格。
+- 底圖差異的來源：對拍重播不同步原版 BIOS tick（單位走路影格、`0xE0..0xEF` 色盤循環相位），以及敵方只移動不攻擊後的 `+5` bit7。原版記錄 12 在 step 755363684 移動後為 0x80、畫成灰色；Rust `finish_successful_unit_action` 只替我方設 bit7。後者是 #335 範圍外的既有缺口，尚未開 issue。
+- 過程中的兩個錯：r2 第三段在交易後失敗即關閉，因為預演 clone 的 `State` 共用重播的 `0x1E54A` 成長擲骰佇列（`Arc`），預演先吃掉一筆。改成預演不帶觀察者，比對只看兩段揮擊與反擊有無。比較工具起初張數對不上，是 oracle 的 `captureFrame` 略過與上一張相同的畫面；工具改照同一規則合併 Rust 畫面，收尾那張只在 `0x15627` 之後 2000 步內出現才算。新教訓 `dry-run-must-not-call-stateful-observers`、`oracle-frame-eip-dedupes-identical-frames`。
+- 驗證：`tools/rust_formats_test.sh` 438 項、`tools/rust_rules_test.sh` 665 項、`tools/rust_game_test.sh` 1189 項通過（含 fmt、clippy），第 2 章對 r1、r2 的重播通過。30 章重播 `work/rust-parity-all-335b` 全部通過，章節、狀態、檢查點數與存檔 SHA-256 和實作前的 `work/rust-parity-all-335` 相同（重播使用預設設定，戰鬥演出開啟，不經過簡略鏈）。所有容器都以 `--rm` 執行。暫存 `work/abbr/`（原版 run、Rust dump、比較報告）保留到下一輪。
+- FDOTHER #64 尚未同步到私人素材庫，等使用者同意。

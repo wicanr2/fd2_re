@@ -409,6 +409,10 @@ pub struct Game {
     pub(crate) native_ai_idle_recovery: Option<NativeAIIdleRecoveryJob>,
     /// 0x1A30B two-pass indexed owner
     pub(crate) native_end_turn_recovery: Option<NativeEndTurnRecoveryJob>,
+    /// #335 關閉戰鬥演出時的敵方物理簡略鏈（0x1EB05／0x1E856／0x1E611）
+    pub(crate) native_ai_abbreviated_physical: Option<NativeAIAbbreviatedPhysicalJob>,
+    /// 簡略鏈素材（FDOTHER #5 血條 cell、FDOTHER #64 音效庫），第一次使用時載入
+    pub(crate) native_ai_abbreviated_physical_assets: Option<Arc<NativeAIAbbreviatedPhysicalAssets>>,
     /// FD2_ENDING_PREFIX 或來源約束 campaign ending；缺原始資料時走明示 fallback
     pub(crate) native_ending: Option<NativeEndingPreview>,
     /// 可重播的呈現時鐘；nil時使用正常wall-clock。
@@ -7381,6 +7385,17 @@ impl Game {
         actor: Option<UnitIdx>,
         target: Option<UnitIdx>,
     ) -> Result<battle::NativePhysicalAttackResult> {
+        self.resolve_physical_attack_with_rule(actor, target, battle::NativePhysicalStrikeRule::Full)
+    }
+
+    /// 同 [`Game::resolve_physical_attack_full`]，揮擊次數照 `rule`（#335 簡略鏈 `0x1E856` 上限 2 擊）。
+    /// Rust 新增，Go 沒有對應。
+    pub(crate) fn resolve_physical_attack_with_rule(
+        &mut self,
+        actor: Option<UnitIdx>,
+        target: Option<UnitIdx>,
+        rule: battle::NativePhysicalStrikeRule,
+    ) -> Result<battle::NativePhysicalAttackResult> {
         let (Some(actor_idx), Some(target_idx)) = (actor, target) else {
             return Err(game_err!("physical attack context unavailable"));
         };
@@ -7396,7 +7411,7 @@ impl Game {
         let initial_acted_bit = st.units[actor_idx].native_record_byte5 & 0x80;
         let death_before = capture_native_action_death_flags(st, &[actor, target]);
         let rng = self.rng.as_mut().map(|rng| rng as &mut dyn battle::GoRand);
-        let result = st.attack_native_physical_with_experience(actor, target, self.native_rng_state, rng)?;
+        let result = st.attack_native_physical_with_experience_rule(actor, target, self.native_rng_state, rng, rule)?;
         self.queue_native_action_death_presentation(&death_before);
         // 純結算先標行動完成，正式 UI 則由 0x13512 的既有尾端 owner 發布 bit7。
         // 保留入口位元直到死亡事件／掉落對話結束，避免 delay 期間重繪提前變灰。
@@ -8101,6 +8116,10 @@ impl Game {
             self.step_native_ai_idle_recovery();
             return self.shot_termination();
         }
+        if self.native_ai_abbreviated_physical.is_some() {
+            self.step_native_ai_abbreviated_physical();
+            return self.shot_termination();
+        }
         if self.native_ch20_sky_key.is_some() {
             // Go `main.go:8558`。
             self.step_native_ch20_sky_key();
@@ -8293,6 +8312,7 @@ impl Game {
             || self.native_modifier_presentation.is_some()
             || self.native_ai_command_modifier.is_some()
             || self.native_ai_item_presentation.is_some()
+            || self.native_ai_abbreviated_physical.is_some()
             || self.native_cmd0_presentation.is_some()
             || self.native_cmd1_presentation.is_some()
             || self.native_cmd2_presentation.is_some()
@@ -9206,6 +9226,15 @@ impl Game {
                 self.load_err = "native AI 0x13fd4 presentation unavailable".to_string();
                 self.ai_busy = false;
                 debug_print(screen, "native AI 0x13fd4 presentation unavailable");
+            }
+            self.draw_capture_shot_point(screen);
+            return;
+        }
+        if self.native_ai_abbreviated_physical.is_some() {
+            screen.fill(BLACK);
+            if !self.draw_native_ai_abbreviated_physical(screen) {
+                self.cancel_native_ai_abbreviated_physical("native abbreviated physical: Draw unavailable");
+                debug_print(screen, "native abbreviated physical: Draw unavailable");
             }
             self.draw_capture_shot_point(screen);
             return;
@@ -11706,6 +11735,7 @@ impl Game {
             || self.walk.is_some()
             || self.atk.is_some()
             || self.native_ai_idle_recovery.is_some()
+            || self.native_ai_abbreviated_physical.is_some()
             || self.native_end_turn_recovery.is_some()
             || self.native_heal_presentation.is_some()
             || self.native_modifier_presentation.is_some()
@@ -11889,6 +11919,17 @@ impl Game {
             self.ai_step_finish(plan);
             return;
         };
+        if !self.current_native_system_options().full_presentation_enabled() {
+            // #335：0x53AF9 非零時 0x1548E 不進 0x28A6C，走簡略鏈。
+            let finish_plan = Arc::clone(plan);
+            self.execute_native_ai_abbreviated_physical(
+                u,
+                tgt,
+                plan.path.len(),
+                Box::new(move |g: &mut Game| g.ai_step_finish(&finish_plan)),
+            );
+            return;
+        }
         let st = self.st.as_ref().unwrap();
         let (unit, target_unit) = (&st.units[u], &st.units[tgt]);
         let nm = if target_unit.name.is_empty() { target_unit.cls_name.clone() } else { target_unit.name.clone() };

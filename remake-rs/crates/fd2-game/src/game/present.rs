@@ -55,6 +55,7 @@ pub(crate) enum PresentOwner {
     NativeFieldEvent61,
     NativeEndTurnRecovery,
     NativeAIIdleRecovery,
+    NativeAIAbbreviatedPhysical,
     AttackScene,
     Map,
 }
@@ -385,6 +386,13 @@ impl Game {
                 self.ai_busy = false;
             }
             return PresentOwner::NativeAIIdleRecovery;
+        }
+        if self.native_ai_abbreviated_physical.is_some() {
+            // #335：與 Draw 的分支相同，畫面或 DAC 不完整時停下，不執行續行。
+            if !self.acknowledge_native_ai_abbreviated_physical() {
+                self.cancel_native_ai_abbreviated_physical("native abbreviated physical: Draw unavailable");
+            }
+            return PresentOwner::NativeAIAbbreviatedPhysical;
         }
         if self.atk.is_some() {
             self.acknowledge_battle_scene();

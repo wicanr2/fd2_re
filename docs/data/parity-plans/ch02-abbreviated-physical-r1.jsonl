@@ -1,0 +1,32 @@
+# #335：第2章建構槽 slot0 的 0x53AF9 以 tools/fd2_slot_system_option.py 設成 1（系統選單「戰鬥演出」關閉後存檔的狀態）。
+# 正常 LOAD、出戰；我方全員不行動，每回合只 END，讓敵方物理攻擊與反擊走 0x1548E 簡略鏈。章內零注入。
+{"key":"","steps":20000000,"repeat":8}
+{"key":"down","steps":3000000}
+{"key":"enter","steps":20000000}
+{"key":"","steps":20000000,"repeat":6}
+{"key":"enter","steps":20000000}
+{"await_ui":"town","steps":2000000,"max":80}
+{"mark":"town_loaded","steps":1000000}
+{"key":"left","steps":10000000}
+{"key":"","steps":2000000,"repeat":2}
+{"key":"left","steps":10000000}
+{"key":"","steps":2000000,"repeat":2}
+{"key":"enter","steps":20000000}
+{"key":"","steps":10000000,"repeat":14}
+{"mark":"departure_prompt","steps":1000000}
+{"key":"enter","steps":20000000}
+{"await":"enemy_alive>=1","steps":2000000,"max":200}
+{"await_ui":"cursor","steps":2000000,"max":180}
+{"mark":"battle_start","steps":1000000}
+{"sweep_round":true,"max_units":0,"stop_on_auto_end":true,"steps":2000000}
+{"await":"round>=2","steps":2000000,"max":600,"abort_if":"ally_alive==0"}
+{"await_ui":"cursor","steps":2000000,"max":600}
+{"mark":"round2","steps":1000000}
+{"sweep_round":true,"max_units":0,"stop_on_auto_end":true,"steps":2000000}
+{"await":"round>=3","steps":2000000,"max":600,"abort_if":"ally_alive==0"}
+{"await_ui":"cursor","steps":2000000,"max":600}
+{"mark":"round3","steps":1000000}
+{"sweep_round":true,"max_units":0,"stop_on_auto_end":true,"steps":2000000}
+{"await":"round>=4","steps":2000000,"max":600,"abort_if":"ally_alive==0"}
+{"await_ui":"cursor","steps":2000000,"max":600}
+{"mark":"round4","steps":1000000}

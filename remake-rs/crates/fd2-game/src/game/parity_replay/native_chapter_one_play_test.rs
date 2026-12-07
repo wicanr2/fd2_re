@@ -211,8 +211,52 @@ pub(crate) fn ch01_blockers(g: &Game) -> String {
 ///
 /// R5 階段 3：三處改照 Go 呼叫 [`Game::draw`]（R4 時繪圖還沒移植，呼叫的是只做狀態改寫的呈現回報
 /// `acknowledge_present`）；畫到每次新建的暫存畫布，像素不用。
+/// 簡略演出 dump 附帶的時序狀態：與原版 oracle 畫面記錄的 `map_runtime`（0x53C07／0x53C0B 單位影格、
+/// 0x539F4 地形相位、0x53A40／0x53A04 二值鎖存、0x046C BIOS tick）與單位 `+5`／`+3` 對照用。
+fn abbr_dump_start_state(g: &Game) -> serde_json::Value {
+    let (tick, tick_ok) = g.native_map_clock.current();
+    let Some(st) = g.st.as_ref() else {
+        return serde_json::json!({"clock_tick": tick, "clock_ok": tick_ok});
+    };
+    let units: Vec<_> = st
+        .units
+        .iter()
+        .enumerate()
+        .map(|(i, u)| {
+            serde_json::json!({
+                "index": i, "x": u.x, "y": u.y, "hp": u.hp, "byte5": u.native_record_byte5,
+                "pose": u.native_map_presentation.pose,
+            })
+        })
+        .collect();
+    serde_json::json!({
+        "clock_tick": tick,
+        "clock_ok": tick_ok,
+        "palette_phase": g.native_fdother_palette_phase,
+        "palette_tick": g.native_fdother_palette_tick,
+        "cycle": st.native_map_cycle_state,
+        "terrain_phase": st.native_terrain_phase_state,
+        "terrain_flip": st.native_terrain_flip_state,
+        "unit_shift": st.native_unit_pixel_shift_state,
+        "units": units,
+    })
+}
+
 pub(crate) fn ack_presents(g: &mut Game) {
+    // #335：關閉戰鬥演出時的敵方物理簡略鏈。`FD2_PARITY_ABBR_DUMP` 設定時，第一次呈現前把整段預算畫面
+    // 寫到 `<目錄>/abbr-NN/`，供 tools/fd2_abbr_physical_compare.py 與原版逐 delay 畫面比對。
+    if let Some(job) = g.native_ai_abbreviated_physical.as_ref()
+        && job.tick == 0
+        && !job.drawn
+        && let Some(root) = std::env::var_os("FD2_PARITY_ABBR_DUMP")
+    {
+        let root = std::path::PathBuf::from(root);
+        let n = std::fs::read_dir(&root).map(|d| d.count()).unwrap_or(0);
+        let units = g.st.as_ref().map(|st| st.units.as_slice()).unwrap_or_default();
+        job.write_dump(&root.join(format!("abbr-{n:02}")), units, abbr_dump_start_state(g)).expect("寫出簡略演出畫面");
+    }
     if g.native_town_departure.is_some()
+        || g.native_ai_abbreviated_physical.is_some()
         || g.native_ai_item_presentation.is_some()
         || g.native_cmd0_presentation.is_some()
         || g.native_cmd5_presentation.is_some()

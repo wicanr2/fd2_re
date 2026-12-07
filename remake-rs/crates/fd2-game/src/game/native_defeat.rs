@@ -153,6 +153,7 @@ impl Game {
         (self.ai_phase_clear_bit7_pending, self.ai_phase_selector0_pending) = (false, false);
         (self.ai_phase_selector0_sweep_pend, self.ai_ally_phase_pending) = (false, false);
         (self.native_ai_action_plan, self.native_ai_idle_recovery, self.native_end_turn_recovery) = (None, None, None);
+        self.native_ai_abbreviated_physical = None;
         self.pending_death_programs.clear();
         self.death_program_running = false;
         (self.death_program_killer, self.death_program_dead) = (None, None);

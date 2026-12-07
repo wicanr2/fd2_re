@@ -20,6 +20,7 @@ pub(super) fn separated_sound_count(resource: i64) -> Option<i64> {
         50 | 51 => 5,
         52 => 6,
         53 => 4,
+        64 => 6,
         77 => 4,
         78 => 1,
         80 => 16,

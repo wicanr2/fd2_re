@@ -113,6 +113,24 @@ impl State {
         (NativePhysicalWeapon { effect: i64::from(row[9]), param: i64::from(row[10]), reach: i64::from(row[11]) }, true)
     }
 
+    /// 揮擊者裝備武器 record（`0x4E56C` 的 0x17 位元組列）的 `+0`。簡略鏈 `0x1E98C` 以它查
+    /// `off_61955` 的命中特效序列（`0x1B83D(揮擊者,0)` → `0x1B722` → `0x4E56C`）；見
+    /// `docs/data/ida/fd2_ai_abbreviated_physical_20261207.json` 的 hit-effect。沒有裝備武器或拿不到
+    /// 物品列時回 `None`。Rust 新增，Go 沒有對應。
+    pub fn native_equipped_weapon_record_byte0(&self, u: Option<UnitIdx>) -> Option<u8> {
+        let unit = u.map(|i| &self.units[i]);
+        let (slot, ok) = native_equipped_weapon_slot(unit);
+        if !ok {
+            return None;
+        }
+        let item = unit?.inventory[slot as usize];
+        let offset = native_item_effect_row_offset(item).ok()?;
+        if offset < 0 || offset + NATIVE_ITEM_EFFECT_ROW_SIZE > self.native_future_item_rows.len() as i64 {
+            return None;
+        }
+        Some(self.native_future_item_rows[offset as usize])
+    }
+
     /// buildNativePhysicalRoll 組出一次擲骰的輸入。
     ///
     /// Go：`native_physical_attack.go:106`，`func (s *State) buildNativePhysicalRoll(a, d *Unit, rngState uint16) NativePhysicalRoll`
@@ -150,17 +168,26 @@ impl State {
     /// 一輪擲一次 `sub_29F72` 並把傷害寫回；武器 record `+9`＝3 會再多一輪，但只多一次
     /// （原版的 `v40` 旗標）。每一輪都重讀守方當下的 HP，所以第二擊打的是已扣血的目標。
     ///
+    /// `rule` 是 [`NativePhysicalStrikeRule::Abbreviated`] 時改照簡略鏈 `0x1E856`：武器 `+9`＝3 或
+    /// 開頭 3% 擲中都把次數設成 2，不再多加，所以兩者同時成立時只揮 2 次（完整演出是 3 次）。
+    /// 兩種規則都只在開頭擲一次 3%，每擊的 `0x1ECC7`／`0x29F72` 算式與擲骰順序相同。
+    ///
     /// Go：`native_physical_attack.go:128`，`func (s *State) nativePhysicalExchange(a, d *Unit, rngState uint16) ([]NativePhysicalStrike, uint16, error)`
+    /// Go 沒有 `rule`（凍結版只有完整演出）。
     /// 所有權：`a`、`d` 是 `self.units` 的索引（Go 傳 `*Unit`）。
     pub(crate) fn native_physical_exchange(
         &mut self,
         a: Option<UnitIdx>,
         d: Option<UnitIdx>,
         rng_state: u16,
+        rule: NativePhysicalStrikeRule,
     ) -> Result<(Vec<NativePhysicalStrike>, u16)> {
         let di = d.expect("守方不可為 nil");
+        // 0x1E86B..0x1E8B6：簡略鏈先看武器 +9，再擲 3%；武器查詢不耗亂數，所以擲骰位置與完整演出相同。
+        let abbreviated_extra =
+            rule == NativePhysicalStrikeRule::Abbreviated && self.native_equipped_weapon(a).0.effect == 3;
         let mut rng = fd2_formats::native_rng::native_rng_step(rng_state);
-        let mut budget = if i64::from(rng) % 100 < 3 { 2 } else { 1 };
+        let mut budget = if abbreviated_extra || i64::from(rng) % 100 < 3 { 2 } else { 1 };
         let mut strikes = Vec::with_capacity(2);
         let mut extra_used = false;
         while budget > 0 {
@@ -195,7 +222,7 @@ impl State {
                 // 0x29B4C cmp [esp+0x58],0 → 把次數歸零：守方倒下就不再揮。
                 break;
             }
-            if !extra_used && roll.extra {
+            if rule == NativePhysicalStrikeRule::Full && !extra_used && roll.extra {
                 extra_used = true;
                 budget += 1;
             }
@@ -251,7 +278,7 @@ impl State {
             return Ok(false);
         }
         let mut candidate = self.clone();
-        candidate.native_physical_exchange(Some(actor), Some(target), rng_state)?;
+        candidate.native_physical_exchange(Some(actor), Some(target), rng_state, NativePhysicalStrikeRule::Full)?;
         Ok(candidate.native_physical_counterattack_eligible(Some(actor), Some(target)))
     }
 
@@ -269,10 +296,15 @@ impl State {
         rng_state: u16,
         rng: &mut dyn GoRand,
     ) -> Result<NativePhysicalAttackResult> {
-        self.attack_native_physical_inner(a, d, rng_state, rng, None)
+        self.attack_native_physical_inner(a, d, rng_state, rng, None, NativePhysicalStrikeRule::Full)
     }
 
+    /// `rule` 是 [`NativePhysicalStrikeRule::Abbreviated`] 時，攻方沒有裝備武器就在改動任何狀態前拒絕：
+    /// 簡略鏈 `0x1E856`／`0x1E98C` 不檢查 `0x1B83D` 的 -1，原版會以記錄 `+9` 當物品 ID 讀表，重製端不重現。
+    /// 反擊方一定有武器（`0x1F0DC` 已檢查）。
+    ///
     /// Go：`native_physical_attack.go:202`，`func (s *State) attackNativePhysical( a, d *Unit, rngState uint16, rng *rand.Rand, nativeEXP *nativePhysicalExperiencePlan, ) (NativePhysicalAttackResult, error)`
+    /// Go 沒有 `rule`。
     /// 所有權：`a`、`d` 是 `self.units` 的索引（Go 傳 `*Unit`）。
     pub(crate) fn attack_native_physical_inner(
         &mut self,
@@ -281,15 +313,19 @@ impl State {
         rng_state: u16,
         rng: &mut dyn GoRand,
         native_exp: Option<&NativePhysicalExperiencePlan>,
+        rule: NativePhysicalStrikeRule,
     ) -> Result<NativePhysicalAttackResult> {
         let ai = a.expect("攻方不可為 nil");
         let di = d.expect("守方不可為 nil");
+        if rule == NativePhysicalStrikeRule::Abbreviated && !self.native_equipped_weapon(a).1 {
+            return Err(battle_err!("native abbreviated physical: actor has no equipped weapon for 0x1E856"));
+        }
         self.units[ai].acted = true;
         if native_exp.is_some() && self.units[ai].has_native_record_byte5 {
             self.units[ai].native_record_byte5 |= 0x80;
         }
 
-        let (strikes, next) = self.native_physical_exchange(a, d, rng_state)?;
+        let (strikes, next) = self.native_physical_exchange(a, d, rng_state, rule)?;
         let mut result = NativePhysicalAttackResult { attack_strikes: strikes, rng_state: next, ..Default::default() };
         result.attack = summarize_native_strikes(&result.attack_strikes);
 
@@ -304,7 +340,7 @@ impl State {
 
         let attacker = &self.units[ai];
         if native_counterattack_eligible(attacker.x, attacker.y, self.counterattack_defender(d)) {
-            let (counter_strikes, next) = self.native_physical_exchange(d, a, result.rng_state)?;
+            let (counter_strikes, next) = self.native_physical_exchange(d, a, result.rng_state, rule)?;
             let counter = summarize_native_strikes(&counter_strikes);
             result.counter = Some(counter.clone());
             result.counter_strikes = counter_strikes;
@@ -441,6 +477,19 @@ impl State {
         rng_state: u16,
         rng: Option<&mut dyn GoRand>,
     ) -> Result<NativePhysicalAttackResult> {
+        self.attack_native_physical_with_experience_rule(actor, target, rng_state, rng, NativePhysicalStrikeRule::Full)
+    }
+
+    /// 同 [`State::attack_native_physical_with_experience`]，揮擊次數照 `rule`。敵方物理 `0x1548E` 在
+    /// `byte_53AF9` 非零時走簡略鏈，傳 [`NativePhysicalStrikeRule::Abbreviated`]。
+    pub fn attack_native_physical_with_experience_rule(
+        &mut self,
+        actor: Option<UnitIdx>,
+        target: Option<UnitIdx>,
+        rng_state: u16,
+        rng: Option<&mut dyn GoRand>,
+        rule: NativePhysicalStrikeRule,
+    ) -> Result<NativePhysicalAttackResult> {
         let Some(rng) = rng else {
             return Err(battle_err!("native physical attack: state or RNG unavailable"));
         };
@@ -448,11 +497,21 @@ impl State {
             return Err(battle_err!("native physical attack: actor or target unavailable"));
         };
         if !self.units[actor_idx].has_native_record_byte6 {
-            return self.attack_native_physical_inner(actor, target, rng_state, rng, None);
+            return self.attack_native_physical_inner(actor, target, rng_state, rng, None, rule);
         }
         let plan = plan_native_physical_experience(actor.map(|i| &self.units[i]), target.map(|i| &self.units[i]))?;
-        self.attack_native_physical_inner(actor, target, rng_state, rng, Some(&plan))
+        self.attack_native_physical_inner(actor, target, rng_state, rng, Some(&plan), rule)
     }
+}
+
+/// 物理交鋒的揮擊次數規則。完整演出 `0x28A6C` 的每段交鋒走 `0x2939D`；敵方物理 `0x1548E` 在
+/// `byte_53AF9` 非零（系統選單關閉戰鬥演出）時走簡略鏈 `0x1E856`。兩者只差在武器 `+9`＝3 加上 3% 連擊
+/// 時的次數（3 對 2）。證據：`docs/data/ida/fd2_ai_abbreviated_physical_20261207.json` 的 strike-loop。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum NativePhysicalStrikeRule {
+    #[default]
+    Full,
+    Abbreviated,
 }
 
 /// nativeClassCritPctTable 是 FD2.EXE 0x5239B 的 24 個職業暴擊率（索引 = record

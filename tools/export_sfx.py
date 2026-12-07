@@ -15,6 +15,8 @@ FDOTHER.DAT 資源 #31 是巢狀 `LLLLLL` 容器(見 docs/knowledge-base/36-sfx-
 由 `0x2A6BD→0x26152/0x26795/0x274B0` 證實的 actor／handler 音效資源，`#95` 是 0x32999
 第 1 次呈現直接使用的固定資源；`#91..#94` 是 commands32..35 的
 `0x27FC9` 共用 indexed owner 音效資源（見 docs/knowledge-base/36），
+`#64` 是關閉戰鬥演出時 `0x1A7BD` 載入、`0x1E98C` 依武器特效序列播放的音效庫
+（見 docs/data/ida/fd2_ai_abbreviated_physical_20261207.json）。
 用同一個巢狀 LLLLLL 解包邏輯,輸出到 remake/assets/sfx/battle_<資源號>_<子序>.wav。
 
 用法:
@@ -53,7 +55,7 @@ SEPARATED_SOURCE_SIZE = 3382481
 SEPARATED_SOURCE_MD5 = "22f56e5027edc7c766ad34ca4e5aca93"
 SEPARATED_SOURCE_SHA256 = "a81b13493725fb70e750c4d9e0dce4e1b57d0df312c4ad4157e6d45171b13bce"
 SEPARATED_TOP_RESOURCE_COUNT = 104
-SEPARATED_RESOURCES = (31, 48, 49, 50, 51, 52, 53, 77, 78, 80, 82, 83, 84, 85, 86, 87, 88, 90, 91, 92, 93, 94, 95)
+SEPARATED_RESOURCES = (31, 48, 49, 50, 51, 52, 53, 64, 77, 78, 80, 82, 83, 84, 85, 86, 87, 88, 90, 91, 92, 93, 94, 95)
 # 值為巢狀 container 的非空 sample 數；directory 另有一筆 0-byte 尾哨兵。
 SEPARATED_SAMPLE_COUNTS = {
     31: 13,
@@ -63,6 +65,7 @@ SEPARATED_SAMPLE_COUNTS = {
     51: 5,
     52: 6,
     53: 4,
+    64: 6,
     77: 4,
     78: 1,
     80: 16,
@@ -317,6 +320,8 @@ def export_separated_pack(source: Path, output: Path) -> list[Path]:
                         "cue_evidence": (
                             "physical_2939d_raw_descriptor"
                             if resource in (48, 49, 51, 52)
+                            else "abbreviated_physical_1e98c_sequence"
+                            if resource == 64
                             else
                             "title_sub_1f894_selector"
                             if resource == 77
@@ -333,7 +338,7 @@ def export_separated_pack(source: Path, output: Path) -> list[Path]:
                             if resource in (48, 49, 51, 52)
                             else
                             "confirmed"
-                            if resource in (77, 78)
+                            if resource in (64, 77, 78)
                             else "strong_inference"
                             if (resource == 50 and subresource not in (1, 4))
                             or (resource == 53 and subresource in (0, 1))

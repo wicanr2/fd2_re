@@ -95,6 +95,18 @@ impl Game {
             self.ai_busy = false;
             return;
         };
+        if !self.current_native_system_options().full_presentation_enabled() {
+            // #335：0x53AF9 非零時 0x1548E 不進 0x28A6C，走簡略鏈。
+            let path_len = plan.path.len();
+            self.execute_native_ai_abbreviated_physical(
+                actor,
+                target,
+                path_len,
+                Box::new(move |g: &mut Game| g.finish_successful_unit_action(Some(actor), Some(after))),
+            );
+            return;
+        }
+        let st = self.st.as_ref().unwrap();
         let (a_fig, t_fig) = (st.units[actor].battle_fig, st.units[target].battle_fig);
         if let Err(err) = self.ensure_native_attack_presentation(a_fig, t_fig) {
             self.load_err =

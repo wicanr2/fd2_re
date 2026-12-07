@@ -86,6 +86,7 @@ impl Game {
             || self.banner_t > 0
             || self.native_ch22_reload.is_some()
             || self.native_ch23_loop.is_some()
+            || self.native_ai_abbreviated_physical.is_some()
         {
             return "presentation";
         }
@@ -238,6 +239,7 @@ impl Game {
         self.native_turn_staging = None;
         self.native_field_event61 = None;
         self.native_ai_idle_recovery = None;
+        self.native_ai_abbreviated_physical = None;
         self.native_unit_present = None;
         (self.battle_event, self.battle_event_delay) = (None, 0);
         (self.atk, self.walk) = (None, None);

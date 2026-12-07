@@ -7,6 +7,7 @@
 # 建構槽與原版執行目錄唯讀掛載；建構槽在輸出目錄另存可寫複本（測試本身負責）。
 # 環境變數：FD2_ASSET_PACK／FD2_REMAKE_ASSETS／FD2_RUST_BUILD／FD2_RUST_TARGET 同 tools/rust_game_test.sh；
 #   FD2_PARITY_AI_DIAGNOSTICS 原樣傳給測試。
+#   FD2_PARITY_ABBR_DUMP=1 時，敵方物理簡略演出（#335）的預算畫面寫到 <輸出目錄>/abbr/abbr-NN/。
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd -P)"
 source "$root/tools/rust_ttf_font.sh"
@@ -38,6 +39,12 @@ done
 slot_dir="$out/slot"
 mkdir -p "$out/rust" "$slot_dir" "$build/$target"
 rm -f "$out/rust/"*
+abbr_env=()
+if [ "${FD2_PARITY_ABBR_DUMP:-}" = 1 ]; then
+  rm -rf "$out/abbr"
+  mkdir -p "$out/abbr"
+  abbr_env=(-e FD2_PARITY_ABBR_DUMP=/abbr --mount "type=bind,source=$out/abbr,target=/abbr")
+fi
 cp "$slot_file" "$slot_dir/FD2.SAV"
 echo "建構槽 SHA-256 $(sha256sum "$slot_dir/FD2.SAV" | cut -c1-64)"
 
@@ -58,7 +65,7 @@ timeout 3600s docker run --rm --network none --memory 6g --cpus 4 --pids-limit 1
   -e FD2_ASSET_PACK=/pack -e FD2_REMAKE_ASSETS=/assets \
   -e FD2_PARITY_CHAPTER="$chapter" -e FD2_PARITY_SLOT=/slot/FD2.SAV -e FD2_PARITY_ORACLE_RUN=/oracle \
   -e FD2_PARITY_OUT=/parity-out -e FD2_PARITY_ENTRY=load -e FD2_PARITY_CAPTURE_FRAMES=0 \
-  -e FD2_PARITY_AI_DIAGNOSTICS="${FD2_PARITY_AI_DIAGNOSTICS:-}" \
+  -e FD2_PARITY_AI_DIAGNOSTICS="${FD2_PARITY_AI_DIAGNOSTICS:-}" "${abbr_env[@]}" \
   --mount "type=bind,source=$slot_dir,target=/slot,readonly" \
   --mount "type=bind,source=$oracle,target=/oracle,readonly" \
   --mount "type=bind,source=$out/rust,target=/parity-out" \

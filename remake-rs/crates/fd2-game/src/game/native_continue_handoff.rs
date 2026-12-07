@@ -447,6 +447,7 @@ impl Game {
         self.native_turn_staging = None;
         self.native_field_event61 = None;
         self.native_ai_idle_recovery = None;
+        self.native_ai_abbreviated_physical = None;
         (self.battle_event, self.battle_event_delay) = (None, 0);
         (self.atk, self.walk) = (None, None);
         (self.sel, self.reach) = (None, BTreeMap::new());

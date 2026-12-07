@@ -233,7 +233,7 @@ fn native_exchange_stops_when_defender_falls() {
             continue;
         }
         s.units[a].hp = 1;
-        let (strikes, _) = s.native_physical_exchange(Some(d), Some(a), state).unwrap();
+        let (strikes, _) = s.native_physical_exchange(Some(d), Some(a), state, NativePhysicalStrikeRule::Full).unwrap();
         assert!(
             strikes.len() == 1 && strikes[0].defender_hp == 0,
             "state={state:#x} strikes={strikes:?}：守方倒下後仍揮了第二擊"
@@ -242,6 +242,90 @@ fn native_exchange_stops_when_defender_falls() {
         break;
     }
     assert!(found, "找不到二連擊的起始狀態");
+}
+
+/// #335：簡略鏈 `0x1E856` 的揮擊次數。武器 +9＝3 與開頭 3% 都把次數設成 2，不相加；完整演出
+/// `0x2939D` 是 3% 先決定 1 或 2 次，效果 3 再多一次。每一擊的擲骰與傷害兩邊相同。
+#[test]
+fn abbreviated_strike_count_caps_effect3_plus_three_percent_at_two() {
+    let (mut s, a, d) = native_counter_experience_pair();
+    // 由我方（守方，帶武器 1）揮擊；敵方 HP 拉高，確保打不倒。
+    (s.units[a].hp, s.units[a].max_hp) = (9999, 9999);
+    let effect = NATIVE_ITEM_EFFECT_ROW_SIZE as usize + 9;
+    let mut seen = [false; 4];
+    for state in 0..=0xFFFFu16 {
+        let three_percent = i64::from(native_rng_step(state)) % 100 < 3;
+        for (weapon_effect, case) in [(3u8, 0usize), (0, 2)] {
+            let case = case + usize::from(three_percent);
+            if seen[case] {
+                continue;
+            }
+            s.native_future_item_rows[effect] = weapon_effect;
+            let mut full = s.clone();
+            let (full_strikes, _) =
+                full.native_physical_exchange(Some(d), Some(a), state, NativePhysicalStrikeRule::Full).unwrap();
+            let mut short = s.clone();
+            let (short_strikes, short_rng) =
+                short.native_physical_exchange(Some(d), Some(a), state, NativePhysicalStrikeRule::Abbreviated).unwrap();
+            let (want_full, want_short) = match (weapon_effect, three_percent) {
+                (3, true) => (3, 2),
+                (3, false) | (0, true) => (2, 2),
+                _ => (1, 1),
+            };
+            assert_eq!(
+                (full_strikes.len(), short_strikes.len()),
+                (want_full, want_short),
+                "state={state:#x} effect={weapon_effect} 3%={three_percent}"
+            );
+            assert_eq!(short_strikes[..], full_strikes[..want_short], "state={state:#x}：每擊擲骰應與完整演出相同");
+            assert_eq!(short_rng, short_strikes.last().unwrap().roll.rng_state, "結束時的亂數是最後一擊之後的值");
+            seen[case] = true;
+        }
+        if seen.iter().all(|&x| x) {
+            break;
+        }
+    }
+    assert!(seen.iter().all(|&x| x), "四種組合沒有全部抽到：{seen:?}");
+}
+
+/// #335：簡略鏈不檢查 `0x1B83D` 的 -1，攻方沒有裝備武器時在改動任何狀態前拒絕。
+#[test]
+fn abbreviated_physical_rejects_actor_without_weapon_before_mutation() {
+    let (mut s, a, d) = native_counter_experience_pair();
+    assert!(!s.native_equipped_weapon(Some(a)).1, "測試前提：敵方攻方沒有武器");
+    let before = s.clone();
+    let got = s.attack_native_physical_with_experience_rule(
+        Some(a),
+        Some(d),
+        0x1234,
+        Some(&mut GoMathRand::new(1)),
+        NativePhysicalStrikeRule::Abbreviated,
+    );
+    assert!(got.is_err(), "沒有武器卻結算了：{got:?}");
+    assert!(s.units == before.units, "拒絕前改動了單位");
+    // 完整演出照舊允許（武器效果當 0）。
+    assert!(
+        s.attack_native_physical_with_experience_rule(
+            Some(a),
+            Some(d),
+            0x1234,
+            Some(&mut GoMathRand::new(1)),
+            NativePhysicalStrikeRule::Full,
+        )
+        .is_ok()
+    );
+}
+
+/// #335：`0x1E98C` 查 `off_61955` 用的武器 record `+0`。沒有武器或物品列不夠長時回 None。
+#[test]
+fn equipped_weapon_record_byte0_reads_row_plus_zero() {
+    let (mut s, a, d) = native_counter_experience_pair();
+    s.native_future_item_rows[NATIVE_ITEM_EFFECT_ROW_SIZE as usize] = 13;
+    assert_eq!(s.native_equipped_weapon_record_byte0(Some(d)), Some(13));
+    assert_eq!(s.native_equipped_weapon_record_byte0(Some(a)), None, "敵方攻方沒有武器");
+    assert_eq!(s.native_equipped_weapon_record_byte0(None), None);
+    s.native_future_item_rows.truncate(NATIVE_ITEM_EFFECT_ROW_SIZE as usize + 5);
+    assert_eq!(s.native_equipped_weapon_record_byte0(Some(d)), None, "物品列不完整");
 }
 
 /// Go：`TestNativePhysicalAttackThenMovementRecordsRemainSerializable`

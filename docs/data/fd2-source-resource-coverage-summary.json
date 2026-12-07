@@ -3,13 +3,13 @@
   "kind": "fd2_source_resource_coverage_summary",
   "pack_id": "fd2-original-b97caf22",
   "manifest_schema_version": 2,
-  "manifest_sha256": "1da52e497f09486216c57eb7f630b9df4974bef0702fe15fe2aa26f1212e405e",
+  "manifest_sha256": "2ce1a39d2bc7e283aff5984dfa93730fc6dc28e5095de1ba28550e7c497eadd3",
   "total_resources": 1005,
   "dispositions": {
-    "standardized": 905,
+    "standardized": 906,
     "confirmed_empty": 11,
     "blocked": 0,
-    "unknown": 89
+    "unknown": 88
   },
   "sources": [
     {
@@ -177,10 +177,10 @@
       "source_file": "FDOTHER.DAT",
       "total": 104,
       "dispositions": {
-        "standardized": 98,
+        "standardized": 99,
         "confirmed_empty": 1,
         "blocked": 0,
-        "unknown": 5
+        "unknown": 4
       },
       "confirmed_empty_resources": [
         103
@@ -188,7 +188,6 @@
       "blocked_resources": [],
       "unknown_resources": [
         47,
-        64,
         81,
         89,
         96

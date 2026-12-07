@@ -24,6 +24,7 @@ impl Game {
             || self.native_modifier_presentation.is_some()
             || self.native_ai_command_modifier.is_some()
             || self.native_ai_item_presentation.is_some()
+            || self.native_ai_abbreviated_physical.is_some()
             || self.native_cmd0_presentation.is_some()
             || self.native_cmd1_presentation.is_some()
             || self.native_cmd2_presentation.is_some()

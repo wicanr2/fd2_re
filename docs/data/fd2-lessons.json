@@ -6290,6 +6290,36 @@
         ],
         "pattern": "remake-rs,target=/src"
       }
+    },
+    {
+      "id": "oracle-frame-eip-dedupes-identical-frames",
+      "area": "對拍",
+      "date": "2026-12-07",
+      "rule": "dosgolem oracle 的 FRAME_EIP 擷取只在索引像素與上一張存下的畫面不同時存檔（captureFrame 的 sum == frameLast）。把 FRAME_EIP 畫面當成「每次進入位址一張」來數 delay 或步驟時，重製端要套同一規則：與前一張相同的畫面併入前一張，第一張則與擷取窗口前原版最後一張比。",
+      "why": "2026-12-07 #335 以 FRAME_EIP=0x375B2（j___delay）擷取簡略演出，原版每段都比 Rust 少一張；開框第 5、6 格畫面相同，0x15627 收尾的 0x134E4 只改姿勢不重畫，兩次都被 oracle 略過。比較工具照同一規則合併後，12 段張數全等。",
+      "evidence": "tools/fd2_abbr_physical_compare.py",
+      "guard": {
+        "kind": "present",
+        "paths": [
+          "tools/fd2_abbr_physical_compare.py"
+        ],
+        "pattern": "sum == frameLast"
+      }
+    },
+    {
+      "id": "dry-run-must-not-call-stateful-observers",
+      "area": "重製端",
+      "date": "2026-12-07",
+      "rule": "為了先排好畫面而在 clone 的戰場狀態上預演結算時，先拿掉會前進內部游標的觀察者（native_growth_roll_observer 等對拍注入佇列）。Callback 是 Arc，clone State 不會複製佇列；預演吃掉一筆，正式結算就拿到下一筆。預演與正式結算只比對畫面實際用到的欄位。",
+      "why": "2026-12-07 #335 第 2 章 r2 重播的第三段簡略鏈在交易後失敗即關閉（resolution differs from the prepared presentation）：預演呼叫了重播的 0x1E54A 成長擲骰佇列，正式結算的升級結果因此不同。",
+      "evidence": "remake-rs/crates/fd2-game/src/game/native_ai_abbreviated_physical.rs",
+      "guard": {
+        "kind": "present",
+        "paths": [
+          "remake-rs/crates/fd2-game/src/game/native_ai_abbreviated_physical.rs"
+        ],
+        "pattern": "candidate.native_growth_roll_observer = None"
+      }
     }
   ]
 }
