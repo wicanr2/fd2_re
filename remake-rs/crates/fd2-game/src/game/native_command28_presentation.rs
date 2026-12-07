@@ -120,10 +120,7 @@ impl Game {
         then: Box<dyn FnOnce(&mut Game, Vec<battle::NativeCommand24Damage>) + Send>,
     ) -> Result<()> {
         let actor = self.st.as_ref().and_then(|st| st.units.get(actor_index)).cloned();
-        let ok = self.current_native_system_options().full_presentation_enabled()
-            && self.m.is_some()
-            && self.rng.is_some()
-            && self.native_ui_palette.len() == 256;
+        let ok = self.m.is_some() && self.rng.is_some() && self.native_ui_palette.len() == 256;
         let (true, Some(actor), Some(confirmed)) = (ok, actor, confirmed) else {
             return Err(game_err!("native command28 proven selector19 context unavailable"));
         };

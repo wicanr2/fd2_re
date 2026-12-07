@@ -33,9 +33,6 @@ impl Game {
         transaction: Box<dyn FnMut(&mut Game) -> Result<()> + Send>,
         then: Box<dyn FnOnce(&mut Game) + Send>,
     ) -> Result<()> {
-        if !self.current_native_system_options().full_presentation_enabled() {
-            return Err(game_err!("native abbreviated presentation owner unavailable"));
-        }
         let valid_command = (17..=23).contains(&command_id) || (25..=27).contains(&command_id);
         if self.st.is_none() || !valid_command {
             return Err(game_err!("native command modifier presentation context unavailable"));

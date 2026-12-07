@@ -81,8 +81,7 @@ pub(crate) struct NativeCommandHealPresentationJob {
 
 impl Game {
     pub(crate) fn execute_native_ai_command_heal(&mut self, action: &battle::AIPlan) -> Result<()> {
-        if !self.current_native_system_options().full_presentation_enabled() || self.native_heal_presentation.is_some()
-        {
+        if self.native_heal_presentation.is_some() {
             return Err(game_err!("原版回復指令演出不可用"));
         }
         let state = self.st.as_ref().ok_or_else(|| game_err!("回復指令缺少戰場"))?;
@@ -124,8 +123,7 @@ impl Game {
         ai_origin: Option<battle::Cell>,
         then: Box<dyn FnOnce(&mut Game, Vec<battle::NativeCommandHealResult>) + Send>,
     ) -> Result<()> {
-        if !self.current_native_system_options().full_presentation_enabled() || self.native_heal_presentation.is_some()
-        {
+        if self.native_heal_presentation.is_some() {
             return Err(game_err!("原版回復指令演出不可用"));
         }
         let front = fdother::build_native_command_heal_presentation_schedule(id).map_err(|err| game_err!("{err}"))?;

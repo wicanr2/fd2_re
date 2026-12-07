@@ -1232,6 +1232,8 @@ command30 producer，也不構成缺少AI executor的交付阻擋。
 
 2026-12-07 AI 行動收尾的 `+5` bit7（`RE-CLOSED`；Rust `RUNTIME-E1`）：`0x13A9F` 除了入口 `0x13ACA` 的 `+5 & 5` 與模式 8 的 `0x13D9A` 兩個返回臂，其餘 19 個跳入點都落到 `0x13E5A` 合流，由 `0x13E80` 呼叫 `0x13512` 設 `+5 |= 0x80`；`0x1548E` 的 `0x15627` 收尾（含 `0x1E292` 升級對話）在它之前。三個 AI 掃描迴圈以 `+5 & 0x81` 入場；入口 `+5 & 5` 的 bit2 沒有單位記錄寫入端，第 2～30 章原版戰場記錄也沒出現過（強推論，Rust 不另加檢查）。固定 EXE、IDA 9.4 線性位址、原始 bytes、重跑命令與第 2 章記錄 12 只移動就變 `0x80` 的原版觀察見[證據](../data/ida/fd2_ai_join_acted_bit7_20261207.json)。Rust `finish_successful_unit_action` 對 AI 行動者在升級對話之後設 bit7，我方維持在升級對話之前；物理結算 `resolve_physical_attack_with_rule` 對 AI 行動者也保留入口值，反擊升級對話期間攻擊者不提早變灰；同一次原版執行的 12 段簡略鏈開始時記錄全等，30 章重播結果不變，見[收據](../data/ui-traces/ai-acted-bit7-ch02-20261207.json)與 56「2026-12-07 AI 行動收尾的 +5 bit7」。
 
+2026-12-07 系統設定 `0x53AF9` 的讀取端（`RE-CLOSED`；Rust `RUNTIME-E1` 單元測試）：全執行檔 11 處直接參照，IDA 9.4 資料 xref 與 LE fixup 逐筆一致。戰鬥中只有敵方指令 `0x15311`（ID<10 時以值選 `0x2A6BD` 或 `funcs_1541F[ID]`）與敵方物理 `0x1548E` 讀它；玩家指令 `0x1CFF0`、玩家物理 `0x18890`、敵方 ID>=10 與敵方道具 `0x20C6F` 都不讀。Rust 移除玩家指令、敵方 ID>=10 與敵方道具 owner 上的設定閘門，設定關閉時玩家指令不再無法施放；敵方 ID 0..9 改走的 `funcs_1541F[0..9]`（`0x21206..0x214AD`）尚未解碼，在 `execute_native_ai_action` 入口失敗即關閉。Go 版凍結，保留舊閘門。全部參照、`0x1CFF0`／`0x15311` 原始 bytes 與 `0x51D01` 表見[證據](../data/ida/fd2_system_option_53af9_readers_20261207.json)，規格見 56「2026-12-07 系統設定 0x53AF9 的讀取端」。
+
 2026-11-01 第67組來源盤點僅閉合資料形狀與有界搜尋，身份仍未知。33圖1887原始出場列與轉職目標未提供綁定；立即數67的ACTING／runtime slot與PIT埠不作FDICON身份證據。同號DATO067為龍形，不配用於藍髮人形。固定EXE、IDA9.4線性位址、原名／bytes／分級及使用者原小圖面容例外見[來源盤點](../data/ida/fd2_static67_source_audit_20261101.json)，重跑入口為[IDA工具](../../tools/ida_probe_fd2_static67.py)。不宣稱原版全程未使用；後續只有新出場或角色綁定證據才續查身份，不因美術已接線就升格角色語意。
 
 2026-10-16 第28章入口前沿重新核對：既有64-slot E1斷言包含尚未啟動的groups1..5，

@@ -295,9 +295,6 @@ impl Game {
         else {
             return Err(game_err!("native AI item damage presentation context unavailable"));
         };
-        if !self.current_native_system_options().full_presentation_enabled() {
-            return Err(game_err!("native AI item indexed presentation unavailable"));
-        }
         if self.native_ai_item_presentation.is_some() || self.atk.is_some() || self.indexed_transition.is_some() {
             return Err(game_err!("native AI item presentation already active"));
         }
@@ -525,9 +522,6 @@ impl Game {
         }) else {
             return Err(game_err!("native AI item type21 presentation context unavailable"));
         };
-        if !self.current_native_system_options().full_presentation_enabled() {
-            return Err(game_err!("native AI item indexed presentation unavailable"));
-        }
         if self.native_ai_item_presentation.is_some() || self.atk.is_some() || self.indexed_transition.is_some() {
             return Err(game_err!("native AI item presentation already active"));
         }

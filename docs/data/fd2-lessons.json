@@ -6335,6 +6335,21 @@
         ],
         "pattern": "if !player_actor && ai_busy"
       }
+    },
+    {
+      "id": "global-option-gate-only-where-original-reads-it",
+      "area": "逆向證據",
+      "date": "2026-12-07",
+      "rule": "重製端要用原版全域設定（例如 0x53AF9）擋某條路徑之前，先用 IDA 資料 xref 與 LE fixup 列出該位址的全部直接參照，只在原版實際讀它的函式路徑上加閘門。證據檔裡「某某演出讀此 gate」這類籠統說法，要寫出是哪個函式、哪個條件，不能讓後人把玩家與敵方路徑混為一談。",
+      "why": "2026-12-07 列 0x53AF9 的讀取端：全執行檔只有 11 處參照，玩家指令 0x1CFF0 不讀，敵方指令 0x15311 也只在 ID<10 讀。舊證據寫「command／AI presentation 都讀此 gate」，Rust 與 Go 因此在 21 個玩家與敵方 owner 上都加了閘門，戰鬥演出設定關閉時玩家法術無法施放。",
+      "evidence": "docs/data/ida/fd2_system_option_53af9_readers_20261207.json",
+      "guard": {
+        "kind": "present",
+        "paths": [
+          "remake-rs/crates/fd2-game/src/game/main.rs"
+        ],
+        "pattern": "戰鬥演出關閉時走 funcs_1541F 簡略入口"
+      }
     }
   ]
 }

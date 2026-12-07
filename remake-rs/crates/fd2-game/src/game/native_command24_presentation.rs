@@ -154,9 +154,6 @@ impl Game {
         target_index: Option<UnitIdx>,
         then: Box<dyn FnOnce(&mut Game, Vec<battle::NativeCommand24Damage>) + Send>,
     ) -> Result<()> {
-        if !self.current_native_system_options().full_presentation_enabled() {
-            return Err(game_err!("native abbreviated presentation owner unavailable"));
-        }
         let busy = self.native_derived_strike_presentation_busy();
         let units = self.st.as_ref().map(|st| &st.units);
         let (Some(units), Some(target_index), false, true) = (units, target_index, busy, self.rng.is_some()) else {

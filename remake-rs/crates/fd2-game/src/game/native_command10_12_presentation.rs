@@ -115,8 +115,7 @@ impl Game {
         then: Box<dyn FnOnce(&mut Game, Vec<battle::NativeCommandDamageResult>) + Send>,
     ) -> Result<()> {
         let actor = self.st.as_ref().and_then(|st| st.units.get(actor_index)).cloned();
-        let (true, Some(actor), true, false, false) = (
-            self.current_native_system_options().full_presentation_enabled(),
+        let (Some(actor), true, false, false) = (
             actor,
             confirmed.is_some() || cursor.is_some(),
             self.native_cmd1012.is_some(),

@@ -64,8 +64,7 @@ impl Game {
     ///
     /// Go：`native_command9_ai_presentation.go:53`，`func (g *Game) startNativeCommand9AIPresentation(...)`
     pub(crate) fn execute_native_ai_command9(&mut self, action: &battle::AIPlan) -> Result<()> {
-        if !self.current_native_system_options().full_presentation_enabled()
-            || self.native_cmd9_ai_presentation.is_some()
+        if self.native_cmd9_ai_presentation.is_some()
             || self.native_command_scene.is_none()
             || self.native_command_palette_flash.is_none()
         {

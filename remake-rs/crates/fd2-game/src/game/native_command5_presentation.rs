@@ -93,8 +93,7 @@ impl Game {
         ai_origin: Option<battle::Cell>,
         then: NativeCommandDamageThen,
     ) -> Result<NativeCommand5PresentationJob> {
-        if !self.current_native_system_options().full_presentation_enabled() || self.native_cmd5_presentation.is_some()
-        {
+        if self.native_cmd5_presentation.is_some() {
             return Err(game_err!("指令 {id} 的原版演出不可用"));
         }
         let state = self.st.as_ref().ok_or_else(|| game_err!("指令缺少戰場"))?;

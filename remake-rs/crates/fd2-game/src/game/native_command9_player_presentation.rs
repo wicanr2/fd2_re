@@ -65,9 +65,7 @@ impl Game {
         confirmed: Option<UnitIdx>,
         then: Box<dyn FnOnce(&mut Game, Vec<battle::NativeCommandDamageResult>) + Send>,
     ) -> Result<()> {
-        let (true, true, Some(confirmed)) =
-            (self.current_native_system_options().full_presentation_enabled(), self.st.is_some(), confirmed)
-        else {
+        let (true, Some(confirmed)) = (self.st.is_some(), confirmed) else {
             return Err(game_err!("native command9 player presentation context unavailable"));
         };
         if self.native_cmd9_player.is_some()

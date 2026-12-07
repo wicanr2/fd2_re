@@ -64,9 +64,7 @@ impl Game {
         then: Box<dyn FnOnce(&mut Game, battle::NativeCompoundCommand33Result) + Send>,
     ) -> Result<()> {
         let actor = self.st.as_ref().and_then(|st| st.units.get(actor_index)).cloned();
-        let (true, Some(actor), Some(confirmed)) =
-            (self.current_native_system_options().full_presentation_enabled(), actor, confirmed)
-        else {
+        let (Some(actor), Some(confirmed)) = (actor, confirmed) else {
             return Err(game_err!("native command33 presentation context unavailable"));
         };
         self.require_separated_command_sounds(92, &[1])?;

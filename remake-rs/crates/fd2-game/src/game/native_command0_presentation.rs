@@ -249,9 +249,6 @@ impl Game {
         ai_origin: Option<battle::Cell>,
         then: Box<dyn FnOnce(&mut Game, Vec<battle::NativeCommandDamageResult>) + Send>,
     ) -> Result<NativeCommand0PresentationJob> {
-        if !self.current_native_system_options().full_presentation_enabled() {
-            return Err(game_err!("指令 0 的簡略演出尚無執行入口"));
-        }
         if self.native_cmd0_presentation.is_some() || self.atk.is_some() {
             return Err(game_err!("另一個戰鬥演出尚未完成"));
         }

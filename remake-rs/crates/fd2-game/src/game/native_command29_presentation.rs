@@ -145,9 +145,6 @@ impl Game {
         selection: NativeDerivedStrikeTarget,
         then: Box<dyn FnOnce(&mut Game, Vec<battle::NativeCommand24Damage>) + Send>,
     ) -> Result<()> {
-        if !self.current_native_system_options().full_presentation_enabled() {
-            return Err(game_err!("native abbreviated presentation owner unavailable"));
-        }
         let actor = self.st.as_ref().and_then(|st| st.units.get(actor_index)).cloned();
         let (Some(actor), false, true) = (actor, self.native_derived_strike_presentation_busy(), self.rng.is_some())
         else {

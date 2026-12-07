@@ -137,8 +137,7 @@ impl Game {
         ai_origin: Option<battle::Cell>,
         then: NativeCommandDamageThen,
     ) -> Result<NativeCommand2PresentationJob> {
-        if !self.current_native_system_options().full_presentation_enabled()
-            || self.native_cmd2_presentation.is_some()
+        if self.native_cmd2_presentation.is_some()
             || self.native_command_scene.is_none()
             || self.native_command_palette_flash.is_none()
         {

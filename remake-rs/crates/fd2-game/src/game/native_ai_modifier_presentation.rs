@@ -33,9 +33,7 @@ pub(crate) struct NativeAICommandModifierPresentationJob {
 
 impl Game {
     pub(crate) fn execute_native_ai_command_modifier(&mut self, action: &battle::AIPlan) -> Result<()> {
-        if !self.current_native_system_options().full_presentation_enabled()
-            || self.native_ai_command_modifier.is_some()
-        {
+        if self.native_ai_command_modifier.is_some() {
             return Err(game_err!("原版狀態變更演出不可用"));
         }
         let state = self.st.as_ref().ok_or_else(|| game_err!("狀態變更指令缺少戰場"))?;
@@ -316,13 +314,7 @@ impl Game {
         then2022: Box<dyn FnOnce(&mut Game, &battle::NativeAICommand2022Plan) + Send>,
     ) -> Result<()> {
         let player = ai_origin.is_none();
-        if !self.current_native_system_options().full_presentation_enabled()
-            || !(20..=27).contains(&id)
-            || id == 23
-            || id == 24
-            || (!player && id == 25)
-            || self.st.is_none()
-        {
+        if !(20..=27).contains(&id) || id == 23 || id == 24 || (!player && id == 25) || self.st.is_none() {
             return Err(game_err!("native command tail presentation context unavailable"));
         }
         if player && confirmed.is_none() {

@@ -564,6 +564,36 @@ fn test_ai_physical_resolution_keeps_acted_bit_until_finish() {
     assert_eq!(run(false) & 0x80, 0x80, "非 AI、非選取的結算不應改變規則層的 bit7");
 }
 
+/// 0x15311 只在敵方指令 ID<10 讀 0x53AF9：設定關閉時 ID 0..9 在分派入口就拒收（改走的 funcs_1541F[0..9]
+/// 尚未閉合），ID>=10 與敵方道具不看設定，照常交給各自的 owner。
+#[test]
+fn test_ai_command_presentation_option_gates_only_ids_below_ten() {
+    let gate_err = |raw_53af9: u8, kind: battle::NativeAIActionKind, id: i64| {
+        let mut g = Game {
+            native_system_options: Some(fdother::NativeSystemOptions {
+                raw_53af9,
+                ..fdother::default_native_system_options()
+            }),
+            ..Default::default()
+        };
+        let plan = battle::AIPlan {
+            native_action_kind: kind,
+            native_command_id: id,
+            native_item_id: 38,
+            ..Default::default()
+        };
+        g.execute_native_ai_action(&plan).err().is_some_and(|err| err.message().contains("funcs_1541F"))
+    };
+    for id in 0..10 {
+        assert!(gate_err(1, battle::NATIVE_AI_ACTION_COMMAND, id), "設定關閉時指令 {id} 應在分派入口拒收");
+        assert!(!gate_err(0, battle::NATIVE_AI_ACTION_COMMAND, id), "設定開啟時指令 {id} 不應被閘門擋下");
+    }
+    for id in [10, 13, 17, 20, 26] {
+        assert!(!gate_err(1, battle::NATIVE_AI_ACTION_COMMAND, id), "指令 {id} 不論設定都走 funcs_1541F");
+    }
+    assert!(!gate_err(1, battle::NATIVE_AI_ACTION_ITEM, 0), "敵方道具不經 0x15311");
+}
+
 /// Go：`beatrunner_test.go:460` `TestBeatActingDecodedNormalSlotMovement`
 #[test]
 fn test_beat_acting_decoded_normal_slot_movement() {

@@ -6432,3 +6432,10 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 - IDA 9.4 `ida_probe_record_offsets.py` 列出全部 115 條以 `+5` 為位移的指令：直接寫單位記錄的只有常數 0、1、`and 1`、`or 80h`、`and 7Fh`。兩條暫存器寫入 `0x12E96`、`0x1A08C` 分別寫地形格描述與存檔緩衝。
 - 新工具 `tools/fd2_checkpoint_byte5_census.py` 統計第 2～30 章原版檢查點：29 個執行、54058 個檢查點、2175538 筆戰場記錄，`+5` 只有 0、1、`0x80`、`0x81`。第一次統計沒過濾非戰鬥畫面的記錄殘值，得到大量雜值，加上戰場記錄條件後才乾淨。
 - 結論記為強推論（記錄也會整筆載入），Rust 不改。證據併入 `docs/data/ida/fd2_ai_join_acted_bit7_20261207.json` 的 `entry-gate-bit2`。
+
+## 2026-12-07 系統設定 `0x53AF9` 只影響敵方
+
+- 起點：追 `+5` bit2 時順帶列 `0x53AF9` 的讀取端。Rust 與 Go 的玩家指令 owner 都以 `full_presentation_enabled()` 當閘門，設定關閉時玩家法術停在「indexed 演出不可用」。
+- 原版：IDA 9.4 資料 xref 與 LE fixup 都只有 11 處直接參照，玩家指令 `0x1CFF0` 與玩家物理 `0x18890` 不讀。敵方指令 `0x15311` 只在 ID<10 讀它。舊的系統設定證據檔寫「command／AI presentation 都讀此 gate」，「command」被當成玩家指令，閘門因此加到每個 owner 上；已改寫該檔描述。
+- Rust：移除 21 個 owner 的設定閘門，敵方 ID 0..9 改在 `execute_native_ai_action` 入口拒收。新增兩個單元測試。Go 凍結，不改。
+- 證據 `docs/data/ida/fd2_system_option_53af9_readers_20261207.json`，規格見 56 同名一節。

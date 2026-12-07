@@ -12086,6 +12086,13 @@ impl Game {
         if plan.native_action_kind == battle::NATIVE_AI_ACTION_ITEM {
             return self.execute_native_ai_item_restore(plan);
         }
+        // 0x15311 在 0x153DE..0x153F0：ID<10 且 0x53AF9==0 才進 0x2A6BD；設定關閉時 ID 0..9 改走
+        // funcs_1541F[ID]（0x21206..0x214AD）。這九個入口尚未解碼，ID 9 的敵方版也不先呼叫 0x1D6C8，
+        // 所以在任何狀態改變之前拒收。ID>=10 不論設定都走同一張表，玩家路徑不讀這個 byte。
+        // 證據：docs/data/ida/fd2_system_option_53af9_readers_20261207.json。
+        if plan.native_command_id < 10 && !self.current_native_system_options().full_presentation_enabled() {
+            return Err(game_err!("指令 {}：戰鬥演出關閉時走 funcs_1541F 簡略入口，尚未閉合", plan.native_command_id));
+        }
         match plan.native_command_id {
             0 => self.execute_native_ai_command0(plan),
             1 | 4..=5 => self.execute_native_ai_indexed_damage_command(plan),

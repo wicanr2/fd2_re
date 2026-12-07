@@ -1,0 +1,192 @@
+{
+ "schema": 1,
+ "kind": "fd2_system_option_53af9_readers",
+ "date": "2026-12-07",
+ "input": {
+  "input_file": "FD2.EXE",
+  "input_size": 357074,
+  "input_md5": "b97caf2239a27a896069d03549d96e1e",
+  "input_sha256": "222b7d067ad4450eb9c5f6e6bce1797d54bb050417ba39ced6067f8039f28c4f"
+ },
+ "ida_version": "9.4",
+ "address_space": "IDA linear address (LE object base)",
+ "rerun": [
+  "tools/ida.sh ida_export_data_writers.py <xref> 53AF9",
+  "tools/ida.sh ida_export_data_writers.py <neighbors> 53AF1 53AF5 53AFA 53AFB",
+  "tools/ida.sh ida_export_function_listing.py <f15311> 15311",
+  "tools/ida.sh ida_export_function_listing.py <dispatch> 2A6BD 1D479 1D4CB 1D4F6",
+  "tools/ida.sh ida_export_function_listing.py <handle> 1A7BD 1A7F1 30012 301F4 25EBB",
+  "tools/le_xref.py 的 parse_le／parse_fixups：列出目標落在 0x53AF0..0x53B00 的 fixup 與 0x51D01 起 36 個 dword 的 fixup 目標"
+ ],
+ "rerun_output_sha256": {
+  "xref": "16a0b85cdaf452bd3389ef300f8828e2d550fef01f3f68e0615f2b48c5687b7b",
+  "neighbors": "bfc995d43d1acf70ed23ae94b4ee349f789c45b9b1d64cfae3762b788e0ffad0",
+  "f15311": "e3c51770f00ecb1b7b9aa615c3ca4eaea624e6cacab09f0234ca9ce62187cb87",
+  "dispatch": "62ef3c335a915fd4d55009317e0be72e29117cf652a9a2c0778b4227d42aa155",
+  "handle": "f88c364a8da480bc7c6894b8846f8d3eea1b34091725dbbd802d9b11ad4bc36b"
+ },
+ "conclusions": [
+  {
+   "id": "complete-direct-references",
+   "evidence_level": "已證實",
+   "summary": "0x53AF9 是單一 byte，全執行檔只有 11 處直接參照：IDA 9.4 資料 xref 列出 11 條，LE fixup 目標等於 0x53AF9 的也正好 11 筆且一一對應（fixup 位置在各指令的位址運算元）。相鄰的 0x53AF1、0x53AF5、0x53AFB 是 dword，0x53AFA 是 byte，全部以純量定址存取，沒有索引能跨到 0x53AF9。",
+   "references": [
+    {
+     "address": "0x1042e",
+     "bytes": "a2f93a0500",
+     "text": "mov byte_53AF9, al",
+     "function": "0x10010",
+     "role": "寫：初始化，資料初值 0"
+    },
+    {
+     "address": "0x153e7",
+     "bytes": "0fb605f93a0500",
+     "text": "movzx eax, byte_53AF9",
+     "function": "0x15311",
+     "role": "讀：0x15311 敵方指令分派，ID<10 且值為 0 才進 0x2A6BD"
+    },
+    {
+     "address": "0x154f5",
+     "bytes": "0fb605f93a0500",
+     "text": "movzx eax, byte_53AF9",
+     "function": "0x1548e",
+     "role": "讀：0x1548E 敵方物理，非 0 走簡略鏈（#335）"
+    },
+    {
+     "address": "0x172f0",
+     "bytes": "0fb605f93a0500",
+     "text": "movzx eax, byte_53AF9",
+     "function": "0x1728c",
+     "role": "讀：0x1728C 系統設定面板選 cell 22／23"
+    },
+    {
+     "address": "0x173a5",
+     "bytes": "8035f93a050001",
+     "text": "xor byte_53AF9, 1",
+     "function": "0x1728c",
+     "role": "寫：0x1728C 系統設定面板 Enter 時 XOR 1"
+    },
+    {
+     "address": "0x1a0bc",
+     "bytes": "8a15f93a0500",
+     "text": "mov dl, byte_53AF9",
+     "function": "0x19df7",
+     "role": "讀：0x19DF7 寫存檔緩衝"
+    },
+    {
+     "address": "0x1a7c7",
+     "bytes": "803df93a050000",
+     "text": "cmp byte_53AF9, 0",
+     "function": "0x1a7bd",
+     "role": "讀：0x1A7BD 非 0 時載入 FDOTHER #64（0x40）寫 0x53B0F"
+    },
+    {
+     "address": "0x1a7fb",
+     "bytes": "803df93a050000",
+     "text": "cmp byte_53AF9, 0",
+     "function": "0x1a7f1",
+     "role": "讀：0x1A7F1 非 0 時釋放 0x53B0F"
+    },
+    {
+     "address": "0x26088",
+     "bytes": "a2f93a0500",
+     "text": "mov byte_53AF9, al",
+     "function": "0x25ebb",
+     "role": "寫：0x25EBB（唯一呼叫端 0x25DBD，在 0x25BF4）"
+    },
+    {
+     "address": "0x30101",
+     "bytes": "a0f93a0500",
+     "text": "mov al, byte_53AF9",
+     "function": "0x30012",
+     "role": "讀：0x30012（呼叫端 0x2CCB6、0x2FD93）"
+    },
+    {
+     "address": "0x30337",
+     "bytes": "a2f93a0500",
+     "text": "mov byte_53AF9, al",
+     "function": "0x301f4",
+     "role": "寫：0x301F4（呼叫端 0x2FDA9）"
+    }
+   ]
+  },
+  {
+   "id": "player-paths-ignore-option",
+   "evidence_level": "已證實",
+   "summary": "玩家指令 0x18D8C→0x1CFF0 與玩家物理 0x18890 都不讀 0x53AF9。0x1CFF0 在 0x1D407..0x1D421 只看指令 ID：ID<9、ID==24（0x18）或 ID>27（0x1B）呼叫 0x2A6BD（0x1D43C），其餘 9..23、25..27 經 0x1D4CB 載入 FDOTHER #80 後呼叫 0x1D6C8 與 funcs_1541F[ID]（0x1D479），再由 0x1D4F6 釋放。設定只影響敵方。",
+   "raw_bytes": {
+    "0x1d414": "83f809",
+    "0x1d417": "7c0a",
+    "0x1d419": "83f818",
+    "0x1d41c": "7405",
+    "0x1d41e": "83f81b",
+    "0x1d421": "7e23",
+    "0x1d43c": "e87cd20000",
+    "0x1d446": "e880000000",
+    "0x1d459": "e86a020000",
+    "0x1d479": "ff1485011d0500",
+    "0x1d483": "e86e000000"
+   }
+  },
+  {
+   "id": "ai-command-gate",
+   "evidence_level": "已證實",
+   "summary": "敵方指令 0x15311（呼叫端 0x13E1C 在 0x13A9F、0x14FDB 在 0x14EF0）在 0x153DE..0x15408：ID<10 且 0x53AF9==0 才呼叫 0x2A6BD；否則經 0x1D4CB、funcs_1541F[ID]（0x1541F）、0x1D4F6。所以 ID>=10 不論設定都走同一張表，設定只改變 ID 0..9 的路線。",
+   "raw_bytes": {
+    "0x153de": "833d2f3c05000a",
+    "0x153e5": "7d23",
+    "0x153e7": "0fb605f93a0500",
+    "0x153ee": "85c0",
+    "0x153f0": "7518",
+    "0x15400": "e8b8520100",
+    "0x1540a": "e8bc800000",
+    "0x1541f": "ff1485011d0500",
+    "0x15429": "e8c8800000"
+   }
+  },
+  {
+   "id": "funcs-1541f-table",
+   "evidence_level": "已證實",
+   "summary": "0x51D01 起 36 個 dword 的 LE fixup 目標。ID 0..8 的 0x21206..0x21494 只在敵方設定關閉時由 0x15311 使用（玩家 ID<9 走 0x2A6BD），目前沒有解碼，Rust 對這九個 ID 在設定關閉時維持失敗即關閉。ID 9 的 0x214AD 是玩家已閉合的入口，但敵方不先呼叫 0x1D6C8，同樣未接。",
+   "entries": {
+    "0": "0x21206",
+    "1": "0x2134b",
+    "2": "0x21364",
+    "3": "0x2137d",
+    "4": "0x21396",
+    "5": "0x21449",
+    "6": "0x21462",
+    "7": "0x2147b",
+    "8": "0x21494",
+    "9": "0x214ad",
+    "10": "0x21527",
+    "11": "0x2185f",
+    "12": "0x21a9e",
+    "13": "0x21ad9",
+    "14": "0x21b99",
+    "15": "0x2211c",
+    "16": "0x22153",
+    "17": "0x226ea",
+    "18": "0x2282f",
+    "19": "0x22960",
+    "20": "0x22a85",
+    "21": "0x22bc6",
+    "22": "0x22be1",
+    "23": "0x2218a",
+    "24": "0x22153",
+    "25": "0x22c04",
+    "26": "0x22cbf",
+    "27": "0x22e41",
+    "28": "0x3231b",
+    "29": "0x32d18",
+    "30": "0x32e8c",
+    "31": "0x32fb2",
+    "32": "0x33049",
+    "33": "0x3314b",
+    "34": "0x33169",
+    "35": "0x33219"
+   }
+  }
+ ],
+ "remake_status": "Rust：設定只在敵方物理（#335 簡略鏈）與敵方指令 ID 0..9 的分派入口生效；ID 0..9 在設定關閉時失敗即關閉。玩家指令、敵方 ID>=10 與敵方道具不看設定。Go 版凍結，保留舊閘門。"
+}

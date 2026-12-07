@@ -240,3 +240,15 @@ fn test_player_native_command24_settles_through_presentation() {
     assert_eq!(g.msg, format!("原始指令 24：傷害 {}", 200 - hp));
     assert!(g.sel.is_none());
 }
+
+/// 玩家指令 0x1CFF0 不讀 0x53AF9：戰鬥演出設定關閉時，玩家指令照常開完整演出。
+#[test]
+fn test_player_native_command_ignores_presentation_option() {
+    child!("test_player_native_command_ignores_presentation_option");
+    let Some((mut g, actor, target)) = command24_test_game() else { return };
+    g.native_system_options =
+        Some(fdother::NativeSystemOptions { raw_53af9: 1, ..fdother::default_native_system_options() });
+    (g.sel, g.cur_x, g.cur_y) = (Some(actor), 1, 0);
+    assert!(g.start_native_player_command(24, Some(target)));
+    assert!(g.native_cmd24_presentation.is_some(), "msg={} err={}", g.msg, g.load_err);
+}
