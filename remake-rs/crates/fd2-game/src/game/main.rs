@@ -6254,7 +6254,7 @@ impl Game {
             return;
         }
         // handler 成功返回臂（0x13512）：Acted、靜止姿態、+5 bit7。這些是冪等的，對話回來
-        // 再進一次也不會變。
+        // 再進一次也不會變。這裡只設我方的 bit7；AI 行動者在升級對話之後才設（見下方）。
         let (sel, ai_busy) = (self.sel, self.ai_busy);
         let st = self.st.as_mut().expect("Go：actor 指向 g.st.Units");
         let has_view = st.has_native_map_view_state;
@@ -6270,6 +6270,19 @@ impl Game {
         // 換手與 0x1198A 格子事件都在它之後。
         if self.run_pending_native_level_up_dialogues(Some(finish_successful_unit_action_then(actor, &after))) {
             return;
+        }
+        // AI 單位（0x1D80B／0x1D8BA／0x1D988 → 0x13A9F）：除了入口 `+5 & 5` 與模式 8
+        // （0x13D9A）兩個直接返回臂，所有分支都在 0x13E5A 合流，0x13E80 才呼叫 0x13512 設
+        // bit7。handler 內的死亡程式、獎勵訊息與 0x1E292 升級對話（0x1548E 的 0x15627 收尾）
+        // 都在它之前，所以 AI 行動者在升級對話結束後才變灰，與我方 0x18890 的順序相反。
+        // 只移動不攻擊的敵人同樣走這個合流（第 2 章 r2 收據：record 12 移動後 +5=0x80）。
+        if !player_actor && ai_busy {
+            let st = self.st.as_mut().expect("Go：actor 指向 g.st.Units");
+            let has_view = st.has_native_map_view_state;
+            let unit = &mut st.units[actor];
+            if has_view && unit.has_native_record_byte5 {
+                unit.native_record_byte5 |= 0x80;
+            }
         }
         if self.sel == Some(actor) {
             self.clear_native_player_movement();

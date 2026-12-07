@@ -6404,3 +6404,12 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 - 過程中的兩個錯：r2 第三段在交易後失敗即關閉，因為預演 clone 的 `State` 共用重播的 `0x1E54A` 成長擲骰佇列（`Arc`），預演先吃掉一筆。改成預演不帶觀察者，比對只看兩段揮擊與反擊有無。比較工具起初張數對不上，是 oracle 的 `captureFrame` 略過與上一張相同的畫面；工具改照同一規則合併 Rust 畫面，收尾那張只在 `0x15627` 之後 2000 步內出現才算。新教訓 `dry-run-must-not-call-stateful-observers`、`oracle-frame-eip-dedupes-identical-frames`。
 - 驗證：`tools/rust_formats_test.sh` 438 項、`tools/rust_rules_test.sh` 665 項、`tools/rust_game_test.sh` 1189 項通過（含 fmt、clippy），第 2 章對 r1、r2 的重播通過。30 章重播 `work/rust-parity-all-335b` 全部通過，章節、狀態、檢查點數與存檔 SHA-256 和實作前的 `work/rust-parity-all-335` 相同（重播使用預設設定，戰鬥演出開啟，不經過簡略鏈）。所有容器都以 `--rm` 執行。暫存 `work/abbr/`（原版 run、Rust dump、比較報告）保留到下一輪。
 - FDOTHER #64 尚未同步到私人素材庫，等使用者同意。
+
+## 2026-12-07 AI 行動收尾的 +5 bit7
+
+- #335 收據的底圖差異之一：原版記錄 12 只移動、沒有攻擊，`+5` 就變 `0x80`。IDA 9.4 匯出三個 AI 掃描迴圈、`0x13A9F`、`0x13512`、`0x13536`：`0x13A9F` 只有入口 `+5 & 5` 與模式 8 兩個返回臂不經 `0x13E5A` 合流，合流在 `0x13E80` 呼叫 `0x13512`。`0x1548E` 的升級對話在合流之前，所以 AI 行動者的 bit7 要在升級對話之後設，與我方相反。證據 `docs/data/ida/fd2_ai_join_acted_bit7_20261207.json`。
+- 為何漏掉：2026-10-01 修第 12 章死亡事件灰化時，Go `finishSuccessfulUnitAction` 把 bit7 限定給我方，AI 只靠規則層物理結算順帶設；只移動、法術、道具與指令分支都沒設。Go 版凍結，只改 Rust。
+- Rust：`finish_successful_unit_action` 在 `ai_busy` 且行動者不是我方時，於升級對話之後設 bit7。新增單元測試。
+- 比較工具 `tools/fd2_abbr_physical_compare.py` 加上鏈開始時的記錄比對（攻守雙方以外的 x、y、`+5`）。同一次原版執行：修正前 10 段有記錄差異，修正後 0 段；第 7、8、11 段變成每張索引像素全等。收據 `docs/data/ui-traces/ai-acted-bit7-ch02-20261207.json`。
+- 第一次跑比較時暫存腳本把輸出目錄建在 repo 根目錄（`compare-r2-prefix/`），已確認是空目錄並刪除。
+- 驗證：`tools/rust_game_test.sh` 1190 項通過（含 fmt、clippy）；30 章重播 `work/rust-parity-all-bit7` 全數通過，每章狀態、檢查點數與最後存檔 SHA-256 都與 `work/rust-parity-all-335b` 相同；第 2 章 r2 重播 `work/abbr/ch02-rust-r3` 通過。

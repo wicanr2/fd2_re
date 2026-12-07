@@ -35,6 +35,11 @@ oracle 的 `captureFrame` 在索引像素與上一張存下的畫面相同時不
   就存在且之後只減不增；DAC 差異只能落在 `0xE0..0xEF`（`0xE0EF` 色盤循環區）。
   對拍重播沒有同步原版 BIOS tick，單位走路影格、色盤循環相位與其他狀態差異會留在底圖。
 - `DIFF`：其他情形。
+
+另外比對鏈開始時的單位記錄（`start_record_diffs`）：原版取視窗內第一張 delay 畫面的
+`units`（第一格開框，還沒有任何揮擊），Rust 取 `steps.json` 的 `start_state.units`，逐筆比
+`x`、`y` 與 `+5`（`byte5`）。Rust 在第一次呈現前已完成結算，攻守雙方的記錄是結算後的值，
+所以不比這兩筆。這一項不影響上面的畫面分級。
 """
 
 from __future__ import annotations
@@ -70,9 +75,29 @@ def oracle_frames(run: Path, from_step: int, to_step: int, tail_steps: int) -> t
         if not r.get("map_runtime_valid"):
             raise SystemExit(f"{r['file']} 沒有有效的 map_runtime（需要 FD2_ORACLE_MAP_STATE=1）")
         dac = bytes.fromhex(r["map_runtime"]["palette_dac6_hex"])
-        out.append({"step": r["step"], "file": r["file"], "pixels": pixels, "dac": dac,
+        out.append({"step": r["step"], "file": r["file"], "pixels": pixels, "dac": dac, "units": r.get("units"),
                     "png_sha256": hashlib.sha256((run / "frames" / r["file"]).read_bytes()).hexdigest()})
     return previous, out
+
+
+def start_record_diffs(original: list[dict], meta: dict) -> list[dict] | None:
+    """鏈開始時攻守雙方以外的記錄：原版第一張 delay 畫面與 Rust start_state 的 x、y、+5。"""
+    if not original or not original[0].get("units"):
+        return None
+    skip = {meta["actor_after"]["index"], meta["target_after"]["index"]}
+    orig = {u["index"]: u for u in original[0]["units"]}
+    diffs = []
+    for u in meta["start_state"]["units"]:
+        if u["index"] in skip:
+            continue
+        o = orig.get(u["index"])
+        if o is None:
+            diffs.append({"index": u["index"], "field": "missing_in_original"})
+            continue
+        for key in ("x", "y", "byte5"):
+            if o[key] != u[key]:
+                diffs.append({"index": u["index"], "field": key, "original": o[key], "rust": u[key]})
+    return diffs
 
 
 def rust_frames(dump: Path, previous: bytes | None) -> tuple[dict, list[dict]]:
@@ -166,6 +191,7 @@ def main() -> int:
         "original_delays": len(original),
         "rust_delays": len(remake),
         "rust_meta": {k: v for k, v in meta.items() if k != "steps"},
+        "start_record_diffs": start_record_diffs(original, meta),
         "frames": [],
     }
     ok = len(original) == len(remake)
@@ -183,7 +209,8 @@ def main() -> int:
     same_count = len(original) == len(remake)
     report["status"] = "MATCH" if ok else ("BASE_ONLY" if same_count and base_only else "DIFF")
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n")
-    print(f"{report['status']} original={len(original)} rust={len(remake)}")
+    print(f"{report['status']} original={len(original)} rust={len(remake)} "
+          f"start_record_diffs={report['start_record_diffs']}")
     for f in report["frames"]:
         if f["drawn_diff_pixels"] or f["base_diff_not_in_segment_start"] or f["dac_diff_outside_cycle"]:
             print(f"  #{f['index']} hold={f['hold_ms']} diff={f['indexed_diff']} dac={f['dac_components_different']}")

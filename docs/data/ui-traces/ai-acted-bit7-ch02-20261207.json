@@ -1,0 +1,524 @@
+{
+ "schema": 1,
+ "issue": null,
+ "topic": "AI 單位行動收尾的 +5 bit7（0x13E80 → 0x13512）",
+ "date": "2026-12-07",
+ "status": "CONFORMED",
+ "runtime_level": "RUNTIME-E1",
+ "scope": "敵方只移動、或經規則層物理結算以外分支行動後的 +5 bit7。比對 12 段簡略鏈開始時攻守雙方以外的記錄 x、y、+5，以及簡略鏈 delay 畫面。",
+ "evidence": "docs/data/ida/fd2_ai_join_acted_bit7_20261207.json",
+ "original": {
+  "note": "與 #335 收據同一次原版執行，沒有重跑",
+  "receipt": "docs/data/ui-traces/ai-abbreviated-physical-ch02-20261207.json",
+  "plan": "docs/data/parity-plans/ch02-abbreviated-physical-r2.jsonl",
+  "plan_sha256": "3319eb881d2974ef379002d74416c0e657a5e87ce6af22cc383f3e09206c67ba",
+  "slot_sha256": "691567f4a2bc073ff4d279247facd176c15111474945e272ae91378ead5585a0",
+  "state_injections": 0
+ },
+ "remake": {
+  "runner": "FD2_PARITY_ABBR_DUMP=1 tools/rust_parity_chapter.sh 2 <輸出槽> <原版執行目錄> <輸出>",
+  "before_fix_base_commit": "1dc4f360356c6b257f397584ecc93cac5118e288",
+  "before_fix_dump": "#335 收據的同一份 Rust 預算畫面（ch02-rust-r2），以新版比較工具重算",
+  "after_fix": "本收據同一提交的 finish_successful_unit_action",
+  "replay_result": "passed"
+ },
+ "comparator": {
+  "tool": "tools/fd2_abbr_physical_compare.py",
+  "sha256": "a752b531ded589f8afdef2aa97609deed757bf145ecb9425088b0bd6338bc8c9",
+  "start_record_rule": "原版取視窗內第一張 delay 畫面的 units，Rust 取 steps.json 的 start_state.units；不比攻守雙方（Rust 已結算）"
+ },
+ "result": {
+  "chains": 12,
+  "start_record_diffs_before": 10,
+  "start_record_diffs_after": 0,
+  "records_gray_in_original_but_not_rust_before": [
+   12,
+   18,
+   19,
+   20,
+   22,
+   24
+  ],
+  "pixel_identical_after": [
+   0,
+   7,
+   8,
+   11
+  ],
+  "summary": "修正前有 10 段（第 1、2、4..11 段）在鏈開始時有先前行動過的敵軍記錄原版 +5=0x80、Rust=0；修正後 12 段全無記錄差異。第 0 段維持 MATCH；第 7、8、11 段由有底圖差異變成每張索引像素全等，DAC 差異只在 0xE0..0xEF 色盤循環區。其餘 8 段（第 1..6、9、10 段）仍是 DIFF：第 3 段是第 3 回合第一個行動、原本就沒有記錄差異，像素不變；另外 7 段像素差異減少，剩下的來自未同步的地圖時鐘（見 #335 收據）。",
+  "chapter_replays": "tools/rust_parity_all.sh 30 章全數 passed，每章 status、checkpoints 與最後存檔 SHA-256 都與修正前（#335 提交）相同"
+ },
+ "limitations": [
+  "地圖時鐘仍未同步，DIFF 段的底圖與攻守雙方重畫影格差異保留",
+  "原版敵方物理攻擊的 bit7 在 0x13E80 才設；Rust 規則層在物理結算時就設（既有行為），完整演出期間升級對話底圖上敵方攻擊者是否已灰未比對",
+  "0x13A9F 入口 +5 & 5 的 bit2 返回臂在 Rust 的對應未查"
+ ],
+ "chain_results": [
+  {
+   "chain": 0,
+   "original_0x154F5_step": 745028049,
+   "original_0x15627_step": 745899373,
+   "counter_0x1E611": true,
+   "actor_record": 11,
+   "target_record": 0,
+   "delay_frames": [
+    68,
+    68
+   ],
+   "before_fix": {
+    "status": "MATCH",
+    "start_record_diffs": [],
+    "indexed_diff_pixels_total": 0,
+    "max_base_diff_pixels": 0
+   },
+   "after_fix": {
+    "status": "MATCH",
+    "start_record_diffs": [],
+    "indexed_diff_pixels_total": 0,
+    "max_base_diff_pixels": 0,
+    "max_drawn_layer_diff_pixels": 0,
+    "frames_with_dac_diff": 0,
+    "dac_diff_outside_e0_ef": []
+   }
+  },
+  {
+   "chain": 1,
+   "original_0x154F5_step": 760180998,
+   "original_0x15627_step": 760988374,
+   "counter_0x1E611": true,
+   "actor_record": 13,
+   "target_record": 0,
+   "delay_frames": [
+    63,
+    63
+   ],
+   "before_fix": {
+    "status": "DIFF",
+    "start_record_diffs": [
+     {
+      "index": 12,
+      "field": "byte5",
+      "original": 128,
+      "rust": 0
+     }
+    ],
+    "indexed_diff_pixels_total": 149046,
+    "max_base_diff_pixels": 2849
+   },
+   "after_fix": {
+    "status": "DIFF",
+    "start_record_diffs": [],
+    "indexed_diff_pixels_total": 144928,
+    "max_base_diff_pixels": 2696,
+    "max_drawn_layer_diff_pixels": 34,
+    "frames_with_dac_diff": 63,
+    "dac_diff_outside_e0_ef": []
+   }
+  },
+  {
+   "chain": 2,
+   "original_0x154F5_step": 765047129,
+   "original_0x15627_step": 765875933,
+   "counter_0x1E611": true,
+   "actor_record": 14,
+   "target_record": 0,
+   "delay_frames": [
+    66,
+    66
+   ],
+   "before_fix": {
+    "status": "DIFF",
+    "start_record_diffs": [
+     {
+      "index": 12,
+      "field": "byte5",
+      "original": 128,
+      "rust": 0
+     }
+    ],
+    "indexed_diff_pixels_total": 176556,
+    "max_base_diff_pixels": 2815
+   },
+   "after_fix": {
+    "status": "DIFF",
+    "start_record_diffs": [],
+    "indexed_diff_pixels_total": 166458,
+    "max_base_diff_pixels": 2662,
+    "max_drawn_layer_diff_pixels": 34,
+    "frames_with_dac_diff": 66,
+    "dac_diff_outside_e0_ef": []
+   }
+  },
+  {
+   "chain": 3,
+   "original_0x154F5_step": 955093810,
+   "original_0x15627_step": 955948067,
+   "counter_0x1E611": true,
+   "actor_record": 11,
+   "target_record": 0,
+   "delay_frames": [
+    65,
+    65
+   ],
+   "before_fix": {
+    "status": "DIFF",
+    "start_record_diffs": [],
+    "indexed_diff_pixels_total": 241002,
+    "max_base_diff_pixels": 3741
+   },
+   "after_fix": {
+    "status": "DIFF",
+    "start_record_diffs": [],
+    "indexed_diff_pixels_total": 241002,
+    "max_base_diff_pixels": 3741,
+    "max_drawn_layer_diff_pixels": 27,
+    "frames_with_dac_diff": 65,
+    "dac_diff_outside_e0_ef": []
+   }
+  },
+  {
+   "chain": 4,
+   "original_0x154F5_step": 967923548,
+   "original_0x15627_step": 968831624,
+   "counter_0x1E611": true,
+   "actor_record": 13,
+   "target_record": 0,
+   "delay_frames": [
+    72,
+    72
+   ],
+   "before_fix": {
+    "status": "DIFF",
+    "start_record_diffs": [
+     {
+      "index": 12,
+      "field": "byte5",
+      "original": 128,
+      "rust": 0
+     }
+    ],
+    "indexed_diff_pixels_total": 191268,
+    "max_base_diff_pixels": 2873
+   },
+   "after_fix": {
+    "status": "DIFF",
+    "start_record_diffs": [],
+    "indexed_diff_pixels_total": 180252,
+    "max_base_diff_pixels": 2720,
+    "max_drawn_layer_diff_pixels": 28,
+    "frames_with_dac_diff": 72,
+    "dac_diff_outside_e0_ef": []
+   }
+  },
+  {
+   "chain": 5,
+   "original_0x154F5_step": 973354309,
+   "original_0x15627_step": 974283161,
+   "counter_0x1E611": true,
+   "actor_record": 14,
+   "target_record": 0,
+   "delay_frames": [
+    75,
+    75
+   ],
+   "before_fix": {
+    "status": "DIFF",
+    "start_record_diffs": [
+     {
+      "index": 12,
+      "field": "byte5",
+      "original": 128,
+      "rust": 0
+     }
+    ],
+    "indexed_diff_pixels_total": 209250,
+    "max_base_diff_pixels": 2831
+   },
+   "after_fix": {
+    "status": "DIFF",
+    "start_record_diffs": [],
+    "indexed_diff_pixels_total": 197550,
+    "max_base_diff_pixels": 2675,
+    "max_drawn_layer_diff_pixels": 31,
+    "frames_with_dac_diff": 75,
+    "dac_diff_outside_e0_ef": []
+   }
+  },
+  {
+   "chain": 6,
+   "original_0x154F5_step": 978645148,
+   "original_0x15627_step": 979087364,
+   "counter_0x1E611": false,
+   "actor_record": 15,
+   "target_record": 9,
+   "delay_frames": [
+    42,
+    42
+   ],
+   "before_fix": {
+    "status": "DIFF",
+    "start_record_diffs": [
+     {
+      "index": 12,
+      "field": "byte5",
+      "original": 128,
+      "rust": 0
+     }
+    ],
+    "indexed_diff_pixels_total": 151757,
+    "max_base_diff_pixels": 3622
+   },
+   "after_fix": {
+    "status": "DIFF",
+    "start_record_diffs": [],
+    "indexed_diff_pixels_total": 145331,
+    "max_base_diff_pixels": 3469,
+    "max_drawn_layer_diff_pixels": 33,
+    "frames_with_dac_diff": 42,
+    "dac_diff_outside_e0_ef": []
+   }
+  },
+  {
+   "chain": 7,
+   "original_0x154F5_step": 984120794,
+   "original_0x15627_step": 985046100,
+   "counter_0x1E611": true,
+   "actor_record": 16,
+   "target_record": 0,
+   "delay_frames": [
+    74,
+    74
+   ],
+   "before_fix": {
+    "status": "BASE_ONLY",
+    "start_record_diffs": [
+     {
+      "index": 12,
+      "field": "byte5",
+      "original": 128,
+      "rust": 0
+     }
+    ],
+    "indexed_diff_pixels_total": 34114,
+    "max_base_diff_pixels": 461
+   },
+   "after_fix": {
+    "status": "BASE_ONLY",
+    "start_record_diffs": [],
+    "indexed_diff_pixels_total": 0,
+    "max_base_diff_pixels": 0,
+    "max_drawn_layer_diff_pixels": 0,
+    "frames_with_dac_diff": 74,
+    "dac_diff_outside_e0_ef": []
+   }
+  },
+  {
+   "chain": 8,
+   "original_0x154F5_step": 987498128,
+   "original_0x15627_step": 987944082,
+   "counter_0x1E611": false,
+   "actor_record": 17,
+   "target_record": 9,
+   "delay_frames": [
+    42,
+    42
+   ],
+   "before_fix": {
+    "status": "BASE_ONLY",
+    "start_record_diffs": [
+     {
+      "index": 12,
+      "field": "byte5",
+      "original": 128,
+      "rust": 0
+     }
+    ],
+    "indexed_diff_pixels_total": 19362,
+    "max_base_diff_pixels": 461
+   },
+   "after_fix": {
+    "status": "BASE_ONLY",
+    "start_record_diffs": [],
+    "indexed_diff_pixels_total": 0,
+    "max_base_diff_pixels": 0,
+    "max_drawn_layer_diff_pixels": 0,
+    "frames_with_dac_diff": 42,
+    "dac_diff_outside_e0_ef": []
+   }
+  },
+  {
+   "chain": 9,
+   "original_0x154F5_step": 1013022701,
+   "original_0x15627_step": 1013519153,
+   "counter_0x1E611": false,
+   "actor_record": 21,
+   "target_record": 7,
+   "delay_frames": [
+    52,
+    52
+   ],
+   "before_fix": {
+    "status": "DIFF",
+    "start_record_diffs": [
+     {
+      "index": 12,
+      "field": "byte5",
+      "original": 128,
+      "rust": 0
+     },
+     {
+      "index": 18,
+      "field": "byte5",
+      "original": 128,
+      "rust": 0
+     },
+     {
+      "index": 19,
+      "field": "byte5",
+      "original": 128,
+      "rust": 0
+     },
+     {
+      "index": 20,
+      "field": "byte5",
+      "original": 128,
+      "rust": 0
+     }
+    ],
+    "indexed_diff_pixels_total": 202993,
+    "max_base_diff_pixels": 3655
+   },
+   "after_fix": {
+    "status": "DIFF",
+    "start_record_diffs": [],
+    "indexed_diff_pixels_total": 179125,
+    "max_base_diff_pixels": 3196,
+    "max_drawn_layer_diff_pixels": 324,
+    "frames_with_dac_diff": 52,
+    "dac_diff_outside_e0_ef": []
+   }
+  },
+  {
+   "chain": 10,
+   "original_0x154F5_step": 1028585301,
+   "original_0x15627_step": 1029080714,
+   "counter_0x1E611": false,
+   "actor_record": 23,
+   "target_record": 7,
+   "delay_frames": [
+    51,
+    51
+   ],
+   "before_fix": {
+    "status": "DIFF",
+    "start_record_diffs": [
+     {
+      "index": 12,
+      "field": "byte5",
+      "original": 128,
+      "rust": 0
+     },
+     {
+      "index": 18,
+      "field": "byte5",
+      "original": 128,
+      "rust": 0
+     },
+     {
+      "index": 19,
+      "field": "byte5",
+      "original": 128,
+      "rust": 0
+     },
+     {
+      "index": 20,
+      "field": "byte5",
+      "original": 128,
+      "rust": 0
+     },
+     {
+      "index": 22,
+      "field": "byte5",
+      "original": 128,
+      "rust": 0
+     }
+    ],
+    "indexed_diff_pixels_total": 150621,
+    "max_base_diff_pixels": 2711
+   },
+   "after_fix": {
+    "status": "DIFF",
+    "start_record_diffs": [],
+    "indexed_diff_pixels_total": 141339,
+    "max_base_diff_pixels": 2529,
+    "max_drawn_layer_diff_pixels": 319,
+    "frames_with_dac_diff": 51,
+    "dac_diff_outside_e0_ef": []
+   }
+  },
+  {
+   "chain": 11,
+   "original_0x154F5_step": 1046525970,
+   "original_0x15627_step": 1047036609,
+   "counter_0x1E611": false,
+   "actor_record": 25,
+   "target_record": 8,
+   "delay_frames": [
+    54,
+    54
+   ],
+   "before_fix": {
+    "status": "BASE_ONLY",
+    "start_record_diffs": [
+     {
+      "index": 12,
+      "field": "byte5",
+      "original": 128,
+      "rust": 0
+     },
+     {
+      "index": 18,
+      "field": "byte5",
+      "original": 128,
+      "rust": 0
+     },
+     {
+      "index": 19,
+      "field": "byte5",
+      "original": 128,
+      "rust": 0
+     },
+     {
+      "index": 20,
+      "field": "byte5",
+      "original": 128,
+      "rust": 0
+     },
+     {
+      "index": 22,
+      "field": "byte5",
+      "original": 128,
+      "rust": 0
+     },
+     {
+      "index": 24,
+      "field": "byte5",
+      "original": 128,
+      "rust": 0
+     }
+    ],
+    "indexed_diff_pixels_total": 55188,
+    "max_base_diff_pixels": 1022
+   },
+   "after_fix": {
+    "status": "BASE_ONLY",
+    "start_record_diffs": [],
+    "indexed_diff_pixels_total": 0,
+    "max_base_diff_pixels": 0,
+    "max_drawn_layer_diff_pixels": 0,
+    "frames_with_dac_diff": 54,
+    "dac_diff_outside_e0_ef": []
+   }
+  }
+ ]
+}

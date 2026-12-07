@@ -1,0 +1,128 @@
+{
+ "schema_version": 1,
+ "kind": "fd2_ida_evidence",
+ "topic": "AI 單位行動收尾的 +5 bit7（0x13A9F 合流 0x13E80 → 0x13512）",
+ "date": "2026-12-07",
+ "input": {
+  "file": "FD2.EXE",
+  "size": 357074,
+  "md5": "b97caf2239a27a896069d03549d96e1e",
+  "sha256": "222b7d067ad4450eb9c5f6e6bce1797d54bb050417ba39ced6067f8039f28c4f"
+ },
+ "tool": {
+  "ida_version": "9.4",
+  "scripts": ["tools/ida_export_function_listing.py"],
+  "runner": "tools/ida.sh（FD2_IDA_IMAGE=ida-pro-9.4-idapython:py312-v1）",
+  "address_space": "IDA linear address (LE object base)"
+ },
+ "rerun": [
+  "tools/ida.sh ida_export_function_listing.py <loops> 1D80B 1D8BA 1D988 13536",
+  "tools/ida.sh ida_export_function_listing.py <step> 13A9F 13512"
+ ],
+ "rerun_output_sha256": {
+  "loops": "53dc5967c48fe08664a4fc296365d8f3b68d08667812183ef06ca1cc4c3d31c1",
+  "step": "901b23ea76392a2c41d35a5b7c56346dd2696fadf41bce5a633ab5ac0d0c52e5"
+ },
+ "extends": "docs/data/ida/fd2_ch14_mode8_dispatch_20261002.json（模式 8 不經 13E80）；docs/data/ida/fd2_ai_abbreviated_physical_20261207.json（0x15627 收尾順序）",
+ "conclusions": [
+  {
+   "id": "scan-admission",
+   "evidence_level": "已證實",
+   "summary": "三個 AI 掃描迴圈（0x1D80B 友軍 +6==1、0x1D8BA／0x1D988 敵軍 +6==0）都以 test byte [rec+5],81h 擋掉 bit0 或 bit7 已設的記錄，再以 +0x26==0 為條件呼叫 0x13A9F(index, +6)。"
+  },
+  {
+   "id": "join-sets-bit7",
+   "evidence_level": "已證實",
+   "summary": "0x13A9F 只有兩個不經合流的返回臂：入口 0x13ACA test [rec+5],5 非零直接跳 0x1317D，以及模式 8 的 0x13D9A。函式內通往共用尾段 0x1317D 的跳躍只有這兩個與合流末端 0x13E97，沒有其他 retn；其餘 19 個跳入點（含 0x13E39 呼叫 0x1548E、0x13E45 呼叫 0x14121、0x13E52 呼叫 0x13FD4、0x13D8D 模式 7 呼叫 0x32975 後的 0x13E57）都落到 0x13E5A：0x13A44(x,y,1) 查 selector 1 格子事件、0x13E80 呼叫 0x13512(index) 設 [rec+5] |= 0x80、0x134E4 姿勢歸零、0x11CAC(0) 重繪，再跳 0x1317D 返回。"
+  },
+  {
+   "id": "bit7-after-handler-tail",
+   "evidence_level": "已證實",
+   "summary": "0x1548E 的 0x15627 收尾（0x134E4、0x1B6B7、0x11CAC、0x1DB65、0x1AA1D、0x11CAC、0x1E292）在 0x13E39 返回之前執行，所以死亡程式、獎勵訊息與升級對話期間 AI 行動者尚未設 bit7。我方 0x18890 則是 0x13512 先、0x1E292 後（既有證據見 58「死亡事件延遲與行動灰化」）。"
+  },
+  {
+   "id": "phase-clear",
+   "evidence_level": "已證實",
+   "summary": "0x13536 對 [0x53BEB] 筆記錄逐筆 and byte [rec+5],7Fh。敵方階段橫幅之後呼叫；敵軍行動留下的 bit7 一直保留到下一個我方階段開始被清除（見 oracle 收據）。"
+  }
+ ],
+ "ranges": {
+  "0x13A9F_entry_gate": [
+   {"address": "0x13aca", "bytes": "f6430505", "text": "test    byte ptr [ebx+5], 5"},
+   {"address": "0x13ace", "bytes": "0f85a9f6ffff", "text": "jnz     loc_1317D"}
+  ],
+  "0x13A9F_mode8_exit": [
+   {"address": "0x13d97", "bytes": "83f808", "text": "cmp     eax, 8"},
+   {"address": "0x13d9a", "bytes": "0f84ddf3ffff", "text": "jz      loc_1317D"}
+  ],
+  "0x13A9F_join": [
+   {"address": "0x13e5a", "bytes": "89f0", "text": "mov     eax, esi"},
+   {"address": "0x13e5c", "bytes": "c1e002", "text": "shl     eax, 2"},
+   {"address": "0x13e5f", "bytes": "01f0", "text": "add     eax, esi"},
+   {"address": "0x13e61", "bytes": "c1e004", "text": "shl     eax, 4"},
+   {"address": "0x13e64", "bytes": "8b1d453a0500", "text": "mov     ebx, dword_53A45"},
+   {"address": "0x13e6a", "bytes": "01c3", "text": "add     ebx, eax"},
+   {"address": "0x13e6c", "bytes": "6a01", "text": "push    1"},
+   {"address": "0x13e6e", "bytes": "0fb64301", "text": "movzx   eax, byte ptr [ebx+1]"},
+   {"address": "0x13e72", "bytes": "50", "text": "push    eax"},
+   {"address": "0x13e73", "bytes": "0fb603", "text": "movzx   eax, byte ptr [ebx]"},
+   {"address": "0x13e76", "bytes": "50", "text": "push    eax"},
+   {"address": "0x13e77", "bytes": "e8c8fbffff", "text": "call    sub_13A44"},
+   {"address": "0x13e7c", "bytes": "83c40c", "text": "add     esp, 0Ch"},
+   {"address": "0x13e7f", "bytes": "56", "text": "push    esi"},
+   {"address": "0x13e80", "bytes": "e88df6ffff", "text": "call    sub_13512"},
+   {"address": "0x13e85", "bytes": "83c404", "text": "add     esp, 4"},
+   {"address": "0x13e88", "bytes": "e857f6ffff", "text": "call    sub_134E4"},
+   {"address": "0x13e8d", "bytes": "6a00", "text": "push    0"},
+   {"address": "0x13e8f", "bytes": "e818deffff", "text": "call    sub_11CAC"},
+   {"address": "0x13e94", "bytes": "83c404", "text": "add     esp, 4"},
+   {"address": "0x13e97", "bytes": "e9e1f2ffff", "text": "jmp     loc_1317D"}
+  ],
+  "0x13512": [
+   {"address": "0x13512", "bytes": "6804000000", "text": "push    4"},
+   {"address": "0x13517", "bytes": "e8bb370200", "text": "call    sub_36CD7"},
+   {"address": "0x1351c", "bytes": "8b542404", "text": "mov     edx, [esp+arg_0]"},
+   {"address": "0x13520", "bytes": "89d0", "text": "mov     eax, edx"},
+   {"address": "0x13522", "bytes": "c1e002", "text": "shl     eax, 2"},
+   {"address": "0x13525", "bytes": "01d0", "text": "add     eax, edx"},
+   {"address": "0x13527", "bytes": "c1e004", "text": "shl     eax, 4"},
+   {"address": "0x1352a", "bytes": "8b15453a0500", "text": "mov     edx, dword_53A45"},
+   {"address": "0x13530", "bytes": "804c020580", "text": "or      byte ptr [edx+eax+5], 80h"},
+   {"address": "0x13535", "bytes": "c3", "text": "retn"}
+  ],
+  "0x13536": [
+   {"address": "0x13545", "bytes": "89d0", "text": "mov     eax, edx"},
+   {"address": "0x13547", "bytes": "c1e002", "text": "shl     eax, 2"},
+   {"address": "0x1354a", "bytes": "8d1c02", "text": "lea     ebx, [edx+eax]"},
+   {"address": "0x1354d", "bytes": "c1e304", "text": "shl     ebx, 4"},
+   {"address": "0x13550", "bytes": "a1453a0500", "text": "mov     eax, dword_53A45"},
+   {"address": "0x13555", "bytes": "806403057f", "text": "and     byte ptr [ebx+eax+5], 7Fh"},
+   {"address": "0x1355a", "bytes": "42", "text": "inc     edx"},
+   {"address": "0x1355b", "bytes": "3b15eb3b0500", "text": "cmp     edx, dword_53BEB"},
+   {"address": "0x13561", "bytes": "7ce2", "text": "jl      short loc_13545"}
+  ],
+  "scan_gates": [
+   {"address": "0x1d866", "bytes": "f6400581", "text": "test    byte ptr [eax+5], 81h", "function": "0x1D80B"},
+   {"address": "0x1d876", "bytes": "e82462ffff", "text": "call    sub_13A9F", "function": "0x1D80B"},
+   {"address": "0x1d90a", "bytes": "f6400581", "text": "test    byte ptr [eax+5], 81h", "function": "0x1D8BA"},
+   {"address": "0x1d942", "bytes": "e85861ffff", "text": "call    sub_13A9F", "function": "0x1D8BA"},
+   {"address": "0x1d9c2", "bytes": "f6400581", "text": "test    byte ptr [eax+5], 81h", "function": "0x1D988"},
+   {"address": "0x1d9d2", "bytes": "e8c860ffff", "text": "call    sub_13A9F", "function": "0x1D988"}
+  ]
+ },
+ "oracle_receipt": {
+  "evidence_level": "已證實（同一份原版執行）",
+  "runner": "tools/dosgolem_oracle.sh（apps/fd2/cmd/oracle），與 #335 收據同一次執行",
+  "receipt": "docs/data/ui-traces/ai-abbreviated-physical-ch02-20261207.json",
+  "plan": "docs/data/parity-plans/ch02-abbreviated-physical-r2.jsonl",
+  "plan_sha256": "3319eb881d2974ef379002d74416c0e657a5e87ce6af22cc383f3e09206c67ba",
+  "slot_sha256": "691567f4a2bc073ff4d279247facd176c15111474945e272ae91378ead5585a0",
+  "state_injections": 0,
+  "observations": [
+   {"step": 746900599, "frame": "frame-000107.png", "indexed_sha256": "47d4cca4de2ff2d1fc54158416e1c8dd5db42b700a2cc7bba59befc40c57475d", "record": 12, "x": 9, "y": 17, "byte5": "0x00", "hp": 28},
+   {"step": 755363684, "frame": "frame-000108.png", "indexed_sha256": "8b2732e60e84661f68766778816d30beee792a5fa858fcd23a2b4badd9fbd86e", "record": 12, "x": 10, "y": 15, "byte5": "0x80", "hp": 28}
+  ],
+  "summary": "第 2 回合敵方階段，記錄 12 從 (9,17) 移到 (10,15)，HP 不變、沒有 0x154F5 簡略鏈，即只移動不攻擊；兩次 delay 擷取之間 +5 由 0 變 0x80。12 段簡略鏈開始時，先前行動過的敵軍記錄 12、18、19、20、22、24 的 +5 都是 0x80。敵軍 bit7 在第 2、3、4 回合我方階段開始時一次清為 0（step 608611670、842070312、1069454944）。"
+ },
+ "remake_status_2026_12_07": "Rust finish_successful_unit_action 在 ai_busy 且行動者不是我方時，於升級對話之後設 +5 bit7（對應 0x13E80）；我方仍在升級對話之前。Go 版凍結，不改。"
+}

@@ -435,6 +435,43 @@ fn test_beat_clear_native_record_bit7_preserves_other_bits() {
     );
 }
 
+/// 0x13E80：AI 行動者（含只移動的敵人與 pass 0 友軍）在 0x13A9F 合流設 +5 bit7，而且排在
+/// 升級對話之後；我方 0x18890 在升級對話之前設。
+#[test]
+fn test_finish_ai_action_sets_native_bit7_after_level_up_dialogues() {
+    let raw = |b6: u8| {
+        let mut u = battle::Unit::default();
+        (u.has_native_record_byte5, u.native_record_byte5) = (true, 0x02);
+        (u.has_native_record_byte6, u.native_record_byte6) = (true, b6);
+        (u.hp, u.max_hp, u.on_field) = (5, 10, true);
+        u
+    };
+    let game = |ai_busy: bool| {
+        let mut st = battle::State::default();
+        st.units = vec![raw(0), raw(1), raw(2)];
+        st.has_native_map_view_state = true;
+        Game { st: Some(st), ai_busy, ..Default::default() }
+    };
+    let byte5 = |g: &Game, i: usize| g.st.as_ref().unwrap().units[i].native_record_byte5;
+
+    let mut g = game(true);
+    g.finish_successful_unit_action(Some(0), None);
+    g.finish_successful_unit_action(Some(1), None);
+    assert_eq!((byte5(&g, 0), byte5(&g, 1)), (0x82, 0x82), "敵方與友軍 AI 收尾未設 bit7：{}", g.load_err);
+
+    // 升級對話還沒播完（素材缺件讓 begin 失敗、仍回報已接手）：AI 行動者此時不可變灰。
+    let mut g = game(true);
+    g.pending_native_level_ups.push(PendingNativeLevelUp { unit: Some(2), exp: 0, ups: Vec::new() });
+    g.finish_successful_unit_action(Some(0), None);
+    assert_eq!(byte5(&g, 0), 0x02, "AI 行動者在升級對話前就設了 bit7");
+
+    // 我方：升級對話之前就設。
+    let mut g = game(false);
+    g.pending_native_level_ups.push(PendingNativeLevelUp { unit: Some(2), exp: 0, ups: Vec::new() });
+    g.finish_successful_unit_action(Some(2), None);
+    assert_eq!(byte5(&g, 2), 0x82, "我方行動者在升級對話前未設 bit7");
+}
+
 /// Go：`beatrunner_test.go:460` `TestBeatActingDecodedNormalSlotMovement`
 #[test]
 fn test_beat_acting_decoded_normal_slot_movement() {

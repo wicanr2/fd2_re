@@ -6320,6 +6320,21 @@
         ],
         "pattern": "candidate.native_growth_roll_observer = None"
       }
+    },
+    {
+      "id": "shared-tail-must-cover-every-original-path",
+      "area": "重製端",
+      "date": "2026-12-07",
+      "rule": "原版在共同合流點寫入的狀態（例如 0x13A9F 在 0x13E80 呼叫 0x13512 設 +5 bit7），重製端若拆到不同層，要列出原版抵達該合流點的所有分支，逐條確認重製端也寫；不能只靠某一條路徑（物理攻擊結算）順帶設定。順序也要照原版各自的合流位置：AI 行動者在 handler 內的升級對話之後才設，我方 0x18890 在升級對話之前。",
+      "why": "2026-12-07 #335 第 2 章同狀態比對：原版記錄 12 只移動不攻擊後 +5 為 0x80，Rust 為 0。Rust 只有規則層物理結算與我方收尾設 bit7，只移動、法術、道具等 AI 分支都漏掉，敵人在原版變灰、在重製端仍是正常色。",
+      "evidence": "docs/data/ida/fd2_ai_join_acted_bit7_20261207.json",
+      "guard": {
+        "kind": "present",
+        "paths": [
+          "remake-rs/crates/fd2-game/src/game/main.rs"
+        ],
+        "pattern": "if !player_actor && ai_busy"
+      }
     }
   ]
 }
