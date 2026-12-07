@@ -1238,6 +1238,8 @@ command30 producer，也不構成缺少AI executor的交付阻擋。
 
 2026-12-07 演出畫面的地圖視窗原點（#336，`RE-CLOSED`；Rust、Go `RUNTIME-E1`）：`0x11EB0(dst, dst_stride, src, src_stride, width, height)` 的目的地是最後推的參數。IDA 9.4 直接 code xref 116 處中，把 456 寬緩衝 `+0x8088` 的 312×192 視窗抄進 320 寬緩衝的 46 處目的地都是 `+0x504`（45 處推 `0A0504h`，`0x1B27A` 寫 `ebx+0x504`），沒有抄到 (0,0) 的；`0x22390` 的逐列揭露以 `0xA0504-0x780` 為基底；`0x21701` 是反向複製。固定 EXE 雜湊、原始 bytes、推參數順序與重跑命令（[`tools/ida_export_call_sites.py`](../../tools/ida_export_call_sites.py)）見[證據](../data/ida/fd2_present_viewport_destination_20261207.json)。重製端的共用視窗複製、索引轉場與條帶位移改成 (4,4)，HD 事件幀沿用穩定世界幾何，規格見 [56](56-fd2-remake-sdd.md#2026-12-07-演出畫面的地圖視窗原點)。重開條件：EXE 雜湊不同，或新找到把這個視窗抄到 320 寬緩衝其他位置的呼叫點。
 
+2026-12-07 敵方道具演出前的地圖重畫（#337，`RE-CLOSED`；Rust `RUNTIME-E1` 單元測試）：`0x1C4CC` 在 `0x1C517` 先呼叫 `0x11CAC(0)` 才畫演出；`0x20C6F` 的 type 5／13（`0x20CE0→0x211A4→0x211C2`）、type 20／24（`0x20F80`）與 type 21（`0x2100B→0x2111A→0x2113A`）第一個演出呼叫都是 `0x1C4CC`，入口到這裡的 `0x1D4CB`、`0x1B722`、`0x4E56C` 沒有畫面輸出。固定 EXE 雜湊、原始 bytes 與重跑命令見[證據](../data/ida/fd2_item_presentation_redraw_20261207.json)。Rust 敵方道具 owner 補上建畫格前的重新合成；我方道具在目標選擇期間每次 Draw 都重新合成，不改。規格見 [56](56-fd2-remake-sdd.md#2026-12-07-敵方道具演出前的地圖重畫)。重開條件：EXE 雜湊不同，或 `0x20C6F` 到 `0x1C4CC` 之間找到畫面輸出。
+
 2026-11-01 第67組來源盤點僅閉合資料形狀與有界搜尋，身份仍未知。33圖1887原始出場列與轉職目標未提供綁定；立即數67的ACTING／runtime slot與PIT埠不作FDICON身份證據。同號DATO067為龍形，不配用於藍髮人形。固定EXE、IDA9.4線性位址、原名／bytes／分級及使用者原小圖面容例外見[來源盤點](../data/ida/fd2_static67_source_audit_20261101.json)，重跑入口為[IDA工具](../../tools/ida_probe_fd2_static67.py)。不宣稱原版全程未使用；後續只有新出場或角色綁定證據才續查身份，不因美術已接線就升格角色語意。
 
 2026-10-16 第28章入口前沿重新核對：既有64-slot E1斷言包含尚未啟動的groups1..5，

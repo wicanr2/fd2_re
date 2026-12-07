@@ -60,7 +60,7 @@ impl Game {
         // 0x15311 先聚焦施放者與目標格，再進演出；畫格要從聚焦後的視圖合成。
         self.begin_native_ai_command_job(actor, origin);
         // 0x1C4CC 開頭的 0x11CAC(0) 從目前戰場完整重畫；前一段演出留在 VGA 的畫面（例如 #335 收尾的血條）
-        // 不會帶進效果張。
+        // 不會帶進效果張。敵方道具 owner 同理（execute_native_ai_item_restore）。
         self.compose_native_map_frame()?;
         let job = self.build_native_target_item_presentation(transaction, Box::new(move |g| finish(g, results)))?;
         self.native_ai_item_presentation = Some(job);

@@ -158,6 +158,53 @@ fn test_execute_native_ai_item_type21_uses_original_indexed_1cac7_tail() {
     );
 }
 
+/// 原版 0x1C4CC 在第一張演出前以 0x11CAC(0) 重畫地圖（#337）。同一個情境跑兩次，一次在 VGA／work
+/// 留下前一段演出的殘影，兩次的底圖要相同；回復、0x1CD17、0x1CAC7 三條路線都一樣。
+/// 聚焦會合法地移動游標與 HUD，所以期望值取自沒有殘影的那一次，不取聚焦前的地圖。
+/// Rust 新增，Go 沒有對應。
+#[test]
+fn ai_item_presentation_recomposes_map_before_first_frame() {
+    for (name, item_id) in [("restore", 192), ("type24_1CD17", 79), ("type21_1CAC7", 38)] {
+        let mut baselines = Vec::new();
+        for stale in [false, true] {
+            let Some(mut g) = item_fixture(battle::ENEMY) else { return };
+            {
+                let actor = &mut g.st.as_mut().unwrap().units[0];
+                actor.inventory_slots = vec![item_id, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff].into();
+                actor.native_inventory_flags = vec![0x40, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80].into();
+                if name == "restore" {
+                    actor.hp = 10;
+                }
+            }
+            let mut plan = item_plan(item_id);
+            if name == "restore" {
+                plan.target = Some(0);
+                plan.native_item_target_indices = vec![0];
+            }
+            g.native_rng_state = 7;
+            g.compose_native_map_frame().unwrap();
+            if stale {
+                // 殘影只放在視窗內：原版 0x11CAC 只把 work+0x8088 的 312×192 抄到 VGA (4,4)，
+                // 視窗外的邊框與 work 邊緣本來就不重畫。VGA 第 100 列與 work 視窗第 96 列換成同一個色號。
+                let x0 = indexedmap::NATIVE_MAP_VIEWPORT_X0 as usize;
+                let row = 100 * 320 + x0;
+                g.native_map_vga[row..row + 312].fill(0xee);
+                let work_row = 0x8088 + 96 * 456;
+                g.native_map_work[work_row..work_row + 312].fill(0xee);
+            }
+            g.execute_native_ai_action(&plan).unwrap_or_else(|err| panic!("{name}: {}", err.message()));
+            let job = g.native_ai_item_presentation.take().unwrap_or_else(|| panic!("{name}: 演出要建立"));
+            baselines.push((job.baseline_work, job.baseline_vga));
+        }
+        assert!(
+            baselines[0] == baselines[1],
+            "{name}: 殘影帶進底圖（work 相同={} vga 相同={}）",
+            baselines[0].0 == baselines[1].0,
+            baselines[0].1 == baselines[1].1
+        );
+    }
+}
+
 /// Go：`native_ai_item_presentation_test.go:215`，`TestPlayerDamageItemsUseOriginalIndexedTails`
 #[test]
 fn test_player_damage_items_use_original_indexed_tails() {

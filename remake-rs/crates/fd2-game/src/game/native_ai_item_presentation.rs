@@ -47,6 +47,11 @@ impl Game {
             game.finish_successful_unit_action(Some(actor), after);
             game.check_result();
         });
+        // 0x20C6F 的三條敵方道具路線（0x211A4、0x2111A、type 20／24 的 0x20F80）第一個演出呼叫都是
+        // 0x1C4CC，它在 0x1C517 先以 0x11CAC(0) 從目前戰場完整重畫。聚焦只更新視圖狀態，
+        // 同一個 update 裡前一段演出留在 VGA 的畫面（例如 #335 收尾的血條）不能當底圖。
+        // 證據見 docs/data/ida/fd2_item_presentation_redraw_20261207.json。
+        self.compose_native_map_frame()?;
         let job = self.build_native_target_item_presentation(transaction, after)?;
         self.native_ai_item_presentation = Some(job);
         self.st.as_mut().expect("已驗證戰場").native_experience_accumulator = 0;

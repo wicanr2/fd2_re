@@ -1,0 +1,399 @@
+{
+  "schema": 1,
+  "kind": "fd2_item_presentation_redraw",
+  "date": "2026-12-07",
+  "input": {
+    "input_file": "FD2.EXE",
+    "input_size": 357074,
+    "input_md5": "b97caf2239a27a896069d03549d96e1e",
+    "input_sha256": "222b7d067ad4450eb9c5f6e6bce1797d54bb050417ba39ced6067f8039f28c4f"
+  },
+  "ida_version": "9.4",
+  "address_space": "IDA linear address (LE object base)",
+  "rerun": [
+    "FD2_IDA_IMAGE=ida-pro-9.4-idapython:py312-v1 tools/ida.sh ida_export_function_listing.py <listing> 1C4CC 20C6F 211A4 2111A 1BE45"
+  ],
+  "rerun_output_sha256": "853e24860e1d847a83a6cb743fdd21f3f207f570265704ba83759f912ebab5b0",
+  "limitation": "只看直接呼叫與分支；經暫存器或指標的間接呼叫不在內。",
+  "conclusions": [
+    {
+      "id": "1c4cc-opens-with-11cac-0",
+      "evidence_level": "已證實",
+      "summary": "0x1C4CC 在序言與三段區域表複製之後，第一個呼叫就是 0x1C515 push 0、0x1C517 call 0x11CAC，即穩定地圖完整重畫（0x11CAC(0)，含 0x4DFCC 色盤閘）。之後才配置緩衝並畫第一段演出。",
+      "instructions": [
+        {
+          "address": "0x1c4cc",
+          "bytes": "68a0000000",
+          "text": "push    0A0h"
+        },
+        {
+          "address": "0x1c4d1",
+          "bytes": "e801a80100",
+          "text": "call    sub_36CD7"
+        },
+        {
+          "address": "0x1c4d6",
+          "bytes": "53",
+          "text": "push    ebx"
+        },
+        {
+          "address": "0x1c4d7",
+          "bytes": "56",
+          "text": "push    esi"
+        },
+        {
+          "address": "0x1c4d8",
+          "bytes": "57",
+          "text": "push    edi"
+        },
+        {
+          "address": "0x1c4d9",
+          "bytes": "55",
+          "text": "push    ebp"
+        },
+        {
+          "address": "0x1c4da",
+          "bytes": "83ec74",
+          "text": "sub     esp, 74h"
+        },
+        {
+          "address": "0x1c4dd",
+          "bytes": "8bac248c000000",
+          "text": "mov     ebp, [esp+84h+arg_4]"
+        },
+        {
+          "address": "0x1c4e4",
+          "bytes": "b908000000",
+          "text": "mov     ecx, 8"
+        },
+        {
+          "address": "0x1c4e9",
+          "bytes": "8d7c2448",
+          "text": "lea     edi, [esp+84h+var_3C]"
+        },
+        {
+          "address": "0x1c4ed",
+          "bytes": "be331f0500",
+          "text": "mov     esi, offset unk_51F33"
+        },
+        {
+          "address": "0x1c4f2",
+          "bytes": "f3a5",
+          "text": "rep movsd"
+        },
+        {
+          "address": "0x1c4f4",
+          "bytes": "a4",
+          "text": "movsb"
+        },
+        {
+          "address": "0x1c4f5",
+          "bytes": "b908000000",
+          "text": "mov     ecx, 8"
+        },
+        {
+          "address": "0x1c4fa",
+          "bytes": "89e7",
+          "text": "mov     edi, esp"
+        },
+        {
+          "address": "0x1c4fc",
+          "bytes": "be541f0500",
+          "text": "mov     esi, offset unk_51F54"
+        },
+        {
+          "address": "0x1c501",
+          "bytes": "f3a5",
+          "text": "rep movsd"
+        },
+        {
+          "address": "0x1c503",
+          "bytes": "a4",
+          "text": "movsb"
+        },
+        {
+          "address": "0x1c504",
+          "bytes": "b908000000",
+          "text": "mov     ecx, 8"
+        },
+        {
+          "address": "0x1c509",
+          "bytes": "8d7c2424",
+          "text": "lea     edi, [esp+84h+var_60]"
+        },
+        {
+          "address": "0x1c50d",
+          "bytes": "be751f0500",
+          "text": "mov     esi, offset unk_51F75"
+        },
+        {
+          "address": "0x1c512",
+          "bytes": "f3a5",
+          "text": "rep movsd"
+        },
+        {
+          "address": "0x1c514",
+          "bytes": "a4",
+          "text": "movsb"
+        },
+        {
+          "address": "0x1c515",
+          "bytes": "6a00",
+          "text": "push    0"
+        },
+        {
+          "address": "0x1c517",
+          "bytes": "e89057ffff",
+          "text": "call    sub_11CAC"
+        },
+        {
+          "address": "0x1c51c",
+          "bytes": "83c404",
+          "text": "add     esp, 4"
+        },
+        {
+          "address": "0x1c51f",
+          "bytes": "6880560200",
+          "text": "push    (offset loc_2567F+1)"
+        },
+        {
+          "address": "0x1c524",
+          "bytes": "e8eda70100",
+          "text": "call    malloc"
+        },
+        {
+          "address": "0x1c529",
+          "bytes": "83c404",
+          "text": "add     esp, 4"
+        },
+        {
+          "address": "0x1c52c",
+          "bytes": "8944246c",
+          "text": "mov     [esp+84h+var_18], eax"
+        }
+      ]
+    },
+    {
+      "id": "20c6f-ai-item-routes-enter-1c4cc-first",
+      "evidence_level": "已證實",
+      "summary": "0x20C6F 依道具 type（記錄 +0x0D）分派。Rust 敵方道具 owner 實作的三條路線，第一個演出呼叫都是 0x1C4CC：type 5／13 在 0x20CE0 呼叫 0x211A4，0x211A4 在 0x211C2 呼叫 0x1C4CC；type 20／24 在 0x20F80 直接呼叫 0x1C4CC，接著 0x20F9B 呼叫 0x1CD17；type 21 在 0x2100B 呼叫 0x2111A，0x2111A 在 0x2113A 呼叫 0x1C4CC，接著 0x2114C 呼叫 0x1CAC7。type 11 也在 0x20DCD 先進 0x1C4CC；type 6／7／8／9／10／12 等走 0x22AF6、0x21082、0x22997 等其他演出，不在本結論內。",
+      "instructions": [
+        {
+          "address": "0x20cc3",
+          "bytes": "83f805",
+          "text": "cmp     eax, 5"
+        },
+        {
+          "address": "0x20cc8",
+          "bytes": "83f80d",
+          "text": "cmp     eax, 0Dh"
+        },
+        {
+          "address": "0x20ce0",
+          "bytes": "e8bf040000",
+          "text": "call    sub_211A4"
+        },
+        {
+          "address": "0x20dcd",
+          "bytes": "e8fab6ffff",
+          "text": "call    sub_1C4CC"
+        },
+        {
+          "address": "0x20f5f",
+          "bytes": "83f814",
+          "text": "cmp     eax, 14h"
+        },
+        {
+          "address": "0x20f64",
+          "bytes": "83f818",
+          "text": "cmp     eax, 18h"
+        },
+        {
+          "address": "0x20f80",
+          "bytes": "e847b5ffff",
+          "text": "call    sub_1C4CC"
+        },
+        {
+          "address": "0x20f9b",
+          "bytes": "e877bdffff",
+          "text": "call    sub_1CD17"
+        },
+        {
+          "address": "0x20ff6",
+          "bytes": "83f815",
+          "text": "cmp     eax, 15h"
+        },
+        {
+          "address": "0x2100b",
+          "bytes": "e80a010000",
+          "text": "call    sub_2111A"
+        },
+        {
+          "address": "0x211c2",
+          "bytes": "e805b3ffff",
+          "text": "call    sub_1C4CC"
+        },
+        {
+          "address": "0x211d2",
+          "bytes": "e803b1ffff",
+          "text": "call    sub_1C2DA"
+        },
+        {
+          "address": "0x2113a",
+          "bytes": "e88db3ffff",
+          "text": "call    sub_1C4CC"
+        },
+        {
+          "address": "0x2114c",
+          "bytes": "e876b9ffff",
+          "text": "call    sub_1CAC7"
+        }
+      ]
+    },
+    {
+      "id": "ai-caller-reaches-20c6f-without-other-redraw",
+      "evidence_level": "已證實",
+      "summary": "敵方道具由 0x15055 以完整目標名單呼叫 0x20C6F（fd2_ai_15055_item_target_list_ida.txt）。0x20C6F 從入口到上述三個 0x1C4CC 呼叫之間的直接呼叫只有 0x1D4CB（以常數 0x50 載入 FDOTHER #80 音效，見 58 的 0x1D4CB 列）、0x1B722 與 0x4E56C（回傳的效果列在 0x20CB5、0x20CBD 讀 +0x0E 數值與 +0x0D type），沒有畫面輸出。所以第一張演出的底圖是 0x11CAC(0) 依目前戰場重畫的地圖，不是前一段演出留在 VGA 的畫面。",
+      "instructions": [
+        {
+          "address": "0x20c87",
+          "bytes": "e83fc8ffff",
+          "text": "call    sub_1D4CB"
+        },
+        {
+          "address": "0x20c8c",
+          "bytes": "c705c43e050000000000",
+          "text": "mov     dword_53EC4, 0"
+        },
+        {
+          "address": "0x20c96",
+          "bytes": "ffb42484000000",
+          "text": "push    [esp+7Ch+arg_4]"
+        },
+        {
+          "address": "0x20c9d",
+          "bytes": "ffb42484000000",
+          "text": "push    [esp+80h+arg_0]"
+        },
+        {
+          "address": "0x20ca4",
+          "bytes": "e879aaffff",
+          "text": "call    sub_1B722"
+        },
+        {
+          "address": "0x20ca9",
+          "bytes": "83c408",
+          "text": "add     esp, 8"
+        },
+        {
+          "address": "0x20cac",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x20cad",
+          "bytes": "e8bad80200",
+          "text": "call    sub_4E56C"
+        },
+        {
+          "address": "0x20cb2",
+          "bytes": "83c404",
+          "text": "add     esp, 4"
+        },
+        {
+          "address": "0x20cb5",
+          "bytes": "0fb7500e",
+          "text": "movzx   edx, word ptr [eax+0Eh]"
+        }
+      ]
+    },
+    {
+      "id": "player-item-caller",
+      "evidence_level": "已證實",
+      "summary": "我方道具在 0x1BBDC 確認目標後：0x1BE15 寫 [0x51A83]=0、0x1BE20 呼叫 0x12D7B、0x1BE28 寫 [0x51A83]=1，0x1BE45 呼叫 0x20C6F，返回後 0x1BE4E 呼叫 0x13512。與敵方相同，第一張演出前經 0x1C4CC 的 0x11CAC(0) 重畫。",
+      "instructions": [
+        {
+          "address": "0x1be15",
+          "bytes": "c705831a050000000000",
+          "text": "mov     dword_51A83, 0"
+        },
+        {
+          "address": "0x1be1f",
+          "bytes": "55",
+          "text": "push    ebp"
+        },
+        {
+          "address": "0x1be20",
+          "bytes": "e8566fffff",
+          "text": "call    sub_12D7B"
+        },
+        {
+          "address": "0x1be25",
+          "bytes": "83c404",
+          "text": "add     esp, 4"
+        },
+        {
+          "address": "0x1be28",
+          "bytes": "c705831a050001000000",
+          "text": "mov     dword_51A83, 1"
+        },
+        {
+          "address": "0x1be32",
+          "bytes": "83ffff",
+          "text": "cmp     edi, 0FFFFFFFFh"
+        },
+        {
+          "address": "0x1be35",
+          "bytes": "7429",
+          "text": "jz      short loc_1BE60"
+        },
+        {
+          "address": "0x1be37",
+          "bytes": "89e0",
+          "text": "mov     eax, esp"
+        },
+        {
+          "address": "0x1be39",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x1be3a",
+          "bytes": "ff742468",
+          "text": "push    [esp+7Ch+var_14]"
+        },
+        {
+          "address": "0x1be3e",
+          "bytes": "ff35573c0500",
+          "text": "push    dword_53C57"
+        },
+        {
+          "address": "0x1be44",
+          "bytes": "55",
+          "text": "push    ebp"
+        },
+        {
+          "address": "0x1be45",
+          "bytes": "e8254e0000",
+          "text": "call    sub_20C6F"
+        },
+        {
+          "address": "0x1be4a",
+          "bytes": "83c410",
+          "text": "add     esp, 10h"
+        },
+        {
+          "address": "0x1be4d",
+          "bytes": "55",
+          "text": "push    ebp"
+        },
+        {
+          "address": "0x1be4e",
+          "bytes": "e8bf76ffff",
+          "text": "call    sub_13512"
+        }
+      ]
+    }
+  ],
+  "remake_status": "Rust execute_native_ai_item_restore 原本直接拿 native_map_work／native_map_vga 當底圖。聚焦只更新視圖狀態，前一段演出在同一個 update 收尾時（例如 #335 敵方物理簡略鏈的血條），殘影會帶進第一張演出；修正為建畫格前呼叫 compose_native_map_frame()，與 execute_native_ai_abbreviated_command 相同。我方道具不改：目標選擇期間 draw_native_map_frame 每次 Draw 都重新合成，確認時的底圖是目前戰場，不會是前一段演出的殘影。0x1BE15..0x1BE28 對 [0x51A83] 與 0x12D7B 的處理是否讓 0x11CAC(0) 的畫面不含範圍標示，本檔沒有查證（未知）。Go 凍結，不改。"
+}

@@ -6461,3 +6461,11 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
   - Go：`internal/indexedmap` 通過。`cmd/fd2` 帶私人 HD 包（`fd2-modern-handpainted-a`，私人庫 `4ed8eb72`，`FD2_TEST_UNIT_PRESENT_*`）跑 HD 與原生演出相關測試，354 項通過、193 項跳過；其中兩項舞台標記測試第一次失敗。heal 那項的 VGA 索引還在 (0,0)，改成 (4,4)。unit 那項在乾淨的 `a56d7ed0` 同樣失敗：它把原生地形遮罩清空卻留著 HD 地形，地形 alpha 核對先擋下；比照同類兩項在隔離複本設 `set.terrainHD = nil` 後通過。
   - Go 預設全套：`tools/remake_go_test.sh`（原版分離素材加 locales）21 個套件全過，0 項失敗，`cmd/fd2` 445 秒；log 在 `work/viewport/go-full-r2.log`。
   - 原版對拍：第 5 章敵方指令 0 以修正後的 Rust 重跑（`work/abbr-cmd/ch05-rust-r2`），兩次施放各 37 張畫面，窗格外 4096 像素每張與原版全等，視窗內差異數與修正前逐張相同。
+
+## 2026-12-07 敵方道具演出前的地圖重畫（#337）
+
+- 起點：敵方指令簡略演出第一次對拍時，Rust 效果張留著前一段簡略物理鏈的血條，當時只在簡略指令 owner 補了重新合成；敵方道具 owner 走同一個 `build_native_target_item_presentation`，也沒有重畫。
+- 原版：IDA 9.4 匯出 `0x1C4CC`、`0x20C6F`、`0x211A4`、`0x2111A` 與我方入口 `0x1BBDC`。`0x1C4CC` 第一個呼叫就是 `0x11CAC(0)`；Rust 實作的三條敵方道具路線（type 5／13、20／24、21）第一個演出呼叫都是 `0x1C4CC`。證據 `docs/data/ida/fd2_item_presentation_redraw_20261207.json`。
+- Rust：`execute_native_ai_item_restore` 在聚焦之後、建畫格之前呼叫 `compose_native_map_frame()`。我方道具在目標選擇期間每次 Draw 都重新合成，不改。Go 凍結，不改。
+- 測試：新增 `ai_item_presentation_recomposes_map_before_first_frame`。第一版拿聚焦前的地圖當期望值，回復路線聚焦後游標移到施放者，畫面合法改變而失敗；改成同一情境跑兩次比較。第二版把殘影放在整列，差異只剩視窗外的 VGA 邊框 8 個位元組與 work 邊緣 144 個位元組，這兩處原版本來就不重畫，殘影改放視窗內。拿掉修正時測試失敗，放回後通過。
+- 驗證：`tools/rust_game_test.sh` 1196 項通過，fmt、clippy 乾淨。30 章 Rust 重播 `work/rust-parity-all-i337` 全數通過，每章檢查點數與存檔 sha256 都和 `work/rust-parity-all-bit7b` 相同。沒有做原版畫面對拍：殘影只在設定關閉、簡略鏈收尾後同一個 update 接敵方道具時出現，現有原版收據沒有這個情境。

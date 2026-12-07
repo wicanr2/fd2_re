@@ -10614,3 +10614,22 @@ HD 事件幀沿用穩定世界的幾何：
 - Go→Rust 黃金：present-map、present-bp、present-loc、fdother-native 由修正後的 Go 重生，Rust 逐位元組相同。
 - HD 死亡 GPU 與正常 PNG 核對器依收據記下的視窗分辨幾何：(0,0) 是修正前的收據，(24,24) 或空矩形是現行幾何，兩種都逐項照各自的幾何核對。
 - 第 5 章敵方指令 0 簡略演出以修正後的 Rust 重跑（`ch05-rust-r2`）：兩次施放各 37 張畫面，視窗內差異數與修正前逐張相同（只在單位圖格與色盤循環區），窗格外 4096 像素每張與原版全等。收據 [`ai-abbreviated-command-ch05-20261207.json`](../data/ui-traces/ai-abbreviated-command-ch05-20261207.json)。
+
+## 2026-12-07 敵方道具演出前的地圖重畫
+
+原版（`RE-CLOSED`，[證據](../data/ida/fd2_item_presentation_redraw_20261207.json)）：
+
+- `0x1C4CC` 的第一個呼叫是 `0x1C517` 的 `0x11CAC(0)`，從目前戰場完整重畫穩定地圖，之後才畫演出。
+- `0x20C6F` 的 type 5／13（經 `0x211A4`）、type 20／24（`0x20F80`）與 type 21（經 `0x2111A`）第一個演出呼叫都是 `0x1C4CC`；入口到這裡的直接呼叫沒有畫面輸出。敵方由 `0x15055` 進入，我方由 `0x1BE45` 進入。
+
+重製端：
+
+- Rust `execute_native_ai_item_restore` 在聚焦之後、建畫格之前呼叫 `compose_native_map_frame()`，與敵方指令簡略演出相同。前一段演出在同一個 update 收尾時留在 `native_map_vga`／`native_map_work` 的畫面（例如 #335 收尾的血條）不會進第一張演出。
+- 我方道具不改：目標選擇期間 `draw_native_map_frame` 每次 Draw 都重新合成，確認時的底圖就是目前戰場。`0x1BE15..0x1BE28` 先後寫 `[0x51A83]` 並呼叫 `0x12D7B`，這段是否讓重畫不含範圍標示，尚未查證（未知）。
+- Go 凍結，不改。
+
+驗收（`RUNTIME-E1`）：
+
+- 單元測試 `ai_item_presentation_recomposes_map_before_first_frame` 讓回復、`0x1CD17`、`0x1CAC7` 三條路線各跑兩次，一次在視窗內留殘影，兩次的底圖要相同；拿掉修正時這項測試失敗。
+- 殘影只放在視窗內。`0x11CAC` 只把 work `+0x8088` 的 312×192 抄到 VGA (4,4)，視窗外的邊框與 work 邊緣不重畫，原版與重製端相同。
+- 30 章 Rust 重播全數通過，每章檢查點數與存檔 sha256 不變。沒有原版畫面對拍，殘影情境（設定關閉、簡略鏈收尾後同一個 update 接敵方道具）在現有原版收據裡沒有出現。

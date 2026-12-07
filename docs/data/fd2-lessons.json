@@ -6356,8 +6356,8 @@
       "area": "重製端",
       "date": "2026-12-07",
       "rule": "原版演出開頭呼叫 0x11CAC(0) 時，Rust owner 要先 compose_native_map_frame 再建畫格。native_map_vga 可能還停在上一段演出的最後一張（例如 #335 收尾的血條），無頭重播在兩個 AI 行動之間也沒有 Draw 幫忙重畫。",
-      "why": "2026-12-07 敵方指令簡略演出第一次對拍：Rust 效果張底下還留著前一次敵方物理簡略鏈的兩條血條。0x1C4CC 一開頭就 0x11CAC(0) 重畫，原版沒有這些殘影。",
-      "evidence": "docs/data/ida/fd2_ai_abbreviated_command_20261207.json",
+      "why": "2026-12-07 敵方指令簡略演出第一次對拍：Rust 效果張底下還留著前一次敵方物理簡略鏈的兩條血條。0x1C4CC 一開頭就 0x11CAC(0) 重畫，原版沒有這些殘影。同日 #337 查到敵方道具三條路線也都先進 0x1C4CC，敵方道具 owner 一併補上；當初只修了發現問題的那個 owner，共用同一個建畫格函式的其他 owner 要一起查。",
+      "evidence": "docs/data/ida/fd2_ai_abbreviated_command_20261207.json、docs/data/ida/fd2_item_presentation_redraw_20261207.json",
       "guard": {
         "kind": "present",
         "paths": [
