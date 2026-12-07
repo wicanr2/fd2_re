@@ -120,9 +120,11 @@
   "state_injections": 0,
   "observations": [
    {"step": 746900599, "frame": "frame-000107.png", "indexed_sha256": "47d4cca4de2ff2d1fc54158416e1c8dd5db42b700a2cc7bba59befc40c57475d", "record": 12, "x": 9, "y": 17, "byte5": "0x00", "hp": 28},
-   {"step": 755363684, "frame": "frame-000108.png", "indexed_sha256": "8b2732e60e84661f68766778816d30beee792a5fa858fcd23a2b4badd9fbd86e", "record": 12, "x": 10, "y": 15, "byte5": "0x80", "hp": 28}
+   {"step": 755363684, "frame": "frame-000108.png", "indexed_sha256": "8b2732e60e84661f68766778816d30beee792a5fa858fcd23a2b4badd9fbd86e", "record": 12, "x": 10, "y": 15, "byte5": "0x80", "hp": 28},
+   {"step": 765875884, "frame": "frame-000238.png", "indexed_sha256": "29a79fa196004da388498d8c8fe87ec727d19ed7e8453e9ccabcb53af0f0ae1b", "record": 14, "byte5": "0x00", "note": "第 2 段鏈（記錄 14 攻擊記錄 0、記錄 0 反擊）收尾前最後一張"},
+   {"step": 776645921, "frame": "frame-000239.png", "indexed_sha256": "038f94a53cb32ce180322986fe1bcbf72fe7157815d43a9b8630ef9958a30ff4", "record": 14, "byte5": "0x80", "note": "其間 0x1E54A 成長擲骰 step 768395773、770395778、772395745、774421819（記錄 0 由 1 級升 2 級），對話期間沒有 j___delay 擷取；bit7 在升級之後才設"}
   ],
   "summary": "第 2 回合敵方階段，記錄 12 從 (9,17) 移到 (10,15)，HP 不變、沒有 0x154F5 簡略鏈，即只移動不攻擊；兩次 delay 擷取之間 +5 由 0 變 0x80。12 段簡略鏈開始時，先前行動過的敵軍記錄 12、18、19、20、22、24 的 +5 都是 0x80。敵軍 bit7 在第 2、3、4 回合我方階段開始時一次清為 0（step 608611670、842070312、1069454944）。"
  },
- "remake_status_2026_12_07": "Rust finish_successful_unit_action 在 ai_busy 且行動者不是我方時，於升級對話之後設 +5 bit7（對應 0x13E80）；我方仍在升級對話之前。Go 版凍結，不改。"
+ "remake_status_2026_12_07": "Rust finish_successful_unit_action 在 ai_busy 且行動者不是我方時，於升級對話之後設 +5 bit7（對應 0x13E80）；我方仍在升級對話之前。resolve_physical_attack_with_rule 對 AI 行動者把規則層先設的 bit7 還原成入口值，留給收尾設。Go 版凍結，不改。"
 }

@@ -472,6 +472,98 @@ fn test_finish_ai_action_sets_native_bit7_after_level_up_dialogues() {
     assert_eq!(byte5(&g, 2), 0x82, "我方行動者在升級對話前未設 bit7");
 }
 
+/// 規則層 `native_counter_experience_pair` 的 Game 版：敵人（+6＝0）打我方（+6＝2）落空，我方反擊得經驗升級。
+fn native_enemy_attack_counter_level_up_state() -> battle::State {
+    let unit = || {
+        let mut u = battle::Unit::default();
+        u.native_map_presentation = battle::NativeMapPresentationState { x: 7, y: 8, pose: 3, motion: 4 };
+        u.has_native_map_presentation = true;
+        u.has_battle_fig = true;
+        u.native_identity = 10;
+        u.has_native_identity = true;
+        u.has_native_record_byte8 = true;
+        u.native_record_race = 11;
+        u.has_native_record_race = true;
+        u.has_native_record_class = true;
+        u.has_native_record_byte5 = true;
+        u.has_native_record_byte6 = true;
+        u.native_record_byte34 = 0x81;
+        u.has_native_record_byte34 = true;
+        u.native_record_byte35 = 13;
+        u.has_native_record_byte35 = true;
+        u.native_record_byte36 = 14;
+        u.has_native_record_byte36 = true;
+        u.native_record_word42 = 234;
+        u.has_native_record_word42 = true;
+        u.native_record_word46 = 18;
+        u.has_native_record_word46 = true;
+        u.native_command_mask = [1, 2, 3, 4, 5];
+        u.mv = 6;
+        u.mp = 17;
+        u.max_mp = 18;
+        u
+    };
+    let high_class = || battle::NativeConstructorTable {
+        branch: "high_class".into(),
+        index: 28,
+        record: vec![1, 7, 14, 0, 0, 7, 1, 1, 4, 21],
+        ..Default::default()
+    };
+    let mut a = unit();
+    (a.camp, a.native_record_byte6, a.native_record_byte5, a.native_record_class) = (battle::ENEMY, 0, 0, 2);
+    // HP 拉高讓反擊不致死（死亡會改寫 +5）；我方經驗 99，反擊拿到任何經驗都會升級。
+    (a.lv, a.hp, a.max_hp, a.hit, a.ap, a.dp, a.ev, a.battle_fig) = (2, 900, 900, 0, 1, 0, 0, 96);
+    (a.x, a.y, a.native_record_byte8, a.crit_pct) = (1, 0, 0, 0);
+    a.native_transient = [6, 7, 8, 9, 10, 0];
+    a.inventory_slots = vec![1, 2, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff].into();
+    a.native_inventory_flags = vec![0x40, 0x40, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80].into();
+    a.native_constructor = Some(high_class());
+    let mut d = unit();
+    (d.camp, d.native_record_byte6, d.native_record_byte5, d.native_record_class) = (battle::OWN, 2, 0, 2);
+    (d.lv, d.exp, d.hp, d.max_hp, d.hit, d.ev, d.ap, d.dp, d.battle_fig) = (4, 99.0, 48, 48, 100, 100, 200, 4, 9);
+    (d.x, d.y, d.native_record_byte8, d.exp_per_level) = (0, 0, 0, 110);
+    d.native_constructor = Some(high_class());
+    d.native_transient = [0; 6];
+    (d.inventory, d.equipped) = (vec![1].into(), vec![true].into());
+    (d.inventory_slots, d.native_inventory_flags) = (vec![1].into(), vec![0x40].into());
+    let mut st = battle::State::default();
+    (st.w, st.h, st.units) = (2, 1, vec![a, d]);
+    let mut rows = vec![0u8; 2 * battle::NATIVE_ITEM_EFFECT_ROW_SIZE as usize];
+    rows[battle::NATIVE_ITEM_EFFECT_ROW_SIZE as usize + 11] = 1; // 武器射程 1 才能反擊
+    st.bind_native_future_item_rows(&rows).unwrap();
+    let range = |min, max, fixed| battle::StatRange { min, max, native: true, fixed };
+    st.native_growth_rows = Some(BTreeMap::from([(9, {
+        let mut row = battle::GrowthRow::default();
+        (row.ap, row.dp, row.dx) = (range(6, 7, false), range(4, 4, false), range(2, 2, true));
+        (row.hp, row.mp) = (range(8, 10, false), range(0, 0, true));
+        row
+    })]));
+    st
+}
+
+/// 0x13E80 在 0x15627 收尾（含 0x1E292 升級對話）之後：AI 物理結算後攻擊者的 +5 bit7 保留入口值，
+/// 由行動收尾設。沒有選取、也不是 AI 回合的結算維持規則層的設定。
+#[test]
+fn test_ai_physical_resolution_keeps_acted_bit_until_finish() {
+    let run = |ai_busy: bool| {
+        let mut g = Game {
+            st: Some(native_enemy_attack_counter_level_up_state()),
+            rng: Some(battle::GoMathRand::new(1)),
+            native_rng_state: 0x1234,
+            ai_busy,
+            ..Default::default()
+        };
+        let result = g.resolve_physical_attack_full(Some(0), Some(1)).expect("物理結算");
+        assert!(result.counter_exp_gained > 0, "夾具應讓我方反擊得經驗：{result:?}");
+        assert_eq!(g.pending_native_level_ups.len(), 1, "反擊升級應排入對話");
+        let enemy = &g.st.as_ref().unwrap().units[0];
+        assert!(enemy.hp > 0 && enemy.acted, "敵人應存活且標為已行動：hp={} result={result:?}", enemy.hp);
+        enemy.native_record_byte5
+    };
+    assert_eq!(run(true) & 0x80, 0, "AI 攻擊者在升級對話前就變灰");
+    assert_eq!(run(false) & 0x80, 0x80, "非 AI、非選取的結算不應改變規則層的 bit7");
+}
+
 /// Go：`beatrunner_test.go:460` `TestBeatActingDecodedNormalSlotMovement`
 #[test]
 fn test_beat_acting_decoded_normal_slot_movement() {

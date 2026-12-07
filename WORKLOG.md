@@ -6418,3 +6418,10 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 
 - 使用者同意後，把本機分離包 `remake/generated-assets/fd2-original-b97caf22` 的 `sfx/FDOTHER_064/`（`resource.json` 與 6 個 OGG）和 `manifest.json` 複製到 `fd2-assets-private/packs/fd2-original-b97caf22/`。複製前確認私人庫仍為 private、兩邊只差這 7 檔與 manifest 的對應條目，逐檔 SHA-256 與 manifest 相符；複製後兩邊 `diff -rq` 一致。
 - 私人庫提交 `4ed8eb721f04beeb5eed3381125692a4e2c72db4`，本機與遠端 HEAD 相同。新 manifest SHA-256 `2ce1a39d2bc7e283aff5984dfa93730fc6dc28e5095de1ba28550e7c497eadd3`。
+
+## 2026-12-07 AI 物理結算保留入口 bit7
+
+- 上一筆修正後仍有一處時序不同：規則層物理結算一開始就替攻擊者設 bit7，Rust 只對我方選取單位還原入口值，AI 攻擊者在反擊升級對話期間已經變灰。原版 `0x13E80` 在 `0x15627` 收尾（含 `0x1E292`）之後才設；第 2 章同一次原版執行裡，記錄 14 在第 2 段鏈收尾前 `+5` 為 0，記錄 0 的 4 次成長擲骰（step 768395773..774421819）之後才是 `0x80`。
+- Rust：`resolve_physical_attack_with_rule` 的還原條件擴大到 `ai_busy`，bit7 交給 `finish_successful_unit_action` 在升級對話之後設。新增 Game 層單元測試（敵人存活、我方反擊升級），AI 與非 AI 兩種結算結果不同。
+- 2026-10-01 曾把同樣的保留套到 AI 而造成後續 HP 偏離（58「死亡事件延遲與行動灰化」）。當時 AI 收尾不設 bit7，保留入口值等於 AI 攻擊者一直沒有 bit7；現在收尾會設。30 章重播 `work/rust-parity-all-bit7b` 全數通過，每章狀態、檢查點數與最後存檔 SHA-256 與 `work/rust-parity-all-bit7` 相同。
+- 驗證：`tools/rust_game_test.sh` 1191 項通過（含 fmt、clippy）。升級對話畫面本身沒有原版擷取（oracle 只在 `j___delay` 入口取畫面），這裡對照的是記錄狀態。

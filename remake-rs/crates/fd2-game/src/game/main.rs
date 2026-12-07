@@ -7428,9 +7428,12 @@ impl Game {
         self.queue_native_action_death_presentation(&death_before);
         // 純結算先標行動完成，正式 UI 則由 0x13512 的既有尾端 owner 發布 bit7。
         // 保留入口位元直到死亡事件／掉落對話結束，避免 delay 期間重繪提前變灰。
+        // AI 行動者同樣保留：0x13E80 在 0x15627 收尾（含 0x1E292 升級對話）之後才設，
+        // finish_successful_unit_action 在升級對話結束後發布（第 2 章 r2：記錄 14 在
+        // 反擊升級的擲骰 step 768395773..774421819 之後才由 0 變 0x80）。
         let (sel, ai_busy) = (self.sel, self.ai_busy);
         let unit = &mut self.st.as_mut().unwrap().units[actor_idx];
-        if sel == Some(actor_idx) && !ai_busy && unit.has_native_record_byte5 {
+        if (sel == Some(actor_idx) || ai_busy) && unit.has_native_record_byte5 {
             unit.native_record_byte5 = unit.native_record_byte5 & !0x80 | initial_acted_bit;
         }
         self.native_rng_state = result.rng_state;
