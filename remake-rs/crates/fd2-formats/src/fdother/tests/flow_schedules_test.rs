@@ -201,6 +201,20 @@ fn build_native_ai_item_type21_tail_schedule_fails_closed() {
     assert!(build_native_ai_item_type21_tail_schedule(1, &effect, &digits).is_err(), "invalid toggle accepted");
 }
 
+/// 敵方指令 4..7 經 0x213B7 的 0x1C4CC／0x1CAC7：四個 ID 同一組表值，其他 ID 拒收。
+#[test]
+fn build_native_ai_command_1cac7_tail_schedule_accepts_only_4_to_7() {
+    let (effect, digits) = (valid_entries(0x4c), valid_entries(0x68));
+    let item = build_native_ai_item_type21_tail_schedule(6, &effect, &digits).unwrap();
+    for id in 4..=7 {
+        let s = build_native_ai_command_1cac7_tail_schedule(id, &effect, &digits).unwrap();
+        assert_eq!(NativeAIItemType21TailSchedule { command_id: 6, ..s }, item, "command {id}");
+    }
+    for id in [0, 1, 3, 8, 9] {
+        assert!(build_native_ai_command_1cac7_tail_schedule(id, &effect, &digits).is_err(), "command {id}");
+    }
+}
+
 // ---- native_command20_22_tail_test.go ----
 
 // Go: TestBuildNativeCommand2022TailSchedulePreservesRawRows

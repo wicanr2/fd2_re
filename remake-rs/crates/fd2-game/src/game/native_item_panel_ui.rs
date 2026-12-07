@@ -124,6 +124,8 @@ pub(crate) struct NativeAIItemTransaction {
     pub(crate) damage_route: Option<battle::NativeItemCommandDamageRoute>,
     pub(crate) rng_before: u16,
     pub(crate) rng_after: u16,
+    /// 敵方指令在戰鬥演出關閉時經 `0x15311 → funcs_1541F[ID]` 借用同一組演出；`after` 另含 `0x1CA89` 的 MP。
+    pub(crate) abbreviated_command: bool,
 }
 
 /// Go：`native_item_panel_ui.go:386`，`func nativeItemRuntimeRecords(units []*battle.Unit) ([]byte, error)`（`r8`，隨

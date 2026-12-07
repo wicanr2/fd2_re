@@ -19,6 +19,8 @@ pub enum NativeFlowError {
     TransitionRadiusArgs { start_radius: i64, radius_step: i64 },
     /// `native AI item damage tail: unsupported command %d`
     AiItemDamageCommand(i64),
+    /// `native AI command 0x1cd17 tail: unsupported command %d`（Rust 新增，Go 版凍結沒有這條路線）
+    AiCommandAbbreviated(i64),
     /// `native command10-12 schedule unavailable id=%d`
     Command10To12(i64),
     /// `native command34 malformed stage %d`（Go 版這條分支以固定資料不可能觸發，仍照樣保留）
@@ -62,6 +64,9 @@ impl fmt::Display for NativeFlowError {
             }
             NativeFlowError::AiItemDamageCommand(id) => {
                 write!(f, "native AI item damage tail: unsupported command {id}")
+            }
+            NativeFlowError::AiCommandAbbreviated(id) => {
+                write!(f, "native AI command 0x1cd17 tail: unsupported command {id}")
             }
             NativeFlowError::Command10To12(id) => write!(f, "native command10-12 schedule unavailable id={id}"),
             NativeFlowError::Command34Stage(index) => write!(f, "native command34 malformed stage {index}"),

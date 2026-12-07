@@ -31,3 +31,27 @@ fn build_native_ai_item_damage_tail_schedule_rejects_unproven_commands() {
         assert!(build_native_ai_item_damage_tail_schedule(command_id).is_err(), "command {command_id} accepted");
     }
 }
+
+/// 敵方指令 0..3、8 經 0x21227 的 0x1C4CC／0x1CD17 表值；物品路線不受影響。
+#[test]
+fn build_native_ai_command_1cd17_tail_schedule_preserves_raw_tables() {
+    let item = build_native_ai_item_damage_tail_schedule(0).unwrap();
+    assert_eq!(item.extra_samples, [None, None]);
+    for command_id in 0..=3 {
+        assert_eq!(build_native_ai_command_1cd17_tail_schedule(command_id).unwrap(), item, "command {command_id}");
+    }
+    let s = build_native_ai_command_1cd17_tail_schedule(8).unwrap();
+    assert!(
+        s.effect_start == 0x4c
+            && s.effect_frames == 11
+            && s.effect_sample == 10
+            && s.raw_base == 0xc8
+            && s.extra_samples == [Some((3, 10)), Some((6, 10))]
+            && s.blend == item.blend
+            && s.digit_bias == 0x5e,
+        "command 8 schedule={s:?}"
+    );
+    for command_id in [-1, 4, 7, 9, 10] {
+        assert!(build_native_ai_command_1cd17_tail_schedule(command_id).is_err(), "command {command_id} accepted");
+    }
+}

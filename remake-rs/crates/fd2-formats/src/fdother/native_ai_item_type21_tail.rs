@@ -56,6 +56,31 @@ pub fn build_native_ai_item_type21_tail_schedule(
             return Err(FdotherError::message(format!("native AI item type21 tail: unsupported command {command_id}")));
         }
     };
+    build_1cac7_tail_schedule(command_id, start, frames, sample, effect, digits)
+}
+
+/// 敵方指令 ID 4..7 在戰鬥演出關閉時經 `0x15311 → funcs_1541F[ID] → 0x213B7` 走
+/// `0x1C4CC → 0x1CAC7`。`0x1CAC7` 只讀 target 數與名單，不讀指令 ID；`0x1C4CC` 的三張表對 4..7
+/// 都是 descriptor `0x40` 起 10 張、sample 9，且不命中額外 sample 分支。
+pub fn build_native_ai_command_1cac7_tail_schedule(
+    command_id: i64,
+    effect: &[LMI1Entry],
+    digits: &[LMI1Entry],
+) -> Result<NativeAIItemType21TailSchedule> {
+    if !(4..=7).contains(&command_id) {
+        return Err(FdotherError::message(format!("native AI command 0x1cac7 tail: unsupported command {command_id}")));
+    }
+    build_1cac7_tail_schedule(command_id, 0x40, 10, 9, effect, digits)
+}
+
+fn build_1cac7_tail_schedule(
+    command_id: i64,
+    start: i64,
+    frames: i64,
+    sample: i64,
+    effect: &[LMI1Entry],
+    digits: &[LMI1Entry],
+) -> Result<NativeAIItemType21TailSchedule> {
     if effect.len() as i64 <= NATIVE_AI_ITEM_TYPE21_TOGGLE_B || start + frames > effect.len() as i64 {
         return Err(FdotherError::fixed("native AI item type21 effect descriptors unavailable"));
     }

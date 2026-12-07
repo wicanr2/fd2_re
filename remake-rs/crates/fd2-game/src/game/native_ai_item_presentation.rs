@@ -316,7 +316,11 @@ impl Game {
         {
             return Err(game_err!("native AI item indexed map state unavailable"));
         }
-        let schedule = fdother::build_native_ai_item_damage_tail_schedule(route.command_id)?;
+        let schedule = if transaction.abbreviated_command {
+            fdother::build_native_ai_command_1cd17_tail_schedule(route.command_id)?
+        } else {
+            fdother::build_native_ai_item_damage_tail_schedule(route.command_id)?
+        };
         if (map.fdother6.len() as i64) < schedule.effect_start + schedule.effect_frames
             || map.command_heal_digits.len() as i64 <= schedule.digit_bias + 9
         {
@@ -453,10 +457,13 @@ impl Game {
                 ..Default::default()
             });
         }
-        frames[0].sound =
-            self.separated_command_sfx.get(&80).and_then(|bank| bank.get(&6)).cloned().unwrap_or_default();
-        if !os_mute_or_shot(Some(self)) && frames[0].sound.is_empty() {
-            return Err(game_err!("native AI item required raw sample unavailable"));
+        let samples = std::iter::once((0, schedule.effect_sample)).chain(schedule.extra_samples.into_iter().flatten());
+        for (frame, sample) in samples {
+            frames[frame as usize].sound =
+                self.separated_command_sfx.get(&80).and_then(|bank| bank.get(&sample)).cloned().unwrap_or_default();
+            if !os_mute_or_shot(Some(self)) && frames[frame as usize].sound.is_empty() {
+                return Err(game_err!("native AI item required raw sample unavailable"));
+            }
         }
         let (map_before, map_after) = self.modern_hd_before_after_scenes(
             &palette,
@@ -516,7 +523,7 @@ impl Game {
         then: Box<dyn FnOnce(&mut Game) + Send>,
     ) -> Result<NativeAIItemPresentationJob> {
         let Some(route) = transaction.damage_route.filter(|route| {
-            route.item_type == 21
+            (route.item_type == 21 || transaction.abbreviated_command)
                 && route.presentation == 0x1cac7
                 && transaction.damage.len() == transaction.targets.len()
         }) else {
@@ -542,11 +549,19 @@ impl Game {
         {
             return Err(game_err!("native AI item indexed map state unavailable"));
         }
-        let schedule = fdother::build_native_ai_item_type21_tail_schedule(
-            route.command_id,
-            &map.fdother6,
-            &map.command_heal_digits,
-        )?;
+        let schedule = if transaction.abbreviated_command {
+            fdother::build_native_ai_command_1cac7_tail_schedule(
+                route.command_id,
+                &map.fdother6,
+                &map.command_heal_digits,
+            )?
+        } else {
+            fdother::build_native_ai_item_type21_tail_schedule(
+                route.command_id,
+                &map.fdother6,
+                &map.command_heal_digits,
+            )?
+        };
         if transaction.targets.is_empty() {
             return Err(game_err!("native command heal tail target array unavailable"));
         }

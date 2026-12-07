@@ -1,0 +1,30 @@
+# 敵方指令簡略演出 r1：第 5 章建構槽 slot0 的 0x53AF9 以 tools/fd2_slot_system_option.py 設成 1（系統選單「戰鬥演出」關閉後存檔的狀態）。
+# 輸入沿用 ch05-sample.jsonl 到第 2 回合開始：第 1 回合守在出發格、END 換手。原版第 5 章抽樣（sample-r5）在第 1 個敵方階段有記錄 31、32 施放指令 0
+# （MP 各減 2）；設定關閉後 0x15311 對 ID<10 改走 funcs_1541F[ID]（0x21227）。章內零注入。
+# --- 標題 LOAD 槽 0 → 城鎮 ---
+{"key":"","steps":20000000,"repeat":8}
+{"key":"down","steps":3000000}
+{"key":"enter","steps":20000000}
+{"key":"","steps":20000000,"repeat":6}
+{"key":"enter","steps":20000000}
+{"await_ui":"town","steps":20000000,"max":80}
+{"mark":"town_loaded","steps":1000000}
+# --- 出口（選項 2：left 兩次）→ 要進入戰場嗎 YES → 戰前對白 → 戰場 ---
+{"key":"left","steps":10000000}
+{"key":"","steps":10000000,"repeat":2}
+{"key":"left","steps":10000000}
+{"key":"","steps":10000000,"repeat":2}
+{"key":"enter","steps":20000000}
+{"key":"","steps":20000000,"repeat":14}
+{"mark":"departure_prompt","steps":1000000}
+{"key":"enter","steps":20000000}
+{"await":"enemy_alive>=1","steps":10000000,"max":120}
+{"await_ui":"cursor","steps":10000000,"max":60}
+{"mark":"battle_start","steps":1000000}
+# --- 第 1～2 回合：守在出發格（打得到才打，不推進），END 換手；第 3～4 回合全員接戰。每回合之後先等玩家回合的地圖游標回來（第五章敵方 30 隻，敵方回合比 sweep_round 內建的過場預算長），再看回合數 ---
+{"sweep_round":true,"advance":false,"stop_on_auto_end":true,"steps":2000000}
+{"await_ui":"cursor","steps":20000000,"max":240}
+{"await":"round>=2","abort_if":"ally_alive<=0","steps":10000000,"max":200}
+{"sweep_round":true,"advance":false,"stop_on_auto_end":true,"steps":2000000}
+{"await_ui":"cursor","steps":20000000,"max":240}
+{"mark":"round2","steps":1000000}

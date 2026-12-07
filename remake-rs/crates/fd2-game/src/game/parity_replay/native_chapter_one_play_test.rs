@@ -242,6 +242,47 @@ fn abbr_dump_start_state(g: &Game) -> serde_json::Value {
     })
 }
 
+/// 敵方指令簡略演出的預算畫面：`frames.bin` 是每張 320×200 RGBA 依序相接，`baseline.bin`／`post.bin` 是演出起點與
+/// 交易後的索引底圖，`steps.json` 記每張的 tick 數、音效對應的 FDOTHER #80 sample、發布點、交易、DAC 與起始時序狀態。
+fn write_abbr_command_dump(dir: &std::path::Path, g: &Game) -> std::io::Result<()> {
+    let job = g.native_ai_item_presentation.as_ref().expect("呼叫端已確認");
+    let tx = job.transaction.as_ref().expect("呼叫端已確認");
+    std::fs::create_dir_all(dir)?;
+    let mut bin = Vec::new();
+    let bank = g.separated_command_sfx.get(&80);
+    let mut frames = Vec::new();
+    for frame in &job.frames {
+        let image = frame.image.as_ref().ok_or_else(|| std::io::Error::other("簡略演出畫格缺少影像"))?;
+        if image.width != 320 || image.height != 200 {
+            return Err(std::io::Error::other("簡略演出畫格不是 320×200"));
+        }
+        bin.extend_from_slice(image.read_pixels());
+        let sample = (!frame.sound.is_empty())
+            .then(|| bank.and_then(|b| b.iter().find(|(_, pcm)| **pcm == frame.sound).map(|(i, _)| *i)))
+            .flatten();
+        frames.push(serde_json::json!({"delay": frame.delay, "sample": sample}));
+    }
+    std::fs::write(dir.join("frames.bin"), bin)?;
+    // 演出起點與交易後的索引底圖（同一份 DAC），比對工具用來分出 Rust 畫上的像素。
+    std::fs::write(dir.join("baseline.bin"), &job.baseline_vga)?;
+    std::fs::write(dir.join("post.bin"), &job.post_vga)?;
+    let route =
+        tx.damage_route.map(|r| serde_json::json!({"command_id": r.command_id, "presentation": r.presentation}));
+    let damage: Vec<_> = tx.damage.iter().map(|d| serde_json::json!({"hit": d.hit, "damage": d.damage})).collect();
+    let meta = serde_json::json!({
+        "route": route,
+        "targets": tx.targets,
+        "damage": damage,
+        "rng_before": tx.rng_before,
+        "rng_after": tx.rng_after,
+        "publish_at": job.publish_at,
+        "dac": g.native_map_dac.iter().map(|v| format!("{v:02x}")).collect::<String>(),
+        "start_state": abbr_dump_start_state(g),
+        "frames": frames,
+    });
+    std::fs::write(dir.join("steps.json"), serde_json::to_vec_pretty(&meta).map_err(std::io::Error::other)?)
+}
+
 pub(crate) fn ack_presents(g: &mut Game) {
     // #335：關閉戰鬥演出時的敵方物理簡略鏈。`FD2_PARITY_ABBR_DUMP` 設定時，第一次呈現前把整段預算畫面
     // 寫到 `<目錄>/abbr-NN/`，供 tools/fd2_abbr_physical_compare.py 與原版逐 delay 畫面比對。
@@ -254,6 +295,19 @@ pub(crate) fn ack_presents(g: &mut Game) {
         let n = std::fs::read_dir(&root).map(|d| d.count()).unwrap_or(0);
         let units = g.st.as_ref().map(|st| st.units.as_slice()).unwrap_or_default();
         job.write_dump(&root.join(format!("abbr-{n:02}")), units, abbr_dump_start_state(g)).expect("寫出簡略演出畫面");
+    }
+    // 敵方指令 0..8 的簡略演出（戰鬥演出關閉時的 funcs_1541F）。同一個環境變數下，第一次呈現前把預算畫面寫到
+    // `<目錄>/cmd-NN/`，供 tools/fd2_abbr_command_compare.py 與原版 0x17AA9／0x375B2 畫面比對。
+    if let Some(job) = g.native_ai_item_presentation.as_ref()
+        && job.frame == 0
+        && job.repeat == 0
+        && !job.drawn
+        && job.transaction.as_ref().is_some_and(|tx| tx.abbreviated_command)
+        && let Some(root) = std::env::var_os("FD2_PARITY_ABBR_DUMP")
+    {
+        let root = std::path::PathBuf::from(root);
+        let n = std::fs::read_dir(&root).map(|d| d.count()).unwrap_or(0);
+        write_abbr_command_dump(&root.join(format!("cmd-{n:02}")), g).expect("寫出指令簡略演出畫面");
     }
     if g.native_town_departure.is_some()
         || g.native_ai_abbreviated_physical.is_some()

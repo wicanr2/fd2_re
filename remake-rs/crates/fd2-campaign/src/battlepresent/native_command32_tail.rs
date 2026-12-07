@@ -100,8 +100,9 @@ pub fn build_native_ai_item_type21_tail_frames(
     camera_y: i64,
     schedule: &NativeAIItemType21TailSchedule,
 ) -> Result<NativeAIItemType21TailFrames> {
+    // 物品路線只有 1／6／7；4／5 來自敵方指令在戰鬥演出關閉時的 0x213B7（Rust 新增，Go 版凍結沒有）。
     if schedule.effect_resource != 6
-        || (schedule.command_id != 1 && schedule.command_id != 6 && schedule.command_id != 7)
+        || !matches!(schedule.command_id, 1 | 4..=7)
         || schedule.toggle_a != 0x4a
         || schedule.toggle_b != 0x4b
         || schedule.toggle_pairs != 4

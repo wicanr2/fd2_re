@@ -281,6 +281,8 @@ fn damage_item_binds_blend_frames_with_recoloured_figures() {
     assert!(bind_modern_hd_item_damage(&mut frames, None, &vec![vec![0u8; 64000]; 9], &[], &[0; 10], 0x20).is_err());
     let mut frames = vec![NativeCompoundPresentedFrame::default(); 10];
     assert!(bind_modern_hd_item_damage(&mut frames, None, &vec![vec![0u8; 64000]; 10], &[], &[0; 10], 0x21).is_err());
+    // 敵方指令 8 的簡略演出用 0x52006[8]＝0xC8。
+    assert!(bind_modern_hd_item_damage(&mut frames, None, &vec![vec![0u8; 64000]; 10], &[], &[0; 10], 0xc8).is_ok());
 }
 
 /// 效果層：主題沒有宣告 LMI 圖格組時是原生圖格放大六倍；宣告了就逐項核對來源，改過的來源失敗即關閉。

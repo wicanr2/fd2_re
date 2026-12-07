@@ -6439,3 +6439,12 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 - 原版：IDA 9.4 資料 xref 與 LE fixup 都只有 11 處直接參照，玩家指令 `0x1CFF0` 與玩家物理 `0x18890` 不讀。敵方指令 `0x15311` 只在 ID<10 讀它。舊的系統設定證據檔寫「command／AI presentation 都讀此 gate」，「command」被當成玩家指令，閘門因此加到每個 owner 上；已改寫該檔描述。
 - Rust：移除 21 個 owner 的設定閘門，敵方 ID 0..9 改在 `execute_native_ai_action` 入口拒收。新增兩個單元測試。Go 凍結，不改。
 - 證據 `docs/data/ida/fd2_system_option_53af9_readers_20261207.json`，規格見 56 同名一節。
+
+## 2026-12-07 敵方指令的簡略演出
+
+- 起點：上一筆把敵方指令 ID 0..9 在設定關閉時改成分派入口拒收，關閉戰鬥演出的玩家遇到敵方法師時 AI 會停住。
+- 原版：IDA 9.4 確認 `funcs_1541F` 的 ID 0..3、8 是 `0x21227`，4..7 是 `0x213B7`，只差第二段演出（`0x1CD17` 或 `0x1CAC7`）。`0x627B8` 只由 `0x4E893` 讀寫，演出段的直接 callee 不含它；`0x1C81F` 只寫 HP 與經驗累計，不寫 `+5`。dosgolem 第 5 章（建構槽 `0x53AF9` 設 1）第 2 回合記錄 31、32 各施放一次指令 0，追蹤命中 `0x1540A → 0x21227`，沒有進 `0x2A6BD`。
+- Rust：新增 `native_ai_abbreviated_command.rs`，借用敵方道具的 `0x1CD17`／`0x1CAC7` 演出，交易多帶 MP。fd2-formats 加指令版排程；HD 混色接受 `0xC8` 底值，`build_native_ai_item_type21_tail_frames` 接受 4／5。ID 9 仍拒收。
+- 第一次單元測試：指令 8 的 HD 綁定只接受底值 `0x20`、type21 尾段只接受 1／6／7，兩處都放寬。指令 8 對 80 HP 夾具會擊殺，死亡演出接手後測試等不到收尾，夾具改成 900 HP。
+- 第一次對拍畫面每張差 3.5 萬像素，原因有兩個。一是 Rust 直接拿 `native_map_vga` 當底圖，裡面還是前一次 #335 收尾的血條；`0x1C4CC` 開頭有 `0x11CAC(0)`，owner 改成先重新合成地圖。二是共用的 `copy_native_unit_present_viewport` 把視窗放在 VGA (0,0)，原版 `0x11EB0` 的目的地是 `0xA0504`；這是所有用它合成的演出共有的缺陷，沒有在這一輪改，比對工具明確對齊視窗再比。對齊後兩次施放都只剩單位待機影格（原版 `0x53C07`=3、Rust 1）與 `0xE0..0xEF` 的差異。
+- 收據 `docs/data/ui-traces/ai-abbreviated-command-ch05-20261207.json`，證據 `docs/data/ida/fd2_ai_abbreviated_command_20261207.json`，比對工具 `tools/fd2_abbr_command_compare.py`，規格見 56 同名一節。

@@ -1,0 +1,1732 @@
+{
+  "schema": 1,
+  "date": "2026-12-07",
+  "status": "CONFORMED_STATE_SPRITE_PHASE_ONLY",
+  "runtime_level": "RUNTIME-E1",
+  "scope": "byte_53AF9!=0 時敵方指令 0 經 0x15311 → funcs_1541F[0]（0x21227：0x1C4CC 效果、0x1CD17 混色、0x1CA89 扣 MP、逐目標 0x1C75E、0x21190 數字段）的狀態、亂數、張數與視窗內畫面",
+  "input": {
+    "exe_sha256": "222b7d067ad4450eb9c5f6e6bce1797d54bb050417ba39ced6067f8039f28c4f",
+    "reference_manifest": "docs/data/fd2-reference-files.json",
+    "dosgolem_commit": "f5be010ac1aa5b8f7ab6db53d1507c9f8dcfd059",
+    "dosgolem_dirty_files": 0,
+    "fd2_re_base_commit": "b34b86c1221e9aa3124a61b3ddbed0f18a63e41c",
+    "slot": {
+      "source": "work/parity-slot-ch05/FD2.SAV",
+      "source_sha256": "c01e220e69532604cb2f78e5a8be2b7977e92f2c9faec37b20d143c28bd0d99a",
+      "source_registry": "docs/data/rust-parity-chapters.json 第 5 章建構槽",
+      "tool": "tools/fd2_slot_system_option.py <source> <output> --slot 0 --raw-53af9 1",
+      "tool_sha256": "14575703eca9fc551dc5df61356cf61a7c7d7bc3de9b98e3c00b5860eceba183",
+      "changed": "slot 0 章節後設資料 +7（標題 LOAD 還原到 0x53AF9）0 -> 1，校驗和重算；其餘位元組不變",
+      "output_sha256": "9e01a4c471920c6bad2764cfb052c4b467028286439bdcf2b565c0d1fa267ada"
+    }
+  },
+  "original": {
+    "runner": "tools/dosgolem_oracle.sh（apps/fd2/cmd/oracle）",
+    "plan": "docs/data/parity-plans/ch05-abbreviated-command-r1.jsonl",
+    "plan_sha256": "6d58ec69586342c7ea966df8206538600fbf2f5409aaa7639e3e5d4f609a131d",
+    "input_kind": "正常 LOAD 與 BIOS 鍵盤輸入；第 1 回合游標巡視後 END，等第 2 回合敵方行動結束",
+    "state_injections": 0,
+    "runs": [
+      {
+        "name": "r2（重播用追蹤）",
+        "env": {
+          "FD2_ORACLE_HEAP_PROFILE": "native",
+          "FD2_ORACLE_MAP_STATE": "1",
+          "FD2_ORACLE_EIP_TRACE": "0x13A9F,0x1E54A,0x15311,0x1540A,0x1CA89,0x21190,0x1D4F6,0x154F5"
+        }
+      },
+      {
+        "name": "tick（效果與混色張）",
+        "env": {
+          "FD2_ORACLE_HEAP_PROFILE": "native",
+          "FD2_ORACLE_MAP_STATE": "1",
+          "FD2_ORACLE_EIP_TRACE": "0x15311,0x1C4CC,0x1CD17,0x1CA89,0x21190,0x1DF58,0x1D4F6",
+          "FD2_ORACLE_FRAMES": "1",
+          "FD2_ORACLE_FRAME_EIP": "0x17AA9",
+          "FD2_ORACLE_FRAME_STRIDE": "0",
+          "FD2_ORACLE_FRAME_FROM": "970900000",
+          "FD2_ORACLE_FRAME_TO": "975460000",
+          "FD2_ORACLE_FRAME_MAX": "4000"
+        }
+      },
+      {
+        "name": "delay（數字張）",
+        "env": {
+          "FD2_ORACLE_HEAP_PROFILE": "native",
+          "FD2_ORACLE_MAP_STATE": "1",
+          "FD2_ORACLE_EIP_TRACE": "0x15311,0x1C4CC,0x1CD17,0x1CA89,0x21190,0x1DF58,0x1D4F6",
+          "FD2_ORACLE_FRAMES": "1",
+          "FD2_ORACLE_FRAME_EIP": "0x375B2",
+          "FD2_ORACLE_FRAME_STRIDE": "0",
+          "FD2_ORACLE_FRAME_FROM": "970000000",
+          "FD2_ORACLE_FRAME_TO": "975800000",
+          "FD2_ORACLE_FRAME_MAX": "4000"
+        }
+      }
+    ],
+    "trace": [
+      {
+        "cast": 0,
+        "eip": "0x15311",
+        "step": 970080055,
+        "rng_word": 45432
+      },
+      {
+        "cast": 0,
+        "eip": "0x1540A",
+        "step": 971100353,
+        "rng_word": 45432
+      },
+      {
+        "cast": 0,
+        "eip": "0x1CA89",
+        "step": 971609327,
+        "rng_word": 45432
+      },
+      {
+        "cast": 0,
+        "eip": "0x21190",
+        "step": 971611593,
+        "rng_word": 58292
+      },
+      {
+        "cast": 0,
+        "eip": "0x1D4F6",
+        "step": 971934768,
+        "rng_word": 58292
+      },
+      {
+        "cast": 1,
+        "eip": "0x15311",
+        "step": 974196548,
+        "rng_word": 58292
+      },
+      {
+        "cast": 1,
+        "eip": "0x1540A",
+        "step": 974939213,
+        "rng_word": 58292
+      },
+      {
+        "cast": 1,
+        "eip": "0x1CA89",
+        "step": 975451219,
+        "rng_word": 58292
+      },
+      {
+        "cast": 1,
+        "eip": "0x21190",
+        "step": 975453481,
+        "rng_word": 29369
+      },
+      {
+        "cast": 1,
+        "eip": "0x1D4F6",
+        "step": 975777694,
+        "rng_word": 29369
+      }
+    ],
+    "trace_note": "三次執行的 0x15311／0x1CA89／0x21190／0x1D4F6 步數與亂數字組逐筆相同；兩次施放都由記錄 39 承受，0x1E0DB 參數依序是 49、48；記錄 31、32 的 MP 由 30 變 28",
+    "frame_capture_rule": "captureFrame 只在索引像素與上一張存下的畫面不同時存檔"
+  },
+  "remake": {
+    "runner": "FD2_PARITY_ABBR_DUMP=1 tools/rust_parity_chapter.sh 5 <輸出槽> work/abbr-cmd/ch05-original-r2 <輸出>",
+    "replay_result": "passed",
+    "rng_alignment": "重播在 0x13A9F／0x1E54A 抄原版 rng_word（既有對拍規則）；施放本身的亂數由 Rust 自行計算，結果與原版 0x21190 的 rng_word 相同",
+    "checkpoint": "mark:round2（control_seq 103）：Rust 39 筆存活記錄的 x、y、HP 與原版全等，rng_word 都是 16044；原版多出的 25、37、39 是 HP 0 且 +5 bit0 的死亡記錄",
+    "dump": "native_chapter_one_play_test.rs ack_presents：簡略演出第一次呈現前寫出整段預算畫面（cmd-NN）"
+  },
+  "comparator": {
+    "tool": "tools/fd2_abbr_command_compare.py",
+    "tool_sha256": "8bf5bfe240a665ee4cdd9ba3d474299988ab0990c78eacde34ddd3d67bf13a25",
+    "image": "fd2-assets-local:20261207-sfx（Pillow 11.3.0）",
+    "command": "fd2_abbr_command_compare.py <tick run> <delay run> <cmd-NN> <輸出> --cast N",
+    "rule": "效果與混色取 tick 執行 [0x1C4CC,0x1CA89) 的畫面，數字取 delay 執行 [0x1DF58,0x1D4F6) 的畫面；Rust 依 oracle 同一去重規則合併；只比 312×192 視窗（原版 VGA (4,4)、Rust (0,0)），RGB 比像素、6 位元比 DAC，不遮蔽"
+  },
+  "result": {
+    "state_equal": true,
+    "frame_counts_equal": true,
+    "per_cast": [
+      {
+        "cast": 0,
+        "status": "SPRITE_PHASE_ONLY",
+        "effect_blend": {
+          "status": "SPRITE_PHASE_ONLY",
+          "original": 18,
+          "rust_after_dedupe": 18
+        },
+        "digits": {
+          "status": "SPRITE_PHASE_ONLY",
+          "original": 19,
+          "rust_after_dedupe": 19
+        },
+        "max_viewport_diff_pixels": 3979,
+        "outside_unit_cells_total": 0
+      },
+      {
+        "cast": 1,
+        "status": "SPRITE_PHASE_ONLY",
+        "effect_blend": {
+          "status": "SPRITE_PHASE_ONLY",
+          "original": 18,
+          "rust_after_dedupe": 18
+        },
+        "digits": {
+          "status": "SPRITE_PHASE_ONLY",
+          "original": 19,
+          "rust_after_dedupe": 19
+        },
+        "max_viewport_diff_pixels": 3961,
+        "outside_unit_cells_total": 0
+      }
+    ],
+    "summary": "兩次施放的目標、命中、傷害（49、48）、施放前後亂數（45432→58292→29369）與原版全等；每次 18 張 tick 畫面（8 張效果、10 張混色）與去重後 19 張數字畫面張數相同。視窗內差異全落在單位圖格內，DAC 差異只在 0xE0..0xEF。"
+  },
+  "limitations": [
+    "Rust 演出畫面的視窗在 VGA (0,0)，原版在 (4,4)；共用的 indexedmap::copy_native_unit_present_viewport 缺 0x504 偏移，影響所有用它合成的演出，另案處理。本收據只比視窗內容。",
+    "對拍重播沒有同步原版 BIOS tick：原版此刻單位待機影格 0x53C07 是 3，Rust 是 1，單位圖素與色盤循環相位因此不同，所以沒有逐像素全等。",
+    "oracle 不逐張記錄音效；首張 sample 6 只由 0x51F75 表值與 Rust 單元測試支持。",
+    "原版執行期只取到指令 0（0x1CD17 路線）。指令 1..3、8 的表值與指令 4..7 的 0x1CAC7 路線只有 IDA 與 Rust 單元測試，沒有同狀態收據。指令 9（0x214AD）在 Rust 仍失敗即關閉。",
+    "這份收據不是一般玩家路徑 E2：建構槽改了系統設定 byte。"
+  ],
+  "casts": [
+    {
+      "cast": 0,
+      "rust_dump": "work/abbr-cmd/ch05-rust-r1/abbr/cmd-03",
+      "status": "SPRITE_PHASE_ONLY",
+      "route": {
+        "command_id": 0,
+        "presentation": 118039
+      },
+      "targets": [
+        39
+      ],
+      "damage": [
+        {
+          "damage": 49,
+          "hit": true
+        }
+      ],
+      "rng_before": 45432,
+      "rng_after": 58292,
+      "windows": {
+        "tick_0x1C4CC": 971102585,
+        "tick_0x1CA89": 971609327,
+        "delay_0x1DF58": 971754444,
+        "delay_0x1D4F6": 971934768
+      },
+      "effect_blend": {
+        "status": "SPRITE_PHASE_ONLY",
+        "original": 18,
+        "rust_after_dedupe": 18
+      },
+      "digits": {
+        "status": "SPRITE_PHASE_ONLY",
+        "original": 19,
+        "rust_after_dedupe": 19
+      },
+      "max_viewport_diff_pixels": 3979,
+      "outside_unit_cells_total": 0,
+      "frames": [
+        {
+          "group": "effect_blend",
+          "rust_frame": 0,
+          "original_step": 971256740,
+          "original_png_sha256": "f65609624b4690dbb82a314581cad67a64ddaa23bccb4a489ff7d8c7bf7c7745",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3979,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe0",
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe7",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee",
+            "0xef"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 1,
+          "original_step": 971266890,
+          "original_png_sha256": "66cf16ab4593d0ecd8bb6f0f64d9830f3e36b55e98d241bcd327b50775a23ca8",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3973,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe0",
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe7",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee",
+            "0xef"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 2,
+          "original_step": 971279665,
+          "original_png_sha256": "051192d44e5c4949862156043ef52c7474e5875482f6a4b8b46003731accd6cc",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3846,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe0",
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe7",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee",
+            "0xef"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 3,
+          "original_step": 971295150,
+          "original_png_sha256": "42248622d6332211e2b3db9a9057e16e61d76ca55f069e917f206398aa585658",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3881,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe0",
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe7",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee",
+            "0xef"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 4,
+          "original_step": 971310557,
+          "original_png_sha256": "0d0a587d8775dfc7087746def589a567432afc1c280d146e562dd1faac1f1d06",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3923,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe0",
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe7",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee",
+            "0xef"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 5,
+          "original_step": 971325297,
+          "original_png_sha256": "99ace7d4786b1019dbf81a08814ebbdb86bc55c1b6d014aa63e2afab2f40fd79",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3957,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe0",
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe7",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee",
+            "0xef"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 6,
+          "original_step": 971339894,
+          "original_png_sha256": "89aeea6dc2ac1586a4da278a051a03014ab380c6165b573e018d49a1cf7236f9",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3975,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe0",
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe7",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee",
+            "0xef"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 7,
+          "original_step": 971354727,
+          "original_png_sha256": "0e711d97bbbe79dec1227f7a77b05559dafd8bf1f2f18616376a084419337f19",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3979,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe0",
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe7",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee",
+            "0xef"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 8,
+          "original_step": 971510162,
+          "original_png_sha256": "d64b0bf98a48cd75dc602c68ead882690e0e85400a54df200b3b8dc916766fbc",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 307,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee",
+            "0xef"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 9,
+          "original_step": 971522422,
+          "original_png_sha256": "6ed6bde937558353ea3833a3a9368d52d65993f058c938373ad6a452d11f090e",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 307,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee",
+            "0xef"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 10,
+          "original_step": 971532344,
+          "original_png_sha256": "396e7062b9604ddf14672d5b9e8c82bcc479acdfb4e09df6da22afedcccf73f6",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 307,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee",
+            "0xef"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 11,
+          "original_step": 971542343,
+          "original_png_sha256": "68ae92a75827b7b631490672a598d95bd4acf2df1e8de0d844020128adb2e91b",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 307,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee",
+            "0xef"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 12,
+          "original_step": 971552342,
+          "original_png_sha256": "794cf2555f830180149b1c317d10975b0e8b3461b5bb984699e82a4ff6f0605a",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 307,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee",
+            "0xef"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 13,
+          "original_step": 971562348,
+          "original_png_sha256": "b73bf4be4883f25f0a03c6df0b8d1e6e2f6ebb34a3ffe86e7e78ce5e4a1ecc17",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 307,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee",
+            "0xef"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 14,
+          "original_step": 971572347,
+          "original_png_sha256": "e6baa85f724ec0d4b81fef39922ee346ae004a720a81dbd569724e28c184ffcd",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 307,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee",
+            "0xef"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 15,
+          "original_step": 971582346,
+          "original_png_sha256": "2bd440b14f74c1022ec7f0eebdd5dfbf7ad6b799961a3161325b098f2a312c4c",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 307,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee",
+            "0xef"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 16,
+          "original_step": 971592345,
+          "original_png_sha256": "d64b0bf98a48cd75dc602c68ead882690e0e85400a54df200b3b8dc916766fbc",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 307,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee",
+            "0xef"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 17,
+          "original_step": 971602344,
+          "original_png_sha256": "6ed6bde937558353ea3833a3a9368d52d65993f058c938373ad6a452d11f090e",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 307,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee",
+            "0xef"
+          ]
+        },
+        {
+          "group": "digits",
+          "rust_frame": 18,
+          "original_step": 971762750,
+          "original_png_sha256": "b2c0fa9730c146fb75b4461092635ad9d99b10886b3b620eaca96a06012ddfb9",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3877,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee"
+          ]
+        },
+        {
+          "group": "digits",
+          "rust_frame": 19,
+          "original_step": 971770934,
+          "original_png_sha256": "f62dd355d6b4fcb1080a2571dcdf582b90039b7fc1aa084d6db9cee3603684d3",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3885,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee"
+          ]
+        },
+        {
+          "group": "digits",
+          "rust_frame": 20,
+          "original_step": 971779118,
+          "original_png_sha256": "adfca199dc9c4e66ec8a25f40416e63d9790fb19f2694565072bd0b164f4c732",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3868,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee"
+          ]
+        },
+        {
+          "group": "digits",
+          "rust_frame": 21,
+          "original_step": 971787302,
+          "original_png_sha256": "236863b3d3e32e4fd5a035e057e48cf7e19b81bbad133c48876605f7aec786d0",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3862,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee"
+          ]
+        },
+        {
+          "group": "digits",
+          "rust_frame": 22,
+          "original_step": 971795486,
+          "original_png_sha256": "b090eaa53c6c32afec5e6dac5d77054c5fa30fff6bdcd6ca77d6492964c15bc1",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3861,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee"
+          ]
+        },
+        {
+          "group": "digits",
+          "rust_frame": 23,
+          "original_step": 971803670,
+          "original_png_sha256": "79f969a09c9967991254287ad2714f2a0c9a45ca66d3209a50a58580fed13efa",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3860,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee"
+          ]
+        },
+        {
+          "group": "digits",
+          "rust_frame": 24,
+          "original_step": 971811854,
+          "original_png_sha256": "9694ca608c64e5289c9806c46a1ef469e2930dc4628d6058a0d82993318261d2",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3863,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee"
+          ]
+        },
+        {
+          "group": "digits",
+          "rust_frame": 25,
+          "original_step": 971820038,
+          "original_png_sha256": "61a09393bf66b868e8c87aaabe6586e9bba6e0860c6b630b51c4eaf2a082e13a",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3874,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee"
+          ]
+        },
+        {
+          "group": "digits",
+          "rust_frame": 26,
+          "original_step": 971828222,
+          "original_png_sha256": "264add198d6a15f6909283b30f4273b985e01379ba310e9ca6340f1bcca9fab2",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3875,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee"
+          ]
+        },
+        {
+          "group": "digits",
+          "rust_frame": 27,
+          "original_step": 971836406,
+          "original_png_sha256": "bb37df96a262aa52fbf414cf9461a3d8903d6b1f2c6958437bbfc6aed938f503",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3864,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee"
+          ]
+        },
+        {
+          "group": "digits",
+          "rust_frame": 28,
+          "original_step": 971844590,
+          "original_png_sha256": "b2c0fa9730c146fb75b4461092635ad9d99b10886b3b620eaca96a06012ddfb9",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3877,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee"
+          ]
+        },
+        {
+          "group": "digits",
+          "rust_frame": 29,
+          "original_step": 971852774,
+          "original_png_sha256": "20070228ae2bfafbec7148883142b65b3c0bb222ee59f6ccd5d0fca23a58ce2d",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3875,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee"
+          ]
+        },
+        {
+          "group": "digits",
+          "rust_frame": 30,
+          "original_step": 971860958,
+          "original_png_sha256": "8da8e0a71b3092637f78773da01770de5f5bcccce4e157d2504808c98e59eb06",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3866,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee"
+          ]
+        },
+        {
+          "group": "digits",
+          "rust_frame": 31,
+          "original_step": 971869142,
+          "original_png_sha256": "d6679bc6fdd9fc27153ae296140501b4d6afa490713c0004e2b55673bfbf8c00",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3865,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee"
+          ]
+        },
+        {
+          "group": "digits",
+          "rust_frame": 32,
+          "original_step": 971877326,
+          "original_png_sha256": "ef4fc4476bd734b9ed8eb06ceb3af70cd567998adf2a161721c66629f7e9c779",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3866,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee"
+          ]
+        },
+        {
+          "group": "digits",
+          "rust_frame": 33,
+          "original_step": 971885510,
+          "original_png_sha256": "67223af55ce55de907a0559394159a17639178c0ebd87e34b694b849e075e1a0",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3863,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee"
+          ]
+        },
+        {
+          "group": "digits",
+          "rust_frame": 34,
+          "original_step": 971893694,
+          "original_png_sha256": "e1897eb528c1b85f085f4fd18ff04cccfaab5b1b1ee232088277d63e2b51ec01",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3859,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee"
+          ]
+        },
+        {
+          "group": "digits",
+          "rust_frame": 35,
+          "original_step": 971901878,
+          "original_png_sha256": "fdff46f3853188019b0e18e0ce8e6f31db8b9248021ea5e84c0b2a851e7bead6",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3864,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee"
+          ]
+        },
+        {
+          "group": "digits",
+          "rust_frame": 36,
+          "original_step": 971910062,
+          "original_png_sha256": "b2c0fa9730c146fb75b4461092635ad9d99b10886b3b620eaca96a06012ddfb9",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3877,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe1",
+            "0xe2",
+            "0xe3",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe8",
+            "0xe9",
+            "0xea",
+            "0xeb",
+            "0xec",
+            "0xed",
+            "0xee"
+          ]
+        }
+      ]
+    },
+    {
+      "cast": 1,
+      "rust_dump": "work/abbr-cmd/ch05-rust-r1/abbr/cmd-04",
+      "status": "SPRITE_PHASE_ONLY",
+      "route": {
+        "command_id": 0,
+        "presentation": 118039
+      },
+      "targets": [
+        39
+      ],
+      "damage": [
+        {
+          "damage": 48,
+          "hit": true
+        }
+      ],
+      "rng_before": 58292,
+      "rng_after": 29369,
+      "windows": {
+        "tick_0x1C4CC": 974941130,
+        "tick_0x1CA89": 975451219,
+        "delay_0x1DF58": 975597282,
+        "delay_0x1D4F6": 975777694
+      },
+      "effect_blend": {
+        "status": "SPRITE_PHASE_ONLY",
+        "original": 18,
+        "rust_after_dedupe": 18
+      },
+      "digits": {
+        "status": "SPRITE_PHASE_ONLY",
+        "original": 19,
+        "rust_after_dedupe": 19
+      },
+      "max_viewport_diff_pixels": 3961,
+      "outside_unit_cells_total": 0,
+      "frames": [
+        {
+          "group": "effect_blend",
+          "rust_frame": 0,
+          "original_step": 975096269,
+          "original_png_sha256": "bb717610ae38890b733dacce9d99df1ac59ec18b748def2753c1ae07bbef13d6",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3961,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe0",
+            "0xe1",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe7",
+            "0xe8",
+            "0xeb",
+            "0xec",
+            "0xee",
+            "0xef"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 1,
+          "original_step": 975108862,
+          "original_png_sha256": "f2ff8e63f2834b103bd683b6116605302829b0eb60f6e7dc9b8e0cda16c71caf",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3955,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe0",
+            "0xe1",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe7",
+            "0xe8",
+            "0xeb",
+            "0xec",
+            "0xee",
+            "0xef"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 2,
+          "original_step": 975121630,
+          "original_png_sha256": "1bf1fc07ca1407244e3e1d381606b062a633db25f71ff220fc7772ac66767f40",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3828,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe0",
+            "0xe1",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe7",
+            "0xe8",
+            "0xeb",
+            "0xec",
+            "0xee",
+            "0xef"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 3,
+          "original_step": 975137115,
+          "original_png_sha256": "0bdb062d5679e46332d12d59ed9938cd8e21d6c41e538d3551ba2f06de58dd3d",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3863,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe0",
+            "0xe1",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe7",
+            "0xe8",
+            "0xeb",
+            "0xec",
+            "0xee",
+            "0xef"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 4,
+          "original_step": 975152452,
+          "original_png_sha256": "67f234e30f335d68ee9b8cb7928ec225ebafe4aa6510c8785501d458b61e03ea",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3905,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe0",
+            "0xe1",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe7",
+            "0xe8",
+            "0xeb",
+            "0xec",
+            "0xee",
+            "0xef"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 5,
+          "original_step": 975167192,
+          "original_png_sha256": "9c84681c5079a0803621bb69a46d47f638581638e2b81484084ff31c8bd1e5fb",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3938,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe0",
+            "0xe1",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe7",
+            "0xe8",
+            "0xeb",
+            "0xec",
+            "0xee",
+            "0xef"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 6,
+          "original_step": 975181789,
+          "original_png_sha256": "d1ca81ebb400c7627eaa6467584d86d17e4ef215213d3966c3f453c18a15cf71",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3956,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe0",
+            "0xe1",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe7",
+            "0xe8",
+            "0xeb",
+            "0xec",
+            "0xee",
+            "0xef"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 7,
+          "original_step": 975196699,
+          "original_png_sha256": "d4781d7ccf31b44767692574102a7c66e91fcaa72d432dbd1f3ac49428fb0f6b",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3961,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe0",
+            "0xe1",
+            "0xe4",
+            "0xe5",
+            "0xe6",
+            "0xe7",
+            "0xe8",
+            "0xeb",
+            "0xec",
+            "0xee",
+            "0xef"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 8,
+          "original_step": 975353568,
+          "original_png_sha256": "7a298d2d50946ae097975ccacee461b94020fa92054aa74942a4685bda413bb4",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 62,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe0",
+            "0xe4",
+            "0xe6",
+            "0xe7",
+            "0xeb",
+            "0xee"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 9,
+          "original_step": 975364315,
+          "original_png_sha256": "07e86fc9bf036864fbc4845771640a6eb3497517e1f7e1d2838ca3814a744abe",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 62,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe0",
+            "0xe4",
+            "0xe6",
+            "0xe7",
+            "0xeb",
+            "0xee"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 10,
+          "original_step": 975374313,
+          "original_png_sha256": "fc407ec196ec58c4c1d714ffb50031f1ddd8a32b5a677e80410a13b502871b4f",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 62,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe0",
+            "0xe4",
+            "0xe6",
+            "0xe7",
+            "0xeb",
+            "0xee"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 11,
+          "original_step": 975384311,
+          "original_png_sha256": "bae58043f0fbdc4a26a3c2baa8a1dd70729e8841aaaf4ff69add151ab81144db",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 62,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe0",
+            "0xe4",
+            "0xe6",
+            "0xe7",
+            "0xeb",
+            "0xee"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 12,
+          "original_step": 975394309,
+          "original_png_sha256": "fbd7d95acf73c64880432daedfb59c69cf031b6ea53448113226765ebe36628f",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 62,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe0",
+            "0xe4",
+            "0xe6",
+            "0xe7",
+            "0xeb",
+            "0xee"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 13,
+          "original_step": 975404314,
+          "original_png_sha256": "145b424a5759345e8a1dd55ca6de3134c90da4516d720ce00a3cca4df9491208",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 62,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe0",
+            "0xe4",
+            "0xe6",
+            "0xe7",
+            "0xeb",
+            "0xee"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 14,
+          "original_step": 975414312,
+          "original_png_sha256": "157adde9320e66fdff08a8c03bb0dd61350f8995ff8b042760c5f1cc1779a69d",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 62,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe0",
+            "0xe4",
+            "0xe6",
+            "0xe7",
+            "0xeb",
+            "0xee"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 15,
+          "original_step": 975424240,
+          "original_png_sha256": "d24e9197ff4c0b74e8450242428039564c660822e4ce38f3b5c5a9462398dc61",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 62,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe0",
+            "0xe4",
+            "0xe6",
+            "0xe7",
+            "0xeb",
+            "0xee"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 16,
+          "original_step": 975434238,
+          "original_png_sha256": "7a298d2d50946ae097975ccacee461b94020fa92054aa74942a4685bda413bb4",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 62,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe0",
+            "0xe4",
+            "0xe6",
+            "0xe7",
+            "0xeb",
+            "0xee"
+          ]
+        },
+        {
+          "group": "effect_blend",
+          "rust_frame": 17,
+          "original_step": 975444236,
+          "original_png_sha256": "07e86fc9bf036864fbc4845771640a6eb3497517e1f7e1d2838ca3814a744abe",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 62,
+          "outside_unit_cells": 0,
+          "dac_diff": [
+            "0xe0",
+            "0xe4",
+            "0xe6",
+            "0xe7",
+            "0xeb",
+            "0xee"
+          ]
+        },
+        {
+          "group": "digits",
+          "rust_frame": 18,
+          "original_step": 975605592,
+          "original_png_sha256": "5149f26daf1fa1acebf11ef718826091f9340e041532b79ed538ffb7613b5fa1",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3932,
+          "outside_unit_cells": 0,
+          "dac_diff": []
+        },
+        {
+          "group": "digits",
+          "rust_frame": 19,
+          "original_step": 975613780,
+          "original_png_sha256": "982d4d00af148b7d65905571c9142393ff2e9c07a255d5753df317841a21e540",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3947,
+          "outside_unit_cells": 0,
+          "dac_diff": []
+        },
+        {
+          "group": "digits",
+          "rust_frame": 20,
+          "original_step": 975621968,
+          "original_png_sha256": "f1dd0b781a3e54dbb3a472f5458ca258607a96aac4648f91043e4d15bf1c4237",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3937,
+          "outside_unit_cells": 0,
+          "dac_diff": []
+        },
+        {
+          "group": "digits",
+          "rust_frame": 21,
+          "original_step": 975630156,
+          "original_png_sha256": "8523074f230f47755fefbf6dad7e7d86a223bc3767df9eb1fc887e9c17ac2d7b",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3934,
+          "outside_unit_cells": 0,
+          "dac_diff": []
+        },
+        {
+          "group": "digits",
+          "rust_frame": 22,
+          "original_step": 975638344,
+          "original_png_sha256": "5db088cfc8d5d12517a7c5b1d145c5b5a8357fa458f8188af821a51ec34037e2",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3935,
+          "outside_unit_cells": 0,
+          "dac_diff": []
+        },
+        {
+          "group": "digits",
+          "rust_frame": 23,
+          "original_step": 975646532,
+          "original_png_sha256": "75ffba6a477e8c86dd1de18777bf98bc346c3957958ef8b7e05f392637cf5803",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3935,
+          "outside_unit_cells": 0,
+          "dac_diff": []
+        },
+        {
+          "group": "digits",
+          "rust_frame": 24,
+          "original_step": 975654720,
+          "original_png_sha256": "0aa0d265085b8ac9cd486fb83232b639ef75567966fe09f83ede6cc2eb2b1198",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3935,
+          "outside_unit_cells": 0,
+          "dac_diff": []
+        },
+        {
+          "group": "digits",
+          "rust_frame": 25,
+          "original_step": 975662908,
+          "original_png_sha256": "d51169b345cf713671f37daf0da990b580f6518d62b7c7e7f5cff8a786424d18",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3943,
+          "outside_unit_cells": 0,
+          "dac_diff": []
+        },
+        {
+          "group": "digits",
+          "rust_frame": 26,
+          "original_step": 975671096,
+          "original_png_sha256": "b44e274dfeebe25e528e4fa86da59c294f61a883d4887436eb179633dd58bd55",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3946,
+          "outside_unit_cells": 0,
+          "dac_diff": []
+        },
+        {
+          "group": "digits",
+          "rust_frame": 27,
+          "original_step": 975679284,
+          "original_png_sha256": "6dda1a414ab3f666dbb0d909c906d3ac9e9b61f81cf09318e604f1f3ee624fe4",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3927,
+          "outside_unit_cells": 0,
+          "dac_diff": []
+        },
+        {
+          "group": "digits",
+          "rust_frame": 28,
+          "original_step": 975687472,
+          "original_png_sha256": "5149f26daf1fa1acebf11ef718826091f9340e041532b79ed538ffb7613b5fa1",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3932,
+          "outside_unit_cells": 0,
+          "dac_diff": []
+        },
+        {
+          "group": "digits",
+          "rust_frame": 29,
+          "original_step": 975695660,
+          "original_png_sha256": "536437eb19972c401589870d96d2368fad509571c88a1af2e2f88bca0ef12d07",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3942,
+          "outside_unit_cells": 0,
+          "dac_diff": []
+        },
+        {
+          "group": "digits",
+          "rust_frame": 30,
+          "original_step": 975703848,
+          "original_png_sha256": "cd2c7770d53c9c1dece68fdadbb2477a4d9e6ce09d27d07a65cb407fbbbad938",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3938,
+          "outside_unit_cells": 0,
+          "dac_diff": []
+        },
+        {
+          "group": "digits",
+          "rust_frame": 31,
+          "original_step": 975712036,
+          "original_png_sha256": "f781e8bf9bc6c95a7053732f8cd07f026230e86dad8e59f63e85f40f7b23eefa",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3937,
+          "outside_unit_cells": 0,
+          "dac_diff": []
+        },
+        {
+          "group": "digits",
+          "rust_frame": 32,
+          "original_step": 975720224,
+          "original_png_sha256": "f4d2028afd26f2635bc788d270636b40fab56e3f1b15b3df1cdc4d388080652c",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3939,
+          "outside_unit_cells": 0,
+          "dac_diff": []
+        },
+        {
+          "group": "digits",
+          "rust_frame": 33,
+          "original_step": 975728412,
+          "original_png_sha256": "7371cc73366d75bfbbf1103fc9df18f87736b6d4d024bc7b5b591b62f623c576",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3936,
+          "outside_unit_cells": 0,
+          "dac_diff": []
+        },
+        {
+          "group": "digits",
+          "rust_frame": 34,
+          "original_step": 975736600,
+          "original_png_sha256": "0c753065288fb0caaf382c0ada4fc81bea6357db19b3c19fa5c2bfc987017cbe",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3935,
+          "outside_unit_cells": 0,
+          "dac_diff": []
+        },
+        {
+          "group": "digits",
+          "rust_frame": 35,
+          "original_step": 975744788,
+          "original_png_sha256": "830871b6d0f33283ed72e3404f843655f0165d65b67efdfa777c9656aa4a9361",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3926,
+          "outside_unit_cells": 0,
+          "dac_diff": []
+        },
+        {
+          "group": "digits",
+          "rust_frame": 36,
+          "original_step": 975752976,
+          "original_png_sha256": "5149f26daf1fa1acebf11ef718826091f9340e041532b79ed538ffb7613b5fa1",
+          "status": "SPRITE_PHASE_ONLY",
+          "viewport_diff_pixels": 3932,
+          "outside_unit_cells": 0,
+          "dac_diff": []
+        }
+      ]
+    }
+  ]
+}

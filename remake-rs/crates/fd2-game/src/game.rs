@@ -188,6 +188,7 @@ mod modern_opening;
 mod modern_story_portrait;
 mod native_24b4d;
 mod native_action_death_present;
+mod native_ai_abbreviated_command;
 mod native_ai_abbreviated_physical;
 mod native_ai_idle_recovery;
 mod native_ai_item_presentation;

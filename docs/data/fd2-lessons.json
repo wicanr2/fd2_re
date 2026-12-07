@@ -6346,9 +6346,39 @@
       "guard": {
         "kind": "present",
         "paths": [
-          "remake-rs/crates/fd2-game/src/game/main.rs"
+          "remake-rs/crates/fd2-game/src/game/native_ai_abbreviated_command.rs"
         ],
         "pattern": "戰鬥演出關閉時走 funcs_1541F 簡略入口"
+      }
+    },
+    {
+      "id": "presentation-owner-recomposes-at-11cac",
+      "area": "重製端",
+      "date": "2026-12-07",
+      "rule": "原版演出開頭呼叫 0x11CAC(0) 時，Rust owner 要先 compose_native_map_frame 再建畫格。native_map_vga 可能還停在上一段演出的最後一張（例如 #335 收尾的血條），無頭重播在兩個 AI 行動之間也沒有 Draw 幫忙重畫。",
+      "why": "2026-12-07 敵方指令簡略演出第一次對拍：Rust 效果張底下還留著前一次敵方物理簡略鏈的兩條血條。0x1C4CC 一開頭就 0x11CAC(0) 重畫，原版沒有這些殘影。",
+      "evidence": "docs/data/ida/fd2_ai_abbreviated_command_20261207.json",
+      "guard": {
+        "kind": "present",
+        "paths": [
+          "remake-rs/crates/fd2-game/src/game/native_ai_abbreviated_command.rs"
+        ],
+        "pattern": "0x1C4CC 開頭的 0x11CAC\\(0\\)"
+      }
+    },
+    {
+      "id": "check-11eb0-destination-before-pixel-compare",
+      "area": "對拍",
+      "date": "2026-12-07",
+      "rule": "比對演出畫面之前，先查原版每個 0x11EB0 呼叫的目的地（0xA0504 是 VGA (4,4)），確認重製端的視窗複製用同一個原點。差異多到半個畫面時，先把兩邊對齊再看，不要逐像素追。",
+      "why": "2026-12-07 敵方指令簡略演出：原版 0x1C4CC／0x1CD17／0x1CAC7 都呈現到 0xA0504，Rust 共用的 copy_native_unit_present_viewport 放在 (0,0)，每張差 3.5 萬像素；視窗對齊後只剩單位待機影格與色盤循環。",
+      "evidence": "docs/data/ui-traces/ai-abbreviated-command-ch05-20261207.json",
+      "guard": {
+        "kind": "present",
+        "paths": [
+          "tools/fd2_abbr_command_compare.py"
+        ],
+        "pattern": "--rust-viewport-origin"
       }
     }
   ]

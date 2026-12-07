@@ -73,7 +73,11 @@ impl Game {
         vga: &mut [u8],
         set: &ModernStoryPortraitSet,
     ) -> Result<()> {
-        if !s.damage || !(0..=7).contains(&s.damage_blend) || s.damage_base != 0x20 || !s.mask_targets.is_empty() {
+        if !s.damage
+            || !(0..=7).contains(&s.damage_blend)
+            || !NATIVE_1CD17_RAW_BASES.contains(&s.damage_base)
+            || !s.mask_targets.is_empty()
+        {
             return Err(game_err!("modern HD item: damage source changed"));
         }
         let assets =
@@ -131,6 +135,10 @@ impl Game {
     }
 }
 
+/// `0x1CD17` 的混色底值取自 `0x52006[commandID]`：物品路線與敵方指令 0..3 是 `0x20`，敵方指令 8 的簡略演出是 `0xC8`
+/// （Rust 新增，Go 版凍結只有 `0x20`）。
+const NATIVE_1CD17_RAW_BASES: [u8; 2] = [0x20, 0xc8];
+
 /// Go：`modern_hd_item_map.go:42`，`func bindModernHDItemDamage(frames []nativeCompoundPresentedFrame, scene *modernHDCompoundMapScene, pixels [][]byte, targets []indexedmap.NativeCommandHealTailTarget, blend [10]int, rawBase byte) error`
 ///
 /// `blend` 是 Go 的 `[10]int`（敵方指令傷害道具的十格混色順序）。
@@ -142,7 +150,7 @@ pub(crate) fn bind_modern_hd_item_damage(
     blend: &[i64],
     raw_base: u8,
 ) -> Result<()> {
-    if frames.len() != 10 || pixels.len() != 10 || blend.len() < 10 || raw_base != 0x20 {
+    if frames.len() != 10 || pixels.len() != 10 || blend.len() < 10 || !NATIVE_1CD17_RAW_BASES.contains(&raw_base) {
         return Err(game_err!("modern HD item: damage schedule changed"));
     }
     bind_modern_hd_compound_map(frames, scene, pixels, None, &[], 0, true, "item-blend")?;
