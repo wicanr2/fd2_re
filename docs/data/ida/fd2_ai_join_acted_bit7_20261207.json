@@ -41,6 +41,34 @@
    "summary": "0x1548E 的 0x15627 收尾（0x134E4、0x1B6B7、0x11CAC、0x1DB65、0x1AA1D、0x11CAC、0x1E292）在 0x13E39 返回之前執行，所以死亡程式、獎勵訊息與升級對話期間 AI 行動者尚未設 bit7。我方 0x18890 則是 0x13512 先、0x1E292 後（既有證據見 58「死亡事件延遲與行動灰化」）。"
   },
   {
+   "id": "entry-gate-bit2",
+   "evidence_level": "強推論",
+   "summary": "0x13ACA 的 test [rec+5],5 在戰場上等同只看 bit0：IDA 列出全部以 +5 為位移的 115 條指令，直接寫入單位記錄 +5 的只有常數 mov 0／1、and 1、or 80h、and 7Fh，沒有一條設 bit2；兩條暫存器寫入 0x12E96（0x12E38 寫地形格描述）與 0x1A08C（0x19DF7 寫存檔緩衝）都不是單位記錄。記錄也會整筆由資料或存檔載入，所以不升為已證實；第 2～30 章 29 個原版執行、54058 個檢查點、2175538 筆戰場記錄的 +5 只有 0、1、0x80、0x81。bit0 已由三個掃描迴圈的 +5 & 0x81 擋掉，Rust 不另加 bit2 檢查。",
+   "rerun": [
+    "FD2_IDA_RECORD_OFFSETS=5 tools/ida.sh ida_probe_record_offsets.py <disp5>",
+    "tools/ida.sh ida_export_function_listing.py <writers> 12E38 19DF7",
+    "tools/fd2_checkpoint_byte5_census.py <census> --chapters docs/data/rust-parity-chapters.json"
+   ],
+   "rerun_output_sha256": {
+    "disp5": "0589b27c31c910cb5a7582ed3c9281be6afa971ab4ef03503aca7cbf320bc8b2",
+    "census": "6cc176bcb12f0d0e0e3d9112c0716739900356cee42afee5944c747711164f8c"
+   },
+   "direct_writers": [
+    "0x10b13 mov byte ptr [ebx+5], 1", "0x10eed mov byte ptr [edx+5], 0", "0x11337 mov byte ptr [esi+5], 0",
+    "0x1158e and byte ptr [ebx+5], 1", "0x13530 or byte ptr [edx+eax+5], 80h", "0x13555 and byte ptr [ebx+eax+5], 7Fh",
+    "0x1dc61 mov byte ptr [ebx+5], 1", "0x1dd4c mov byte ptr [ebx+5], 1", "0x22c7f and byte ptr [eax+5], 7Fh",
+    "0x235d0 mov byte ptr [eax+5], 0", "0x23694 mov byte ptr [eax+5], 0", "0x236a2 mov byte ptr [eax+5], 0",
+    "0x250a9 mov byte ptr [eax+5], 0", "0x25116 mov byte ptr [edx+eax+5], 0", "0x30f9c mov byte ptr [ebx+5], 0",
+    "0x32993 mov byte ptr [edx+eax+5], 1", "0x33710 mov byte ptr [eax+5], 0", "0x33d0d mov byte ptr [eax+5], 0",
+    "0x34ad2 mov byte ptr [eax+5], 0"
+   ],
+   "not_unit_record_writers": [
+    "0x12e96 mov [edx+5], bl（0x12E38，寫呼叫端給的地形格描述）",
+    "0x1a08c mov [eax+5], dl（0x19DF7，寫 [esi+30C3h] 存檔緩衝）",
+    "0x372ec mov byte ptr [edi+5], 5Fh、0x3fc7e mov [ebx+5], dl、0x44310 mov [ebp+5], dh、0x44320 mov [ebp+5], dl 未追所屬結構；census 中戰場記錄從未出現 bit2，所以不影響本結論的強推論等級"
+   ]
+  },
+  {
    "id": "phase-clear",
    "evidence_level": "已證實",
    "summary": "0x13536 對 [0x53BEB] 筆記錄逐筆 and byte [rec+5],7Fh。敵方階段橫幅之後呼叫；敵軍行動留下的 bit7 一直保留到下一個我方階段開始被清除（見 oracle 收據）。"

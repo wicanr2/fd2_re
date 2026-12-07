@@ -6425,3 +6425,10 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 - Rust：`resolve_physical_attack_with_rule` 的還原條件擴大到 `ai_busy`，bit7 交給 `finish_successful_unit_action` 在升級對話之後設。新增 Game 層單元測試（敵人存活、我方反擊升級），AI 與非 AI 兩種結算結果不同。
 - 2026-10-01 曾把同樣的保留套到 AI 而造成後續 HP 偏離（58「死亡事件延遲與行動灰化」）。當時 AI 收尾不設 bit7，保留入口值等於 AI 攻擊者一直沒有 bit7；現在收尾會設。30 章重播 `work/rust-parity-all-bit7b` 全數通過，每章狀態、檢查點數與最後存檔 SHA-256 與 `work/rust-parity-all-bit7` 相同。
 - 驗證：`tools/rust_game_test.sh` 1191 項通過（含 fmt、clippy）。升級對話畫面本身沒有原版擷取（oracle 只在 `j___delay` 入口取畫面），這裡對照的是記錄狀態。
+
+## 2026-12-07 `0x13A9F` 入口 `+5 & 5` 的 bit2
+
+- 問題：`0x13ACA` 以 `+5 & 5` 擋人，掃描迴圈只用 `+5 & 0x81`，Rust 正式路徑沒有 bit2 檢查（`plan_native_unit_mode` 有，但沒有正式呼叫端）。
+- IDA 9.4 `ida_probe_record_offsets.py` 列出全部 115 條以 `+5` 為位移的指令：直接寫單位記錄的只有常數 0、1、`and 1`、`or 80h`、`and 7Fh`。兩條暫存器寫入 `0x12E96`、`0x1A08C` 分別寫地形格描述與存檔緩衝。
+- 新工具 `tools/fd2_checkpoint_byte5_census.py` 統計第 2～30 章原版檢查點：29 個執行、54058 個檢查點、2175538 筆戰場記錄，`+5` 只有 0、1、`0x80`、`0x81`。第一次統計沒過濾非戰鬥畫面的記錄殘值，得到大量雜值，加上戰場記錄條件後才乾淨。
+- 結論記為強推論（記錄也會整筆載入），Rust 不改。證據併入 `docs/data/ida/fd2_ai_join_acted_bit7_20261207.json` 的 `entry-gate-bit2`。
