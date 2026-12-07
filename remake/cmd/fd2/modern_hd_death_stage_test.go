@@ -48,10 +48,8 @@ func TestModernHDDeathStageSourceAndReject(t *testing.T) {
 		if !f.TransientTerrain || len(f.Terrain) == 0 || !f.Terrain[0].Stage || f.Terrain[0].Image.Bounds() != image.Rect(0, 0, 1872, 1152) {
 			t.Fatal("HD stage missing", i)
 		}
-		want := image.Rect(0, 0, 1872, 1152)
-		if i == 25 {
-			want = want.Add(image.Pt(24, 24))
-		}
+		// 26 拍的視窗都在 (4,4)，舞台底圖貼在穩定視窗。
+		want := modernHDMapViewport()
 		if f.Terrain[0].Rect != want {
 			t.Fatal("stage displacement", i, f.Terrain[0].Rect, want)
 		}

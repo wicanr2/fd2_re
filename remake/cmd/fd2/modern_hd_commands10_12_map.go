@@ -182,7 +182,8 @@ func (g *Game) prepareModernHDCommand1012(j *nativeCommand1012Job, set *modernSt
 		if err != nil {
 			return nil, err
 		}
-		frame.Terrain = []modernHDTerrainDraw{{Image: plane, Rect: plane.Bounds()}}
+		// 取樣面是 312×192 視窗大小，貼在 HD 世界的視窗原點（原版 (4,4)）。
+		frame.Terrain = []modernHDTerrainDraw{{Image: plane, Rect: plane.Bounds().Add(nativeEventHDOrigin)}}
 		frames.Main[i+1] = frame
 	}
 	base := modernPlayer9EventFrame(steady, j.baselineVGA, j.palette)
@@ -194,7 +195,7 @@ func (g *Game) prepareModernHDCommand1012(j *nativeCommand1012Job, set *modernSt
 				return nil, errors.New("modern HD command10-12: result source changed")
 			}
 			picture := set.mapOverlays.frames[entry]
-			frame.Overlays = append(frame.Overlays, modernHDMapOverlayDraw{Entry: entry, Image: picture, Rect: picture.Bounds().Add(image.Pt(source.X*6, source.Y*6))})
+			frame.Overlays = append(frame.Overlays, modernHDMapOverlayDraw{Entry: entry, Image: picture, Rect: picture.Bounds().Add(nativeEventHDPoint(source.X, source.Y))})
 		}
 		frames.Results = append(frames.Results, &frame)
 	}
@@ -242,7 +243,8 @@ func (g *Game) prepareModernHDCommandPrelude(j *native2189AJob, set *modernStory
 		}
 		plane := image.NewRGBA(image.Rect(0, 0, 312*6, 192*6))
 		for _, terrain := range normal.Terrain {
-			rect := terrain.Rect.Add(image.Pt(-24, -24))
+			// 取樣面以 312×192 視窗為原點；穩定世界的圖格先換成視窗相對座標。
+			rect := terrain.Rect.Sub(nativeEventHDOrigin)
 			if terrain.Stage {
 				palette := make(color.Palette, 256)
 				for n := range palette {
@@ -293,7 +295,7 @@ func (g *Game) prepareModernHDCommandPrelude(j *native2189AJob, set *modernStory
 				}
 			}
 		}
-		frame.Terrain = []modernHDTerrainDraw{{Image: plane, Rect: plane.Bounds()}}
+		frame.Terrain = []modernHDTerrainDraw{{Image: plane, Rect: plane.Bounds().Add(nativeEventHDOrigin)}}
 		result = append(result, frame)
 	}
 	return append(result, normal), nil

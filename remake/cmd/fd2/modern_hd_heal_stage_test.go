@@ -161,7 +161,8 @@ func TestModernHDHealStageRemapMatchesNativeMarker(t *testing.T) {
 					if got.A == 0 {
 						continue
 					}
-					want := color.RGBAModel.Convert(g.nativeMapAssets.Palette[vga[y*320+x]]).(color.RGBA)
+					// 視窗在 VGA (4,4)。
+					want := color.RGBAModel.Convert(g.nativeMapAssets.Palette[vga[(y+4)*320+x+4]]).(color.RGBA)
 					if got != want {
 						t.Fatalf("stage marker LUT%d %d,%d got%v want%v", index, x, y, got, want)
 					}

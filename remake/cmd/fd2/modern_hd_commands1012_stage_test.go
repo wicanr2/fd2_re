@@ -161,11 +161,12 @@ func TestModernHDCommandPreludeStageMarker(t *testing.T) {
 		for y := 0; y < 192; y += 3 {
 			for x := 0; x < 312; x += 3 {
 				got := plane.RGBAAt(x*6, y*6)
-				want := color.RGBAModel.Convert(j.palette[vga[y*320+x]]).(color.RGBA)
+				// 視窗在 VGA (4,4)。
+				want := color.RGBAModel.Convert(j.palette[vga[(y+4)*320+x+4]]).(color.RGBA)
 				if got != want {
 					t.Fatalf("prelude marker pass%d %d,%d got%v want%v", i, x, y, got, want)
 				}
-				if vga[y*320+x] == 243 {
+				if vga[(y+4)*320+x+4] == 243 {
 					outside++
 				} else {
 					inside++

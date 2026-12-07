@@ -28,13 +28,15 @@ func TestComposeNativeCommand10To12SurfaceIdentitySampling(t *testing.T) {
 	if err := ComposeNativeCommand10To12Surface(work, vga, in, 0, 0, 128); err != nil {
 		t.Fatal(err)
 	}
-	if got := vga[0]; got != 0 {
+	// 視窗在 VGA (4,4)（0x21779：0x11EB0 目的地 A000:0504）。
+	base := steadyViewportOffset
+	if got := vga[base]; got != 0 {
 		t.Fatalf("first pixel=%d", got)
 	}
-	if got := vga[23]; got != 23 {
+	if got := vga[base+23]; got != 23 {
 		t.Fatalf("tile edge=%d", got)
 	}
-	if got := vga[viewWidth+24]; got != 24 {
+	if got := vga[base+viewWidth+24]; got != 24 {
 		t.Fatalf("next tile row=%d", got)
 	}
 }

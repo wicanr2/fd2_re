@@ -141,10 +141,14 @@ type NativeUnitPresentStripLayout struct {
 // NativeUnitPresentStripLayoutFor reproduces the two native row ranges.
 // A target on cameraY copies 18 rows beginning at the target row. Every other
 // target copies 24 rows beginning six rows above it.
+//
+// VGA 目的地以 A000:0504 為基底：0x223DC lea esi,[edi+9FD84h] 是 0xA0504-6*320
+// 加 dx*24，再加 dy*24*320；頂列分支在 0x22400 加回 0x780
+// （docs/data/ida/fd2_present_viewport_destination_20261207.json）。
 func NativeUnitPresentStripLayoutFor(mapX, mapY, cameraX, cameraY int) NativeUnitPresentStripLayout {
 	dx, dy := mapX-cameraX, mapY-cameraY
 	work := workBase + dx*24 + dy*24*workStride
-	vga := dx*24 + dy*24*viewWidth
+	vga := steadyViewportOffset + dx*24 + dy*24*viewWidth
 	rows := 24
 	if mapY == cameraY {
 		rows = 18
@@ -165,7 +169,7 @@ func RunNativeUnitPresentStripBridge(
 	mapX, mapY, cameraX, cameraY int,
 	delay10ms func(row int) error,
 ) error {
-	if len(work) != NativeUnitPresentWorkSize || len(vga) < viewWidth*viewHeight || delay10ms == nil {
+	if len(work) != NativeUnitPresentWorkSize || len(vga) < NativeMapVGASize || delay10ms == nil {
 		return errors.New("indexedmap: incomplete native unit-present strip bridge")
 	}
 	layout := NativeUnitPresentStripLayoutFor(mapX, mapY, cameraX, cameraY)
@@ -275,14 +279,18 @@ func RedrawNativeUnitPresentObjects(work []byte, in NativeTransitionFrameInput) 
 
 // CopyNativeUnitPresentViewport reproduces the 0x11eb0 calls in
 // 0x22470/0x22547/0x22656: source work+0x8088, source stride456,
-// width312, height192, destination stride320.
+// width312, height192, destination A000:0504 with stride320.
+//
+// 原版所有把 456 寬視窗抄進 320 寬緩衝的 0x11EB0 呼叫，目的地都是 +0x504，即 (4,4)，
+// 與穩定地圖相同（docs/data/ida/fd2_present_viewport_destination_20261207.json）。
+// 窗格外四邊留著目的緩衝原有的內容，所以目的緩衝必須是完整的 320×200。
 func CopyNativeUnitPresentViewport(vga, work []byte) error {
-	if len(work) != NativeUnitPresentWorkSize || len(vga) < viewWidth*viewHeight {
+	if len(work) != NativeUnitPresentWorkSize || len(vga) < NativeMapVGASize {
 		return errors.New("indexedmap: incomplete native unit-present viewport buffers")
 	}
 	return fdother.CopyNativeTransitionViewport(
-		vga, viewWidth, work,
-		workBase, workStride, 312, viewHeight,
+		vga[steadyViewportOffset:], viewWidth, work,
+		workBase, workStride, steadyViewportWidth, viewHeight,
 	)
 }
 
@@ -297,7 +305,7 @@ func ComposeNativeUnitPresentIntroFrame(
 ) error {
 	if len(work) != NativeUnitPresentWorkSize ||
 		len(snapshot) != NativeUnitPresentWorkSize ||
-		len(vga) < viewWidth*viewHeight {
+		len(vga) < NativeMapVGASize {
 		return errors.New("indexedmap: incomplete native unit-present intro buffers")
 	}
 	frame, viewport := append([]byte(nil), snapshot...), append([]byte(nil), vga...)
@@ -352,7 +360,7 @@ func ComposeNativeUnitPresentLUTFrame(
 ) error {
 	if len(work) != NativeUnitPresentWorkSize ||
 		len(snapshot) != NativeUnitPresentWorkSize ||
-		len(vga) < viewWidth*viewHeight {
+		len(vga) < NativeMapVGASize {
 		return errors.New("indexedmap: incomplete native unit-present LUT buffers")
 	}
 	nextWork, nextVGA := append([]byte(nil), work...), append([]byte(nil), vga...)
@@ -384,7 +392,7 @@ func ComposeNativeUnitPresentStripBridge(
 ) error {
 	if len(work) != NativeUnitPresentWorkSize ||
 		len(snapshot) != NativeUnitPresentWorkSize ||
-		len(vga) < viewWidth*viewHeight ||
+		len(vga) < NativeMapVGASize ||
 		len(bridgeLUT) != 256 ||
 		delay10ms == nil {
 		return errors.New("indexedmap: incomplete native unit-present strip composition")
@@ -559,7 +567,7 @@ func composeNativeStepFrameObserved(work, vga []byte, in FrameInput, terrainBase
 // work buffer before every operation, so missing raw banks or malformed
 // coordinates cannot partially mutate either caller buffer.
 func ComposeNativeTransitionFrame(work, vga []byte, in NativeTransitionFrameInput, pass fdother.IndexedTransitionPass, lut []byte) error {
-	if len(work) < (fdother.NativeTransitionStageOffset+fdother.NativeTransitionStageHeight*fdother.NativeTransitionStageStride) || len(vga) < fdother.NativeTransitionPresentStride*fdother.NativeTransitionStageHeight {
+	if len(work) < (fdother.NativeTransitionStageOffset+fdother.NativeTransitionStageHeight*fdother.NativeTransitionStageStride) || len(vga) < NativeMapVGASize {
 		return errors.New("indexedmap: incomplete native transition buffers")
 	}
 	if in.TerrainBank == nil || in.UnitBank == nil || in.ForegroundBank == nil || in.SelectorCache == nil || in.MapWidth <= 0 || len(in.Cells)%in.MapWidth != 0 || len(in.TerrainLUT) != 256 || len(lut) != 256 {
@@ -585,12 +593,13 @@ func ComposeNativeTransitionFrame(work, vga []byte, in NativeTransitionFrameInpu
 	if err := fdother.ApplyIndexedTransitionPass(frame, workStride, lut, pass, redraw); err != nil {
 		return fmt.Errorf("indexedmap: transition pass: %w", err)
 	}
-	viewport := make([]byte, fdother.NativeTransitionPresentStride*fdother.NativeTransitionStageHeight)
-	if err := fdother.CopyNativeTransitionViewport(viewport, fdother.NativeTransitionPresentStride, frame, fdother.NativeTransitionStageOffset, fdother.NativeTransitionStageStride, fdother.NativeTransitionStageWidth, fdother.NativeTransitionStageHeight); err != nil {
+	// 0x246F3：0x11EB0(A000:0504, 320, work+0x8088, 456, 312, 192)。只寫 312×192 窗格，四邊留著原有內容。
+	nextVGA := append([]byte(nil), vga...)
+	if err := fdother.CopyNativeTransitionViewport(nextVGA[steadyViewportOffset:], fdother.NativeTransitionPresentStride, frame, fdother.NativeTransitionStageOffset, fdother.NativeTransitionStageStride, fdother.NativeTransitionStageWidth, fdother.NativeTransitionStageHeight); err != nil {
 		return fmt.Errorf("indexedmap: transition viewport: %w", err)
 	}
 	copy(work, frame)
-	copy(vga, viewport)
+	copy(vga, nextVGA)
 	return nil
 }
 

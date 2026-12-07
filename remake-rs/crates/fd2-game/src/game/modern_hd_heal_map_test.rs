@@ -116,9 +116,9 @@ fn hd_start_prepares_every_frame_and_keeps_the_native_producer() {
         frames.mask.as_ref().unwrap(),
         frames.steady_post.as_ref().unwrap(),
     );
-    // 靜止世界帶 UI 與覆蓋層在介面之上；事件幀是不含介面的視窗（1872×1152）。
+    // 靜止世界帶 UI 與覆蓋層在介面之上；事件幀沿用穩定世界的視窗（演出視窗與穩定地圖同在 (4,4)）。
     assert!(steady.overlays_above_ui && post.overlays_above_ui);
-    assert_eq!(event.viewport, rect(0, 0, 1872, 1152));
+    assert_eq!(event.viewport, steady.viewport);
     for (i, frame) in frames.front.iter().enumerate() {
         assert!(frame.hud_unit.is_none() && frame.hud_panel.is_none() && frame.range.is_none(), "放射幀 {i} 帶了介面");
         assert!(frame.overlays_above_ui && frame.units.is_empty());

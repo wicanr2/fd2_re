@@ -145,7 +145,8 @@ impl Game {
             fdother::apply_radial_lut_remap(&mut mask, 456, &[1u8; 256], *spec)?;
             let mut plane = Picture::new_image(312 * 6, 192 * 6);
             for (terrain_index, terrain) in normal.terrain.iter().enumerate() {
-                let area = rect_add(terrain.rect, Point { x: -24, y: -24 });
+                // 取樣面以 312×192 視窗為原點；穩定世界的圖格先換成視窗相對座標。
+                let area = rect_add(terrain.rect, Point { x: -NATIVE_EVENT_HD_ORIGIN.x, y: -NATIVE_EVENT_HD_ORIGIN.y });
                 // 第 23 章整張舞台底圖（Go `terrain.Stage`）：以該段 LUT 之後的調色盤重新著色，放射範圍內取重映射後的舞台。
                 if normal.stage_art && terrain_index == 0 {
                     let stage_palette: Vec<ColorRgba> =
@@ -210,7 +211,7 @@ impl Game {
                     }
                 }
             }
-            let bounds = plane.bounds();
+            let bounds = rect_add(plane.bounds(), NATIVE_EVENT_HD_ORIGIN);
             frame.terrain = vec![ModernHDTerrainDraw {
                 image: Arc::new(plane),
                 rect: bounds,

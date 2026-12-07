@@ -128,7 +128,7 @@ pub(crate) fn player9_test_game(hit: bool) -> Option<(Game, UnitIdx, UnitIdx)> {
     Some((g, actor, target))
 }
 
-/// 獨立的逐位元組重組：不經原生合成器、`BlitAt` 或 HD 定位，只照圖層來源把非零像素寫回工作緩衝，再取 312×192。
+/// 獨立的逐位元組重組：不經原生合成器、`BlitAt` 或 HD 定位，只照圖層來源把非零像素寫回工作緩衝，再取 312×192 貼到 VGA (4,4)。
 ///
 /// Go：`modern_hd_player9_map_test.go:53` `independentPlayer9VGA`
 fn independent_player9_vga(
@@ -161,7 +161,8 @@ fn independent_player9_vga(
     let mut want = j.baseline_vga.clone();
     for y in 0..192i64 {
         for x in 0..312i64 {
-            want[(y * 320 + x) as usize] = work[(base + y * fdicon::NATIVE_MAP_STRIDE + x) as usize];
+            // 原版 0x11EB0 目的地 A000:0504：視窗在 VGA (4,4)。
+            want[((y + 4) * 320 + x + 4) as usize] = work[(base + y * fdicon::NATIVE_MAP_STRIDE + x) as usize];
         }
     }
     want

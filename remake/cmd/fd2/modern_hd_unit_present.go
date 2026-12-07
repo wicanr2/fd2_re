@@ -214,7 +214,9 @@ func unitPresentHDGround(s *modernHDUnitPresentSource, set *modernStoryPortraitS
 	entry := s.Entries[index-114]
 	origin := fdother.NativeUnitPresentByteOrigin(int(s.Call.VisualX), int(s.Call.VisualY), s.Before.Frame.CameraX, s.Before.Frame.CameraY)
 	x, y := origin%456-unitPresentHDBase%456, origin/456-unitPresentHDBase/456
-	layer := modernHDRadialGroundLayer{Rect: image.Rect(x*6, y*6, (x+entry.Width)*6, (y+entry.Height)*6)}
+	// 視窗相對座標貼到 HD 世界的視窗原點（原版 (4,4)）。
+	at := nativeEventHDPoint(x, y)
+	layer := modernHDRadialGroundLayer{Rect: image.Rect(at.X, at.Y, at.X+entry.Width*6, at.Y+entry.Height*6)}
 	if has {
 		layer.Image = set.mapEffects.frames[index]
 		return layer
@@ -232,13 +234,15 @@ func unitPresentHDGround(s *modernHDUnitPresentSource, set *modernStoryPortraitS
 	return layer
 }
 
+// unitPresentHDBorder 把窗格外四邊換成該拍的原生 VGA。事件幀的視窗與穩定地圖同在 (4,4)
+// （見 modernPlayer9EventFrame）。
 func unitPresentHDBorder(frame *modernHDMapFrame, vga []byte, palette color.Palette) *modernHDMapFrame {
 	f := *frame
 	f.Background = image.NewRGBA(frame.Background.Bounds())
 	copy(f.Background.Pix, frame.Background.Pix)
 	for y := 0; y < 200; y++ {
 		for x := 0; x < 320; x++ {
-			if x >= 312 || y >= 192 {
+			if !nativeEventViewportContains(x, y) {
 				f.Background.Set(x, y, palette[vga[y*320+x]])
 			}
 		}
@@ -302,10 +306,7 @@ func (g *Game) prepareModernHDUnitPresent(j *nativeUnitPresentJob, set *modernSt
 	frames := make([]*modernHDMapFrame, 0, len(j.vgaFrames))
 	for index := 114; index <= 124; index++ {
 		f := commandHDObjectFrame(before, terrainVGA, j.palette)
-		for _, tile := range before.Terrain {
-			tile.Rect = tile.Rect.Add(image.Pt(-24, -24))
-			f.Terrain = append(f.Terrain, tile)
-		}
+		f.Terrain = append(f.Terrain, before.Terrain...)
 		layer := unitPresentHDGround(s, set, j.palette, index, has)
 		f.Terrain = append(f.Terrain, modernHDTerrainDraw{Image: layer.Image, Rect: layer.Rect})
 		frames = append(frames, unitPresentHDBorder(f, j.vgaFrames[len(frames)], j.palette))
@@ -375,7 +376,7 @@ func rasterUnitPresentHDRegion(frame *modernHDMapFrame, region image.Rectangle) 
 			return nil, errors.New("modern HD unit present: strip source contains UI")
 		}
 	}
-	region = region.Intersect(image.Rect(0, 0, 312*6, 192*6))
+	region = region.Intersect(modernHDMapViewport())
 	out := image.NewRGBA(region)
 	paint := func(src image.Image, rect image.Rectangle) {
 		at := rect.Intersect(region)
@@ -420,7 +421,8 @@ func unitPresentHDStripRows(after *modernHDMapFrame, layout indexedmap.NativeUni
 			}
 		}
 	}
-	region := image.Rect(source.Min.X*6, source.Min.Y*6, source.Max.X*6, source.Max.Y*6)
+	// source 是視窗相對的原生座標；HD 世界的視窗原點在 (24,24)。
+	region := image.Rectangle{Min: nativeEventHDPoint(source.Min.X, source.Min.Y), Max: nativeEventHDPoint(source.Max.X, source.Max.Y)}
 	picture, err := rasterUnitPresentHDRegion(after, region)
 	if err != nil {
 		return nil, err
@@ -442,7 +444,8 @@ func unitPresentHDStripRows(after *modernHDMapFrame, layout indexedmap.NativeUni
 					for xx := 0; xx < 6; xx++ {
 						var c color.Color = palette[work[index]]
 						if p.In(view) {
-							c = picture.RGBAAt(p.X*6+xx, p.Y*6+yy)
+							at := nativeEventHDPoint(p.X, p.Y)
+							c = picture.RGBAAt(at.X+xx, at.Y+yy)
 						}
 						patch.Set(n*6+xx, yy, c)
 						if patch.RGBAAt(n*6+xx, yy).A != 255 {

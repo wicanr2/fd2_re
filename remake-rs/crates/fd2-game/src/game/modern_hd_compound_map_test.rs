@@ -483,8 +483,19 @@ fn check_compound_tail(
         assert!(s.validate().is_ok() && s.theme == token, "{} 沒有準備好", frame.hd_phase);
         let picture = s.prepared.as_ref().unwrap();
         assert!(picture.overlays_above_ui && picture.background.is_some() && picture.ui.is_some());
-        // 事件幀是不含介面的視窗（1872×1152）；調色盤漸變與非事件格是整張穩定世界。
-        assert_eq!(picture.viewport == rect(0, 0, 1872, 1152), s.event, "{}：事件幀的視窗", frame.hd_phase);
+        // 演出視窗與穩定地圖同在 (4,4)：事件幀沿用穩定世界的視窗，只把窗格外四邊換成原生 VGA。
+        assert!(
+            rect_empty(&picture.viewport) || picture.viewport == modern_hd_map_viewport(),
+            "{}：視窗 {:?}",
+            frame.hd_phase,
+            picture.viewport
+        );
+        if s.event {
+            let scene = s.scene.as_ref().unwrap();
+            let c = scene.palette[usize::from(scene.vga[0])];
+            let corner = &picture.background.as_ref().unwrap().read_pixels()[..4];
+            assert_eq!(corner, [c.r, c.g, c.b, c.a], "{}：事件幀窗格外取原生 VGA", frame.hd_phase);
+        }
     }
 }
 

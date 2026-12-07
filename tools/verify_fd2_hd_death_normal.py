@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from PIL import Image, ImageChops
-from verify_fd2_hd_death_gpu import checked, clipped, digest
+from verify_fd2_hd_death_gpu import checked, clipped, digest, event_geometry
 
 
 def validate_status_contract(receipt):
@@ -125,12 +125,12 @@ def validate(catalog_path,pack,run):
             if not state.get('unit_death_presented_hd') or not 13<=index<21:continue
             phase='overlay_a' if index<19 else 'overlay_b'
             entries=list(range(68,68+index-12)) if index<19 else [74+index-19]
-            viewport=(0,0,1872,1152)
-            if tuple(state.get('unit_death_viewport',[]))!=viewport:raise ValueError('viewport mismatch')
+            # 收據記下的視窗決定幾何：(0,0) 是 2026-12-07 前的事件幀，(24,24) 是與穩定地圖相同的 (4,4)。
+            viewport,shift=event_geometry(tuple(state.get('unit_death_viewport',[])))
             expected=[]
             for entry in entries:
                 for target in state['unit_death_targets']:
-                    origin=target['Origin'];x=(origin%456-0x8088%456)*6;y=(origin//456-0x8088//456)*6
+                    origin=target['Origin'];x=(origin%456-0x8088%456)*6+shift;y=(origin//456-0x8088//456)*6+shift
                     picture=effects[entry];expected.append(dict(entry=entry,rect=[x,y,x+picture.width,y+picture.height]))
             if state['unit_death_layers']!=expected:raise ValueError('source order or origin mismatch')
             world=Image.new('RGBA',(1920,1200),(0,0,0,255));core=Image.new('L',world.size)

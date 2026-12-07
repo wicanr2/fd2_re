@@ -195,7 +195,8 @@ func TestModernHDHUDPanelAdmissionGeometryAndEvents(t *testing.T) {
 				t.Fatal("HUD accepted as UI-free strip")
 			}
 			event := modernPlayer9EventFrame(f, make([]byte, 64000), palette)
-			if event.HUDPanel == p || event.HUDPanel.Rect != p.Rect.Add(image.Pt(-24, -24)) || p.Rect.Min.Y != 966 {
+			// 演出視窗與穩定地圖同在 (4,4)：事件幀的 HUD 不平移，但必須是獨立副本。
+			if event.HUDPanel == p || event.HUDPanel.Rect != p.Rect || p.Rect.Min.Y != 966 {
 				t.Fatal("event mutated frozen geometry")
 			}
 			if commandHDObjectFrame(f, make([]byte, 64000), palette).HUDPanel != nil {

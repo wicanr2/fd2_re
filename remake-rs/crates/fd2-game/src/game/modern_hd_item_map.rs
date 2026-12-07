@@ -122,8 +122,7 @@ impl Game {
                 .ok_or_else(|| game_err!("modern HD item: damage selector unavailable"))?;
             let shaded = shade_modern_hd_map_figure(Some(image), native, &ctx)?;
             let (x, y) = ((target.x - input.camera_x()) * 24, (target.y - input.camera_y()) * 24 - 6);
-            let area =
-                set.map_sprite_visual_rect(group, cycle, rect_add(shaded.bounds(), Point { x: x * 6, y: y * 6 }));
+            let area = set.map_sprite_visual_rect(group, cycle, rect_add(shaded.bounds(), native_event_hd_point(x, y)));
             picture.overlays.push(ModernHDMapOverlayDraw {
                 entry: -1,
                 image: Some(Arc::new(shaded)),

@@ -98,8 +98,9 @@ func TestModernHDHUDUnitAdmissionAndEventShift(t *testing.T) {
 	}
 	frame := &modernHDMapFrame{Background: image.NewRGBA(image.Rect(0, 0, 320, 200)), UI: image.NewRGBA(image.Rect(0, 0, 320, 200)), HUDUnit: p}
 	event := modernPlayer9EventFrame(frame, make([]byte, 320*200), g.nativeMapAssets.Palette)
-	if event.HUDUnit == p || event.HUDUnit.Unit.Rect != p.Unit.Rect.Add(image.Pt(-24, -24)) || p.Unit.Rect.Min.Y != 996 {
-		t.Fatal("event HUD did not shift independently")
+	// 演出視窗與穩定地圖同在 (4,4)：事件幀的 HUD 不平移，但必須是獨立副本。
+	if event.HUDUnit == p || event.HUDUnit.Unit.Rect != p.Unit.Rect || p.Unit.Rect.Min.Y != 996 {
+		t.Fatal("event HUD was not copied independently")
 	}
 	object := commandHDObjectFrame(frame, make([]byte, 320*200), g.nativeMapAssets.Palette)
 	if object.HUDUnit != nil || !bytes.Equal(object.UI.Pix, make([]byte, len(object.UI.Pix))) {

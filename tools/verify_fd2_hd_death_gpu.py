@@ -25,6 +25,20 @@ def rect(value):
     return (value['Min']['X'],value['Min']['Y'],value['Max']['X'],value['Max']['Y'])
 
 
+# 事件幀幾何。2026-12-07 起演出視窗與穩定地圖同在 VGA (4,4)（原版 0x11EB0 目的地 0xA0504，
+# docs/data/ida/fd2_present_viewport_destination_20261207.json），HD 世界視窗是 (24,24,1896,1176)，
+# 圖層原點加 24。此前的收據把前 25 拍的視窗放在 (0,0)；依收據自己記下的視窗判定，兩種都逐項核對。
+LEGACY_EVENT_VIEWPORT=(0,0,1872,1152)
+STEADY_VIEWPORT=(24,24,1896,1176)
+
+
+def event_geometry(viewport):
+    """回傳 (前 25 拍的視窗, 圖層原點位移)；不是兩種已知幾何就拒收。空矩形是繪製端的預設穩定視窗。"""
+    if viewport==LEGACY_EVENT_VIEWPORT:return LEGACY_EVENT_VIEWPORT,0
+    if viewport in (STEADY_VIEWPORT,(0,0,0,0)):return STEADY_VIEWPORT,24
+    raise ValueError('event viewport mismatch')
+
+
 def clipped(world, picture, position, viewport, go_rgba=False):
     x,y=position
     box=(max(x,viewport[0],0),max(y,viewport[1],0),
@@ -68,11 +82,14 @@ def validate(catalog_path, pack, root):
             [r['frame'] for r in report['frames']]!=list(range(26))):
         raise ValueError('incomplete lifecycle receipt')
     results=[]
+    event_viewport,shift=event_geometry(rect(report['frames'][0]['viewport']))
     for record in report['frames']:
         index=record['frame']
-        viewport=(0,0,1872,1152) if index<25 else (24,24,1896,1176)
+        viewport=event_viewport if index<25 else STEADY_VIEWPORT
         recorded_viewport=rect(record['viewport'])
-        if recorded_viewport not in (viewport,(0,0,0,0)) or (index<25 and recorded_viewport!=viewport):
+        # 舊幾何的前 25 拍必須記下 (0,0) 視窗；其餘可以是空矩形（預設穩定視窗）。
+        allowed={viewport} if index<25 and not shift else {viewport,(0,0,0,0)}
+        if recorded_viewport not in allowed:
             raise ValueError('event viewport mismatch')
         if record['terrain_count'] or record['foreground_count']:
             raise ValueError('this fixture verifier requires explicit zero terrain/foreground HD layers')
@@ -97,8 +114,8 @@ def validate(catalog_path, pack, root):
         for entry in entries:
             for target in report['targets']:
                 origin=target['Origin']
-                x=(origin%456-0x8088%456)*6
-                y=(origin//456-0x8088//456)*6
+                x=(origin%456-0x8088%456)*6+shift
+                y=(origin//456-0x8088//456)*6+shift
                 picture=effects[entry]
                 expected.append((entry,(x,y,x+picture.width,y+picture.height)))
         actual=[(d['entry'],rect(d['rect'])) for d in record['overlay_draws'] or []]

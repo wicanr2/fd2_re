@@ -143,12 +143,13 @@ func TestModernHDUnitPresentFrozenFramesAndNativeControl(t *testing.T) {
 				t.Fatal("preflight changed units/RNG")
 			}
 			origin := j.hdFrames[0].Terrain[len(j.hdFrames[0].Terrain)-1].Rect.Min
-			if origin != image.Pt((spec.VisualX-4)*144, ((spec.VisualY-3)*24+1)*6) || j.hdSource.Cursor != image.Pt(6, 4) {
+			// 視窗相對座標加 HD 世界的視窗原點 24（原版 (4,4)）。
+			if origin != image.Pt((spec.VisualX-4)*144+24, ((spec.VisualY-3)*24+1)*6+24) || j.hdSource.Cursor != image.Pt(6, 4) {
 				t.Fatal("visual anchor and LUT cursor conflated")
 			}
 			for i := range j.hdFrames {
 				f := j.hdFrames[i]
-				if f.HUDUnit != nil || f.Range != nil || f.Viewport != image.Rect(0, 0, 1872, 1152) {
+				if f.HUDUnit != nil || f.Range != nil || (!f.Viewport.Empty() && f.Viewport != modernHDMapViewport()) {
 					t.Fatal("unit event acquired steady HUD/inset")
 				}
 				if i >= 17 && i < count-10 && len(f.Overlays) != i-16 {
@@ -276,7 +277,8 @@ func TestModernHDUnitPresentLegacyEffectAndLinearRowWrap(t *testing.T) {
 	if len(rows) != 2 || len(rows[0]) != 2 || rows[0][0].Rect != image.Rect(1872, 180, 1920, 186) || rows[0][1].Rect != image.Rect(0, 186, 96, 192) {
 		t.Fatal("VGA byte wrap was clipped or widened")
 	}
-	if rows[0][1].Image.RGBAAt(0, 0) != (color.RGBA{18, 20, 90, 255}) {
+	// 換行段的來源是視窗相對 (18,20)，在 VGA (4,4) 起的視窗裡是 (22,24)。
+	if rows[0][1].Image.RGBAAt(0, 0) != (color.RGBA{22, 24, 90, 255}) {
 		t.Fatal("wrapped segment used wrong source offset")
 	}
 }

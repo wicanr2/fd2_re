@@ -103,7 +103,7 @@ fn hd_player9_prepares_every_frame_and_keeps_the_native_producer() {
                 for (layer, source) in frame.overlays.iter().zip(sources) {
                     assert_eq!(
                         (layer.entry, layer.rect.min),
-                        (source.entry, Point { x: source.x * 6, y: source.y * 6 })
+                        (source.entry, native_event_hd_point(source.x, source.y))
                     );
                     let size = layer.image.as_ref().unwrap();
                     assert_eq!(layer.rect.max.x - layer.rect.min.x, size.width);
@@ -251,11 +251,9 @@ fn chapter_23_draws_the_stage_art_under_every_frame() {
         assert_eq!((frame.terrain[0].image.width, frame.terrain[0].image.height), (1872, 1152));
         assert!(frame.units.iter().all(|unit| unit.colour_image.is_some()), "第 {i} 張的單位圖沒有重新著色");
     }
-    // 效果與結果幀由保持段轉成事件幀，舞台底圖跟著視窗上移 24 個 HD 像素。
+    // 效果與結果幀由保持段轉成事件幀，視窗與穩定地圖同在 (4,4)，舞台底圖不動。
     for frame in frames.effects.iter().chain(&frames.results) {
-        assert!(
-            frame.stage_art && frame.terrain[0].rect == rect_add(modern_hd_map_viewport(), Point { x: -24, y: -24 })
-        );
+        assert!(frame.stage_art && frame.terrain[0].rect == modern_hd_map_viewport());
     }
     let mut screen = Picture::new_image(LOGICAL_W, LOGICAL_H);
     for steps in 0..400 {

@@ -103,7 +103,7 @@ fn test_native_parallax_survives_transparent_terrain_across_frame_paths() {
     let ident = identity();
     let pass = fdother::build_native_indexed_transition_pass(6, 6, 10, 0, 192).unwrap();
     compose_native_transition_frame(&mut work, &mut vga, &transition, pass, &ident).unwrap();
-    assert_eq!(vga[0], 73, "轉場幀未保留山景");
+    assert_eq!(vga[SVO], 73, "轉場幀未保留山景");
     assert!(compose_frame(&mut vec![0u8; WS], &mut vga, &mut in_, Some(&mut no_hud)).is_err(), "缺viewport緩衝卻成功");
     let (before_work, before_vga) = (work.clone(), vga.clone());
     // Go 改寫共用的 `in.Parallax.Pixels`；Rust 以截短的新表面代替。
@@ -393,7 +393,7 @@ fn test_compose_native_frame_binds_recovered_hud_instead_of_callback() {
 #[test]
 fn test_compose_native_transition_frame_preserves_native_layer_order() {
     let mut work = vec![0u8; WS * 320];
-    let mut vga = vec![0u8; (VIEW_WIDTH * VIEW_HEIGHT) as usize];
+    let mut vga = vec![0xeeu8; VGA_SIZE];
     let cache = cache0();
     let ident = identity();
     let pass = fdother::build_native_indexed_transition_pass(6, 6, 10, 0, 192).unwrap();
@@ -411,7 +411,10 @@ fn test_compose_native_transition_frame_preserves_native_layer_order() {
         ..Default::default()
     };
     compose_native_transition_frame(&mut work, &mut vga, &in_, pass, &ident).unwrap();
-    assert_eq!(vga[0], 7, "transition viewport first pixel want terrain 7");
+    // 0x246F3：視窗寫在 A000:0504，窗格外四邊不動。
+    assert_eq!(vga[SVO], 7, "transition viewport first pixel want terrain 7");
+    assert!(vga[0] == 0xee && vga[SVO - 1] == 0xee && vga[SVO + SVW] == 0xee, "transition wrote outside the viewport");
+    assert_eq!(vga[SVO + (VIEW_HEIGHT as usize) * VW], 0xee, "transition wrote below the viewport");
 }
 
 #[test]
@@ -431,7 +434,7 @@ fn test_compose_native_transition_frame_rejects_missing_raw_input_atomically() {
 #[test]
 fn test_native_unit_present_snapshot_redraw_and_viewport_stay_separated() {
     let mut work = vec![0u8; WORK_SIZE];
-    let mut vga = vec![0u8; (VIEW_WIDTH * VIEW_HEIGHT) as usize];
+    let mut vga = vec![0xeeu8; VGA_SIZE];
     let cache = cache0();
     let ident = identity();
     let mut foreground = bank(12, 0);
@@ -455,13 +458,16 @@ fn test_native_unit_present_snapshot_redraw_and_viewport_stay_separated() {
     assert_eq!(work[WB], 1, "terrain snapshot pixel");
     redraw_native_unit_present_objects(&mut work, &in_).unwrap();
     assert_eq!(work[WB], 4, "object redraw pixel");
-    for y in 0..VIEW_HEIGHT as usize {
-        for x in 312..VW {
-            vga[y * VW + x] = 0xee;
-        }
-    }
     copy_native_unit_present_viewport(&mut vga, &work).unwrap();
-    assert!(vga[0] == 4 && vga[312] == 0xee, "unit-present viewport={} tail={:#x}", vga[0], vga[312]);
+    // 0x22526：目的地 A000:0504；窗格外四邊（含右側 4 欄）留著原有內容。
+    assert!(
+        vga[SVO] == 4 && vga[SVO + SVW] == 0xee && vga[0] == 0xee,
+        "unit-present viewport={} tail={:#x} corner={:#x}",
+        vga[SVO],
+        vga[SVO + SVW],
+        vga[0]
+    );
+    assert!(copy_native_unit_present_viewport(&mut vec![0u8; VW * VIEW_HEIGHT as usize], &work).is_err());
 }
 
 #[test]
@@ -478,7 +484,7 @@ fn test_native_unit_present_snapshot_rejects_wrong_allocation_atomically() {
 fn test_compose_native_unit_present_intro_and_lut_frames_produce_viewport() {
     let mut work = vec![0u8; WORK_SIZE];
     let mut snapshot = vec![0u8; WORK_SIZE];
-    let mut vga = vec![0u8; (VIEW_WIDTH * VIEW_HEIGHT) as usize];
+    let mut vga = vec![0u8; VGA_SIZE];
     let cache = cache0();
     let ident = identity();
     let (t, u, f) = (bank(12, 1), bank(12, 3), bank(12, 0));
@@ -496,9 +502,9 @@ fn test_compose_native_unit_present_intro_and_lut_frames_produce_viewport() {
     };
     compose_native_unit_present_terrain_snapshot(&mut snapshot, &in_).unwrap();
     let entry = LMI1Entry { width: 1, height: 1, pixels: vec![7] };
-    // Native origin for map(0,0), camera(0,0) is viewport x=0,y=1.
+    // Native origin for map(0,0), camera(0,0) is viewport x=0,y=1，視窗在 VGA (4,4)。
     compose_native_unit_present_intro_frame(&mut work, &mut vga, &snapshot, &in_, &entry, 0, 0).unwrap();
-    assert_eq!(vga[VW], 7, "intro viewport LMI pixel");
+    assert_eq!(vga[SVO + VW], 7, "intro viewport LMI pixel");
     let mut lut_snapshot = vec![0u8; WORK_SIZE];
     compose_native_unit_present_lut_snapshot(&mut lut_snapshot, &snapshot, &in_, &entry, 0, 0).unwrap();
     let lmi_origin = fdother::native_unit_present_byte_origin(0, 0, 0, 0) as usize;
@@ -511,7 +517,7 @@ fn test_compose_native_unit_present_intro_and_lut_frames_produce_viewport() {
     let frames = fdother::native_unit_present_lut_frames(3, 2).unwrap();
     let lut = identity();
     compose_native_unit_present_lut_frame(&mut work, &mut vga, &lut_snapshot, &lut, &in_, &frames[5]).unwrap();
-    assert_eq!(vga[0], 1, "LUT viewport terrain pixel");
+    assert_eq!(vga[SVO], 1, "LUT viewport terrain pixel");
 }
 
 #[test]
@@ -535,7 +541,11 @@ fn test_native_unit_present_strip_layout_matches22390() {
     let top = native_unit_present_strip_layout_for(7, 3, 5, 3);
     assert_eq!(
         top,
-        NativeUnitPresentStripLayout { work_offset: WORK_BASE + 2 * 24, vga_offset: 2 * 24, rows: 18 },
+        NativeUnitPresentStripLayout {
+            work_offset: WORK_BASE + 2 * 24,
+            vga_offset: STEADY_VIEWPORT_OFFSET + 2 * 24,
+            rows: 18
+        },
         "top-row layout"
     );
     let lower = native_unit_present_strip_layout_for(7, 6, 5, 3);
@@ -543,7 +553,8 @@ fn test_native_unit_present_strip_layout_matches22390() {
         lower,
         NativeUnitPresentStripLayout {
             work_offset: WORK_BASE + 2 * 24 + (3 * 24 - 6) * WORK_STRIDE,
-            vga_offset: 2 * 24 + (3 * 24 - 6) * VIEW_WIDTH,
+            // 0x223DC：A000:0504 - 6*320 + dx*24 + dy*24*320。
+            vga_offset: STEADY_VIEWPORT_OFFSET + 2 * 24 + (3 * 24 - 6) * VIEW_WIDTH,
             rows: 24,
         },
         "lower layout"
@@ -553,7 +564,7 @@ fn test_native_unit_present_strip_layout_matches22390() {
 #[test]
 fn test_run_native_unit_present_strip_bridge_copies_rows_progressively() {
     let mut work = vec![0u8; WORK_SIZE];
-    let mut vga = vec![0u8; (VIEW_WIDTH * VIEW_HEIGHT) as usize];
+    let mut vga = vec![0u8; VGA_SIZE];
     let layout = native_unit_present_strip_layout_for(2, 2, 0, 0);
     for row in 0..layout.rows {
         for x in 0..24 {
@@ -575,7 +586,7 @@ fn test_run_native_unit_present_strip_bridge_copies_rows_progressively() {
 #[test]
 fn test_run_native_unit_present_strip_bridge_preflights_bounds() {
     let work = vec![0u8; WORK_SIZE];
-    let mut vga = vec![0u8; (VIEW_WIDTH * VIEW_HEIGHT) as usize];
+    let mut vga = vec![0u8; VGA_SIZE];
     vga[0] = 9;
     let mut calls = 0;
     let mut delay = |_: i64, _: &[u8]| -> Result<()> {
@@ -594,7 +605,7 @@ fn test_run_native_unit_present_strip_bridge_preflights_bounds() {
 fn test_compose_native_unit_present_strip_bridge_uses_no_full_viewport_copy() {
     let mut work = vec![0u8; WORK_SIZE];
     let mut snapshot = vec![0u8; WORK_SIZE];
-    let mut vga = vec![0u8; (VIEW_WIDTH * VIEW_HEIGHT) as usize];
+    let mut vga = vec![0u8; VGA_SIZE];
     let cache = cache0();
     let ident = identity();
     let (u, f) = (bank(12, 3), bank(12, 0));
@@ -615,7 +626,7 @@ fn test_compose_native_unit_present_strip_bridge_uses_no_full_viewport_copy() {
             snapshot[(layout.work_offset + row * WORK_STRIDE + x) as usize] = (row + 1) as u8;
         }
     }
-    vga[0] = 0xa5; // outside the revealed strip; a full viewport copy would overwrite it.
+    vga[SVO] = 0xa5; // outside the revealed strip; a full viewport copy would overwrite it.
     let mut delays = 0;
     let mut delay = |_: i64, _: &[u8]| -> Result<()> {
         delays += 1;
@@ -634,7 +645,7 @@ fn test_compose_native_unit_present_strip_bridge_uses_no_full_viewport_copy() {
         Some(&mut delay),
     )
     .unwrap();
-    assert!(delays == 24 && vga[0] == 0xa5, "bridge delays={delays} untouched VGA={:#x}", vga[0]);
+    assert!(delays == 24 && vga[SVO] == 0xa5, "bridge delays={delays} untouched VGA={:#x}", vga[SVO]);
     assert_eq!(vga[layout.vga_offset as usize], 1, "first revealed row");
 }
 

@@ -79,6 +79,14 @@ pub(crate) fn heal_hd_count_at(counts: &[u8], x: i64, y: i64) -> u8 {
     counts[(0x8088 + y * 456 + x) as usize]
 }
 
+/// HD 世界像素 `(x, y)` 的放射計數。演出畫格的視窗與穩定地圖同在 (4,4)，HD 世界座標先減 24 換成視窗相對座標
+/// （截斷除法，與換算前逐像素相同）。
+///
+/// Go：`modern_hd_heal_map.go`，`func healHDCountAtWorld(counts []byte, x, y int) byte`
+pub(crate) fn heal_hd_count_at_world(counts: &[u8], x: i64, y: i64) -> u8 {
+    heal_hd_count_at(counts, (x - NATIVE_EVENT_HD_ORIGIN.x) / 6, (y - NATIVE_EVENT_HD_ORIGIN.y) / 6)
+}
+
 /// Go：`modern_hd_heal_map.go:96`，`type modernHDRadialGroundLayer struct`（0x22253 單位登場用的地面層）
 #[derive(Debug, Clone, Default)]
 pub(crate) struct ModernHDRadialGroundLayer {
@@ -148,7 +156,7 @@ impl RadialRecolour<'_> {
                     v.g = (f64::from(v.g) * 0.55).round() as u8;
                     v.b = (f64::from(v.b) * 0.6).round() as u8;
                 }
-                let count = heal_hd_count_at(counts, (rect.min.x + x) / 6, (rect.min.y + y) / 6);
+                let count = heal_hd_count_at_world(counts, rect.min.x + x, rect.min.y + y);
                 if count != 0 {
                     let rgb: TerrainRgb = [v.r, v.g, v.b];
                     let key = u32::from(v.r) << 16 | u32::from(v.g) << 8 | u32::from(v.b);
@@ -220,7 +228,7 @@ impl Game {
         let terrain_map = self.hd_terrain_map(set)?;
         let mut shades: HashMap<(i64, bool), [Arc<Picture>; 4]> = HashMap::new();
         for (tile_index, tile) in normal.terrain.iter().enumerate() {
-            let rect = rect_add(tile.rect, Point { x: -24, y: -24 });
+            let rect = tile.rect;
             // 第 23 章整張舞台底圖（Go `tile.Stage`）：四個放射計數各著色一次，依計數逐像素取。
             if normal.stage_art && tile_index == 0 {
                 let picture = self.prepare_modern_hd_radial_stage(spec, set, &tc, &luts)?;
@@ -268,7 +276,7 @@ impl Game {
             };
             let side = 144;
             let counts: Vec<u8> = (0..side * side)
-                .map(|at| heal_hd_count_at(&tc, (rect.min.x + at % side) / 6, (rect.min.y + at / side) / 6))
+                .map(|at| heal_hd_count_at_world(&tc, rect.min.x + at % side, rect.min.y + at / side))
                 .collect();
             let first = counts[0];
             let image = if counts.iter().all(|&c| c == first) {
@@ -334,7 +342,7 @@ impl Game {
                             if v == 0 {
                                 continue;
                             }
-                            let count = heal_hd_count_at(&tc, (layer.rect.min.x + x) / 6, (layer.rect.min.y + y) / 6);
+                            let count = heal_hd_count_at_world(&tc, layer.rect.min.x + x, layer.rect.min.y + y);
                             let c = palette[usize::from(luts[usize::from(count)][usize::from(v)])];
                             let to = ((y * width + x) * 4) as usize;
                             data[to..to + 4].copy_from_slice(&[c.r, c.g, c.b, c.a]);
@@ -352,7 +360,7 @@ impl Game {
             });
         }
         for u in &normal.units {
-            let rect = rect_add(set.map_sprite_visual_rect(u.group, u.frame, u.rect), Point { x: -24, y: -24 });
+            let rect = set.map_sprite_visual_rect(u.group, u.frame, u.rect);
             let source = set
                 .map_sprites_hd
                 .get(&u.group)
@@ -370,7 +378,7 @@ impl Game {
             });
         }
         for fg in &normal.foreground {
-            let rect = rect_add(fg.rect, Point { x: -24, y: -24 });
+            let rect = fg.rect;
             let picture = match &fg.hd_image {
                 Some(hd) => recolour.shade(hd, rect, false, &oc),
                 None => {
@@ -392,7 +400,7 @@ impl Game {
                             if fg.blit_mode != 0xff {
                                 v = frame.lut[usize::from(v)];
                             }
-                            let count = heal_hd_count_at(&oc, (rect.min.x + x) / 6, (rect.min.y + y) / 6);
+                            let count = heal_hd_count_at_world(&oc, rect.min.x + x, rect.min.y + y);
                             let c = palette[usize::from(luts[usize::from(count)][usize::from(v)])];
                             let to = ((y * 144 + x) * 4) as usize;
                             data[to..to + 4].copy_from_slice(&[c.r, c.g, c.b, c.a]);
@@ -668,8 +676,7 @@ impl Game {
                     }
                     picture
                 };
-                let origin = Point { x: layer.x * 6, y: layer.y * 6 };
-                let area = rect_add(picture.bounds(), origin);
+                let area = rect_add(picture.bounds(), native_event_hd_point(layer.x, layer.y));
                 f.overlays.push(ModernHDMapOverlayDraw {
                     entry: layer.entry,
                     image: Some(Arc::new(picture)),
@@ -708,7 +715,7 @@ impl Game {
                 *to = [flat.r, flat.g, flat.b, flat.a];
             }
             let (x, y) = ((target.x - frame.camera_x) * 24, (target.y - frame.camera_y) * 24 - 6);
-            let area = theme_visual_rect(set, group, cycle, rect_add(picture.bounds(), Point { x: x * 6, y: y * 6 }));
+            let area = theme_visual_rect(set, group, cycle, rect_add(picture.bounds(), native_event_hd_point(x, y)));
             mask.overlays.push(ModernHDMapOverlayDraw {
                 entry: -1,
                 image: Some(Arc::new(picture)),

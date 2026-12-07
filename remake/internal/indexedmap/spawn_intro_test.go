@@ -59,7 +59,7 @@ func TestComposeNativeSpawnIntroOrdinaryPassPresentsLMIAndKeepsSnapshot(t *testi
 	}
 	origin := fdother.NativeSpawnIntroLMIOrigin(1, 1, 0, 0)
 	relative := origin - workBase
-	vgaOffset := relative/workStride*viewWidth + relative%workStride
+	vgaOffset := steadyViewportOffset + relative/workStride*viewWidth + relative%workStride // 視窗在 VGA (4,4)
 	if vga[vgaOffset] != 0x44 || work[origin] != 0x44 {
 		t.Fatalf("ordinary pass LMI work/vga=%#x/%#x", work[origin], vga[vgaOffset])
 	}
@@ -89,7 +89,7 @@ func TestComposeNativeSpawnIntroPass6RebuildsOldAndLiftedNewUnitsAfterPresent(t 
 	}
 	origin := fdother.NativeSpawnIntroLMIOrigin(1, 1, 0, 0)
 	relative := origin - workBase
-	vgaOffset := relative/workStride*viewWidth + relative%workStride
+	vgaOffset := steadyViewportOffset + relative/workStride*viewWidth + relative%workStride // 視窗在 VGA (4,4)
 	if vga[vgaOffset] != 0x44 {
 		t.Fatalf("pass6 presented post-rebuild state instead of LMI frame: %#x", vga[vgaOffset])
 	}

@@ -49,7 +49,8 @@ func player9MapTestGame(t *testing.T, hit bool) (*Game, *battle.Unit, *battle.Un
 }
 
 // Independent byte rasterizer: no native compositor, BlitAt, or HD placement
-// helper is used to reproduce the effect/result snapshots.
+// helper is used to reproduce the effect/result snapshots. The 312×192 window
+// lands at VGA (4,4).
 func independentPlayer9VGA(t *testing.T, g *Game, j *nativeCommand9PlayerJob, layers []indexedmap.NativeCommandTailLayer) []byte {
 	t.Helper()
 	work := append([]byte(nil), j.baselineWork...)
@@ -81,7 +82,8 @@ func independentPlayer9VGA(t *testing.T, g *Game, j *nativeCommand9PlayerJob, la
 	want := append([]byte(nil), j.baselineVGA...)
 	for y := 0; y < 192; y++ {
 		for x := 0; x < 312; x++ {
-			want[y*320+x] = work[base+y*fdicon.NativeMapStride+x]
+			// 原版 0x11EB0 目的地 A000:0504：視窗在 VGA (4,4)。
+			want[(y+4)*320+x+4] = work[base+y*fdicon.NativeMapStride+x]
 		}
 	}
 	return want

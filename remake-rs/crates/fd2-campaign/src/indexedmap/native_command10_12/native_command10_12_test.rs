@@ -51,9 +51,11 @@ fn test_compose_native_command10_to12_surface_identity_sampling() {
     let (mut work, mut vga) =
         (vec![0u8; NATIVE_UNIT_PRESENT_WORK_SIZE as usize], vec![0u8; NATIVE_MAP_VGA_SIZE as usize]);
     compose_native_command10_to12_surface(&mut work, &mut vga, &in_, 0, 0, 128).unwrap();
-    assert_eq!(vga[0], 0, "first pixel");
-    assert_eq!(vga[23], 23, "tile edge");
-    assert_eq!(vga[VIEW_WIDTH as usize + 24], 24, "next tile row");
+    // 視窗在 VGA (4,4)（0x21779：0x11EB0 目的地 A000:0504）。
+    let base = STEADY_VIEWPORT_OFFSET as usize;
+    assert_eq!(vga[base], 0, "first pixel");
+    assert_eq!(vga[base + 23], 23, "tile edge");
+    assert_eq!(vga[base + VIEW_WIDTH as usize + 24], 24, "next tile row");
 }
 
 #[test]

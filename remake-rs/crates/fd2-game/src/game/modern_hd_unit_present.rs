@@ -323,8 +323,10 @@ impl Game {
             s.before.camera_y(),
         );
         let (x, y) = (origin % 456 - UNIT_PRESENT_HD_BASE % 456, origin / 456 - UNIT_PRESENT_HD_BASE / 456);
+        // 視窗相對座標貼到 HD 世界的視窗原點（原版 (4,4)）。
+        let at = native_event_hd_point(x, y);
         let mut layer = ModernHDRadialGroundLayer {
-            rect: rect(x * 6, y * 6, (x + entry.width) * 6, (y + entry.height) * 6),
+            rect: rect(at.x, at.y, at.x + entry.width * 6, at.y + entry.height * 6),
             ..Default::default()
         };
         if has {
@@ -446,11 +448,7 @@ impl Game {
         let mut frames: Vec<Arc<ModernHDMapFrame>> = Vec::with_capacity(j.vga_frames.len());
         for index in 114..=124i64 {
             let mut f = command_hd_object_frame(&before, &terrain_vga, palette);
-            for tile in &before.terrain {
-                let mut tile = tile.clone();
-                tile.rect = rect_add(tile.rect, Point { x: -24, y: -24 });
-                f.terrain.push(tile);
-            }
+            f.terrain.extend(before.terrain.iter().cloned());
             let layer = Self::unit_present_hd_ground(s, set, palette, index, has)?;
             f.terrain.push(ModernHDTerrainDraw {
                 image: layer.image.ok_or_else(|| game_err!("modern HD unit present: ground layer absent"))?,
@@ -637,7 +635,7 @@ impl ModernHDUnitPresentSource {
 ///
 /// Go：`modern_hd_unit_present.go:235`，`func unitPresentHDBorder(frame *modernHDMapFrame, vga []byte, palette color.Palette) *modernHDMapFrame`
 ///
-/// 事件幀的背景左上角已對齊視窗（見 [`modern_player9_event_frame`]），所以邊框在 x ≥ 312 或 y ≥ 192。
+/// 事件幀的視窗與穩定地圖同在 (4,4)（見 [`modern_player9_event_frame`]），所以邊框是 312×192 窗格外的四邊。
 pub(crate) fn unit_present_hd_border(frame: &ModernHDMapFrame, vga: &[u8], palette: &[ColorRgba]) -> ModernHDMapFrame {
     let mut out = frame.clone();
     if let Some(background) = frame.background.as_ref() {
@@ -645,7 +643,7 @@ pub(crate) fn unit_present_hd_border(frame: &ModernHDMapFrame, vga: &[u8], palet
         let data = copy.pixels_mut();
         for y in 0..200usize {
             for x in 0..320usize {
-                if x >= 312 || y >= 192 {
+                if !native_event_viewport_contains(x, y) {
                     let c = palette[usize::from(vga[y * 320 + x])];
                     data[(y * 320 + x) * 4..(y * 320 + x) * 4 + 4].copy_from_slice(&[c.r, c.g, c.b, c.a]);
                 }
@@ -689,7 +687,7 @@ pub(crate) fn raster_unit_present_hd_region(frame: &ModernHDMapFrame, region: Re
     {
         return Err(game_err!("modern HD unit present: strip source contains UI"));
     }
-    let bounds = rect(0, 0, 312 * 6, 192 * 6);
+    let bounds = modern_hd_map_viewport();
     let region = Rectangle {
         min: Point { x: region.min.x.max(bounds.min.x), y: region.min.y.max(bounds.min.y) },
         max: Point { x: region.max.x.min(bounds.max.x), y: region.max.y.min(bounds.max.y) },
@@ -765,7 +763,10 @@ pub(crate) fn unit_present_hd_strip_rows(
         }
     }
     let source = source.unwrap_or_default();
-    let area = rect(source.min.x * 6, source.min.y * 6, source.max.x * 6, source.max.y * 6);
+    // `source` 是視窗相對的原生座標；HD 世界的視窗原點在 (24,24)。
+    let (from, to) =
+        (native_event_hd_point(source.min.x, source.min.y), native_event_hd_point(source.max.x, source.max.y));
+    let area = Rectangle { min: from, max: to };
     let picture = raster_unit_present_hd_region(after, area)?;
     let mut result = Vec::with_capacity(layout.rows as usize);
     for row in 0..layout.rows {
@@ -786,7 +787,8 @@ pub(crate) fn unit_present_hd_strip_rows(
                 for yy in 0..6 {
                     for xx in 0..6 {
                         let pixel = if in_view(p) {
-                            picture.at(p.x * 6 + xx, p.y * 6 + yy)
+                            let at = native_event_hd_point(p.x, p.y);
+                            picture.at(at.x + xx, at.y + yy)
                         } else {
                             let c = palette[usize::from(work[index as usize])];
                             [c.r, c.g, c.b, c.a]

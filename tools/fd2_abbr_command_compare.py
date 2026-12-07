@@ -24,10 +24,10 @@ oracle 的 `captureFrame` 在索引像素與上一張存下的畫面相同時不
 Rust 畫面是 RGBA，原版是索引圖；兩邊都以 `v<<2|v>>4` 把 6 位元 DAC 轉 8 位元，
 所以像素以 RGB 比，DAC 以 6 位元比，不遮蔽。
 
-Rust 的效果、混色與數字畫面目前把 312×192 視窗放在 VGA (0,0)，原版 `0x11EB0` 的目的地是
-`0xA0504`，即 (4,4)（`0x1C63B`、`0x1CD89`、`0x1CEDC`、`0x1CB35`、`0x1CB67` 的呼叫都先推 `0A0504h`）。
-這是共用視窗複製的已知缺陷，另案處理；本工具以 `--rust-viewport-origin`（預設 0）
-明確指定 Rust 視窗原點，只比 312×192 視窗內容，並把原點寫進輸出。
+原版 `0x11EB0` 把 312×192 視窗抄到 `0xA0504`，即 VGA (4,4)（`0x1C63B`、`0x1CD89`、`0x1CEDC`、
+`0x1CB35`、`0x1CB67` 的呼叫都先推 `0A0504h`；docs/data/ida/fd2_present_viewport_destination_20261207.json）。
+Rust 的共用視窗複製自 #336 修正後也寫到 (4,4)。`--rust-viewport-origin`（預設 0x504）指定 Rust 視窗
+原點並寫進輸出；只有原點同為 0x504 時才另比窗格外四邊（4096 像素），舊的 (0,0) dump 只比視窗。
 
 視窗內差異像素依原版該張畫面的單位記錄分類：落在任一沒有死亡位元（`+5` bit0）的單位圖格
 （`((x-camera_x)*24, (y-camera_y)*24-6)` 起 24×30）內，算單位圖素相位差；
@@ -35,13 +35,13 @@ Rust 的效果、混色與數字畫面目前把 312×192 視窗放在 VGA (0,0)�
 色盤循環相位不同，這兩類差異只會落在單位圖格與 `0xE0..0xEF`。
 
 結果分三級：
-- `MATCH`：視窗內每個像素與 DAC 全等。
+- `MATCH`：視窗內（原點相同時含窗格外四邊）每個像素與 DAC 全等。
 - `SPRITE_PHASE_ONLY`：差異像素全在單位圖格內，DAC 差異只在 `0xE0..0xEF`。
-- `DIFF`：其他情形（張數不同、圖格外有差異或 DAC 差異在循環區之外）。
+- `DIFF`：其他情形（張數不同、圖格外或窗格外有差異，或 DAC 差異在循環區之外）。
 
 用法：
   fd2_abbr_command_compare.py <tick run> <delay run> <Rust cmd-NN> <輸出 JSON> --cast N
-      [--rust-viewport-origin 0]
+      [--rust-viewport-origin 0x504]
 """
 
 from __future__ import annotations
@@ -116,6 +116,17 @@ def viewport(rgb: bytes, origin: int) -> bytes:
     return b"".join(rgb[((oy + y) * 320 + ox) * 3 : ((oy + y) * 320 + ox + VIEW_W) * 3] for y in range(VIEW_H))
 
 
+def border(rgb: bytes, origin: int) -> list[bytes]:
+    """視窗外的像素，依 VGA 掃描順序。"""
+    ox, oy = origin % 320, origin // 320
+    return [
+        rgb[(y * 320 + x) * 3 : (y * 320 + x) * 3 + 3]
+        for y in range(200)
+        for x in range(320)
+        if not (ox <= x < ox + VIEW_W and oy <= y < oy + VIEW_H)
+    ]
+
+
 def unit_cells(row: dict) -> set[int]:
     view = row["view"]
     cells: set[int] = set()
@@ -142,10 +153,16 @@ def compare_group(name, original, rust, dac6, rust_origin):
         diff = [p for p in range(VIEW_W * VIEW_H) if ov[p * 3 : p * 3 + 3] != rv[p * 3 : p * 3 + 3]]
         cells = unit_cells(o["row"])
         outside = [p for p in diff if p not in cells]
+        # 窗格外四邊只在兩邊原點相同時有意義；舊 dump 的 (0,0) 原點把窗格外放在另一處。
+        border_diff = None
+        if rust_origin == ORIGINAL_ORIGIN:
+            border_diff = sum(a != b for a, b in zip(border(o["rgb"], ORIGINAL_ORIGIN), border(r, rust_origin)))
         o6 = bytes(v >> 2 for v in o["palette"])
         dac_diff = sorted({i // 3 for i in range(256 * 3) if o6[i] != dac6[i]})
         cycle_only = all(i in PALETTE_CYCLE for i in dac_diff)
-        if not diff and not dac_diff:
+        if border_diff:
+            frame_status = "DIFF"
+        elif not diff and not dac_diff:
             frame_status = "MATCH"
         elif not outside and cycle_only:
             frame_status = "SPRITE_PHASE_ONLY"
@@ -161,6 +178,7 @@ def compare_group(name, original, rust, dac6, rust_origin):
                 "status": frame_status,
                 "viewport_diff_pixels": len(diff),
                 "outside_unit_cells": len(outside),
+                "border_diff_pixels": border_diff,
                 "dac_diff": [f"{i:#04x}" for i in dac_diff],
             }
         )
@@ -174,7 +192,7 @@ def main() -> None:
     parser.add_argument("rust", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--cast", type=int, required=True)
-    parser.add_argument("--rust-viewport-origin", type=lambda v: int(v, 0), default=0)
+    parser.add_argument("--rust-viewport-origin", type=lambda v: int(v, 0), default=ORIGINAL_ORIGIN)
     args = parser.parse_args()
 
     meta = json.loads((args.rust / "steps.json").read_text())

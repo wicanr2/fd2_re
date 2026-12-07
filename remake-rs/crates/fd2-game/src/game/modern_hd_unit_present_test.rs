@@ -187,13 +187,14 @@ fn frozen_frames_and_native_control() {
             let origin = j.hd_frames[0].terrain.last().unwrap().rect.min;
             assert_eq!(
                 (origin.x, origin.y),
-                ((spec.visual_x - 4) * 144, ((spec.visual_y - 3) * 24 + 1) * 6),
+                // 視窗相對座標加 HD 世界的視窗原點 24（原版 (4,4)）。
+                ((spec.visual_x - 4) * 144 + 24, ((spec.visual_y - 3) * 24 + 1) * 6 + 24),
                 "視覺錨點"
             );
             assert_eq!(j.hd_source.as_ref().unwrap().cursor, (6, 4), "LUT 游標");
             for (i, frame) in j.hd_frames.iter().enumerate() {
                 assert!(frame.hud_unit.is_none() && frame.range.is_none(), "單位登場帶了 HUD");
-                assert_eq!(frame.viewport, rect(0, 0, 1872, 1152));
+                assert!(rect_empty(&frame.viewport) || frame.viewport == modern_hd_map_viewport(), "第 {i} 張的視窗");
                 if i >= 17 && i < count - 10 {
                     assert_eq!(frame.overlays.len() as i64, i as i64 - 16, "條帶前綴少了完成的列");
                 }
@@ -416,7 +417,8 @@ fn linear_row_wrap_keeps_both_segments() {
     assert!(rows.len() == 2 && rows[0].len() == 2);
     assert_eq!(rows[0][0].rect, rect(1872, 180, 1920, 186), "VGA 位元組換行被裁切或加寬");
     assert_eq!(rows[0][1].rect, rect(0, 186, 96, 192));
-    assert_eq!(rows[0][1].image.as_ref().unwrap().read_pixels()[..4], [18, 20, 90, 255], "換行段取錯來源位移");
+    // 換行段的來源是視窗相對 (18,20)，在 VGA (4,4) 起的視窗裡是 (22,24)。
+    assert_eq!(rows[0][1].image.as_ref().unwrap().read_pixels()[..4], [22, 24, 90, 255], "換行段取錯來源位移");
 }
 
 /// 條帶的光柵化拒絕帶介面、單位、範圍層、HUD 與覆蓋層的來源，底圖與透明介面照原順序疊成預乘 alpha。
@@ -429,22 +431,24 @@ fn raster_region_rejects_ui_planes_and_composes_premultiplied_layers() {
         ui: Some(Arc::new(Picture::new_image(320, 200))),
         ..Default::default()
     };
-    let region = rect(6, 6, 18, 12);
+    // 光柵化範圍限在 HD 世界的視窗 (24,24)..(1896,1176)。
+    let region = rect(30, 30, 42, 36);
     let mut out = raster_unit_present_hd_region(&frame, region).unwrap();
-    assert_eq!(out.at(6, 6), [10, 20, 30, 255]);
+    assert_eq!(out.at(30, 30), [10, 20, 30, 255]);
+    assert_eq!(raster_unit_present_hd_region(&frame, rect(0, 0, 24, 24)).unwrap().region.max.x, 24, "視窗外沒有內容");
     // 半透明的地形圖格疊在底圖上：預乘值加上底圖乘上剩餘 alpha。
     let mut tile = Picture::new_image(1, 1);
     tile.pixels_mut().copy_from_slice(&[100, 0, 0, 128]);
     frame.terrain.push(ModernHDTerrainDraw {
         image: Arc::new(tile),
-        rect: rect(6, 6, 12, 12),
+        rect: rect(30, 30, 36, 36),
         frame: 0,
         work_offset: 0,
         scale_to_rect: false,
     });
     out = raster_unit_present_hd_region(&frame, region).unwrap();
-    assert_eq!(out.at(6, 6), [105, 10, 15, 255]);
-    assert_eq!(out.at(12, 6), [10, 20, 30, 255], "圖格外沒有被改");
+    assert_eq!(out.at(30, 30), [105, 10, 15, 255]);
+    assert_eq!(out.at(36, 30), [10, 20, 30, 255], "圖格外沒有被改");
     // 介面層有像素、有單位或覆蓋層：失敗即關閉。
     let mut ui = Picture::new_image(320, 200);
     ui.pixels_mut()[3] = 1;

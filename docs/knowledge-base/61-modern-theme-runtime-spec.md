@@ -4267,12 +4267,13 @@ settle_world_battle必須等待class_ui_job正常繪製完成，接續以Return�
   正常GUI只對實際觸發的事件範圍作聲明；fixture不提升為PLAYER-E2或新原版oracle收據。
   素材依allow-list留私人庫，公開README只放使用者已授權的總覽圖。
 
-座標契約勘誤READY（2026-10-21）：直接核對既有受版控
-`indexedmap.CopyNativeUnitPresentViewport`、`fdother.CopyNativeTransitionViewport`及其測試後，
-前25張的現行VGA目的原點確為(0,0)，保留右8欄及下8列；第26張ComposeNativeFrame才使用(4,4)。
-HD要依該拍的viewport移位及裁切，不能一律套用穩定地圖的四像素框。
-這是本切片對現行indexed producer的已證實對照，不新增DOS原版目的位址或同狀態parity聲明，
-也不修改原有indexed路徑。先前「保留四像素border」的HD實作與黑DAC測試收據拒收，保留追溯。
+座標契約（2026-12-07修訂，#336）：原版`0x1DB65`與其他演出的`0x11EB0`都把312×192視窗抄到`0xA0504`，
+即VGA (4,4)（[證據](../data/ida/fd2_present_viewport_destination_20261207.json)）。Rust與Go的
+`CopyNativeUnitPresentViewport`改成同一目的地後，26拍的視窗都在(4,4)，窗格外四邊取該拍原生VGA；
+HD事件幀沿用穩定世界的視窗(24,24)..(1896,1176)，人物、地形與前景不再平移，煙霧圖層原點加24。
+2026-10-21版依當時producer寫成「前25張從(0,0)起、HD層移(-24,-24)」，那是重製端缺陷，取代原因記於
+[56](56-fd2-remake-sdd.md#2026-12-07-演出畫面的地圖視窗原點)。既有GPU收據以(0,0)記錄，
+[核對器](../../tools/verify_fd2_hd_death_gpu.py)依收據記下的視窗分辨兩種幾何，逐項照該幾何核對。
 
 輔助底圖邊界READY（2026-10-21）：既有nativeTransitionInput沒有ChapterAux，事件前25拍只保留先前seed，
 最後steady才可再次呼叫該writer。HD event模式必須排除額外的ChapterAux重畫，普通穩定畫面的writer保持。
@@ -5238,7 +5239,7 @@ R1編製總覽發現龍息接在上顎，以及空中連片被放成大光球。
 
 狀態：CONFORMED-SCOPED／RUNTIME-E1。完整輸入、凍結快照、兩種viewport位置、HUD上方效果、F2原子性與驗收條件集中於[HD主收據](../data/fd2-modern-hd-battlefield-20261019.json)的`player9_map_hd_followup_20261023.implementation_spec`。FDOTHER6的27項與FDOTHER5的13項已正式登錄，敵方9使用另一份已閉合契約。原生MP／HP／RNG／聲音／500ms hold、一次續行及保存格式保持。
 
-同次steady producer保存typed input，owner開始時凍結cells／units／前景／控制／LUT／HUD及選取覆寫；完整VGA必須與原快照相同。八次色盤與hold沿(4,4)，27效果及22結果沿(0,0)複製312×192視窗；HD地形／人物／前景／Range／UI同移(-24,-24)，同次LMI效果畫在HUD之上。所有40圖及完整HD世界先預檢，開始或F2失敗不發布半套owner／theme。LMI5死亡與數字集合只准互斥索引原子合併，部分新效果／結果組禁止；舊未宣告新銀行的主題保留原生FX，不聲稱該主題已HD。
+同次steady producer保存typed input，owner開始時凍結cells／units／前景／控制／LUT／HUD及選取覆寫；完整VGA必須與原快照相同。八次色盤、hold、27效果及22結果都沿(4,4)複製312×192視窗（2026-12-07 #336修正前效果與結果用(0,0)並把HD層移(-24,-24)，見[56](56-fd2-remake-sdd.md#2026-12-07-演出畫面的地圖視窗原點)）；事件幀沿用穩定世界幾何，窗格外取原生VGA，同次LMI效果畫在HUD之上。所有40圖及完整HD世界先預檢，開始或F2失敗不發布半套owner／theme。LMI5死亡與數字集合只准互斥索引原子合併，部分新效果／結果組禁止；舊未宣告新銀行的主題保留原生FX，不聲稱該主題已HD。
 
 兩包各120張來源GPU世界對獨立CPU Over逐RGBA核對，完整命中／MISS共176次HD呈現、16次F2往返；原生98張VGA另由獨立indexed覆寫器逐位元組重組。完整主題冷預檢、缺件／錯SHA／原框與F2拒收、既有死亡演出回歸及五項編製測試通過，七項既有Go閘門無SKIP或OOM。正式清冊除private_root恢復正式路徑外與受驗stage相同，舊671項／6362檔SHA保持，58新白名單檔含五原RGBA與13份字形來源。黑色輪廓由獨立原RGBA提供；升起裁切、母稿共用、消散與揮刃形狀為現代美術近似，人工造型定稿仍待集中確認。
 

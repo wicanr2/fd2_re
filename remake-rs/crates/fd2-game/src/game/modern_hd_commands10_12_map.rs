@@ -362,7 +362,8 @@ impl Game {
                 palette,
                 set,
             )?;
-            let bounds = plane.bounds();
+            // 取樣面是 312×192 視窗大小，貼在 HD 世界的視窗原點（原版 (4,4)）。
+            let bounds = rect_add(plane.bounds(), NATIVE_EVENT_HD_ORIGIN);
             frame.terrain = vec![ModernHDTerrainDraw {
                 image: Arc::new(plane),
                 rect: bounds,
@@ -388,7 +389,7 @@ impl Game {
                     return Err(game_err!("modern HD command10-12: result source changed"));
                 }
                 let picture = pictures.entry(entry).or_insert_with(|| Arc::new(picture_from_go_rgba(hd))).clone();
-                let area = rect_add(picture.bounds(), Point { x: layer.x * 6, y: layer.y * 6 });
+                let area = rect_add(picture.bounds(), native_event_hd_point(layer.x, layer.y));
                 frame.overlays.push(ModernHDMapOverlayDraw {
                     entry,
                     image: Some(picture),

@@ -71,8 +71,9 @@ impl Game {
     }
 }
 
-/// 把穩定世界轉成事件幀：視窗外移 4 個原生像素（背景、介面與範圍層取 312×192 的視窗，外圈改畫原生 VGA 畫格），
-/// 所有 HD 繪製矩形左上移 24 個 HD 像素，視窗改成 1872×1152，覆蓋層畫在介面之上。
+/// 把穩定世界轉成事件幀。原版演出與穩定地圖都把 312×192 視窗抄到 VGA (4,4)
+/// （docs/data/ida/fd2_present_viewport_destination_20261207.json），所以事件幀沿用穩定世界的幾何與視窗：
+/// 背景在窗格外四邊改畫原生 VGA 畫格，介面與範圍層只留窗格內，覆蓋層畫在介面之上。
 ///
 /// Go：`modern_hd_player9_map.go:56`，`func modernPlayer9EventFrame(normal *modernHDMapFrame, pixels []byte, palette color.Palette) *modernHDMapFrame`
 ///
@@ -89,8 +90,8 @@ pub(crate) fn modern_player9_event_frame(
         if let Some(source) = source {
             let (width, from) = (source.width as usize, source.read_pixels());
             let to = picture.pixels_mut();
-            for y in 0..192usize {
-                let (src, dst) = (((y + 4) * width + 4) * 4, y * 320 * 4);
+            for y in NATIVE_EVENT_Y0..NATIVE_EVENT_Y1 {
+                let (src, dst) = ((y * width + NATIVE_EVENT_X0) * 4, (y * 320 + NATIVE_EVENT_X0) * 4);
                 to[dst..dst + 312 * 4].copy_from_slice(&from[src..src + 312 * 4]);
             }
         }
@@ -100,7 +101,7 @@ pub(crate) fn modern_player9_event_frame(
     let to = background.pixels_mut();
     for y in 0..200usize {
         for x in 0..320usize {
-            if !(x < 312 && y < 192) {
+            if !native_event_viewport_contains(x, y) {
                 let c = palette[usize::from(pixels[y * 320 + x])];
                 to[(y * 320 + x) * 4..(y * 320 + x) * 4 + 4].copy_from_slice(&[c.r, c.g, c.b, c.a]);
             }
@@ -111,25 +112,26 @@ pub(crate) fn modern_player9_event_frame(
     if normal.range.is_some() {
         frame.range = Some(Arc::new(window(normal.range.as_ref())));
     }
-    let shift = Point { x: -24, y: -24 };
-    if let Some(panel) = frame.hud_panel.as_mut() {
-        panel.rect = rect_add(panel.rect, shift);
-    }
-    if let Some(patch) = frame.hud_unit.as_mut() {
-        patch.unit.rect = rect_add(patch.unit.rect, shift);
-    }
-    for unit in &mut frame.units {
-        unit.rect = rect_add(unit.rect, shift);
-    }
-    for terrain in &mut frame.terrain {
-        terrain.rect = rect_add(terrain.rect, shift);
-    }
-    for foreground in &mut frame.foreground {
-        foreground.rect = rect_add(foreground.rect, shift);
-    }
-    frame.viewport = rect(0, 0, 312 * 6, 192 * 6);
     frame.overlays_above_ui = true;
     frame
+}
+
+/// 演出畫格裡 312×192 視窗在 VGA 的範圍（左閉右開），與穩定地圖相同。
+pub(crate) const NATIVE_EVENT_X0: usize = indexedmap::NATIVE_MAP_VIEWPORT_X0 as usize;
+pub(crate) const NATIVE_EVENT_Y0: usize = indexedmap::NATIVE_MAP_VIEWPORT_Y0 as usize;
+pub(crate) const NATIVE_EVENT_X1: usize = indexedmap::NATIVE_MAP_VIEWPORT_X1 as usize + 1;
+pub(crate) const NATIVE_EVENT_Y1: usize = indexedmap::NATIVE_MAP_VIEWPORT_Y1 as usize + 1;
+/// 視窗相對的原生座標換成 HD 世界座標時要加的位移（(4,4) 乘 6）。
+pub(crate) const NATIVE_EVENT_HD_ORIGIN: Point =
+    Point { x: indexedmap::NATIVE_MAP_VIEWPORT_X0 * 6, y: indexedmap::NATIVE_MAP_VIEWPORT_Y0 * 6 };
+
+/// 視窗相對的原生座標 `(x, y)` 在 HD 世界的位置。
+pub(crate) fn native_event_hd_point(x: i64, y: i64) -> Point {
+    Point { x: NATIVE_EVENT_HD_ORIGIN.x + x * 6, y: NATIVE_EVENT_HD_ORIGIN.y + y * 6 }
+}
+
+pub(crate) fn native_event_viewport_contains(x: usize, y: usize) -> bool {
+    (NATIVE_EVENT_X0..NATIVE_EVENT_X1).contains(&x) && (NATIVE_EVENT_Y0..NATIVE_EVENT_Y1).contains(&y)
 }
 
 impl Game {
@@ -299,7 +301,7 @@ impl Game {
                     };
                     frame.overlays.push(ModernHDMapOverlayDraw {
                         entry: source.entry,
-                        rect: rect_add(picture.bounds(), Point { x: source.x * 6, y: source.y * 6 }),
+                        rect: rect_add(picture.bounds(), native_event_hd_point(source.x, source.y)),
                         image: Some(picture),
                         scale_to_rect: false,
                     });

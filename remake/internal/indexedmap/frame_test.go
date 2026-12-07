@@ -102,7 +102,7 @@ func TestNativeParallaxSurvivesTransparentTerrainAcrossFramePaths(t *testing.T) 
 	if err := ComposeNativeTransitionFrame(work, vga, transition, pass, identity); err != nil {
 		t.Fatal(err)
 	}
-	if vga[0] != 73 {
+	if vga[steadyViewportOffset] != 73 {
 		t.Fatal("轉場幀未保留山景")
 	}
 	if err := ComposeFrame(make([]byte, workStride), vga, in, func([]byte) error { return nil }); err == nil {
@@ -377,7 +377,7 @@ func TestComposeNativeFrameBindsRecoveredHUDInsteadOfCallback(t *testing.T) {
 
 func TestComposeNativeTransitionFramePreservesNativeLayerOrder(t *testing.T) {
 	work := make([]byte, workStride*320)
-	vga := make([]byte, viewWidth*viewHeight)
+	vga := bytes.Repeat([]byte{0xee}, NativeMapVGASize)
 	cells := make([]fdicon.NativeTerrainCell, 13*8)
 	for i := range cells {
 		cells[i].BlitMode = 0xff
@@ -401,8 +401,13 @@ func TestComposeNativeTransitionFramePreservesNativeLayerOrder(t *testing.T) {
 	if err := ComposeNativeTransitionFrame(work, vga, in, pass, identity); err != nil {
 		t.Fatal(err)
 	}
-	if got := vga[0]; got != 7 {
+	// 0x246F3：視窗寫在 A000:0504，窗格外四邊不動。
+	if got := vga[steadyViewportOffset]; got != 7 {
 		t.Fatalf("transition viewport first pixel=%d want terrain 7", got)
+	}
+	if vga[0] != 0xee || vga[steadyViewportOffset-1] != 0xee || vga[steadyViewportOffset+steadyViewportWidth] != 0xee ||
+		vga[steadyViewportOffset+viewHeight*viewWidth] != 0xee {
+		t.Fatal("transition wrote outside the viewport")
 	}
 }
 
@@ -424,7 +429,7 @@ func TestComposeNativeTransitionFrameRejectsMissingRawInputAtomically(t *testing
 
 func TestNativeUnitPresentSnapshotRedrawAndViewportStaySeparated(t *testing.T) {
 	work := make([]byte, NativeUnitPresentWorkSize)
-	vga := make([]byte, viewWidth*viewHeight)
+	vga := bytes.Repeat([]byte{0xee}, NativeMapVGASize)
 	cells := make([]fdicon.NativeTerrainCell, 13*8)
 	for i := range cells {
 		cells[i].BlitMode = 0xff
@@ -458,16 +463,15 @@ func TestNativeUnitPresentSnapshotRedrawAndViewportStaySeparated(t *testing.T) {
 	if got := work[workBase]; got != 4 {
 		t.Fatalf("object redraw pixel=%d", got)
 	}
-	for y := 0; y < viewHeight; y++ {
-		for x := 312; x < viewWidth; x++ {
-			vga[y*viewWidth+x] = 0xee
-		}
-	}
 	if err := CopyNativeUnitPresentViewport(vga, work); err != nil {
 		t.Fatal(err)
 	}
-	if vga[0] != 4 || vga[312] != 0xee {
-		t.Fatalf("unit-present viewport=%d tail=%#x", vga[0], vga[312])
+	// 0x22526：目的地 A000:0504；窗格外四邊（含右側 4 欄）留著原有內容。
+	if vga[steadyViewportOffset] != 4 || vga[steadyViewportOffset+steadyViewportWidth] != 0xee || vga[0] != 0xee {
+		t.Fatalf("unit-present viewport=%d tail=%#x corner=%#x", vga[steadyViewportOffset], vga[steadyViewportOffset+steadyViewportWidth], vga[0])
+	}
+	if err := CopyNativeUnitPresentViewport(make([]byte, viewWidth*viewHeight), work); err == nil {
+		t.Fatal("short VGA accepted")
 	}
 }
 
@@ -485,7 +489,7 @@ func TestNativeUnitPresentSnapshotRejectsWrongAllocationAtomically(t *testing.T)
 func TestComposeNativeUnitPresentIntroAndLUTFramesProduceViewport(t *testing.T) {
 	work := make([]byte, NativeUnitPresentWorkSize)
 	snapshot := make([]byte, NativeUnitPresentWorkSize)
-	vga := make([]byte, viewWidth*viewHeight)
+	vga := make([]byte, NativeMapVGASize)
 	cells := make([]fdicon.NativeTerrainCell, 13*8)
 	for i := range cells {
 		cells[i].BlitMode = 0xff
@@ -511,7 +515,8 @@ func TestComposeNativeUnitPresentIntroAndLUTFramesProduceViewport(t *testing.T) 
 	if err := ComposeNativeUnitPresentIntroFrame(work, vga, snapshot, in, entry, 0, 0); err != nil {
 		t.Fatal(err)
 	}
-	if got := vga[viewWidth]; got != 7 {
+	// 視窗在 VGA (4,4)。
+	if got := vga[steadyViewportOffset+viewWidth]; got != 7 {
 		t.Fatalf("intro viewport LMI pixel=%d", got)
 	}
 	lutSnapshot := make([]byte, NativeUnitPresentWorkSize)
@@ -534,8 +539,8 @@ func TestComposeNativeUnitPresentIntroAndLUTFramesProduceViewport(t *testing.T) 
 	if err := ComposeNativeUnitPresentLUTFrame(work, vga, lutSnapshot, lut, in, frames[5]); err != nil {
 		t.Fatal(err)
 	}
-	if vga[0] != 1 {
-		t.Fatalf("LUT viewport terrain pixel=%d", vga[0])
+	if vga[steadyViewportOffset] != 1 {
+		t.Fatalf("LUT viewport terrain pixel=%d", vga[steadyViewportOffset])
 	}
 }
 
@@ -555,7 +560,7 @@ func TestNativeUnitPresentStripLayoutMatches22390(t *testing.T) {
 	top := NativeUnitPresentStripLayoutFor(7, 3, 5, 3)
 	if top != (NativeUnitPresentStripLayout{
 		WorkOffset: workBase + 2*24,
-		VGAOffset:  2 * 24,
+		VGAOffset:  steadyViewportOffset + 2*24,
 		Rows:       18,
 	}) {
 		t.Fatalf("top-row layout=%+v", top)
@@ -563,8 +568,9 @@ func TestNativeUnitPresentStripLayoutMatches22390(t *testing.T) {
 	lower := NativeUnitPresentStripLayoutFor(7, 6, 5, 3)
 	if lower != (NativeUnitPresentStripLayout{
 		WorkOffset: workBase + 2*24 + (3*24-6)*workStride,
-		VGAOffset:  2*24 + (3*24-6)*viewWidth,
-		Rows:       24,
+		// 0x223DC：A000:0504 - 6*320 + dx*24 + dy*24*320。
+		VGAOffset: steadyViewportOffset + 2*24 + (3*24-6)*viewWidth,
+		Rows:      24,
 	}) {
 		t.Fatalf("lower layout=%+v", lower)
 	}
@@ -572,7 +578,7 @@ func TestNativeUnitPresentStripLayoutMatches22390(t *testing.T) {
 
 func TestRunNativeUnitPresentStripBridgeCopiesRowsProgressively(t *testing.T) {
 	work := make([]byte, NativeUnitPresentWorkSize)
-	vga := make([]byte, viewWidth*viewHeight)
+	vga := make([]byte, NativeMapVGASize)
 	layout := NativeUnitPresentStripLayoutFor(2, 2, 0, 0)
 	for row := 0; row < layout.Rows; row++ {
 		for x := 0; x < 24; x++ {
@@ -600,7 +606,7 @@ func TestRunNativeUnitPresentStripBridgeCopiesRowsProgressively(t *testing.T) {
 
 func TestRunNativeUnitPresentStripBridgePreflightsBounds(t *testing.T) {
 	work := make([]byte, NativeUnitPresentWorkSize)
-	vga := make([]byte, viewWidth*viewHeight)
+	vga := make([]byte, NativeMapVGASize)
 	vga[0] = 9
 	calls := 0
 	err := RunNativeUnitPresentStripBridge(work, vga, 0, 0, 5, 5, func(int) error {
@@ -615,7 +621,7 @@ func TestRunNativeUnitPresentStripBridgePreflightsBounds(t *testing.T) {
 func TestComposeNativeUnitPresentStripBridgeUsesNoFullViewportCopy(t *testing.T) {
 	work := make([]byte, NativeUnitPresentWorkSize)
 	snapshot := make([]byte, NativeUnitPresentWorkSize)
-	vga := make([]byte, viewWidth*viewHeight)
+	vga := make([]byte, NativeMapVGASize)
 	cells := make([]fdicon.NativeTerrainCell, 13*8)
 	for i := range cells {
 		cells[i].BlitMode = 0xff
@@ -639,7 +645,7 @@ func TestComposeNativeUnitPresentStripBridgeUsesNoFullViewportCopy(t *testing.T)
 			snapshot[layout.WorkOffset+row*workStride+x] = byte(row + 1)
 		}
 	}
-	vga[0] = 0xa5 // outside the revealed strip; a full viewport copy would overwrite it.
+	vga[steadyViewportOffset] = 0xa5 // outside the revealed strip; a full viewport copy would overwrite it.
 	delays := 0
 	err := ComposeNativeUnitPresentStripBridge(
 		work, vga, snapshot, identity, in,
@@ -649,8 +655,8 @@ func TestComposeNativeUnitPresentStripBridgeUsesNoFullViewportCopy(t *testing.T)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if delays != 24 || vga[0] != 0xa5 {
-		t.Fatalf("bridge delays=%d untouched VGA=%#x", delays, vga[0])
+	if delays != 24 || vga[steadyViewportOffset] != 0xa5 {
+		t.Fatalf("bridge delays=%d untouched VGA=%#x", delays, vga[steadyViewportOffset])
 	}
 	if got := vga[layout.VGAOffset]; got != 1 {
 		t.Fatalf("first revealed row=%d", got)

@@ -26,6 +26,9 @@ func TestModernHDUnitStageRemapMatchesNativeMarker(t *testing.T) {
 	}
 	stage.art = modernTerrainHDAsset{Image: picture, Colours: []byte{243}}
 	set.mapStages = map[int]*modernMapStageHD{42: &stage}
+	// 下面把原生地形遮罩清成零；b3bda747 之後的 HD 地形圖照真實遮罩繪製，這份複本一併拿掉
+	// （與 TestModernHDCommandPreludeStageMarker、TestModernHDHealStageRemapMatchesNativeMarker 相同）。
+	set.terrainHD = nil
 	assets := *g.nativeMapAssets
 	bank := *assets.Terrain
 	bank.Sprites = append(bank.Sprites[:0:0], bank.Sprites...)
@@ -93,7 +96,8 @@ func TestModernHDUnitStageRemapMatchesNativeMarker(t *testing.T) {
 					if got.A == 0 {
 						continue
 					}
-					want := color.RGBAModel.Convert(g.nativeMapAssets.Palette[vga[y*320+x]]).(color.RGBA)
+					// 視窗在 VGA (4,4)。
+					want := color.RGBAModel.Convert(g.nativeMapAssets.Palette[vga[(y+4)*320+x+4]]).(color.RGBA)
 					if got != want {
 						t.Fatalf("unit stage marker pass%d at%d,%d got%v want%v", index, x, y, got, want)
 					}

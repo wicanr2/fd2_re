@@ -51,6 +51,12 @@ func healHDCountAt(counts []byte, x, y int) byte {
 	return counts[0x8088+y*456+x]
 }
 
+// healHDCountAtWorld 是 HD 世界像素 (x, y) 的放射計數。演出畫格的視窗與穩定地圖同在 (4,4)，
+// HD 世界座標先減 24 換成視窗相對座標（截斷除法，與換算前逐像素相同）。
+func healHDCountAtWorld(counts []byte, x, y int) byte {
+	return healHDCountAt(counts, (x-nativeEventHDOrigin.X)/6, (y-nativeEventHDOrigin.Y)/6)
+}
+
 func hasHealHDBank(bank *modernMapOverlayHDResource, first, last int) bool {
 	if bank == nil {
 		return false
@@ -166,10 +172,10 @@ func (g *Game) prepareModernHDRadialMap(spec modernHDRadialMapSpec, set *modernS
 			if err != nil {
 				return nil, err
 			}
-			f.Terrain = append(f.Terrain, modernHDTerrainDraw{Image: picture, Rect: tile.Rect.Add(image.Pt(-24, -24)), Stage: true})
+			f.Terrain = append(f.Terrain, modernHDTerrainDraw{Image: picture, Rect: tile.Rect, Stage: true})
 			continue
 		}
-		rect := tile.Rect.Add(image.Pt(-24, -24))
+		rect := tile.Rect
 		col, row := tile.Rect.Min.X/144, tile.Rect.Min.Y/144
 		// Normal rectangles include the native four-pixel inset.
 		col, row = (tile.Rect.Min.X-24)/144, (tile.Rect.Min.Y-24)/144
@@ -195,7 +201,7 @@ func (g *Game) prepareModernHDRadialMap(spec modernHDRadialMapSpec, set *modernS
 		picture := image.NewRGBA(image.Rect(0, 0, 144, 144))
 		for y := 0; y < 144; y++ {
 			for x := 0; x < 144; x++ {
-				c := healHDCountAt(tc, (rect.Min.X+x)/6, (rect.Min.Y+y)/6)
+				c := healHDCountAtWorld(tc, rect.Min.X+x, rect.Min.Y+y)
 				picture.SetRGBA(x, y, shades[c].RGBAAt(x, y))
 			}
 		}
@@ -229,7 +235,7 @@ func (g *Game) prepareModernHDRadialMap(spec modernHDRadialMapSpec, set *modernS
 					v.G = byte(math.Round(float64(v.G) * .55))
 					v.B = byte(math.Round(float64(v.B) * .6))
 				}
-				count := healHDCountAt(counts, (rect.Min.X+x)/6, (rect.Min.Y+y)/6)
+				count := healHDCountAtWorld(counts, rect.Min.X+x, rect.Min.Y+y)
 				if count != 0 {
 					key := uint32(v.R)<<16 | uint32(v.G)<<8 | uint32(v.B)
 					w, ok := weights[key]
@@ -273,7 +279,7 @@ func (g *Game) prepareModernHDRadialMap(spec modernHDRadialMapSpec, set *modernS
 					if v == 0 {
 						continue
 					}
-					count := healHDCountAt(tc, (layer.Rect.Min.X+x)/6, (layer.Rect.Min.Y+y)/6)
+					count := healHDCountAtWorld(tc, layer.Rect.Min.X+x, layer.Rect.Min.Y+y)
 					picture.Set(x, y, palette[luts[count][v]])
 				}
 			}
@@ -281,11 +287,11 @@ func (g *Game) prepareModernHDRadialMap(spec modernHDRadialMapSpec, set *modernS
 		f.Terrain = append(f.Terrain, modernHDTerrainDraw{Image: picture, Rect: layer.Rect})
 	}
 	for _, u := range normal.Units {
-		rect := set.mapSpriteVisualRect(u.Group, u.Frame, u.Rect).Add(image.Pt(-24, -24))
+		rect := set.mapSpriteVisualRect(u.Group, u.Frame, u.Rect)
 		f.Foreground = append(f.Foreground, modernHDMapForegroundDraw{HDImage: shade(set.mapSpritesHD[u.Group][u.Frame], rect, u.PaletteBand, oc), Rect: rect})
 	}
 	for _, fg := range normal.Foreground {
-		rect := fg.Rect.Add(image.Pt(-24, -24))
+		rect := fg.Rect
 		picture := fg.HDImage
 		if picture != nil {
 			picture = shade(picture, rect, false, oc)
@@ -302,7 +308,7 @@ func (g *Game) prepareModernHDRadialMap(spec modernHDRadialMapSpec, set *modernS
 					if fg.BlitMode != 0xff {
 						v = input.Frame.LUT[v]
 					}
-					v = luts[healHDCountAt(oc, (rect.Min.X+x)/6, (rect.Min.Y+y)/6)][v]
+					v = luts[healHDCountAtWorld(oc, rect.Min.X+x, rect.Min.Y+y)][v]
 					picture.Set(x, y, palette[v])
 				}
 			}
@@ -381,7 +387,7 @@ func (g *Game) prepareModernHDHeal(j *nativeCommandHealPresentationJob, set *mod
 					}
 				}
 			}
-			f.Overlays = append(f.Overlays, modernHDMapOverlayDraw{Entry: source.Entry, Image: pic, Rect: pic.Bounds().Add(image.Pt(source.X*6, source.Y*6))})
+			f.Overlays = append(f.Overlays, modernHDMapOverlayDraw{Entry: source.Entry, Image: pic, Rect: pic.Bounds().Add(nativeEventHDPoint(source.X, source.Y))})
 		}
 		return &f, nil
 	}
@@ -424,7 +430,7 @@ func (g *Game) prepareModernHDHeal(j *nativeCommandHealPresentationJob, set *mod
 		}
 		x := (target.X - j.hdInput.Frame.CameraX) * 24
 		y := (target.Y-j.hdInput.Frame.CameraY)*24 - 6
-		rect := set.mapSpriteVisualRect(group, cycle, pic.Bounds().Add(image.Pt(x*6, y*6)))
+		rect := set.mapSpriteVisualRect(group, cycle, pic.Bounds().Add(nativeEventHDPoint(x, y)))
 		mask.Overlays = append(mask.Overlays, modernHDMapOverlayDraw{Entry: -1, Image: pic, Rect: rect, ScaleToRect: true})
 	}
 	frames.Mask = &mask

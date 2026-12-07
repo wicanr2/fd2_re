@@ -3381,15 +3381,15 @@
       "id": "hd-event-viewport-is-caller-owned",
       "date": "2026-10-21",
       "area": "HD事件呈現",
-      "rule": "事件HD逐拍保留typed producer的VGA目的原點、複製寬高與未覆寫區，不能沿用穩定地圖邊框。入口remake/cmd/fd2/modern_hd_death_runtime.go；現行死亡事件前25拍為0,0的312×192，第26拍才回4,4，不由此推定DOS原版位址parity。",
-      "why": "同一死亡owner的事件搬移與最後steady使用不同目的原點，統一加四像素導致人物與原索引不符。按既有搬移函式明示viewport後，可見診斷與獨立重組通過。",
+      "rule": "事件HD逐拍跟著typed producer的VGA目的原點、複製寬高與未覆寫區，窗格外取該拍原生VGA。producer的原點要先對過原版：所有演出的312×192視窗都在(4,4)（0x11EB0目的地0xA0504）。入口remake/cmd/fd2/modern_hd_death_runtime.go與Rust modern_hd_death_runtime.rs的native_event_viewport_contains。",
+      "why": "同一死亡owner的事件搬移與最後steady使用不同目的原點，統一加四像素導致人物與原索引不符。按既有搬移函式明示viewport後，可見診斷與獨立重組通過。2026-12-07 #336查出那個搬移函式本身把視窗放在(0,0)，與原版不同；兩版改回(4,4)，死亡26拍同一幾何。",
       "evidence": "docs/data/fd2-modern-hd-battlefield-20261019.json#shared_death_followup_20261020",
       "guard": {
         "kind": "present",
         "paths": [
           "remake/cmd/fd2/modern_hd_death_runtime.go"
         ],
-        "pattern": "frame.Viewport = image.Rect\\(0, 0, 312\\*6, 192\\*6\\)"
+        "pattern": "if nativeEventViewportContains\\(x, y\\)"
       }
     },
     {
@@ -6379,6 +6379,21 @@
           "tools/fd2_abbr_command_compare.py"
         ],
         "pattern": "--rust-viewport-origin"
+      }
+    },
+    {
+      "id": "verify-producer-before-compensating-geometry",
+      "area": "重製端",
+      "date": "2026-12-07",
+      "rule": "消費端（HD 層、核對器、測試）要為了配合 producer 的座標而平移之前，先回原版核對 producer 的目的位址。補償平移會把 producer 的缺陷寫進契約、測試與收據，之後每個新消費端都跟著錯。",
+      "why": "2026-10-21 HD 死亡與玩家指令 9 的事件幀依當時共用視窗複製的 (0,0) 寫成「前 25 拍從 VGA 零點開始、HD 層移 (-24,-24)」，61 記成座標契約。原版 0x11EB0 的 45 處呼叫都推 0A0504h（VGA (4,4)），#336 才把 Rust 與 Go 一起改回 (4,4)。",
+      "evidence": "docs/data/ida/fd2_present_viewport_destination_20261207.json",
+      "guard": {
+        "kind": "present",
+        "paths": [
+          "remake-rs/crates/fd2-campaign/src/indexedmap/frame.rs"
+        ],
+        "pattern": "&mut vga\\[at\\(STEADY_VIEWPORT_OFFSET\\)\\.\\.\\]"
       }
     }
   ]

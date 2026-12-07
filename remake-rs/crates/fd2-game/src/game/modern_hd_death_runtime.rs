@@ -79,8 +79,8 @@ impl Game {
             let mut frame = self
                 .prepare_modern_hd_map_frame_stage_layout(input, &seed, palette, set, stage)
                 .map_err(|err| game_err!("modern HD death frame {i}: {}", err.message()))?;
-            // Existing event copies start at VGA offset zero. The final steady
-            // compose alone returns to (4,4). Preserve every uncopied VGA byte.
+            // 26 拍的視窗都在 VGA (4,4)（原版 0x11EB0 目的地 0xA0504，見
+            // docs/data/ida/fd2_present_viewport_destination_20261207.json）。窗格外沿用原生 VGA 畫格。
             let normal =
                 frame.background.clone().ok_or_else(|| game_err!("modern HD death frame {i}: no background"))?;
             let mut background = Picture::new_image(320, 200);
@@ -89,10 +89,7 @@ impl Game {
                 for y in 0..200usize {
                     for x in 0..320usize {
                         let at = (y * 320 + x) * 4;
-                        if i < 25 && x < 312 && y < 192 {
-                            let source = ((y + 4) * 320 + x + 4) * 4;
-                            to[at..at + 4].copy_from_slice(&from[source..source + 4]);
-                        } else if i == 25 && (4..316).contains(&x) && (4..196).contains(&y) {
+                        if native_event_viewport_contains(x, y) {
                             to[at..at + 4].copy_from_slice(&from[at..at + 4]);
                         } else {
                             let c = palette[usize::from(job.vga_frames[i][y * 320 + x])];
@@ -106,17 +103,6 @@ impl Game {
                 frame.ui = Some(Arc::new(Picture::new_image(320, 200)));
                 frame.hud_unit = None;
                 frame.hud_panel = None;
-                frame.viewport = rect(0, 0, 312 * 6, 192 * 6);
-                let shift = Point { x: -24, y: -24 };
-                for unit in &mut frame.units {
-                    unit.rect = rect_add(unit.rect, shift);
-                }
-                for terrain in &mut frame.terrain {
-                    terrain.rect = rect_add(terrain.rect, shift);
-                }
-                for foreground in &mut frame.foreground {
-                    foreground.rect = rect_add(foreground.rect, shift);
-                }
             }
             if (13..25).contains(&i) {
                 // A 組：68 起逐幀累積一格；B 組：74 起每幀換一格。
@@ -126,12 +112,14 @@ impl Game {
                     for target in &job.hd_targets {
                         let stride = fdother::NATIVE_CH28_POST_STRIDE;
                         let base = fdother::NATIVE_CH28_POST_VIEW_BASE;
-                        let x = (target.origin % stride - base % stride) * 6;
-                        let y = (target.origin / stride - base / stride) * 6;
+                        let at = native_event_hd_point(
+                            target.origin % stride - base % stride,
+                            target.origin / stride - base / stride,
+                        );
                         let picture = overlays[&entry].clone();
                         frame.overlays.push(ModernHDMapOverlayDraw {
                             entry,
-                            rect: rect_add(picture.bounds(), Point { x, y }),
+                            rect: rect_add(picture.bounds(), at),
                             image: Some(picture),
                             scale_to_rect: false,
                         });

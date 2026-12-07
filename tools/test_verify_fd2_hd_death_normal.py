@@ -43,7 +43,7 @@ class NormalDeathVerifierTests(unittest.TestCase):
                                 for state in (sample['before'],sample['after']):
                                     if not 13<=state.get('unit_death_presented_frame',-1)<21:continue
                                     if kind=='origin':state['unit_death_targets'][0]['Origin']+=1
-                                    else:state['unit_death_viewport'][0]=24
+                                    else:state['unit_death_viewport'][0]+=6
                     candidate=root/'catalog.json';candidate.write_text(json.dumps(source))
                     (root/'receipt.json').write_text(json.dumps(data))
                     with self.assertRaises(ValueError):verifier.validate(candidate,pack,root)

@@ -37,7 +37,8 @@ func TestModernHDIndexedTransitionFrozenFramesAndNativeControl(t *testing.T) {
 		t.Fatal("HD start changed native producer or failed to stage all frames")
 	}
 	for i, frame := range j.hdFrames {
-		if frame == nil || frame.Viewport != image.Rect(0, 0, 1872, 1152) || frame.HUDUnit != nil || frame.Range != nil || !frame.OverlaysAboveUI {
+		// 0x246F3 的視窗在 (4,4)，與穩定地圖相同；空矩形是繪製端的預設穩定視窗。
+		if frame == nil || (!frame.Viewport.Empty() && frame.Viewport != modernHDMapViewport()) || frame.HUDUnit != nil || frame.Range != nil || !frame.OverlaysAboveUI {
 			t.Fatal("event frame lost its UI-free viewport", i)
 		}
 		want := 0
@@ -94,7 +95,8 @@ func TestModernHDIndexedTransitionUsesPreviousNativeWork(t *testing.T) {
 	if err := indexedmap.ComposeNativeTransitionFrame(coldWork, coldVGA, ground, j.hdSource.Passes[1], j.hdSource.LUTs[1]); err != nil {
 		t.Fatal(err)
 	}
-	if coldVGA[0] == j.hdSource.Backgrounds[1][0] {
+	first := indexedmap.NativeMapViewportY0*320 + indexedmap.NativeMapViewportX0 // 視窗第一個像素
+	if coldVGA[first] == j.hdSource.Backgrounds[1][first] {
 		t.Fatal("fixture did not expose destination-dependent history")
 	}
 }

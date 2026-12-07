@@ -53,6 +53,9 @@ func (g *Game) freezeNativeCommand9MapInput() (indexedmap.NativeFrameInput, erro
 	return in, nil
 }
 
+// modernPlayer9EventFrame 把穩定世界轉成事件幀。原版演出與穩定地圖都把 312×192 視窗抄到 VGA (4,4)
+// （docs/data/ida/fd2_present_viewport_destination_20261207.json），所以事件幀沿用穩定世界的幾何與視窗：
+// 背景在窗格外四邊改畫原生 VGA 畫格，介面與範圍層只留窗格內，覆蓋層畫在介面之上。
 func modernPlayer9EventFrame(normal *modernHDMapFrame, pixels []byte, palette color.Palette) *modernHDMapFrame {
 	frame := *normal
 	frame.Background = image.NewRGBA(image.Rect(0, 0, 320, 200))
@@ -62,43 +65,45 @@ func modernPlayer9EventFrame(normal *modernHDMapFrame, pixels []byte, palette co
 	}
 	for y := 0; y < 200; y++ {
 		for x := 0; x < 320; x++ {
-			if x < 312 && y < 192 {
-				frame.Background.Set(x, y, normal.Background.At(x+4, y+4))
-				frame.UI.Set(x, y, normal.UI.At(x+4, y+4))
+			if nativeEventViewportContains(x, y) {
+				frame.Background.Set(x, y, normal.Background.At(x, y))
+				frame.UI.Set(x, y, normal.UI.At(x, y))
 				if frame.Range != nil {
-					frame.Range.Set(x, y, normal.Range.At(x+4, y+4))
+					frame.Range.Set(x, y, normal.Range.At(x, y))
 				}
 			} else {
 				frame.Background.Set(x, y, palette[pixels[y*320+x]])
 			}
 		}
 	}
-	shift := image.Pt(-24, -24)
+	// 事件幀與凍結的穩定世界不共用可變的 HUD 與圖層清單。
 	if normal.HUDPanel != nil {
 		panel := *normal.HUDPanel
-		panel.Rect = panel.Rect.Add(shift)
 		frame.HUDPanel = &panel
 	}
 	if normal.HUDUnit != nil {
 		patch := *normal.HUDUnit
-		patch.Unit.Rect = patch.Unit.Rect.Add(shift)
 		frame.HUDUnit = &patch
 	}
 	frame.Units = append([]modernHDMapUnitDraw(nil), normal.Units...)
 	frame.Terrain = append([]modernHDTerrainDraw(nil), normal.Terrain...)
 	frame.Foreground = append([]modernHDMapForegroundDraw(nil), normal.Foreground...)
-	for i := range frame.Units {
-		frame.Units[i].Rect = frame.Units[i].Rect.Add(shift)
-	}
-	for i := range frame.Terrain {
-		frame.Terrain[i].Rect = frame.Terrain[i].Rect.Add(shift)
-	}
-	for i := range frame.Foreground {
-		frame.Foreground[i].Rect = frame.Foreground[i].Rect.Add(shift)
-	}
-	frame.Viewport = image.Rect(0, 0, 312*6, 192*6)
 	frame.OverlaysAboveUI = true
 	return &frame
+}
+
+// nativeEventHDOrigin 是視窗相對的原生座標換成 HD 世界座標時要加的位移（(4,4) 乘 6）。
+var nativeEventHDOrigin = image.Pt(indexedmap.NativeMapViewportX0*6, indexedmap.NativeMapViewportY0*6)
+
+// nativeEventHDPoint 是視窗相對的原生座標 (x, y) 在 HD 世界的位置。
+func nativeEventHDPoint(x, y int) image.Point {
+	return nativeEventHDOrigin.Add(image.Pt(x*6, y*6))
+}
+
+// nativeEventViewportContains 回報 VGA 座標是否落在演出畫格的 312×192 視窗內，與穩定地圖相同。
+func nativeEventViewportContains(x, y int) bool {
+	return x >= indexedmap.NativeMapViewportX0 && x <= indexedmap.NativeMapViewportX1 &&
+		y >= indexedmap.NativeMapViewportY0 && y <= indexedmap.NativeMapViewportY1
 }
 
 func (g *Game) prepareModernHDPlayer9Frames(job *nativeCommand9PlayerJob, set *modernStoryPortraitSet) (*modernHDPlayer9Frames, error) {
@@ -229,7 +234,7 @@ func (g *Game) prepareModernHDPlayer9Frames(job *nativeCommand9PlayerJob, set *m
 					nativeFallback[key] = picture
 				}
 			}
-			frame.Overlays = append(frame.Overlays, modernHDMapOverlayDraw{Entry: source.Entry, Image: picture, Rect: picture.Bounds().Add(image.Pt(source.X*6, source.Y*6))})
+			frame.Overlays = append(frame.Overlays, modernHDMapOverlayDraw{Entry: source.Entry, Image: picture, Rect: picture.Bounds().Add(nativeEventHDPoint(source.X, source.Y))})
 		}
 		return &frame, nil
 	}

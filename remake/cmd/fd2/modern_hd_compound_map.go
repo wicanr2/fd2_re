@@ -210,7 +210,7 @@ func (g *Game) stageModernHDCompoundMap(frames []nativeCompoundPresentedFrame, s
 				}
 				images[key] = im
 			}
-			picture.Overlays = append(picture.Overlays, modernHDMapOverlayDraw{Entry: source.Entry, Image: im, Rect: im.Bounds().Add(image.Pt(source.X*6, source.Y*6))})
+			picture.Overlays = append(picture.Overlays, modernHDMapOverlayDraw{Entry: source.Entry, Image: im, Rect: im.Bounds().Add(nativeEventHDPoint(source.X, source.Y))})
 		}
 		if len(s.maskTargets) > 0 {
 			in := scene.input.Frame
@@ -241,7 +241,7 @@ func (g *Game) stageModernHDCompoundMap(frames []nativeCompoundPresentedFrame, s
 				}
 				x := (target.X - in.CameraX) * 24
 				y := (target.Y-in.CameraY)*24 - 6
-				rect := set.mapSpriteVisualRect(group, cycle, mask.Bounds().Add(image.Pt(x*6, y*6)))
+				rect := set.mapSpriteVisualRect(group, cycle, mask.Bounds().Add(nativeEventHDPoint(x, y)))
 				picture.Overlays = append(picture.Overlays, modernHDMapOverlayDraw{Entry: -1, Image: mask, Rect: rect, ScaleToRect: true})
 			}
 		} else if s.damage {

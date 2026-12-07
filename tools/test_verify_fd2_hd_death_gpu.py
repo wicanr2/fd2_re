@@ -31,7 +31,7 @@ class DeathGPUVerifierTests(unittest.TestCase):
                     elif kind=='consumer':data['consumer']='unknown'
                     elif kind=='f2': data['faithful_draws']=0
                     elif kind=='origin': data['targets'][0]['Origin']+=1
-                    elif kind=='viewport': data['frames'][0]['viewport']['Min']['X']=24
+                    elif kind=='viewport': data['frames'][0]['viewport']['Min']['X']+=6
                     elif kind=='missing_overlay':
                         data['frames'][13]['overlay_draws'].pop()
                         data['frames'][13]['overlays']-=1

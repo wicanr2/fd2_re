@@ -6448,3 +6448,16 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 - 第一次單元測試：指令 8 的 HD 綁定只接受底值 `0x20`、type21 尾段只接受 1／6／7，兩處都放寬。指令 8 對 80 HP 夾具會擊殺，死亡演出接手後測試等不到收尾，夾具改成 900 HP。
 - 第一次對拍畫面每張差 3.5 萬像素，原因有兩個。一是 Rust 直接拿 `native_map_vga` 當底圖，裡面還是前一次 #335 收尾的血條；`0x1C4CC` 開頭有 `0x11CAC(0)`，owner 改成先重新合成地圖。二是共用的 `copy_native_unit_present_viewport` 把視窗放在 VGA (0,0)，原版 `0x11EB0` 的目的地是 `0xA0504`；這是所有用它合成的演出共有的缺陷，沒有在這一輪改，比對工具明確對齊視窗再比。對齊後兩次施放都只剩單位待機影格（原版 `0x53C07`=3、Rust 1）與 `0xE0..0xEF` 的差異。
 - 收據 `docs/data/ui-traces/ai-abbreviated-command-ch05-20261207.json`，證據 `docs/data/ida/fd2_ai_abbreviated_command_20261207.json`，比對工具 `tools/fd2_abbr_command_compare.py`，規格見 56 同名一節。
+
+## 2026-12-07 演出畫面的地圖視窗原點（#336，Rust 與 Go）
+
+- 起點：上一筆對拍發現 Rust 共用的視窗複製把 312×192 視窗放在 VGA (0,0)，原版在 (4,4)。使用者同意開 #336，並指示 Rust 與 Go 一起修（Go 凍結例外，記入 AGENTS.md，未要求發版）。
+- 原版：新工具 `tools/ida_export_call_sites.py` 匯出 `0x11EB0` 的 116 個直接呼叫點與前 10 條指令。把 456 寬緩衝 `+0x8088` 的視窗抄進 320 寬緩衝的 46 處，目的地都是 `+0x504`；`0x22390` 的逐列揭露以 `0xA0504-0x780` 為基底；`0x21701` 是反向複製。證據 `docs/data/ida/fd2_present_viewport_destination_20261207.json`。
+- 重製端：`copy_native_unit_present_viewport`、`compose_native_transition_frame` 與條帶位移改成 (4,4)，目的緩衝要完整 320×200。HD 事件幀原本配合 (0,0) 把地形、人物、前景與 HUD 平移 (-24,-24)，改成沿用穩定世界的幾何，視窗相對座標經 `native_event_hd_point` 加 24。Go 同一套改法。
+- 61 在 2026-10-21 依當時 producer 把「前 25 張從 (0,0) 起」記成已證實的座標契約，57、HD 主收據的 `current_state` 與教訓 `hd-event-viewport-is-caller-owned` 也寫了同一句。這是重製端缺陷被消費端補償後固化成契約；四處都改成現行幾何並指向 56。新教訓 `verify-producer-before-compensating-geometry`。
+- HD 死亡核對器：既有 GPU 收據以 (0,0) 記錄，舊收據的其餘 PNG 已在先前清理時刪除，無法整份重跑。核對器改成依收據記下的視窗分辨兩種幾何，各自逐項核對；幾何判定在容器內另做最小檢查。
+- 驗證：
+  - Rust：formats 440、campaign 530、game 1195 項通過，fmt 與 clippy 乾淨。Go→Rust 黃金 present-map、present-bp、present-loc、fdother-native 由修正後的 Go 重生，Rust 逐位元組相同。
+  - Go：`internal/indexedmap` 通過。`cmd/fd2` 帶私人 HD 包（`fd2-modern-handpainted-a`，私人庫 `4ed8eb72`，`FD2_TEST_UNIT_PRESENT_*`）跑 HD 與原生演出相關測試，354 項通過、193 項跳過；其中兩項舞台標記測試第一次失敗。heal 那項的 VGA 索引還在 (0,0)，改成 (4,4)。unit 那項在乾淨的 `a56d7ed0` 同樣失敗：它把原生地形遮罩清空卻留著 HD 地形，地形 alpha 核對先擋下；比照同類兩項在隔離複本設 `set.terrainHD = nil` 後通過。
+  - Go 預設全套：`tools/remake_go_test.sh`（原版分離素材加 locales）21 個套件全過，0 項失敗，`cmd/fd2` 445 秒；log 在 `work/viewport/go-full-r2.log`。
+  - 原版對拍：第 5 章敵方指令 0 以修正後的 Rust 重跑（`work/abbr-cmd/ch05-rust-r2`），兩次施放各 37 張畫面，窗格外 4096 像素每張與原版全等，視窗內差異數與修正前逐張相同。

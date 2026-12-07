@@ -307,7 +307,7 @@ impl Game {
                         image
                     }
                 };
-                let area = rect_add(image.bounds(), Point { x: source.x * 6, y: source.y * 6 });
+                let area = rect_add(image.bounds(), native_event_hd_point(source.x, source.y));
                 picture.overlays.push(ModernHDMapOverlayDraw {
                     entry: source.entry,
                     image: Some(image),
@@ -446,7 +446,7 @@ impl Game {
                 *to = [flat.r, flat.g, flat.b, flat.a];
             }
             let (x, y) = ((target.x - input.camera_x()) * 24, (target.y - input.camera_y()) * 24 - 6);
-            let area = set.map_sprite_visual_rect(group, cycle, rect_add(mask.bounds(), Point { x: x * 6, y: y * 6 }));
+            let area = set.map_sprite_visual_rect(group, cycle, rect_add(mask.bounds(), native_event_hd_point(x, y)));
             picture.overlays.push(ModernHDMapOverlayDraw {
                 entry: -1,
                 image: Some(Arc::new(mask)),

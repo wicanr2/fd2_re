@@ -188,6 +188,9 @@ pub struct NativeUnitPresentStripLayout {
 /// A target on cameraY copies 18 rows beginning at the target row. Every other
 /// target copies 24 rows beginning six rows above it.
 ///
+/// VGA 目的地以 `A000:0504` 為基底：`0x223DC lea esi,[edi+9FD84h]` 是 `0xA0504 - 6*320` 加 `dx*24`，
+/// 再加 `dy*24*320`；頂列分支在 `0x22400` 加回 `0x780`（docs/data/ida/fd2_present_viewport_destination_20261207.json）。
+///
 /// Go：`frame.go:144`
 pub fn native_unit_present_strip_layout_for(
     map_x: i64,
@@ -197,7 +200,8 @@ pub fn native_unit_present_strip_layout_for(
 ) -> NativeUnitPresentStripLayout {
     let (dx, dy) = (map_x.wrapping_sub(camera_x), map_y.wrapping_sub(camera_y));
     let mut work = WORK_BASE.wrapping_add(dx.wrapping_mul(24)).wrapping_add(dy.wrapping_mul(24 * WORK_STRIDE));
-    let mut vga = dx.wrapping_mul(24).wrapping_add(dy.wrapping_mul(24 * VIEW_WIDTH));
+    let mut vga =
+        STEADY_VIEWPORT_OFFSET.wrapping_add(dx.wrapping_mul(24)).wrapping_add(dy.wrapping_mul(24 * VIEW_WIDTH));
     let mut rows = 24;
     if map_y == camera_y {
         rows = 18;
@@ -233,7 +237,7 @@ pub fn run_native_unit_present_strip_bridge(
     let Some(delay10ms) = delay10ms else {
         return Err(err("indexedmap: incomplete native unit-present strip bridge"));
     };
-    if len64(work) != NATIVE_UNIT_PRESENT_WORK_SIZE || len64(vga) < VIEW_WIDTH * VIEW_HEIGHT {
+    if len64(work) != NATIVE_UNIT_PRESENT_WORK_SIZE || len64(vga) < NATIVE_MAP_VGA_SIZE {
         return Err(err("indexedmap: incomplete native unit-present strip bridge"));
     }
     let layout = native_unit_present_strip_layout_for(map_x, map_y, camera_x, camera_y);
@@ -404,15 +408,27 @@ pub fn redraw_native_unit_present_objects(work: &mut [u8], in_: &NativeTransitio
 
 /// CopyNativeUnitPresentViewport reproduces the 0x11eb0 calls in
 /// 0x22470/0x22547/0x22656: source work+0x8088, source stride456,
-/// width312, height192, destination stride320.
+/// width312, height192, destination A000:0504 with stride320.
+///
+/// 原版所有把 456 寬視窗抄進 320 寬緩衝的 `0x11EB0` 呼叫，目的地都是 `+0x504`，即 (4,4)，與穩定地圖相同
+/// （docs/data/ida/fd2_present_viewport_destination_20261207.json）。窗格外四邊留著目的緩衝原有的內容，
+/// 所以目的緩衝必須是完整的 320×200。
 ///
 /// Go：`frame.go:279`
 pub fn copy_native_unit_present_viewport(vga: &mut [u8], work: &[u8]) -> Result<()> {
-    if len64(work) != NATIVE_UNIT_PRESENT_WORK_SIZE || len64(vga) < VIEW_WIDTH * VIEW_HEIGHT {
+    if len64(work) != NATIVE_UNIT_PRESENT_WORK_SIZE || len64(vga) < NATIVE_MAP_VGA_SIZE {
         return Err(err("indexedmap: incomplete native unit-present viewport buffers"));
     }
-    fdother::copy_native_transition_viewport(vga, VIEW_WIDTH, work, WORK_BASE, WORK_STRIDE, 312, VIEW_HEIGHT)
-        .map_err(Error::from)
+    fdother::copy_native_transition_viewport(
+        &mut vga[at(STEADY_VIEWPORT_OFFSET)..],
+        VIEW_WIDTH,
+        work,
+        WORK_BASE,
+        WORK_STRIDE,
+        STEADY_VIEWPORT_WIDTH,
+        VIEW_HEIGHT,
+    )
+    .map_err(Error::from)
 }
 
 /// ComposeNativeUnitPresentIntroFrame executes one 0x22470 frame atomically:
@@ -431,7 +447,7 @@ pub fn compose_native_unit_present_intro_frame(
 ) -> Result<()> {
     if len64(work) != NATIVE_UNIT_PRESENT_WORK_SIZE
         || len64(snapshot) != NATIVE_UNIT_PRESENT_WORK_SIZE
-        || len64(vga) < VIEW_WIDTH * VIEW_HEIGHT
+        || len64(vga) < NATIVE_MAP_VGA_SIZE
     {
         return Err(err("indexedmap: incomplete native unit-present intro buffers"));
     }
@@ -486,7 +502,7 @@ pub fn compose_native_unit_present_lut_frame(
 ) -> Result<()> {
     if len64(work) != NATIVE_UNIT_PRESENT_WORK_SIZE
         || len64(snapshot) != NATIVE_UNIT_PRESENT_WORK_SIZE
-        || len64(vga) < VIEW_WIDTH * VIEW_HEIGHT
+        || len64(vga) < NATIVE_MAP_VGA_SIZE
     {
         return Err(err("indexedmap: incomplete native unit-present LUT buffers"));
     }
@@ -534,7 +550,7 @@ pub fn compose_native_unit_present_strip_bridge(
 ) -> Result<()> {
     if len64(work) != NATIVE_UNIT_PRESENT_WORK_SIZE
         || len64(snapshot) != NATIVE_UNIT_PRESENT_WORK_SIZE
-        || len64(vga) < VIEW_WIDTH * VIEW_HEIGHT
+        || len64(vga) < NATIVE_MAP_VGA_SIZE
         || bridge_lut.len() != 256
         || delay10ms.is_none()
     {
@@ -857,7 +873,7 @@ pub fn compose_native_transition_frame(
     lut: &[u8],
 ) -> Result<()> {
     if len64(work) < NATIVE_TRANSITION_STAGE_OFFSET + NATIVE_TRANSITION_STAGE_HEIGHT * NATIVE_TRANSITION_STAGE_STRIDE
-        || len64(vga) < NATIVE_TRANSITION_PRESENT_STRIDE * NATIVE_TRANSITION_STAGE_HEIGHT
+        || len64(vga) < NATIVE_MAP_VGA_SIZE
     {
         return Err(err("indexedmap: incomplete native transition buffers"));
     }
@@ -903,9 +919,10 @@ pub fn compose_native_transition_frame(
     };
     fdother::apply_indexed_transition_pass(&mut frame, WORK_STRIDE, lut, pass, Some(&mut redraw))
         .map_err(wrap("indexedmap: transition pass: "))?;
-    let mut viewport = vec![0u8; at(NATIVE_TRANSITION_PRESENT_STRIDE * NATIVE_TRANSITION_STAGE_HEIGHT)];
+    // 0x246F3：0x11EB0(A000:0504, 320, work+0x8088, 456, 312, 192)。只寫 312×192 窗格，四邊留著原有內容。
+    let mut next_vga = vga.to_vec();
     fdother::copy_native_transition_viewport(
-        &mut viewport,
+        &mut next_vga[at(STEADY_VIEWPORT_OFFSET)..],
         NATIVE_TRANSITION_PRESENT_STRIDE,
         &frame,
         NATIVE_TRANSITION_STAGE_OFFSET,
@@ -915,7 +932,7 @@ pub fn compose_native_transition_frame(
     )
     .map_err(wrap("indexedmap: transition viewport: "))?;
     work.copy_from_slice(&frame);
-    vga[..viewport.len()].copy_from_slice(&viewport);
+    vga.copy_from_slice(&next_vga);
     Ok(())
 }
 

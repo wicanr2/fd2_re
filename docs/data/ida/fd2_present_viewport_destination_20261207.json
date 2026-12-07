@@ -1,0 +1,846 @@
+{
+  "schema": 1,
+  "kind": "fd2_present_viewport_destination",
+  "date": "2026-12-07",
+  "input": {
+    "input_file": "FD2.EXE",
+    "input_size": 357074,
+    "input_md5": "b97caf2239a27a896069d03549d96e1e",
+    "input_sha256": "222b7d067ad4450eb9c5f6e6bce1797d54bb050417ba39ced6067f8039f28c4f"
+  },
+  "ida_version": "9.4",
+  "address_space": "IDA linear address (LE object base)",
+  "rerun": [
+    "FD2_IDA_IMAGE=ida-pro-9.4-idapython:py312-v1 tools/ida.sh ida_export_call_sites.py <calls> 11EB0",
+    "FD2_IDA_IMAGE=ida-pro-9.4-idapython:py312-v1 tools/ida.sh ida_export_function_listing.py <listing> 11EB0 1B1E7",
+    "FD2_IDA_IMAGE=ida-pro-9.4-idapython:py312-v1 tools/ida.sh ida_export_function_listing.py <listing> 22390 24618"
+  ],
+  "rerun_output_sha256": {
+    "calls_11eb0": "3a01b691be3687e41a859ec8d450511d09abb28168a05378d746a08076ac5d05",
+    "listing_11eb0_1b1e7": "6769c9ac8897c9c4b2c844ebe21ccfa9c7406a85288af25473d0db640619b595",
+    "listing_22390_24618": "df32e575f289c25c557bad3312e9ee8d19f391ac2f778f045c025156915cfb0f"
+  },
+  "limitation": "只含 IDA 直接 code xref；經暫存器或指標的間接呼叫不在內",
+  "conclusions": [
+    {
+      "id": "11eb0-argument-order",
+      "evidence_level": "已證實",
+      "summary": "0x11EB0(dst, dst_stride, src, src_stride, width, height)：esi=arg_0、ebp=arg_4、edi=arg_8，逐列 memmove(esi, edi, arg_10)，再 esi+=arg_4、edi+=arg_C，共 arg_14 列。呼叫端最後推的值是目的地。",
+      "instructions": [
+        {
+          "address": "0x11eb0",
+          "bytes": "6820000000",
+          "text": "push    20h ; ' '"
+        },
+        {
+          "address": "0x11eb5",
+          "bytes": "e81d4e0200",
+          "text": "call    sub_36CD7"
+        },
+        {
+          "address": "0x11eba",
+          "bytes": "53",
+          "text": "push    ebx"
+        },
+        {
+          "address": "0x11ebb",
+          "bytes": "56",
+          "text": "push    esi"
+        },
+        {
+          "address": "0x11ebc",
+          "bytes": "57",
+          "text": "push    edi"
+        },
+        {
+          "address": "0x11ebd",
+          "bytes": "55",
+          "text": "push    ebp"
+        },
+        {
+          "address": "0x11ebe",
+          "bytes": "8b742414",
+          "text": "mov     esi, [esp+10h+arg_0]"
+        },
+        {
+          "address": "0x11ec2",
+          "bytes": "8b6c2418",
+          "text": "mov     ebp, [esp+10h+arg_4]"
+        },
+        {
+          "address": "0x11ec6",
+          "bytes": "8b7c241c",
+          "text": "mov     edi, [esp+10h+arg_8]"
+        },
+        {
+          "address": "0x11eca",
+          "bytes": "31db",
+          "text": "xor     ebx, ebx"
+        },
+        {
+          "address": "0x11ecc",
+          "bytes": "eb15",
+          "text": "jmp     short loc_11EE3"
+        },
+        {
+          "address": "0x11ece",
+          "bytes": "ff742424",
+          "text": "push    [esp+10h+arg_10]"
+        },
+        {
+          "address": "0x11ed2",
+          "bytes": "57",
+          "text": "push    edi"
+        },
+        {
+          "address": "0x11ed3",
+          "bytes": "56",
+          "text": "push    esi"
+        },
+        {
+          "address": "0x11ed4",
+          "bytes": "e8eb540200",
+          "text": "call    memmove"
+        },
+        {
+          "address": "0x11ed9",
+          "bytes": "83c40c",
+          "text": "add     esp, 0Ch"
+        },
+        {
+          "address": "0x11edc",
+          "bytes": "01ee",
+          "text": "add     esi, ebp"
+        },
+        {
+          "address": "0x11ede",
+          "bytes": "037c2420",
+          "text": "add     edi, [esp+10h+arg_C]"
+        },
+        {
+          "address": "0x11ee2",
+          "bytes": "43",
+          "text": "inc     ebx"
+        },
+        {
+          "address": "0x11ee3",
+          "bytes": "3b5c2428",
+          "text": "cmp     ebx, [esp+10h+arg_14]"
+        },
+        {
+          "address": "0x11ee7",
+          "bytes": "7ce5",
+          "text": "jl      short loc_11ECE"
+        },
+        {
+          "address": "0x11ee9",
+          "bytes": "5d",
+          "text": "pop     ebp"
+        },
+        {
+          "address": "0x11eea",
+          "bytes": "5f",
+          "text": "pop     edi"
+        },
+        {
+          "address": "0x11eeb",
+          "bytes": "5e",
+          "text": "pop     esi"
+        },
+        {
+          "address": "0x11eec",
+          "bytes": "5b",
+          "text": "pop     ebx"
+        },
+        {
+          "address": "0x11eed",
+          "bytes": "c3",
+          "text": "retn"
+        }
+      ]
+    },
+    {
+      "id": "viewport-copies-land-at-0x504",
+      "evidence_level": "已證實",
+      "summary": "IDA 直接 code xref 共 116 個呼叫點。目的地推 0A0504h（VGA (4,4)）的有 45 處，涵蓋穩定地圖 0x11CAC、捲動 0x12EAA／0x1300D／0x13185／0x13315、單位登場 0x22470／0x22547／0x22656、指令與道具演出 0x1C4CC／0x1CD17／0x1CAC7、死亡 0x1DB65、數字 0x1DF58、指令 10..12 的 0x21548／0x2189A、列震動 0x24B4D 等；其中 43 處是標準六個推參數（高 0xC0、寬 0x138、來源列寬 0x1C8、目的列寬 0x140），0x21779 與 0x24BC4 的高、寬推在前 10 條指令之外，來源同樣是 456 寬緩衝 +0x8088（後者加列震動位移）。另 1 處 0x1B27A（0x1B1E7）來源是 [0x53A49]+0x8088、列寬 0x1C8，目的地是 ebx+0x504、列寬 0x140，同樣落在 320 寬緩衝的 (4,4)。沒有任何呼叫點把 456 寬的 312×192 視窗抄到 320 寬緩衝的 (0,0)。其餘呼叫點目的地是 0A0000h 或暫存面，屬於全螢幕戰鬥場景與暫存複製，不在本結論內。",
+      "vga_0xa0504_sites": [
+        {
+          "call": "0x105a7",
+          "function": "0x10010",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x11d36",
+          "function": "0x11cac",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x12f52",
+          "function": "0x12eaa",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x1311b",
+          "function": "0x1300d",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x13264",
+          "function": "0x13185",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x133bc",
+          "function": "0x13315",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x137a4",
+          "function": "0x1366a",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x1408c",
+          "function": "0x13fd4",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x140e2",
+          "function": "0x13fd4",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x17570",
+          "function": "0x1741c",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x177b8",
+          "function": "0x176b4",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x17975",
+          "function": "0x17898",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x18c58",
+          "function": "0x18b84",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x198f3",
+          "function": "0x197e5",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x19ae6",
+          "function": "0x19953",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x19d54",
+          "function": "0x19953",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x1a3c6",
+          "function": "0x1a30b",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x1a4a8",
+          "function": "0x1a30b",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x1a726",
+          "function": "0x1a30b",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x1b375",
+          "function": "0x1b1e7",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x1c43f",
+          "function": "0x1c2da",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x1c475",
+          "function": "0x1c2da",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x1c4b0",
+          "function": "0x1c2da",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x1c63b",
+          "function": "0x1c4cc",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x1cb35",
+          "function": "0x1cac7",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x1cb67",
+          "function": "0x1cac7",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x1cd89",
+          "function": "0x1cd17",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x1cedc",
+          "function": "0x1cd17",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x1dc96",
+          "function": "0x1db65",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x1de00",
+          "function": "0x1db65",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x1de6d",
+          "function": "0x1db65",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x1dfd2",
+          "function": "0x1df58",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x1f4bd",
+          "function": "0x1f42d",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x21779",
+          "function": "0x21548",
+          "standard_six_pushes": false
+        },
+        {
+          "call": "0x21986",
+          "function": "0x2189a",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x21d3b",
+          "function": null,
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x21f78",
+          "function": "0x21eb1",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x2200c",
+          "function": "0x21eb1",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x22526",
+          "function": "0x22470",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x22622",
+          "function": "0x22547",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x226cd",
+          "function": "0x22656",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x246f3",
+          "function": "0x24618",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x24bc4",
+          "function": "0x24b4d",
+          "standard_six_pushes": false
+        },
+        {
+          "call": "0x2d086",
+          "function": "0x2cf71",
+          "standard_six_pushes": true
+        },
+        {
+          "call": "0x32ae6",
+          "function": "0x32999",
+          "standard_six_pushes": true
+        }
+      ],
+      "buffer_plus_0x504_sites": [
+        {
+          "call": "0x1b27a",
+          "function": "0x1b1e7",
+          "before": [
+            {
+              "address": "0x1b24f",
+              "bytes": "e85575ffff",
+              "text": "call    sub_127A9"
+            },
+            {
+              "address": "0x1b254",
+              "bytes": "68c0000000",
+              "text": "push    0C0h"
+            },
+            {
+              "address": "0x1b259",
+              "bytes": "6838010000",
+              "text": "push    138h"
+            },
+            {
+              "address": "0x1b25e",
+              "bytes": "68c8010000",
+              "text": "push    1C8h"
+            },
+            {
+              "address": "0x1b263",
+              "bytes": "a1493a0500",
+              "text": "mov     eax, dword_53A49"
+            },
+            {
+              "address": "0x1b268",
+              "bytes": "0588800000",
+              "text": "add     eax, 8088h"
+            },
+            {
+              "address": "0x1b26d",
+              "bytes": "50",
+              "text": "push    eax"
+            },
+            {
+              "address": "0x1b26e",
+              "bytes": "6840010000",
+              "text": "push    140h"
+            },
+            {
+              "address": "0x1b273",
+              "bytes": "81c304050000",
+              "text": "add     ebx, 504h"
+            },
+            {
+              "address": "0x1b279",
+              "bytes": "53",
+              "text": "push    ebx"
+            }
+          ]
+        }
+      ],
+      "sample_instructions": {
+        "0x11d36": [
+          {
+            "address": "0x11d1c",
+            "bytes": "68c8010000",
+            "text": "push    1C8h"
+          },
+          {
+            "address": "0x11d21",
+            "bytes": "a1493a0500",
+            "text": "mov     eax, dword_53A49"
+          },
+          {
+            "address": "0x11d26",
+            "bytes": "0588800000",
+            "text": "add     eax, 8088h"
+          },
+          {
+            "address": "0x11d2b",
+            "bytes": "50",
+            "text": "push    eax"
+          },
+          {
+            "address": "0x11d2c",
+            "bytes": "6840010000",
+            "text": "push    140h"
+          },
+          {
+            "address": "0x11d31",
+            "bytes": "6804050a00",
+            "text": "push    0A0504h"
+          }
+        ],
+        "0x1dc96": [
+          {
+            "address": "0x1dc7a",
+            "bytes": "68c8010000",
+            "text": "push    1C8h"
+          },
+          {
+            "address": "0x1dc7f",
+            "bytes": "8b15493a0500",
+            "text": "mov     edx, dword_53A49"
+          },
+          {
+            "address": "0x1dc85",
+            "bytes": "81c288800000",
+            "text": "add     edx, 8088h"
+          },
+          {
+            "address": "0x1dc8b",
+            "bytes": "52",
+            "text": "push    edx"
+          },
+          {
+            "address": "0x1dc8c",
+            "bytes": "6840010000",
+            "text": "push    140h"
+          },
+          {
+            "address": "0x1dc91",
+            "bytes": "6804050a00",
+            "text": "push    0A0504h"
+          }
+        ],
+        "0x21779": [
+          {
+            "address": "0x21763",
+            "bytes": "f7f9",
+            "text": "idiv    ecx"
+          },
+          {
+            "address": "0x21765",
+            "bytes": "8b44940c",
+            "text": "mov     eax, [esp+edx*4+5Ch+var_50]"
+          },
+          {
+            "address": "0x21769",
+            "bytes": "0588800000",
+            "text": "add     eax, 8088h"
+          },
+          {
+            "address": "0x2176e",
+            "bytes": "50",
+            "text": "push    eax"
+          },
+          {
+            "address": "0x2176f",
+            "bytes": "6840010000",
+            "text": "push    140h"
+          },
+          {
+            "address": "0x21774",
+            "bytes": "6804050a00",
+            "text": "push    0A0504h"
+          }
+        ],
+        "0x22526": [
+          {
+            "address": "0x2250c",
+            "bytes": "68c8010000",
+            "text": "push    1C8h"
+          },
+          {
+            "address": "0x22511",
+            "bytes": "a1493a0500",
+            "text": "mov     eax, dword_53A49"
+          },
+          {
+            "address": "0x22516",
+            "bytes": "0588800000",
+            "text": "add     eax, 8088h"
+          },
+          {
+            "address": "0x2251b",
+            "bytes": "50",
+            "text": "push    eax"
+          },
+          {
+            "address": "0x2251c",
+            "bytes": "6840010000",
+            "text": "push    140h"
+          },
+          {
+            "address": "0x22521",
+            "bytes": "6804050a00",
+            "text": "push    0A0504h"
+          }
+        ],
+        "0x24bc4": [
+          {
+            "address": "0x24bad",
+            "bytes": "a1493a0500",
+            "text": "mov     eax, dword_53A49"
+          },
+          {
+            "address": "0x24bb2",
+            "bytes": "0588800000",
+            "text": "add     eax, 8088h"
+          },
+          {
+            "address": "0x24bb7",
+            "bytes": "01d0",
+            "text": "add     eax, edx"
+          },
+          {
+            "address": "0x24bb9",
+            "bytes": "50",
+            "text": "push    eax"
+          },
+          {
+            "address": "0x24bba",
+            "bytes": "6840010000",
+            "text": "push    140h"
+          },
+          {
+            "address": "0x24bbf",
+            "bytes": "6804050a00",
+            "text": "push    0A0504h"
+          }
+        ]
+      }
+    },
+    {
+      "id": "strip-bridge-0x22390-base-0xa0504",
+      "evidence_level": "已證實",
+      "summary": "0x22253（單位登場）在 0x22390 起逐列揭露 24 寬條帶：memmove(esi, ebx, 0x18)，每列 esi+=0x140、ebx+=0x1C8，每列 delay(10)。目的 esi = edi + 0x9FD84 + eax，其中 edi=(arg_38-[0x53AA9])*24、eax=(arg_3C-[0x53AAD])*15*512=dy*24*320；0x9FD84=0xA0504-6*320。目標在鏡頭頂列（arg_3C==[0x53AAD]）時列數改 0x12，來源加 0xAB0、目的加 0x780=6*320，否則 0x18 列並從目標上方 6 列起。VGA 基底與穩定地圖同為 0xA0504。",
+      "function": {
+        "start": "0x22253",
+        "end": "0x22470"
+      },
+      "instructions": [
+        {
+          "address": "0x22390",
+          "bytes": "8b7c243c",
+          "text": "mov     edi, [esp+arg_38]"
+        },
+        {
+          "address": "0x22394",
+          "bytes": "2b3da93a0500",
+          "text": "sub     edi, dword_53AA9"
+        },
+        {
+          "address": "0x2239a",
+          "bytes": "6bff18",
+          "text": "imul    edi, 18h"
+        },
+        {
+          "address": "0x223aa",
+          "bytes": "8b742440",
+          "text": "mov     esi, [esp+arg_3C]"
+        },
+        {
+          "address": "0x223ae",
+          "bytes": "2b35ad3a0500",
+          "text": "sub     esi, dword_53AAD"
+        },
+        {
+          "address": "0x223b4",
+          "bytes": "89f0",
+          "text": "mov     eax, esi"
+        },
+        {
+          "address": "0x223b6",
+          "bytes": "c1e002",
+          "text": "shl     eax, 2"
+        },
+        {
+          "address": "0x223b9",
+          "bytes": "01f0",
+          "text": "add     eax, esi"
+        },
+        {
+          "address": "0x223bb",
+          "bytes": "c1e002",
+          "text": "shl     eax, 2"
+        },
+        {
+          "address": "0x223be",
+          "bytes": "29f0",
+          "text": "sub     eax, esi"
+        },
+        {
+          "address": "0x223c0",
+          "bytes": "c1e006",
+          "text": "shl     eax, 6"
+        },
+        {
+          "address": "0x223c3",
+          "bytes": "89c3",
+          "text": "mov     ebx, eax"
+        },
+        {
+          "address": "0x223c5",
+          "bytes": "c1e003",
+          "text": "shl     eax, 3"
+        },
+        {
+          "address": "0x223c8",
+          "bytes": "01d8",
+          "text": "add     eax, ebx"
+        },
+        {
+          "address": "0x223ca",
+          "bytes": "01d0",
+          "text": "add     eax, edx"
+        },
+        {
+          "address": "0x223cc",
+          "bytes": "8d9850f5ffff",
+          "text": "lea     ebx, [eax-0AB0h]"
+        },
+        {
+          "address": "0x223d2",
+          "bytes": "89f0",
+          "text": "mov     eax, esi"
+        },
+        {
+          "address": "0x223d4",
+          "bytes": "c1e004",
+          "text": "shl     eax, 4"
+        },
+        {
+          "address": "0x223d7",
+          "bytes": "29f0",
+          "text": "sub     eax, esi"
+        },
+        {
+          "address": "0x223d9",
+          "bytes": "c1e009",
+          "text": "shl     eax, 9"
+        },
+        {
+          "address": "0x223dc",
+          "bytes": "8db784fd0900",
+          "text": "lea     esi, [edi+9FD84h]"
+        },
+        {
+          "address": "0x223e2",
+          "bytes": "01c6",
+          "text": "add     esi, eax"
+        },
+        {
+          "address": "0x223ed",
+          "bytes": "3b05ad3a0500",
+          "text": "cmp     eax, dword_53AAD"
+        },
+        {
+          "address": "0x223f3",
+          "bytes": "7511",
+          "text": "jnz     short loc_22406"
+        },
+        {
+          "address": "0x223fa",
+          "bytes": "81c3b00a0000",
+          "text": "add     ebx, 0AB0h"
+        },
+        {
+          "address": "0x22400",
+          "bytes": "81c680070000",
+          "text": "add     esi, 780h"
+        },
+        {
+          "address": "0x2240a",
+          "bytes": "6a18",
+          "text": "push    18h"
+        },
+        {
+          "address": "0x2240c",
+          "bytes": "53",
+          "text": "push    ebx"
+        },
+        {
+          "address": "0x2240d",
+          "bytes": "56",
+          "text": "push    esi"
+        },
+        {
+          "address": "0x2240e",
+          "bytes": "e8b14f0100",
+          "text": "call    memmove"
+        },
+        {
+          "address": "0x22418",
+          "bytes": "81c640010000",
+          "text": "add     esi, 140h"
+        }
+      ],
+      "source": "work/viewport/f22390.json（tools/ida_export_function_listing.py 22390 24618）"
+    },
+    {
+      "id": "reverse-copy-0x21701",
+      "evidence_level": "已證實",
+      "summary": "0x21701（0x21548，指令 10..12）方向相反：目的地 [esp+esi*4+var_50]+0x8088、列寬 0x1C8，來源 [0x53A49]+0x504、列寬 0x140。不是往 VGA 呈現，不在上一條結論內。",
+      "sites": [
+        {
+          "call": "0x21701",
+          "function": "0x21548",
+          "before": [
+            {
+              "address": "0x216d8",
+              "bytes": "68c0000000",
+              "text": "push    0C0h"
+            },
+            {
+              "address": "0x216dd",
+              "bytes": "6838010000",
+              "text": "push    138h"
+            },
+            {
+              "address": "0x216e2",
+              "bytes": "6840010000",
+              "text": "push    140h"
+            },
+            {
+              "address": "0x216e7",
+              "bytes": "a1493a0500",
+              "text": "mov     eax, dword_53A49"
+            },
+            {
+              "address": "0x216ec",
+              "bytes": "0504050000",
+              "text": "add     eax, 504h"
+            },
+            {
+              "address": "0x216f1",
+              "bytes": "50",
+              "text": "push    eax"
+            },
+            {
+              "address": "0x216f2",
+              "bytes": "68c8010000",
+              "text": "push    1C8h"
+            },
+            {
+              "address": "0x216f7",
+              "bytes": "8b44b414",
+              "text": "mov     eax, [esp+esi*4+64h+var_50]"
+            },
+            {
+              "address": "0x216fb",
+              "bytes": "0588800000",
+              "text": "add     eax, 8088h"
+            },
+            {
+              "address": "0x21700",
+              "bytes": "50",
+              "text": "push    eax"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "remake_status": "修正前，Rust indexedmap::copy_native_unit_present_viewport 與 Go indexedmap.CopyNativeUnitPresentViewport 都把視窗抄到目的緩衝 (0,0)；HD 層有幾處配合這個原點平移 (-4,-4)。修正見 56「2026-12-07 演出畫面的地圖視窗原點」與 #336。"
+}

@@ -6,7 +6,7 @@
   "full_hd_complete": false,
   "current_state": {
     "f2_battle_input": "CONFORMED-SCOPED：全域F2不再觸發戰場檢視，Home保持；正常GUI與保存驗證通過。",
-    "native_viewport": "CONFORMED-SCOPED：穩定1920世界沿原生(4,4)、312×192窗格；死亡事件前25拍依既有producer從VGA0,0開始，最後steady回4,4。不同caller分列，不新增DOS位址parity。",
+    "native_viewport": "CONFORMED-SCOPED：穩定1920世界與所有演出事件幀都沿原生(4,4)、312×192窗格，與原版0x11EB0目的地0xA0504相同（2026-12-07 #336，docs/data/ida/fd2_present_viewport_destination_20261207.json）。本檔較早的followup記錄的(0,0)事件幾何是修正前的重製端producer，保留作收據來源。",
     "hd_sprite_data": "125組1455幀來源可載入；Gaia30及Ares4／Hano1／Harvat3新比例已接，Thor0／Yuni9為參考。Tino2灰兜帽需回修，其他形態依125組初審與#286／287續作，不宣稱全套重繪完成。",
     "hd_world_renderer": "CONFORMED-SCOPED：144人物已接Game.Draw；首章34張正常GPU、4張實際走行、兩次物理攻擊及保存／新程序LOAD通過。",
     "private_assets": "Gaia新版母稿及24成品已按白名單保存私人遠端，舊實檔保持；來源依本批主收據。",

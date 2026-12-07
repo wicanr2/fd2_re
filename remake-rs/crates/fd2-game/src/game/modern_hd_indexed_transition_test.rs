@@ -100,7 +100,8 @@ fn hd_start_prepares_41_frames_and_keeps_the_native_producer() {
     );
     assert_eq!((&hd.native_map_work, &hd.native_map_vga), (&native.native_map_work, &native.native_map_vga));
     for (i, frame) in j.hd_frames.iter().enumerate() {
-        assert_eq!(frame.viewport, rect(0, 0, 1872, 1152), "第 {i} 張的視窗");
+        // 0x246F3 的視窗在 (4,4)，與穩定地圖相同。
+        assert!(rect_empty(&frame.viewport) || frame.viewport == modern_hd_map_viewport(), "第 {i} 張的視窗");
         assert!(frame.hud_unit.is_none() && frame.range.is_none() && frame.overlays_above_ui, "第 {i} 張帶了介面");
         let want = if i >= 9 { (i as u8 - 9) * 2 } else { 0 };
         assert_eq!(frame.palette_add6, want, "第 {i} 張的調色盤相加");
@@ -403,7 +404,8 @@ fn radial_recolour_changes_only_the_pixels_inside_the_counts() {
     for lut in &mut g.native_map_assets.as_mut().unwrap().luts {
         lut.fill(255);
     }
-    // 單位的 HD 矩形是視窗座標 (144..168, 114..138)，加 `0x8088` 的位移（72, 72）是暫存緩衝座標 (216..240, 186..210)。
+    // 單位的 HD 矩形是視窗座標 (144..168, 114..138)（HD 世界再加視窗原點 24），加 `0x8088` 的位移（72, 72）是暫存緩衝
+    // 座標 (216..240, 186..210)。
     // 放射的圓心與列界線都在暫存緩衝座標：圓心 (228, 190)，單位的第 186 到 191 列在第二次放射與矩形之內，第 192 列起沒有。
     let centred = campaign::HandlerIndexedTransition { tile_x: 228, tile_y: 190, ..spec() };
     g.start_native_indexed_transition(&centred, "", Box::new(|_| {})).unwrap();
@@ -418,7 +420,7 @@ fn radial_recolour_changes_only_the_pixels_inside_the_counts() {
         let (mut recoloured, mut untouched) = (0, 0);
         for y in 0..image.height {
             for x in 0..image.width {
-                let count = heal_hd_count_at(&objects, (unit.rect.min.x + x) / 6, (unit.rect.min.y + y) / 6);
+                let count = heal_hd_count_at_world(&objects, unit.rect.min.x + x, unit.rect.min.y + y);
                 let p = pixel(image, x, y);
                 if count == 0 {
                     untouched += 1;

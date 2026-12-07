@@ -116,13 +116,14 @@ fn hd_command1012_prepares_every_frame_and_draws_them() {
         assert_eq!((frames.main.len(), frames.results.len()), (4, 22), "command{id}");
         assert!(Arc::ptr_eq(&frames.main[0], frames.hold.as_ref().unwrap()), "主段第一格與保持是同一張穩定世界");
         for (i, frame) in frames.main.iter().enumerate().skip(1) {
-            assert_eq!(frame.viewport, rect(0, 0, 1872, 1152), "取樣面 {i}");
+            // 演出視窗與穩定地圖同在 (4,4)：事件幀沿用穩定世界的視窗。
+            assert_eq!(frame.viewport, frames.main[0].viewport, "取樣面 {i}");
             assert!(
                 frame.hud_unit.is_none() && frame.hud_panel.is_none() && frame.range.is_none(),
                 "取樣面 {i} 帶了介面"
             );
             assert_eq!(frame.terrain.len(), 1);
-            assert_eq!(frame.terrain[0].rect, rect(0, 0, 1872, 1152));
+            assert_eq!(frame.terrain[0].rect, modern_hd_map_viewport());
         }
         // 結果幀：事件世界加上每個來源一層 HD 圖（宣告的圖格組，不重新著色）。
         for (i, (frame, sources)) in frames.results.iter().zip(&j.result_sources).enumerate() {
@@ -130,7 +131,7 @@ fn hd_command1012_prepares_every_frame_and_draws_them() {
             assert!(frame.overlays.len() >= sources.len(), "結果幀 {i}：{} 層，來源 {want}", frame.overlays.len());
             for (overlay, source) in frame.overlays.iter().rev().take(sources.len()).zip(sources.iter().rev()) {
                 assert_eq!(overlay.entry, source.entry);
-                assert_eq!(overlay.rect.min, Point { x: source.x * 6, y: source.y * 6 });
+                assert_eq!(overlay.rect.min, native_event_hd_point(source.x, source.y));
             }
         }
         // 指令 11、12 的前奏：十段放射幀加穩定世界，與原生十一個畫面一一對應。
@@ -141,11 +142,13 @@ fn hd_command1012_prepares_every_frame_and_draws_them() {
             assert_eq!(job.vga_frames.len(), 11);
             assert!(Arc::ptr_eq(&job.hd_frames[10], &job.hd_frames[10]));
             for (i, frame) in job.hd_frames[..10].iter().enumerate() {
-                assert_eq!(frame.viewport, rect(0, 0, 1872, 1152), "放射幀 {i}");
+                assert_eq!(frame.viewport, job.hd_frames[10].viewport, "放射幀 {i}");
                 assert!(frame.hud_unit.is_none() && frame.range.is_none() && frame.terrain.len() == 1, "放射幀 {i}");
             }
             // 最後一張是穩定世界本身（帶介面與 HUD），不是放射幀。
-            assert!(job.hd_frames[10].overlays_above_ui && job.hd_frames[10].viewport != rect(0, 0, 1872, 1152));
+            let steady_ui =
+                job.hd_frames[10].ui.as_ref().is_some_and(|ui| ui.read_pixels().chunks(4).any(|p| p[3] != 0));
+            assert!(job.hd_frames[10].overlays_above_ui && steady_ui, "第 10 張不是帶介面的穩定世界");
         }
         // 整場走完，每一格都畫 HD 世界。
         let mut screen = Picture::new_image(640, 400);

@@ -1,7 +1,7 @@
 //! 移植自 Go `indexedmap/spawn_intro_test.go`。
 
 use super::*;
-use crate::indexedmap::frame::{VIEW_WIDTH, WORK_BASE};
+use crate::indexedmap::frame::{STEADY_VIEWPORT_OFFSET, VIEW_WIDTH, WORK_BASE};
 use crate::indexedmap::test_util::{bank, identity};
 use fd2_formats::fdicon::{
     self, Bank, NATIVE_SIZE, NativeForegroundLayerEntry, NativeSelectorCache, NativeTerrainCell, NativeUnitLayerEntry,
@@ -57,9 +57,10 @@ fn spawn_intro_test_input(a: &Assets) -> NativeSpawnIntroFrameInput<'_> {
     }
 }
 
+/// 工作緩衝位移在 VGA 的位置；視窗在 VGA (4,4)（0x32999 的 0x11EB0 目的地 A000:0504）。
 fn vga_offset_for(origin: i64) -> usize {
     let relative = origin - WORK_BASE;
-    (relative / WORK_STRIDE * VIEW_WIDTH + relative % WORK_STRIDE) as usize
+    (STEADY_VIEWPORT_OFFSET + relative / WORK_STRIDE * VIEW_WIDTH + relative % WORK_STRIDE) as usize
 }
 
 #[test]

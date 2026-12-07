@@ -98,17 +98,16 @@ fn hd_death_prepares_26_frames_and_keeps_the_native_producer() {
         if i < 25 {
             assert!(frame.ui.as_ref().unwrap().read_pixels().iter().all(|&b| b == 0), "最後重繪之前不畫介面");
             assert!(frame.hud_unit.is_none() && frame.hud_panel.is_none());
-            assert_eq!(frame.viewport, rect(0, 0, 312 * 6, 192 * 6));
-        } else {
-            assert!(rect_empty(&frame.viewport) || frame.viewport == modern_hd_map_viewport(), "最後一幀回到穩定視窗");
         }
+        // 26 幀的視窗都在 (4,4)，與穩定地圖相同。
+        assert!(rect_empty(&frame.viewport) || frame.viewport == modern_hd_map_viewport(), "第 {i} 幀的視窗");
         if (13..19).contains(&i) {
             assert_eq!(frame.units, j.hd_frames[12].units, "A 組拿掉了最後一個可見姿勢");
         }
         if (19..25).contains(&i) {
             assert!(frame.units.len() < j.hd_frames[12].units.len(), "B 組保留了倒下的單位");
         }
-        // 背景：前 25 幀是事件複製（從 VGA 零點開始）；最後一幀回到 (4,4)。每個像素都來自 VGA 畫格與色盤。
+        // 背景：窗格外四邊來自 VGA 畫格與色盤。
         let background = frame.background.as_ref().unwrap();
         assert_eq!((background.width, background.height), (320, 200));
         let corner = j.palette[usize::from(j.vga_frames[i][199 * 320 + 319])];
@@ -117,10 +116,10 @@ fn hd_death_prepares_26_frames_and_keeps_the_native_producer() {
     // 圖層的位置是目標原點相對視窗基底的 6 倍；A 組第 `n` 幀累積 68..68+n。
     let target = j.hd_targets[0];
     let stride = fdother::NATIVE_CH28_POST_STRIDE;
-    let at = Point {
-        x: (target.origin % stride - fdother::NATIVE_CH28_POST_VIEW_BASE % stride) * 6,
-        y: (target.origin / stride - fdother::NATIVE_CH28_POST_VIEW_BASE / stride) * 6,
-    };
+    let at = native_event_hd_point(
+        target.origin % stride - fdother::NATIVE_CH28_POST_VIEW_BASE % stride,
+        target.origin / stride - fdother::NATIVE_CH28_POST_VIEW_BASE / stride,
+    );
     let first = &j.hd_frames[13].overlays[0];
     assert_eq!((first.entry, first.rect.min), (68, at));
     assert_eq!(j.hd_frames[18].overlays.iter().map(|o| o.entry).collect::<Vec<_>>(), (68..=73).collect::<Vec<_>>());
@@ -442,8 +441,8 @@ fn chapter_23_draws_the_stage_art_under_every_frame() {
         assert_eq!((stage.image.width, stage.image.height), (1872, 1152), "第 {i} 幀");
         assert!(frame.units.iter().all(|unit| unit.colour_image.is_some()), "第 {i} 幀的單位圖沒有依調色盤著色");
     }
-    // 前 25 幀的視窗上移 24 個 HD 像素，舞台底圖跟著移。
-    assert_eq!(j.hd_frames[0].terrain[0].rect, rect_add(modern_hd_map_viewport(), Point { x: -24, y: -24 }));
+    // 26 幀的視窗都在 (4,4)，舞台底圖貼在穩定視窗。
+    assert_eq!(j.hd_frames[0].terrain[0].rect, modern_hd_map_viewport());
     assert_eq!(j.hd_frames[25].terrain[0].rect, modern_hd_map_viewport());
     // 主題沒有舞台底圖：照 Go 不畫舞台底圖（Go 的 `prepareModernHDMapStage` 回 nil），單位圖仍依調色盤重新著色。
     let g = game(None, 0);

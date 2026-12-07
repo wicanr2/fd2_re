@@ -10573,9 +10573,44 @@ Rust 實作：
 - 單元測試：fd2-formats 兩組排程的表值與拒收；fd2-game 以第一章 map0 夾具跑 ID 0、3、8、4、7，確認路線、張數、發布點、每張音效，發布前 HP、MP、亂數不變，結束後與規劃值相同且 AI 續行一次；ID 9 與 MP 不足時不留下演出或狀態。
 - 第 5 章原版對拍（`docs/data/parity-plans/ch05-abbreviated-command-r1.jsonl`，建構槽把 `0x53AF9` 設成 1）：原版三次執行與 Rust 重播一致。第 2 回合記錄 31、32 各對記錄 39 施放指令 0，傷害 49、48，亂數 45432→58292→29369，MP 30→28；`control_seq` 103 的檢查點全部存活記錄的位置與 HP 相同。每次施放 18 張 tick 畫面與去重後 19 張數字畫面張數相同。
 
-已知差異：
-
-- Rust 這組演出畫面的 312×192 視窗放在 VGA (0,0)，原版 `0x11EB0` 的目的地是 `0xA0504`（(4,4)）。原因是共用的 `indexedmap::copy_native_unit_present_viewport` 缺 `0x504` 偏移，凡是用它合成的演出都受影響，另案處理。
-- 對拍沒有同步原版 BIOS tick，單位待機影格與色盤循環相位不同，所以視窗內不是逐像素全等。
+已知差異：對拍沒有同步原版 BIOS tick，單位待機影格與色盤循環相位不同，所以視窗內不是逐像素全等。窗格外四邊每張全等（視窗原點見下節）。
 
 未比對：ID 1..3、8 與 4..7 的原版畫面（原版執行期只取到 ID 0）；逐張音效。
+
+## 2026-12-07 演出畫面的地圖視窗原點
+
+狀態：原版 `RE-CLOSED`；Rust 與 Go `RUNTIME-E1`。主證據 [`fd2_present_viewport_destination_20261207.json`](../data/ida/fd2_present_viewport_destination_20261207.json)，工單 #336。使用者 2026-12-07 指示 Rust 與 Go 一起修（Go 凍結例外，未要求發版）。
+
+### 原版
+
+- `0x11EB0(dst, dst_stride, src, src_stride, width, height)` 逐列 `memmove`，呼叫端最後推的值是目的地。
+- 把 456 寬工作緩衝 `+0x8088` 的 312×192 視窗抄進 320 寬緩衝的呼叫，目的地都是 `+0x504`，即 (4,4)。直接推 `0A0504h` 的有 45 處，涵蓋穩定地圖 `0x11CAC`、捲動、單位登場 `0x22470`／`0x22547`／`0x22656`、指令與道具演出 `0x1C4CC`／`0x1CD17`／`0x1CAC7`、死亡 `0x1DB65`、數字 `0x1DF58`、指令 10..12 的 `0x21548`／`0x2189A`、列震動 `0x24B4D`；`0x1B27A` 寫 `ebx+0x504`。沒有呼叫點抄到 (0,0)。
+- 單位登場逐列揭露 `0x22390` 的 VGA 位移同樣以 `0xA0504` 為基底：`0x223DC lea esi,[edi+9FD84h]` 是 `0xA0504-6*320`，頂列分支在 `0x22400` 加回 `0x780`。
+- 窗格外四邊（上下各 4 列、左右各 4 欄）不在複製範圍內，留著 VGA 原有的內容。
+- `0x21701` 方向相反，從 `[0x53A49]+0x504` 抄回工作緩衝，不是呈現。
+
+### 重製端
+
+Rust 與 Go 同一套改法：
+
+- `copy_native_unit_present_viewport`／`CopyNativeUnitPresentViewport` 抄到 `vga[0x504..]`，目的緩衝必須是完整 320×200。
+- `compose_native_transition_frame`（`0x24618` 的 `0x246F3`）也只寫 (4,4) 窗格，四邊保留呼叫端 VGA 原有的內容。
+- `native_unit_present_strip_layout_for` 的 VGA 位移加 `0x504`。
+- 指令 10..12 的反向複製本來就從 `0x504` 讀，不變。
+
+HD 事件幀沿用穩定世界的幾何：
+
+- 視窗是 `modern_hd_map_viewport()`，即 (24,24)..(1896,1176)。地形、人物、前景與 HUD 不再平移。
+- 背景在窗格外四邊取該拍的原生 VGA，介面與範圍層只留窗格內（`modern_player9_event_frame`、`native_event_viewport_contains`）。
+- 視窗相對的原生座標 (x,y) 在 HD 世界是 (24+6x, 24+6y)（`native_event_hd_point`／`nativeEventHDPoint`）。效果、數字、遮罩與 LMI 疊圖、單位登場的地面層與條帶都用它。
+- 放射計數以 HD 世界座標查時先減 24（`heal_hd_count_at_world`／`healHDCountAtWorld`）。第 23 章舞台底圖本身以視窗為原點，照舊直接查。
+- 涵蓋玩家指令 9、指令 10..12 與前奏、治療、複合道具、敵方道具、死亡 26 拍、單位登場與索引轉場。
+
+失敗即關閉：目的緩衝不足 320×200 時，複製與合成在寫入前回錯，呼叫端緩衝不變。
+
+### 驗收
+
+- 單元測試把 (0,0) 斷言改成 (4,4)，並加上窗格外四邊不被寫入的斷言：Rust fd2-campaign 530 項、fd2-game 1195 項；Go `internal/indexedmap`、`cmd/fd2`（含帶私人 HD 包的舞台標記測試）。
+- Go→Rust 黃金：present-map、present-bp、present-loc、fdother-native 由修正後的 Go 重生，Rust 逐位元組相同。
+- HD 死亡 GPU 與正常 PNG 核對器依收據記下的視窗分辨幾何：(0,0) 是修正前的收據，(24,24) 或空矩形是現行幾何，兩種都逐項照各自的幾何核對。
+- 第 5 章敵方指令 0 簡略演出以修正後的 Rust 重跑（`ch05-rust-r2`）：兩次施放各 37 張畫面，視窗內差異數與修正前逐張相同（只在單位圖格與色盤循環區），窗格外 4096 像素每張與原版全等。收據 [`ai-abbreviated-command-ch05-20261207.json`](../data/ui-traces/ai-abbreviated-command-ch05-20261207.json)。
