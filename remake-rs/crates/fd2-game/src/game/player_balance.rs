@@ -1,8 +1,8 @@
 //! Go 來源：`remake/cmd/fd2/player_balance.go`（629 行）。
 //!
-//! 能力設定編輯器：調整我方當前能力、升級成長、特技命中與敵人整體強度。工具列「能力」鈕開啟（使用者
-//! 2026-11-29 決定放進工具列）。面板畫在與按鍵設定相同的 1920×1200 疊層（Go `balanceSurface`），座標都是
-//! 640×400 的三倍。
+//! 能力設定編輯器：調整我方當前能力、升級成長、特技命中、敵人整體強度與敵方施法／道具經驗開關。
+//! 工具列「能力」鈕開啟（使用者 2026-11-29 決定放進工具列）。面板畫在與按鍵設定相同的 1920×1200 疊層
+//! （Go `balanceSurface`），座標都是 640×400 的三倍。
 
 use super::*;
 
@@ -27,6 +27,9 @@ pub(crate) struct BalanceEditor {
 /// （`player_toolbar.rs` 的 `BUTTONS`），能力鈕在 `586..609`；這個常數只記 Go 的原位置供對照。
 #[allow(dead_code)]
 pub(crate) const GO_PLAYER_BALANCE_BUTTON: Rectangle = rect(569, 3, 599, 21);
+
+/// 「敵人強度」頁的「敵方施法與道具得經驗」開關（重製端擴充，#315；Go 沒有）。
+pub(crate) const BALANCE_ENEMY_EXP_TOGGLE: Rectangle = rect(438, 228, 570, 252);
 
 /// `image.Point.In(image.Rectangle)`：左上含、右下不含。
 fn point_in(at: (i64, i64), r: Rectangle) -> bool {
@@ -380,6 +383,12 @@ impl Game {
                 return;
             }
         }
+        if tab == 3 && point_in(at, BALANCE_ENEMY_EXP_TOGGLE) {
+            let draft = self.balance_draft();
+            draft.enemy_action_experience = !draft.enemy_action_experience;
+            self.balance_ui.message = "已切換；按「套用」才生效".into();
+            return;
+        }
         let (rows, start) = if tab >= 2 { (1, 183) } else { (5, 145) };
         for i in 0..rows {
             let y = start + i * 25;
@@ -429,7 +438,11 @@ impl Game {
                         }
                     }
                 }
-                3 => self.balance_draft().enemy_percent = 100,
+                3 => {
+                    let draft = self.balance_draft();
+                    draft.enemy_percent = 100;
+                    draft.enemy_action_experience = false;
+                }
                 _ => {}
             }
             // 恢復也是一次明確的套用，刪掉覆寫就回到繼承值。
@@ -608,6 +621,9 @@ impl Game {
         if b.tab == 3 {
             names = vec!["敵人整體強度 %"];
             p.label("生命、魔力、攻擊、防禦與敏捷", 78, 160, 39, ink);
+            let on = b.draft.as_ref().is_some_and(|draft| draft.enemy_action_experience);
+            p.label("敵方施法與道具得經驗", 78, 244, 39, ink);
+            p.balance_button(BALANCE_ENEMY_EXP_TOGGLE, if on { "開" } else { "關（原版）" }, on);
         }
         if can_edit {
             for i in 0..rows {

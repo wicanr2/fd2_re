@@ -234,6 +234,7 @@ impl Game {
             },
         )?;
         self.stage_modern_hd_compound_map(&mut frames)?;
+        let exp_targets = plan.targets.clone();
         let then = Box::new(move |g: &mut Game, result: battle::NativeCommandModifierResult| {
             let units = &mut g.st.as_mut().unwrap().units;
             let (a, t) = (&units[actor], &units[target]);
@@ -241,6 +242,7 @@ impl Game {
             units[actor].set_map_pose(pose);
             let count = if id < 19 { result.word_steps.len() } else { result.pair_steps.len() };
             g.msg = format!("原始指令 {id}：影響 {count} 個目標");
+            g.award_native_command_modifier_experience(ActionExperienceSource::Ai, actor, &result, &exp_targets);
             let after = g.native_ai_action_after.take();
             g.finish_successful_unit_action(Some(actor), after);
             g.check_result();
@@ -291,6 +293,7 @@ impl Game {
             let pose = dir_toward(a.x, a.y, t.x, t.y);
             units[actor].set_map_pose(pose);
             g.msg = format!("原始指令 {id}：完成敵方 indexed 尾段 ({} targets)", result.results.len());
+            g.award_native_command2022_experience(ActionExperienceSource::Ai, actor, result);
             let after = g.native_ai_action_after.take();
             g.finish_successful_unit_action(Some(actor), after);
             g.check_result();

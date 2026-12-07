@@ -242,3 +242,28 @@
 `from_vec`（`From<Vec<T>>`），`= nil` → `nil()`。已知差異：經 `DerefMut` 加入元素再清空會回到 nil（Go 的 `append(nil, x)[:0]` 是非 nil），
 重製端沒有這種流程。只換了出現在存檔裡、Go 沒有 `omitempty` 的欄位；地圖 JSON 讀入端（`json:"spells"` 的兩個讀入結構）仍是 `Vec`，
 建構單位時照 Go 以 `appended` 轉換。測試字面值補 `.into()`（Go 的 `[]int{…}` 是非 nil）。
+
+## 指令經驗除以行動者等級（2026-12-07）
+
+補查 #316 時讀到原版 `0x18D8C` 的 `0x19029..0x19045`：玩家指令由 `0x1CFF0` 返回後，整次行動的經驗累計 `[0x53EC8]` 以有號除法除以行動者有效等級（記錄 `+0x21`，職業 `+0x20` 大於 8 時加 30，沒有上限）。2026-11-14 的凍結例外修正沒有讀這一段，Go 與 Rust 都把未除的累計發給施術者。Go 已凍結不修，Rust 依原版修正。證據見 `docs/data/ida/fd2_experience_controller_paths_20261207.json`。
+
+| 項目 | 內容 |
+|---|---|
+| 新增 | `native_command_caster_divisor`：除數；缺原始職業或等級不在 1..255 時回錯誤 |
+| 修改 | `State::award_native_player_action_experience` 改回傳 `Result`；累計改為等於這次的 delta（原版 `0x118EE`／`0x18DC4` 都清零），exp_cancel 之後先除再壓 99 |
+| 呼叫端 | `fd2-game` 的 `award_native_action_experience`（原名 `award_native_player_command_experience`，見下一節）遇錯寫 `load_err`、不發經驗 |
+| 與 Go 的差異 | 指令經驗比 Go 少，等於 Go 的值除以施術者有效等級；Go 黃金沒有涵蓋這個函式，`rules-int` 與 `rules-e` 不受影響 |
+| 測試 | 舊測試改用除過的數字，新增除數與「只除這次行動」兩項；`tools/rust_rules_test.sh` 658 項通過 |
+
+## 敵方施法／道具得經驗設定（2026-12-07，#315）
+
+使用者 2026-12-07 決定：Rust 加一個能力設定，讓敵方施法與道具得經驗，預設關。原版敵方指令在 `0x1546A`、敵方道具在 `0x21046`／`0x152FD` 把 `[0x53EC8]` 清零而不發放（證據同上一節），所以關閉時與原版相同。Go 已凍結，沒有這個設定。
+
+| 項目 | 內容 |
+|---|---|
+| 設定 | `BalanceOptions.enemy_action_experience`（`bool`，預設 `false`）；`is_original` 把它算進去；關的時候 JSON 不寫出，舊存檔與 null 讀成關。存檔側車的 Go 形狀序列化（`fd2-game` `save.rs` 的 `go_json_balance_options`）同樣只在打開時寫出 |
+| 規則 | `State::enemy_action_experience_enabled`；`State::award_native_enemy_action_experience` 只對 `camp == ENEMY` 且設定打開時呼叫 `award_native_player_action_experience`，之後累計清零；敵人有 `enemy_balance_base` 時把升級成長加進基準 |
+| 遊戲層 | `award_native_player_command_experience` 改名 `award_native_action_experience`，多一個參數 `ActionExperienceSource`（行動走的控制器）：`Player` 只發給 `+6 == 2` 的單位（行為不變），`Ai` 只在設定打開時發給敵方，AI 替 `+6 == 2` 單位行動時照原版不發。各家族經驗函式跟著多這個參數；敵方指令 0～12、13～16、17～19、20～22／26／27 的完成回呼傳 `Ai`。敵方道具由 `award_native_enemy_item_experience` 處理（回復型用 `0x211A4` 的 score，20／24／21 型逐目標走 `0x1C75E` → `0x1C81F`） |
+| 介面 | 能力設定「敵人強度」頁的開關 `BALANCE_ENEMY_EXP_TOGGLE`；切換後按「套用」生效，「恢復原版／預設」回到關 |
+| 與 Go 的差異 | Go 沒有這個欄位與介面；設定關閉時行為與 Go 相同 |
+| 測試 | 規則層：預設關、開啟時除數與 99 上限、非敵方與除數缺來源、升級寫回敵人基準、選項序列化；遊戲層：開關兩種、控制器分派、升級訊息、道具 score 與傷害寫入端、目標數不符失敗即關閉；介面：切換、套用、恢復 |

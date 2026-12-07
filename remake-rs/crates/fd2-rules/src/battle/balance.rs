@@ -19,6 +19,10 @@ pub struct BalanceOptions {
     pub skill_hit: BTreeMap<i64, BTreeMap<i64, i64>>,
     /// Go 標籤：`json:"enemy_percent"`
     pub enemy_percent: i64,
+    /// 敵方施法與道具得經驗（重製端擴充，使用者 2026-12-07 決定，#315）。原版不發，預設關；
+    /// 用法見 `State::award_native_enemy_action_experience`。Go 沒有這個欄位，關的時候不寫出。
+    #[serde(deserialize_with = "null_as_default", skip_serializing_if = "std::ops::Not::not")]
+    pub enemy_action_experience: bool,
 }
 
 /// Go：`balance.go:14`
@@ -78,6 +82,7 @@ impl BalanceOptions {
             && self.characters.is_empty()
             && self.skill_hit.is_empty()
             && self.enemy_percent == 100
+            && !self.enemy_action_experience
     }
 }
 

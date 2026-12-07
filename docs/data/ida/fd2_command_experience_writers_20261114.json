@@ -473,11 +473,13 @@
   }
  ],
  "not_resolved": [
-  "0x1F024／0x1F03C（函式 0x1ECC7，由 0x1E856 呼叫）以 mov 覆寫累計，語意未查。",
-  "AI 路徑：0x1546A 清零、0x1566A 發給 [0x53C4B]；AI 施法的累計在 Go 版沒有發放。",
-  "物品使用路徑（0x20C6F 呼叫的寫入端）的發放未接。",
   "IDA 資料 xref 不含間接定址的寫入；本清單不證明沒有其他寫入端。"
  ],
+ "resolved_by": {
+  "file": "docs/data/ida/fd2_experience_controller_paths_20261207.json",
+  "date": "2026-12-07",
+  "summary": "0x1ECC7 的 mov 覆寫是敵方簡略物理演出（byte_53AF9 非零）的單次揮擊，算式與 0x29F72 尾段相同；敵方指令 0x15311 在 0x1546A 丟棄累計、物品 0x20C6F 在 0x21046 清零，兩者都不發經驗；玩家指令另在 0x18D8C 的 0x19029..0x19045 除以行動者有效等級。"
+ },
  "functions": [
   {
    "function": "0x1c81f",

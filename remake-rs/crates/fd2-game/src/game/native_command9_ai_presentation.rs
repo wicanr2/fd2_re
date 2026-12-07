@@ -310,7 +310,7 @@ impl Game {
         }
         let then = Box::new(move |g: &mut Game, results: Vec<battle::NativeCommandDamageResult>| {
             let (mut hit, mut damage) = (0, 0);
-            for result in results {
+            for result in &results {
                 if result.native_command_damage.hit {
                     hit += 1;
                     damage += result.native_command_damage.damage;
@@ -322,6 +322,7 @@ impl Game {
             let pose = dir_toward(a.x, a.y, t.x, t.y);
             units[actor_index].set_map_pose(pose);
             g.msg = format!("原始指令 9：命中 {hit}，傷害 {damage}");
+            g.award_native_command_damage_experience(ActionExperienceSource::Ai, actor_index, &results);
             let after = g.native_ai_action_after.take();
             g.finish_successful_unit_action(Some(actor_index), after);
             g.check_result();

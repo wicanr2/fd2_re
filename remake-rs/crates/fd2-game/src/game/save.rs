@@ -96,6 +96,8 @@ pub(crate) mod go_json_balance_options {
         #[serde(skip_serializing_if = "BTreeMap::is_empty")]
         skill_hit: BTreeMap<String, BTreeMap<String, i64>>,
         enemy_percent: i64,
+        #[serde(skip_serializing_if = "std::ops::Not::not")]
+        enemy_action_experience: bool,
     }
 
     pub(crate) fn serialize<S: Serializer>(
@@ -115,6 +117,7 @@ pub(crate) mod go_json_balance_options {
                 .map(|(k, rows)| (k.to_string(), rows.iter().map(|(c, n)| (c.to_string(), *n)).collect()))
                 .collect(),
             enemy_percent: v.enemy_percent,
+            enemy_action_experience: v.enemy_action_experience,
         }
         .serialize(s)
     }

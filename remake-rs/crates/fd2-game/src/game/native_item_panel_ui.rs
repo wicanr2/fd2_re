@@ -791,7 +791,12 @@ impl Game {
                 (unit.native_record_byte5, unit.has_native_record_byte5) = (unit.native_record_byte5 | 0x80, true);
                 if command23 {
                     // 0x2218A 已把 10 × L 加進 [0x53EC8]；玩家路徑接著 0x11959／0x1196D 發放。
-                    g.award_native_player_command_experience(actor, Ok(relocation.accumulator_delta), &[slot]);
+                    g.award_native_action_experience(
+                        ActionExperienceSource::Player,
+                        actor,
+                        Ok(relocation.accumulator_delta),
+                        &[slot],
+                    );
                 }
                 g.finish_successful_unit_action(
                     Some(actor),

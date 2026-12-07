@@ -74,13 +74,14 @@ impl Game {
         self.ai_focus_cursor(origin.x, origin.y);
         let id = action.native_command_id;
         let then = Box::new(move |g: &mut Game, results: Vec<battle::NativeCommandDamageResult>| {
-            for result in results {
+            for result in &results {
                 g.award_death_reward(result.target, Some(actor));
             }
             let units = &mut g.st.as_mut().expect("指令 10～12 結算保留戰場").units;
             let pose = dir_toward(units[actor].x, units[actor].y, units[target].x, units[target].y);
             units[actor].set_map_pose(pose);
             g.msg = format!("原始指令 {id}：完成敵方 indexed 演出");
+            g.award_native_command_damage_experience(ActionExperienceSource::Ai, actor, &results);
             let after = g.native_ai_action_after.take();
             g.finish_successful_unit_action(Some(actor), after);
             g.check_result();

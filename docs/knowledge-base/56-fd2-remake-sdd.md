@@ -8041,6 +8041,23 @@ phase、目前 segment、來源交易總數與 ready；另輸出是否正在呈�
   升級。守方 HP 歸零就結束揮擊迴圈（`0x29B4C`）。重製端
   `NativePhysicalAttackResult.CounterExpGained／CounterLevelUps`、
   `nativeLastStrikeExperience`；99 上限只在玩家路徑 `0x11959`。
+- **玩家指令經驗除以行動者等級（已證實，2026-12-07）。** 指令效果寫入端累加
+  `[0x53EC8]` 之後，`0x18D8C` 在 `0x19029..0x19045` 以 idiv 除以行動者記錄 `+0x21`
+  （職業 `+0x20` 大於 8 時加 30，沒有上限），再由 `0x11959` 壓 99、`0x1196D` 發放。
+  物品（`0x21046`／`0x1906B`／`0x152FD`）與敵方指令（`0x1546A`）只清零、不發經驗。
+  Rust 為 `native_command_caster_divisor` 與 `award_native_player_action_experience`，
+  缺原始職業或等級時失敗即關閉；凍結 Go 版沒有除。證據見
+  [`fd2_experience_controller_paths_20261207.json`](../data/ida/fd2_experience_controller_paths_20261207.json)。
+- **敵方施法／道具得經驗（重製端擴充，Rust，預設關，2026-12-07 使用者決定，#315）。**
+  原版丟棄敵方指令與道具的累加量，Rust 預設照做。能力設定「敵人強度」頁打開開關後，
+  敵方指令 0～22、26、27 與敵方道具把同一筆寫入端累加量照上一條的玩家規則發給施術的
+  敵人，升級時排入升級訊息；敵人強度不是 100% 時，升級成長也加進敵人基準數值。設定存在
+  `BalanceOptions.enemy_action_experience`，關的時候不寫出，舊存檔讀進來是關。依原版
+  寫入端算式，攻擊法術與傷害道具只在守方 `+7 >= 0x44` 時累加，敵人打我方通常是 0；
+  經驗主要來自回復、狀態變更與指令 20～22、26、27 的寫入端。Rust 為
+  `State::award_native_enemy_action_experience` 與 `fd2-game` 的
+  `award_native_action_experience`／`award_native_enemy_item_experience`；發放入口以
+  `ActionExperienceSource` 區分控制器，AI 替 `+6 == 2` 的單位行動時照原版不發。
 - **升級成長擲原版 RNG（`0x1E529`，已證實）。** 每欄 `min + 0x4E893 % (max−min)`，
   範圍為零不擲；順序 AP、DP、DX、MaxHP、MaxMP。`AwardExpNative` 取代 Go RNG；
   五行訊息之間的等待依時序消耗 6–19 步亂數，對拍以 `0x1E54A` 收據逐次對齊

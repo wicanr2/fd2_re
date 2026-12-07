@@ -1,7 +1,8 @@
 //! Go 來源：`remake/internal/battle/native_command_experience.go`（246 行，2026-11-14 凍結例外修正）。
 //!
-//! 玩家指令的經驗累計：原版每個效果寫入端直接累加 `[0x53EC8]`，玩家控制器 `0x117E7` 在行動結束後
-//! 統一發放（`0x118EE` 清零、`0x11943` 執行行動、`0x11959` 壓到 99、`0x1196D` 呼叫 `0x1E292`）。
+//! 玩家指令的經驗累計：原版每個效果寫入端直接累加 `[0x53EC8]`，指令返回後 `0x18D8C` 除以行動者的有效
+//! 等級（`0x19029..0x19045`），玩家控制器 `0x117E7` 再統一發放（`0x118EE` 清零、`0x11943` 執行行動、
+//! `0x11959` 壓到 99、`0x1196D` 呼叫 `0x1E292`）。
 //! 寫入端清單由 IDA 9.4 對 FD2.EXE（SHA-256 222b7d06…）的資料 xref 取得
 //! （`tools/ida_export_data_writers.py`、`tools/ida_export_function_listing.py`）。
 //!
@@ -208,12 +209,32 @@ pub fn native_compound_command35_experience(units: &[Unit], result: &NativeCompo
     Ok(total)
 }
 
+/// `0x19029..0x19045` 的除數：玩家指令（`[0x53C57]==1`）由 `0x1CFF0` 返回後，`0x18D8C` 把整次行動的
+/// `[0x53EC8]` 以有號除法除以行動者的有效等級。`esi` 在 `0x18EB1` 設成行動者記錄，等級是記錄 +0x21，
+/// 職業 +0x20 大於 8 時加 30。這裡的 +30 沒有上限，和各寫入端「9..24 才加」的 [`native_experience_level`]
+/// 不同。行動者缺原始職業或等級不在 1..255 時失敗即關閉，不猜除數。
+pub fn native_command_caster_divisor(actor: &Unit) -> Result<i64> {
+    if !actor.has_native_record_class || actor.lv < 1 || actor.lv > 255 {
+        return Err(battle_err!("native command EXP: caster level source unavailable"));
+    }
+    let mut level = actor.lv;
+    if actor.native_record_class > 8 {
+        level += 30;
+    }
+    Ok(level)
+}
+
 impl State {
-    /// 玩家路徑的行動收尾：把這次行動的 delta 加進 `[0x53EC8]`；擊倒的單位帶無條件 exp_cancel 時整筆
-    /// 清零（`0x34B48`），超過 99 壓到 99（`0x11959`），再 `0x1E292` 發給行動者；有收下才清零
-    /// （`0x1E51A`）。`targets` 只用來查 exp_cancel。
+    /// 玩家指令的行動收尾。`0x118EE` 選到單位、`0x18DC4` 行動開始都把 `[0x53EC8]` 清零，所以累計只含這次
+    /// 行動的 delta；擊倒的單位帶無條件 exp_cancel 時整筆清零（`0x34B48`），再除以行動者的有效等級
+    /// （`0x19029..0x19045`，見 [`native_command_caster_divisor`]），超過 99 壓到 99（`0x11959`），最後
+    /// `0x1E292` 發給行動者；有收下才清零（`0x1E51A`）。`targets` 只用來查 exp_cancel。
     ///
-    /// Go：`native_command_experience.go:230`，`func (s *State) AwardNativePlayerActionExperience(actor *Unit, delta int, rngState uint16, targets ...*Unit) (int, []LevelUpEvent, uint16)`
+    /// 物品不走這裡：`0x20C6F` 收尾 `0x21046` 與 `0x18D8C` 的 `0x1906B` 都把累計清零，物品沒有經驗。
+    ///
+    /// Go：`native_command_experience.go:230`，`func (s *State) AwardNativePlayerActionExperience(actor *Unit, delta int, rngState uint16, targets ...*Unit) (int, []LevelUpEvent, uint16)`。
+    /// Go 版（凍結）沿用前一次的累計、也沒有除以行動者等級；Rust 依原版 `0x18D8C` 修正，並因除數缺來源時要
+    /// 失敗即關閉而改回傳 `Result`。
     /// 所有權：`actor` 與 `targets` 是 `self.units` 的索引；Go 的 nil actor 在 Rust 是 `None`。
     pub fn award_native_player_action_experience(
         &mut self,
@@ -221,14 +242,17 @@ impl State {
         delta: i64,
         rng_state: u16,
         targets: &[UnitIdx],
-    ) -> (i64, Vec<LevelUpEvent>, u16) {
-        if actor.is_none() {
-            return (0, Vec::new(), rng_state);
-        }
-        self.native_experience_accumulator += delta;
+    ) -> Result<(i64, Vec<LevelUpEvent>, u16)> {
+        let Some(actor_idx) = actor else {
+            return Ok((0, Vec::new(), rng_state));
+        };
+        let divisor = native_command_caster_divisor(&self.units[actor_idx])?;
+        self.native_experience_accumulator = delta;
         if self.kill_cancels_exp(targets) {
             self.native_experience_accumulator = 0;
         }
+        // idiv 向零截斷；累計不會是負數。
+        self.native_experience_accumulator /= divisor;
         if self.native_experience_accumulator > 99 {
             self.native_experience_accumulator = 99;
         }
@@ -236,7 +260,48 @@ impl State {
         if got > 0 {
             self.native_experience_accumulator = 0;
         }
-        (got, ups, next)
+        Ok((got, ups, next))
+    }
+
+    /// 能力設定的「敵方施法／道具得經驗」是否打開；沒有能力設定時是關（原版）。
+    pub fn enemy_action_experience_enabled(&self) -> bool {
+        self.balance.as_ref().is_some_and(|balance| balance.enemy_action_experience)
+    }
+
+    /// 重製端擴充（使用者 2026-12-07 決定，#315），Go 沒有對應。原版敵方指令在 `0x1546A`、敵方道具在
+    /// `0x20C6F` 的 `0x21046` 與 `0x15055` 的 `0x152FD` 把 `[0x53EC8]` 清零，不呼叫 `0x1E292`；設定打開時，
+    /// 改把同一筆寫入端累加量照 [`Self::award_native_player_action_experience`] 的規則（exp_cancel、除以
+    /// 施術者有效等級、壓 99、`0x1E292`）發給施術的敵人。
+    ///
+    /// 設定關閉或施術者不是敵方時不發、也不動累計器，結果與原版相同。發放後累計器清零，和原版敵方路徑
+    /// 收尾的狀態一致。敵人強度不是 100% 時，升級成長同時加進 `enemy_balance_base`，之後改倍率不會吃掉
+    /// 這次升級。
+    pub fn award_native_enemy_action_experience(
+        &mut self,
+        actor: Option<UnitIdx>,
+        delta: i64,
+        rng_state: u16,
+        targets: &[UnitIdx],
+    ) -> Result<(i64, Vec<LevelUpEvent>, u16)> {
+        let Some(actor_idx) = actor else {
+            return Ok((0, Vec::new(), rng_state));
+        };
+        if !self.enemy_action_experience_enabled() || self.units[actor_idx].camp != ENEMY {
+            return Ok((0, Vec::new(), rng_state));
+        }
+        let award = self.award_native_player_action_experience(actor, delta, rng_state, targets);
+        self.native_experience_accumulator = 0;
+        let (got, ups, next) = award?;
+        if let Some(base) = self.units[actor_idx].enemy_balance_base.as_mut() {
+            for up in &ups {
+                base.hp += up.hp_gain;
+                base.mp += up.mp_gain;
+                base.ap += up.ap_gain;
+                base.dp += up.dp_gain;
+                base.dx += up.dx_gain;
+            }
+        }
+        Ok((got, ups, next))
     }
 }
 

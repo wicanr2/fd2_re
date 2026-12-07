@@ -6260,6 +6260,36 @@
         ],
         "pattern": "skipToMenu\\(\"重新載入後標題選單\", timeoutSec, KEYS\\.Escape\\)"
       }
+    },
+    {
+      "id": "accumulator-trace-every-xref",
+      "area": "逆向證據",
+      "date": "2026-12-07",
+      "rule": "追累計值（例如經驗 [0x53EC8]）從寫入端到發放端時，資料 xref 清單上的每一筆讀寫都要讀過，包括同一函式裡「讀出、運算、寫回」的那一對。只看累加端與最後的發放端，會漏掉中途的除法或清零。",
+      "why": "2026-11-14 的指令經驗修正列出了 0x18D8C 在 0x19039 讀、0x19045 寫回 [0x53EC8]，但沒有讀那幾行；那是指令收尾除以行動者有效等級。Go 與 Rust 因此把未除的經驗發給施術者，2026-12-07 補查 #316 時才發現。",
+      "evidence": "docs/data/ida/fd2_experience_controller_paths_20261207.json",
+      "guard": {
+        "kind": "present",
+        "paths": [
+          "remake-rs/crates/fd2-rules/src/battle/native_command_experience.rs"
+        ],
+        "pattern": "fn native_command_caster_divisor"
+      }
+    },
+    {
+      "id": "rust-parity-replay-compiles-live-source",
+      "area": "工具鏈",
+      "date": "2026-12-07",
+      "rule": "tools/rust_parity_all.sh 每一章都以即時掛載的 remake-rs 重新跑 cargo test，重播期間改 Rust 原始碼會讓後面的章節編進新程式碼。重播開始後不要改 remake-rs；要並行開發就在另一個 git worktree 改，或等重播跑完。收據要對應單一版本的程式碼。",
+      "why": "2026-12-07 跑指令經驗除數的 30 章重播時，第 7 章跑完後開始改 #315 的規則層，第 8 章起編進了新欄位與新函式，這份收據只好作廢、等兩項都完成後重跑。",
+      "evidence": "tools/rust_parity_chapter.sh",
+      "guard": {
+        "kind": "present",
+        "paths": [
+          "tools/rust_parity_chapter.sh"
+        ],
+        "pattern": "remake-rs,target=/src"
+      }
     }
   ]
 }

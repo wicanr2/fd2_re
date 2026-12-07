@@ -460,6 +460,7 @@ pub(crate) use native_church_status_ui::*;
 pub(crate) use native_church_ui::*;
 pub(crate) use native_class_ui::*;
 pub(crate) use native_class_ui_lifecycle::*;
+pub(crate) use native_command_experience::*;
 pub(crate) use native_command_heal_presentation::*;
 pub(crate) use native_command_locale::*;
 pub(crate) use native_command_modifier_presentation::*;

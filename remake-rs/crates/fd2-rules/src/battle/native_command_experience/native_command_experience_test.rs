@@ -250,20 +250,22 @@ fn test_award_native_player_action_experience_follows_117e7() {
         has_native_record_byte5: true,
         native_record_byte6: 2,
         has_native_record_byte6: true,
+        native_record_class: 3,
+        has_native_record_class: true,
         ..Default::default()
     };
-    // 0x11959：超過 99 壓到 99；收下後 0x1E51A 清零。
+    // 0x19029..0x19045 先除以行動者等級，0x11959 再把超過 99 的壓到 99；收下後 0x1E51A 清零。
     let mut st = State { units: vec![player(5)], ..Default::default() };
-    let (got, _, _) = st.award_native_player_action_experience(Some(0), 150, 1, &[]);
+    let (got, _, _) = st.award_native_player_action_experience(Some(0), 600, 1, &[]).unwrap();
     assert!(
         got == 99 && st.units[0].exp == 99.0 && st.native_experience_accumulator == 0,
         "壓 99：收下 {got} exp {} 累計 {}",
         st.units[0].exp,
         st.native_experience_accumulator
     );
-    // 0x1E2F2：滿級整段返回，不清累計。
+    // 0x1E2F2：滿級整段返回，不清累計（留下的是除過的值）。
     let mut st = State { units: vec![player(40)], ..Default::default() };
-    let (got, _, _) = st.award_native_player_action_experience(Some(0), 30, 1, &[]);
+    let (got, _, _) = st.award_native_player_action_experience(Some(0), 1200, 1, &[]).unwrap();
     assert!(
         got == 0 && st.units[0].exp == 0.0 && st.native_experience_accumulator == 30,
         "滿級：收下 {got} exp {} 累計 {}",
@@ -278,15 +280,173 @@ fn test_award_native_player_action_experience_follows_117e7() {
         native_death_exp_cancel: Some(Callback::new(cancel)),
         ..Default::default()
     };
-    let (got, _, _) = st.award_native_player_action_experience(Some(0), 40, 1, &[1]);
+    let (got, _, _) = st.award_native_player_action_experience(Some(0), 40, 1, &[1]).unwrap();
     assert!(
         got == 0 && st.units[0].exp == 0.0 && st.native_experience_accumulator == 0,
         "exp_cancel：收下 {got} exp {} 累計 {}",
         st.units[0].exp,
         st.native_experience_accumulator
     );
-    // 存活的同一單位不觸發取消。
+    // 存活的同一單位不觸發取消；40 / 等級 5 = 8。
     st.units[1].hp = 5;
-    let (got, _, _) = st.award_native_player_action_experience(Some(0), 40, 1, &[1]);
-    assert_eq!(got, 40, "目標存活時收下");
+    let (got, _, _) = st.award_native_player_action_experience(Some(0), 40, 1, &[1]).unwrap();
+    assert_eq!(got, 8, "目標存活時收下");
+}
+
+#[test]
+fn test_native_command_caster_divisor_follows_18d8c() {
+    let caster = |lv: i64, class: u8| Unit {
+        lv,
+        native_record_class: class,
+        has_native_record_class: true,
+        ..Default::default()
+    };
+    // 0x19031：職業 +0x20 <= 8 用原等級，> 8 加 30；沒有 9..24 的上限。
+    assert_eq!(native_command_caster_divisor(&caster(7, 8)).unwrap(), 7);
+    assert_eq!(native_command_caster_divisor(&caster(7, 9)).unwrap(), 37);
+    assert_eq!(native_command_caster_divisor(&caster(7, 24)).unwrap(), 37);
+    assert_eq!(native_command_caster_divisor(&caster(7, 25)).unwrap(), 37, "寫入端 25 起不加 30，除數仍加");
+    // 缺原始職業或等級越界時失敗即關閉。
+    let no_class = Unit { lv: 7, ..Default::default() };
+    assert!(native_command_caster_divisor(&no_class).is_err());
+    assert!(native_command_caster_divisor(&caster(0, 3)).is_err());
+    assert!(native_command_caster_divisor(&caster(256, 3)).is_err());
+}
+
+#[test]
+fn test_award_native_player_action_experience_divides_this_action_only() {
+    let player = Unit {
+        camp: OWN,
+        lv: 6,
+        hp: 50,
+        max_hp: 50,
+        battle_fig: 4,
+        has_battle_fig: true,
+        native_record_byte5: 0,
+        has_native_record_byte5: true,
+        native_record_byte6: 2,
+        has_native_record_byte6: true,
+        native_record_class: 10,
+        has_native_record_class: true,
+        ..Default::default()
+    };
+    // 前一段（例如敵方回合滿級守方沒收下）留下的累計不算進這次：0x118EE／0x18DC4 先清零。
+    let mut st = State { units: vec![player.clone()], native_experience_accumulator: 70, ..Default::default() };
+    // 有效等級 6 + 30 = 36；400 / 36 = 11（向零截斷）。
+    let (got, _, _) = st.award_native_player_action_experience(Some(0), 400, 1, &[]).unwrap();
+    assert_eq!(got, 11, "只除這次行動");
+    // 除數缺來源時不發經驗、不動累計。
+    let mut broken = player;
+    broken.has_native_record_class = false;
+    let mut st = State { units: vec![broken], native_experience_accumulator: 70, ..Default::default() };
+    assert!(st.award_native_player_action_experience(Some(0), 400, 1, &[]).is_err());
+    assert_eq!((st.units[0].exp, st.native_experience_accumulator), (0.0, 70));
+}
+
+fn enemy_caster() -> Unit {
+    Unit {
+        camp: ENEMY,
+        lv: 6,
+        hp: 50,
+        max_hp: 50,
+        battle_fig: 4,
+        has_battle_fig: true,
+        native_record_byte5: 0,
+        has_native_record_byte5: true,
+        native_record_byte6: 0,
+        has_native_record_byte6: true,
+        native_record_class: 10,
+        has_native_record_class: true,
+        ..Default::default()
+    }
+}
+
+fn enemy_experience_on() -> Option<BalanceOptions> {
+    Some(BalanceOptions { enemy_action_experience: true, ..new_balance_options() })
+}
+
+#[test]
+fn test_enemy_action_experience_off_keeps_original_discard() {
+    // 預設（沒有能力設定）與設定存在但沒打開，都照原版不發、不動累計。
+    for balance in [None, Some(new_balance_options())] {
+        let mut st =
+            State { balance, units: vec![enemy_caster()], native_experience_accumulator: 70, ..Default::default() };
+        assert!(!st.enemy_action_experience_enabled());
+        let (got, ups, next) = st.award_native_enemy_action_experience(Some(0), 400, 1, &[]).unwrap();
+        assert_eq!((got, ups.len(), next), (0, 0, 1));
+        assert_eq!((st.units[0].exp, st.native_experience_accumulator), (0.0, 70));
+    }
+}
+
+#[test]
+fn test_enemy_action_experience_on_divides_by_caster_and_clears() {
+    let mut st = State {
+        balance: enemy_experience_on(),
+        units: vec![enemy_caster()],
+        native_experience_accumulator: 70,
+        ..Default::default()
+    };
+    // 有效等級 6 + 30 = 36；400 / 36 = 11。
+    let (got, _, _) = st.award_native_enemy_action_experience(Some(0), 400, 1, &[]).unwrap();
+    assert_eq!((got, st.units[0].exp, st.native_experience_accumulator), (11, 11.0, 0));
+    // 壓 99。
+    let mut st = State { balance: enemy_experience_on(), units: vec![enemy_caster()], ..Default::default() };
+    let (got, _, _) = st.award_native_enemy_action_experience(Some(0), 36 * 500, 1, &[]).unwrap();
+    assert_eq!(got, 99);
+    // 我方單位不走這條，即使設定打開。
+    let mut own = enemy_caster();
+    own.camp = OWN;
+    let mut st = State {
+        balance: enemy_experience_on(),
+        units: vec![own],
+        native_experience_accumulator: 70,
+        ..Default::default()
+    };
+    assert_eq!(st.award_native_enemy_action_experience(Some(0), 400, 1, &[]).unwrap().0, 0);
+    assert_eq!(st.native_experience_accumulator, 70);
+    // 除數缺來源：失敗即關閉，不發經驗；累計照原版敵方收尾清零。
+    let mut broken = enemy_caster();
+    broken.has_native_record_class = false;
+    let mut st = State {
+        balance: enemy_experience_on(),
+        units: vec![broken],
+        native_experience_accumulator: 70,
+        ..Default::default()
+    };
+    assert!(st.award_native_enemy_action_experience(Some(0), 400, 1, &[]).is_err());
+    assert_eq!((st.units[0].exp, st.native_experience_accumulator), (0.0, 0));
+}
+
+#[test]
+fn test_enemy_action_experience_level_up_updates_strength_baseline() {
+    let fixed = |n| StatRange { min: n, max: n, native: true, fixed: true };
+    let row = GrowthRow { ap: fixed(2), dp: fixed(3), dx: fixed(1), hp: fixed(5), mp: fixed(4), balance_rates: None };
+    let mut caster = enemy_caster();
+    caster.exp = 95.0;
+    caster.enemy_balance_base = Some(BalanceStats { hp: 50, mp: 10, ap: 20, dp: 15, dx: 7 });
+    caster.enemy_balance_percent = 150;
+    let mut st = State {
+        balance: enemy_experience_on(),
+        native_growth_rows: Some(BTreeMap::from([(4, row)])),
+        units: vec![caster],
+        ..Default::default()
+    };
+    let (got, ups, _) = st.award_native_enemy_action_experience(Some(0), 400, 1, &[]).unwrap();
+    assert_eq!((got, ups.len(), st.units[0].lv), (11, 1, 7));
+    assert_eq!(st.units[0].enemy_balance_base, Some(BalanceStats { hp: 55, mp: 14, ap: 22, dp: 18, dx: 8 }));
+}
+
+#[test]
+fn test_enemy_action_experience_option_defaults_off() {
+    let original = new_balance_options();
+    assert!(original.is_original() && !original.enemy_action_experience);
+    let on = BalanceOptions { enemy_action_experience: true, ..new_balance_options() };
+    assert!(!on.is_original(), "打開就不是原版");
+    // 關的時候不寫出（舊存檔與 Go 讀得到同一份 JSON）；舊存檔沒有這欄、或寫 null，讀進來都是關。
+    assert!(!serde_json::to_string(&original).unwrap().contains("enemy_action_experience"));
+    assert!(serde_json::to_string(&on).unwrap().contains("\"enemy_action_experience\":true"));
+    for raw in [r#"{"growth":{"HP":100},"enemy_percent":100}"#, r#"{"enemy_action_experience":null}"#] {
+        let back: BalanceOptions = serde_json::from_str(raw).unwrap();
+        assert!(!back.enemy_action_experience);
+    }
 }

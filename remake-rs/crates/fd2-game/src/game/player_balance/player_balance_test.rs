@@ -128,3 +128,19 @@ fn balance_current_stats_write_field_unit_and_roster() {
     assert_eq!((roster.max_hp, roster.hp), (31, 20), "{}", g.balance_ui.message);
     assert!(g.balance.is_none(), "只改能力不產生倍率設定");
 }
+
+/// 重製端新增（#315），Go 沒有對應：「敵方施法與道具得經驗」預設關；切換後要按套用才生效，恢復原版回到關。
+#[test]
+fn balance_enemy_action_experience_toggle() {
+    let mut g = editor_game();
+    g.balance_point((62 + 3 * 130 + 5, 80));
+    assert!(!g.balance_ui.draft.as_ref().unwrap().enemy_action_experience);
+    g.balance_point((500, 240));
+    assert!(g.balance_ui.draft.as_ref().unwrap().enemy_action_experience);
+    assert!(g.balance.is_none(), "還沒套用");
+    g.balance_point((500, 330));
+    assert_eq!(g.balance.as_ref().map(|b| (b.enemy_action_experience, b.enemy_percent)), Some((true, 100)));
+    g.balance_point((100, 330));
+    assert!(g.balance.is_none(), "恢復原版後應清成 None");
+    assert!(!g.balance_ui.draft.as_ref().unwrap().enemy_action_experience);
+}

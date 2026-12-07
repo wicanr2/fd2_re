@@ -34,8 +34,15 @@ impl Game {
         self.ai_focus_cursor(x, y);
         self.ai_focus_cursor(plan.native_action_destination.x, plan.native_action_destination.y);
         let item = plan.native_item_id;
+        // 原版 0x21046／0x152FD 丟棄；只有「敵方施法／道具得經驗」打開時才發（#315）。
+        let exp = NativeEnemyItemExperience {
+            targets: transaction.targets.clone(),
+            restore_score: transaction.restore.as_ref().map(|restore| restore.score),
+            damage: transaction.damage.clone(),
+        };
         let after = Box::new(move |game: &mut Game| {
             game.msg = format!("使用道具 {item:02X}h");
+            game.award_native_enemy_item_experience(actor, &exp);
             let after = game.native_ai_action_after.take();
             game.finish_successful_unit_action(Some(actor), after);
             game.check_result();
