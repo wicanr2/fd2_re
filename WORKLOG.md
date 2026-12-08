@@ -6570,3 +6570,9 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 - 驗證：`cargo test -p fd2-game` 1210 項通過，fmt、clippy 乾淨。30 章 Rust 重播 `work/rust-parity-all-story` 全數通過，逐章檢查點數與存檔 sha256 和 `work/rust-parity-all-unitwin` 相同。沒有原版畫面對拍。
 - #41：使用者 2026-12-08 定案依靜態證據（IDA 指令與閉包）、Rust 單元測試與 30 章重播關閉，56 §#40 記明各點沒有原版 eip-trace 逐點取樣。
 - 同日開 #338（Rust 戰場缺道具子環 `0x1BBDC`：交付／交換、`0x1BFFE`、丟棄）與 #339（指令 23 選目的地時範圍模式，原版 `0x1D188` 寫 record[+4]+2，Rust 固定 1），使用者同意以缺陷條目追蹤。
+
+## 2026-12-08 指令 23 選目的地時的範圍模式（#339）
+
+- 原版：`0x1D188` 寫 `[0x51A83]=record[+4]+2`，選目標、算效果名單、選目的地連著跑，`0x115B6`／`0x14818`／`0x4DBFC` 的閉包都沒有寫入端，目的地確認後 `0x1D25F` 才寫 0。指令 23 記錄 `00 00 00 03 00 14 03`，目的地階段是 2。`0x4DBFC` 在 `0x1D221` 清欄位。模式 6 的 Enter 不讀 `[0x51A83]`；可見差別是 `0x122DC` 在游標格畫描述子 1（Rust 原本畫描述子 0）。
+- Rust：`begin_native_command23_destination` 改用記錄值。道具傳送照 `0x1BD6C` 維持 1。Go 凍結，不改。
+- 測試：`test_native_command23_formal_confirm_cancel_and_full_presentation` 加斷言範圍模式 2、欄位全 0xFF；改回 1 時失敗。

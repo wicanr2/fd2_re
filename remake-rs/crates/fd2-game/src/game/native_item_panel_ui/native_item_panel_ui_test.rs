@@ -182,6 +182,10 @@ fn test_native_command23_formal_confirm_cancel_and_full_presentation() {
         "spell23 did not enter its independent destination stage: {}",
         g.msg
     );
+    // Rust 補充：0x1D188 的 [0x51A83]=record[+4]+2 留到目的地選擇器；0x1D221 的 0x4DBFC 清欄位。
+    let st = g.st.as_ref().unwrap();
+    assert_eq!(st.native_map_range_mode, 2, "0x1D188 selector");
+    assert!(st.native_tile_blit_modes.iter().all(|&b| b == 0xff), "0x1D221 0x4DBFC");
     assert!(
         g.cancel_native_item_target_modal() && g.native_command_open && !g.item_open && !g.native_command23_relocating,
         "spell23 destination cancel did not return to command grid"

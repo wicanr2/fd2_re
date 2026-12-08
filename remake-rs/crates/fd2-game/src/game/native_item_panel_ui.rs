@@ -638,7 +638,11 @@ impl Game {
             return Err(game_err!("native command23 target/terrain unavailable"));
         }
         let rows = battle::load_native_movement_cost_rows(&asset_path("assets/data/native_movement_cost_rows.json"))?;
-        if !self.reset_native_target_field() || !self.st.as_mut().unwrap().materialize_native_map_range_mode(1) {
+        // 0x1D188 寫的 [0x51A83]=record[+4]+2 一直留到 0x1D238 的目的地選擇器（中間沒有寫入端），0x1D221 的
+        // 0x4DBFC 清欄位。道具傳送在 0x1BD6C 寫 1，不走這裡。
+        let selector =
+            battle::native_map_overlay_selector_from_record_byte(st.native_command_book[23].effect_mode as u8);
+        if !self.reset_native_target_field() || !self.st.as_mut().unwrap().materialize_native_map_range_mode(selector) {
             return Err(game_err!("native command23 destination field unavailable"));
         }
         (self.native_movement_cost_rows, self.native_item_relocation_unit) = (rows, target as i64);

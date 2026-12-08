@@ -10849,3 +10849,22 @@ HD 事件幀沿用穩定世界的幾何：
 - 單元測試 `battle_story_speaker_focus_defers_hud_to_dialogue_close`：13×8 地圖、鏡頭不動，可見游標 (5,6)、雙閘門 1、anchor 1，說話者在 (1,6)。聚焦時範圍模式是 0，走完可見游標 (1,6)、範圍模式寫回 1、anchor 仍是 1；收框後 anchor 是 `0xF2`。拿掉設 0 或拿掉收框評估時測試各失敗一次。
 - 30 章 Rust 重播全數通過。
 - 說話者聚焦途中的畫面（例如開框背景上的 HUD）沒有原版同狀態收據。
+
+## 2026-12-08 指令 23 選目的地時的範圍模式
+
+原版（指令 `RE-CLOSED`；[證據](../data/ida/fd2_player_target_focus_20261208.json) 的 `1d188-command23-destination-selector`，#339）：
+
+- `0x1CFF0` 在 `0x1D188` 寫 `[0x51A83]=record[+4]+2`，之後選目標（`0x1D1DA`）、算效果名單（`0x1D211`）、選目的地（`0x1D238`）連著跑，中間沒有改寫；目的地確認後 `0x1D25F` 才寫 0。`0x115B6`、`0x14818`、`0x4DBFC` 的閉包都沒有寫入端。
+- 指令 23 的記錄是 `00 00 00 03 00 14 03`，所以目的地階段 `[0x51A83]=2`。範圍欄位在 `0x1D221` 被 `0x4DBFC` 清回 0xFF。
+- 模式 6 的 Enter 判定不讀 `[0x51A83]`；逐步重繪只看它是否非 0。可見差別只有 `0x122DC` 在游標格畫的標記：1 畫描述子 0，2 畫描述子 1。
+- 道具傳送（type 0x17）在 `0x1BD6C` 寫 1，目的地階段是 1，不在本節範圍。
+
+重製端（Rust）：
+
+- `begin_native_command23_destination` 清欄位後把範圍模式設成記錄的 `native_map_overlay_selector_from_record_byte(effect_mode)`，即 2，原本是固定 1。
+- 道具傳送照舊是 1。Go 凍結，不改。
+
+驗收（`RUNTIME-E1`）：
+
+- `test_native_command23_formal_confirm_cancel_and_full_presentation` 進目的地階段時斷言範圍模式是 2、欄位全是 0xFF。
+- 30 章 Rust 重播全數通過。沒有原版同狀態畫面對拍。
