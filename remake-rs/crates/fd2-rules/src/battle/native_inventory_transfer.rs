@@ -218,5 +218,53 @@ pub fn remove_native_compact_inventory(u: Option<&mut Unit>, compact_index: i64)
     Ok(())
 }
 
+/// ExchangeNativeInventoryItems 對應 0x1BBDC 交付分支在對象八格已滿時的互換（0x1BF66..0x1BF9F）：
+/// 0x1B8E7(對象, 對象格)、0x1BB8C(對象, 行動者的物品)、0x1B8E7(行動者, 行動者格)、0x1BB8C(行動者, 對象的物品)。
+/// 0x1BB8C 寫未裝備的格子；兩個單位都要有原版八格，任何一步失敗時兩邊都還原。
+///
+/// R8 新增，沒有 Go 對應。證據見 docs/data/ida/fd2_battle_item_subring_20261208.json 的 `1bbdc-case1-give`。
+/// 所有權：`actor`、`target` 是 `units` 的索引，兩者不可相同。
+pub fn exchange_native_inventory_items(
+    units: &mut [Unit],
+    actor: UnitIdx,
+    actor_index: i64,
+    target: UnitIdx,
+    target_index: i64,
+) -> Result<()> {
+    if actor == target || actor >= units.len() || target >= units.len() {
+        return Err(battle_err!("native inventory exchange: invalid units"));
+    }
+    for unit in [actor, target] {
+        if units[unit].inventory_slots.len() as i64 != NATIVE_INVENTORY_CELLS
+            || units[unit].native_inventory_flags.len() as i64 != NATIVE_INVENTORY_CELLS
+        {
+            return Err(battle_err!("native inventory exchange: missing eight-cell provenance"));
+        }
+        validate_native_inventory_projection(Some(&units[unit]))?;
+    }
+    let index_ok = |unit: &Unit, index: i64| index >= 0 && index < unit.inventory.len() as i64;
+    if !index_ok(&units[actor], actor_index) || !index_ok(&units[target], target_index) {
+        return Err(battle_err!("native inventory exchange: slot out of bounds"));
+    }
+    let (actor_item, target_item) =
+        (units[actor].inventory[actor_index as usize], units[target].inventory[target_index as usize]);
+    let snapshot = |u: &Unit| {
+        (u.inventory.clone(), u.equipped.clone(), u.inventory_slots.clone(), u.native_inventory_flags.clone())
+    };
+    let (actor_before, target_before) = (snapshot(&units[actor]), snapshot(&units[target]));
+    let ok = remove_native_compact_inventory_inner(Some(&mut units[target]), target_index)
+        && units[target].add_inventory_item(actor_item, false)
+        && remove_native_compact_inventory_inner(Some(&mut units[actor]), actor_index)
+        && units[actor].add_inventory_item(target_item, false);
+    if !ok {
+        let a = &mut units[actor];
+        (a.inventory, a.equipped, a.inventory_slots, a.native_inventory_flags) = actor_before;
+        let t = &mut units[target];
+        (t.inventory, t.equipped, t.inventory_slots, t.native_inventory_flags) = target_before;
+        return Err(battle_err!("native inventory exchange: mutation failed"));
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod native_inventory_transfer_test;

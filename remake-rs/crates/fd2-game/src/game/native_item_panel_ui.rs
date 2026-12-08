@@ -337,8 +337,8 @@ impl Game {
                 return true;
             }
             self.item_open = false;
-            self.begin_action_overlay_open(self.ring_sel);
             self.clear_native_item_panel();
+            self.after_native_item_panel_closed();
             return true;
         }
         if self.item_anim_step < 11 {
@@ -352,7 +352,7 @@ impl Game {
     pub(crate) fn begin_native_item_panel_close(&mut self) {
         if self.native_item_panel.is_none() {
             self.item_open = false;
-            self.begin_action_overlay_open(self.ring_sel);
+            self.after_native_item_panel_closed();
             return;
         }
         (self.item_closing, self.item_anim_step) = (true, 0);
@@ -1076,7 +1076,11 @@ impl Game {
             };
             return self.handle_native_death_reward_item_input(input);
         }
+        if self.native_item_panel_action != NativeItemPanelAction::Use {
+            return self.native_item_action_panel_input(enter, esc);
+        }
         if esc {
+            // 0x1B932(actor, 1) 取消：0x1BBDC 回 0，0x18D8C 重呼 0x1BBDC，道具子環重開。
             self.begin_native_item_panel_close();
             return true;
         }
@@ -1106,8 +1110,8 @@ impl Game {
         let raw_slots = native_item_raw_slots(&self.st.as_ref().unwrap().units[actor]);
         if raw_slots.is_empty() {
             self.item_open = false;
-            self.begin_action_overlay_open(self.ring_sel);
             self.clear_native_item_panel();
+            self.after_native_item_panel_closed();
             return true;
         }
         let input = self.tick_input.clone();

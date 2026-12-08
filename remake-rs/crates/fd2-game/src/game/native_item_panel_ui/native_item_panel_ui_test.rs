@@ -492,3 +492,167 @@ fn test_fallback_item_list_moves_within_eight_cells_and_never_uses_items() {
     let mut screen = Picture::new_image(LOGICAL_W, LOGICAL_H);
     g.draw_item_menu(&mut screen);
 }
+
+// ---- 戰場道具子環（0x1BBDC，#338）----
+
+/// 道具子環測具：沿用指令 23 的兩名相鄰我方（(0,0) 行動者、(1,0) 隊友），補上物品重算表、職業相容表、
+/// 原版物品列與一組 1×1 的環圖格。
+fn item_subring_test_game() -> Option<(Game, UnitIdx, UnitIdx)> {
+    let (mut g, actor, target) = command23_test_game()?;
+    let item_json = test_support::remake_asset("data/item.json")?;
+    let class_equip = test_support::remake_asset("data/class_equip_types.json")?;
+    let rows = test_support::remake_asset("data/native_item_effect_rows.json")?;
+    (g.shop_item_types, g.shop_equip_types) =
+        campaign::load_shop_eligibility(&item_json, &class_equip).expect("shop eligibility");
+    g.shop_item_stats = campaign::load_item_stats(&item_json).expect("item stats");
+    g.native_item_effect_rows = battle::load_native_item_effect_row_prefix(&rows).expect("item rows");
+    g.native_action_cells = vec![Some(Arc::new(Picture::new_image(1, 1))); NATIVE_ACTION_OVERLAY_CELL_COUNT as usize];
+    (g.sel, g.moved) = (Some(actor), true);
+    Some((g, actor, target))
+}
+
+fn give_items(g: &mut Game, unit: UnitIdx, items: &[i64]) {
+    for &item in items {
+        assert!(unit_mut(g, unit).add_inventory_item(item, false), "inventory full");
+    }
+}
+
+fn settle_ring(g: &mut Game) {
+    while g.action_overlay_blocks_input() {
+        g.mark_action_overlay_drawn();
+        g.step_action_overlay_lifecycle();
+    }
+}
+
+fn press_ring(g: &mut Game, key: Key) {
+    g.tick_input = Default::default();
+    g.tick_input.pressed.insert(key);
+    assert!(g.ring_input(), "ring input ignored {key:?}");
+    g.tick_input = Default::default();
+    settle_ring(g);
+}
+
+#[test]
+fn item_subring_tables_follow_0x1bbdc() {
+    let Some((mut g, actor, target)) = item_subring_test_game() else { return };
+    give_items(&mut g, actor, &[0]);
+    g.open_native_item_subring();
+    let state = g.native_item_subring.expect("subring");
+    assert_eq!(state.direction_state, [8, 9, 10, 11], "0x51F05");
+    assert_eq!(state.availability, [0, 0, 0, 0], "adjacent ally keeps give available");
+    assert!(g.ring && g.ring_sel == 0, "0x173E7 first available direction");
+    assert_eq!(g.native_action_overlay_state(), state, "drawing and input use the subring tables");
+    // 隊友不相鄰：0x1BC58 把第 1 格設成不可用。
+    settle_ring(&mut g);
+    g.begin_action_overlay_close(None);
+    settle_ring(&mut g);
+    assert!(unit_mut(&mut g, target).set_native_map_coordinates_raw(5, 0), "move ally");
+    g.open_native_item_subring();
+    assert_eq!(g.native_item_subring.expect("subring").availability, [0, 1, 0, 0], "0x1BC58");
+}
+
+#[test]
+fn item_subring_with_empty_inventory_reopens_command_ring() {
+    let Some((mut g, _, _)) = item_subring_test_game() else { return };
+    g.open_native_item_subring();
+    assert!(g.native_item_subring.is_none(), "0x1B8A6==0 returns -1 before the subring");
+    assert!(g.ring, "0x18D8C reopened the command ring");
+    assert_eq!(g.native_action_overlay_state().direction_state, [0, 1, 2, 3], "command ring tables");
+}
+
+#[test]
+fn item_subring_escape_reopens_command_ring_at_first_available() {
+    let Some((mut g, actor, _)) = item_subring_test_game() else { return };
+    give_items(&mut g, actor, &[0]);
+    g.open_native_item_subring();
+    settle_ring(&mut g);
+    press_ring(&mut g, Key::ArrowDown);
+    assert_eq!(g.ring_sel, 3, "subring direction input");
+    press_ring(&mut g, Key::Escape);
+    assert!(g.native_item_subring.is_none() && g.ring, "ESC returns to the command ring");
+    let first = fdother::action_overlay_initial_direction(g.action_overlay_availability());
+    assert_ne!(first, 3, "fixture must make the subring selection differ from the first available direction");
+    assert_eq!(g.ring_sel, first, "0x18D8C re-entry runs 0x173E7");
+}
+
+#[test]
+fn item_give_moves_item_to_adjacent_ally_and_sets_handoff() {
+    let Some((mut g, actor, target)) = item_subring_test_game() else { return };
+    give_items(&mut g, actor, &[0, 88]);
+    // 負控制：選對象時 ESC（對象 -1）什麼都不改。
+    g.native_item_give = Some(NativeItemGive { slot: 0, target: None });
+    g.apply_native_item_give(None);
+    assert_eq!(unit(&g, actor).inventory, vec![0, 88]);
+    assert!(!g.native_item_handoff && g.native_item_subring.is_some(), "cancel reopens the subring");
+    g.native_item_subring = None;
+    g.native_item_give = Some(NativeItemGive { slot: 0, target: None });
+    g.apply_native_item_give(Some(target));
+    assert_eq!(unit(&g, actor).inventory, vec![88], "0x1B8E7 removed the given slot");
+    assert_eq!(unit(&g, target).inventory, vec![0], "0x1BB8C inserted into the first free cell");
+    assert_eq!(unit(&g, target).native_inventory_flags[0], 0, "inserted unequipped");
+    assert!(g.native_item_handoff, "0x1BFA7");
+    assert!(g.native_item_subring.is_some(), "subring reopens while items remain");
+}
+
+#[test]
+fn item_give_to_full_ally_opens_exchange_and_swaps() {
+    let Some((mut g, actor, target)) = item_subring_test_game() else { return };
+    give_items(&mut g, actor, &[0, 88]);
+    give_items(&mut g, target, &[1, 2, 3, 4, 5, 89, 90, 91]);
+    g.native_item_give = Some(NativeItemGive { slot: 1, target: None });
+    g.apply_native_item_give(Some(target));
+    assert_eq!(g.native_item_panel_action, NativeItemPanelAction::Exchange, "0x1BF5A opens the ally panel");
+    assert_eq!(g.native_item_give, Some(NativeItemGive { slot: 1, target: Some(target) }));
+    assert!(!g.native_item_handoff, "nothing moved before the exchange is confirmed");
+    g.item_open = false;
+    g.apply_native_item_exchange(2);
+    assert_eq!(unit(&g, actor).inventory, vec![0, 3], "actor: remove slot 1, append ally's slot 2");
+    assert_eq!(unit(&g, target).inventory, vec![1, 2, 4, 5, 89, 90, 91, 88], "ally: remove slot 2, append 88");
+    assert!(g.native_item_handoff, "0x1BFA7");
+}
+
+#[test]
+fn item_handoff_escape_ends_action_without_undoing_move() {
+    for handoff in [false, true] {
+        let Some((mut g, actor, _)) = item_subring_test_game() else { return };
+        (g.sel_orig_x, g.sel_orig_y) = (0, 1);
+        g.native_item_handoff = handoff;
+        g.begin_battle_action_overlay();
+        settle_ring(&mut g);
+        press_ring(&mut g, Key::Escape);
+        let u = unit(&g, actor);
+        if handoff {
+            assert!(u.acted && (u.x, u.y) == (0, 0), "0x18ADB: 0x13512 in place");
+        } else {
+            assert!(!u.acted && (u.x, u.y) == (0, 1), "ESC without handoff undoes the move");
+        }
+    }
+}
+
+#[test]
+fn item_equip_requires_class_compatibility() {
+    let Some((mut g, actor, _)) = item_subring_test_game() else { return };
+    give_items(&mut g, actor, &[20, 0]);
+    g.item_sel = 0;
+    g.apply_native_item_equip(actor).expect("incompatible");
+    assert_eq!(unit(&g, actor).native_inventory_flags[..2], [0, 0], "0x1C1C3 rejects type 3 for class 1");
+    g.item_sel = 1;
+    g.apply_native_item_equip(actor).expect("compatible");
+    assert_eq!(unit(&g, actor).native_inventory_flags[..2], [0, 0x40], "0x1C142 equips type 1");
+    assert!(unit(&g, actor).equipped[1], "compact projection");
+}
+
+#[test]
+fn item_drop_returns_to_command_ring_after_last_item() {
+    let Some((mut g, actor, _)) = item_subring_test_game() else { return };
+    give_items(&mut g, actor, &[0, 88]);
+    g.apply_native_item_drop(0);
+    assert_eq!(unit(&g, actor).inventory, vec![88], "0x1B8E7");
+    assert!(g.native_item_subring.is_some(), "items remain: subring reopens");
+    g.native_item_subring = None;
+    g.begin_action_overlay_close(None);
+    settle_ring(&mut g);
+    g.apply_native_item_drop(0);
+    assert!(unit(&g, actor).inventory.is_empty());
+    assert!(g.native_item_subring.is_none() && g.ring, "0x1B8A6==0: command ring reopens");
+}

@@ -40,6 +40,17 @@ pub fn native_nested_system_action_overlay_state(save_gate_set: bool, save_file_
     state
 }
 
+/// 重現 `0x1BBDC` 的道具子環。方向表 `0x51F05` 是 [8,9,10,11]，可用表 `0x53F32` 是 [0,0,0,0]，每次進場由
+/// `0x1BBFA`／`0x1BC0A` 複製；`0x1BC3C` 數到的相鄰我方為 0 時，`0x1BC58` 把可用表第 1 格設 1。
+/// 證據見 `docs/data/ida/fd2_battle_item_subring_20261208.json` 的 `1bbdc-subring-entry`。
+pub fn native_item_action_overlay_state(give_blocked: bool) -> ActionOverlayState {
+    let mut state = ActionOverlayState { direction_state: [8, 9, 10, 11], ..Default::default() };
+    if give_blocked {
+        state.availability[1] = 1;
+    }
+    state
+}
+
 /// 保存 FD2.EXE `0x1728c` 讀寫的四個 raw 位元組。以位址命名讓這個具型別轉接層保持誠實：較高層的
 /// 語意來自各自獨立證實的消費端。
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

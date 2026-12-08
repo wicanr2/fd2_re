@@ -200,3 +200,48 @@ fn remove_native_compact_inventory_keeps_tail_item_byte() {
         u.native_inventory_flags
     );
 }
+
+/// R8 新增：0x1BF66..0x1BF9F 的四步互換。行動者原本裝備的物品交出後，換回的物品以未裝備加在尾端。
+#[test]
+fn exchange_native_inventory_items_follows_four_step_order() {
+    let actor = inv(
+        &[0x44, 0x55],
+        &[false, true],
+        &[0x44, 0x55, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff],
+        &[0, 0x40, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80],
+    );
+    let target = inv(
+        &[1, 2, 3, 4, 5, 6, 7, 8],
+        &[true, false, false, false, false, false, false, false],
+        &[1, 2, 3, 4, 5, 6, 7, 8],
+        &[0x40, 0, 0, 0, 0, 0, 0, 0],
+    );
+    let mut units = vec![actor, target];
+    exchange_native_inventory_items(&mut units, 0, 1, 1, 0).unwrap();
+    assert_eq!(units[0].inventory, vec![0x44, 1]);
+    assert_eq!(units[0].equipped, vec![false, false]);
+    assert_eq!(units[0].native_inventory_flags[..3], [0, 0, 0x80]);
+    assert_eq!(units[1].inventory, vec![2, 3, 4, 5, 6, 7, 8, 0x55]);
+    assert_eq!(units[1].native_inventory_flags[7], 0);
+}
+
+/// 負控制：索引越界時兩邊都不改。
+#[test]
+fn exchange_native_inventory_items_is_atomic_on_bad_slot() {
+    let actor = inv(
+        &[0x44],
+        &[false],
+        &[0x44, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff],
+        &[0, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80],
+    );
+    let target = inv(
+        &[1],
+        &[false],
+        &[1, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff],
+        &[0, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80],
+    );
+    let mut units = vec![actor.clone(), target.clone()];
+    assert!(exchange_native_inventory_items(&mut units, 0, 0, 1, 3).is_err());
+    assert!(exchange_native_inventory_items(&mut units, 0, 0, 0, 0).is_err(), "same unit");
+    assert_eq!((units[0].inventory.clone(), units[1].inventory.clone()), (actor.inventory, target.inventory));
+}

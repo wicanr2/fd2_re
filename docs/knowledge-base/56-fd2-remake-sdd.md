@@ -10868,3 +10868,36 @@ HD 事件幀沿用穩定世界的幾何：
 
 - `test_native_command23_formal_confirm_cancel_and_full_presentation` 進目的地階段時斷言範圍模式是 2、欄位全是 0xFF。
 - 30 章 Rust 重播全數通過。沒有原版同狀態畫面對拍。
+
+## 2026-12-08 戰場道具子環
+
+原版（指令 `RE-CLOSED`；[證據](../data/ida/fd2_battle_item_subring_20261208.json)，#338）：
+
+| 項目 | 原版 | 證據 id |
+|---|---|---|
+| 進場 | `0x1B8A6` 為 0 回 -1；`0x14818(游標, NULL, 1, 1, 3)` 數相鄰我方，0 個時第 1 格不可用 | `1bbdc-subring-entry` |
+| 環表 | 方向表 `0x51F05`=[8,9,10,11]，可用表 `0x53F32`=[0,0,0,0]；`0x173E7` 選第一個可用方向 | `1bbdc-subring-entry` |
+| ESC | `0x1BBDC` 回 -1，`0x18D8C` 回 0，指令環重開並由 `0x173E7` 選第一個可用方向 | `18d8c-item-return` |
+| 分支回傳 | 四個分支取消或完成都回 0，子環重開；只有道具使用成功回 1 結束行動 | `18d8c-item-return` |
+| 0 使用 | 既有道具面板（模式 1）；面板取消回子環 | `1bbdc-case0-use` |
+| 1 交付 | 面板模式 0 選格子 → 相鄰我方選對象 → 游標走回 → 對象有空格就移過去，滿了就開對象面板選一格互換 | `1bbdc-case1-give` |
+| 2 裝備 | `0x1BFFE`：面板模式 0，Enter 時職業相容才裝備並重算，不相容不動；ESC 收合 | `1bffe-case2-equip` |
+| 3 丟棄 | 面板模式 0 選格子就移除，沒有確認 | `1bbdc-case3-drop` |
+| 交付旗標 | `[0x53C53]` 在選單位時歸零，交付或交換成功設 1；設了之後指令環 ESC 改成就地結束行動 | `53c53-handoff-flag` |
+
+重製端（Rust）：
+
+- 指令環第 2 格收環後開道具子環。子環沿用指令環的開收動畫與方向閘門，只換 `ActionOverlayState`：方向表 [8,9,10,11]，可用表第 1 格依相鄰我方數量。可用表在開環時算一次，原版也是每次進場複製一次。
+- 子環 ESC 與每次重開前的 `0x1B8A6` 為 0 時，回指令環並重選第一個可用方向（`begin_battle_action_overlay`）。
+- 道具面板多一個用途欄：使用、交付、交換、裝備、丟棄。使用照舊；其他四種用模式 0 的選擇器，不擋 row+0x0D 為 0 的物品。面板 ESC 改回子環；面板在交付、丟棄確認時照 `0x1B932` 收合後才接下一步。
+- 交付選對象：欄位由 `native_command_target_field_bytes(…, 1, 1, …)` 寫入，Enter 依 `native_cursor_confirmation_allowed(…, 3, …)`；範圍模式不改。確認或 ESC 都先清欄位，再以 `0x12CEA` 走回子環收環時存下的游標。原版選目標開頭會聚焦第一個候選並可用 Z 輪替，Rust 所有選目標都還沒有這段，交付沿用目前慣例，另列缺口。
+- 交付交易：對象有空格時用 `transfer_native_inventory_item`；滿了就開對象面板，互換依原版四步的順序（對象移除、對象加入、行動者移除、行動者加入）。兩者成功都設交付旗標，只重算行動者。
+- 裝備：相容判定與商店收件人相同，`can_equip(native_record_class, 物品列 byte0)`；相容才 `equip_native_compact_slot`，面板重畫。
+- 交付旗標在選單位時歸零；指令環 ESC 時旗標已設就呼叫 `finish_successful_unit_action`，不撤回移動。
+- 失敗即關閉：缺原版八格、面板素材、效果表或地形旗標時不改任何狀態，留下訊息；相鄰計數算不出來時第 1 格視為不可用。
+
+驗收（`RUNTIME-E1`）：
+
+- `native_item_panel_ui_test` 的 `item_subring_tables_follow_0x1bbdc`、`item_subring_with_empty_inventory_reopens_command_ring`、`item_subring_escape_reopens_command_ring_at_first_available`、`item_give_moves_item_to_adjacent_ally_and_sets_handoff`、`item_give_to_full_ally_opens_exchange_and_swaps`、`item_handoff_escape_ends_action_without_undoing_move`、`item_equip_requires_class_compatibility`、`item_drop_returns_to_command_ring_after_last_item`，以及 fd2-rules 的兩項互換測試。改壞環表、交付旗標、相容判定、ESC 分派、丟棄交易時，對應測試各自失敗。
+- 30 章 Rust 重播不退步。沒有原版同狀態畫面對拍。
+- 裝備後 `0x184C0` 以選取 -1 重畫，`0x1B9DE` 下一圈是否補畫選取列沒有查；Rust 重畫時保留選取列，與商店裝備相同。

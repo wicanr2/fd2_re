@@ -576,6 +576,17 @@ pub struct Game {
     pub(crate) native_death_reward_ui: Option<NativeDeathRewardUIState>,
     pub(crate) native_death_reward_then: Option<Box<dyn FnOnce(&mut Game) + Send>>,
     pub(crate) native_item_targeting: bool,
+    /// 道具子環（0x1BBDC）開著時的環表；None 表示目前的環不是道具子環。
+    pub(crate) native_item_subring: Option<fdother::ActionOverlayState>,
+    /// 原版 [0x53C53]：這次選單位之後做過交付或交換（0x188B3 歸零、0x1BFA7 設 1）。
+    pub(crate) native_item_handoff: bool,
+    pub(crate) native_item_panel_action: NativeItemPanelAction,
+    /// 道具面板收合後的接續（交付選對象、互換、丟棄）；None 時回道具子環。
+    pub(crate) native_item_panel_after: Option<Box<dyn FnOnce(&mut Game) + Send>>,
+    pub(crate) native_item_give: Option<NativeItemGive>,
+    pub(crate) native_item_give_targeting: bool,
+    /// 0x1BCB3..0x1BCC1：子環收環後存下的游標，交付選對象結束時 0x12CEA 走回這裡。
+    pub(crate) native_item_saved_cursor: Option<battle::Cell>,
     pub(crate) native_item_target_id: i64,
     pub(crate) native_item_target_raw_slot: i64,
     pub(crate) native_item_relocating: bool,
@@ -6055,6 +6066,24 @@ impl Game {
         // 環導航：方向寫入 [0x53c57] 的閘門在 sub_177FC 0x17835..0x17897，
         // 該方向的 availability 不為零時原版根本不改變選擇。
         self.apply_native_overlay_direction_input();
+        if self.native_item_subring.is_some() {
+            return self.native_item_subring_input(enter, esc);
+        }
+        if esc && self.native_item_handoff {
+            // 0x18AA1／0x18B50：[0x53C53] 不是 0 時跳 0x18ADB，0x13512 就地結束行動、0x13A44(x, y, 1) 查收尾格事件，
+            // 不撤回移動。證據見 docs/data/ida/fd2_battle_item_subring_20261208.json 的 53c53-handoff-flag。
+            self.begin_action_overlay_close(Some(Box::new(|g: &mut Game| {
+                g.msg = String::new();
+                let actor = g.sel;
+                g.finish_successful_unit_action(
+                    actor,
+                    Some(Box::new(|g: &mut Game| {
+                        (g.sel, g.reach, g.moved) = (None, BTreeMap::new(), false);
+                    })),
+                );
+            })));
+            return true;
+        }
         if esc {
             // ESC = 取消(doc13):先播放0x176b4四幀，再退回移動前位置
             self.begin_action_overlay_close(Some(Box::new(|g: &mut Game| {
@@ -6135,14 +6164,8 @@ impl Game {
                     }
                 }
                 2 => {
-                    // 物品(原版 0x1bbdc；完整 item action 仍 fail-closed)
-                    self.begin_action_overlay_close(Some(Box::new(|g: &mut Game| {
-                        (g.item_open, g.item_sel) = (true, 0);
-                        (g.item_anim_step, g.item_closing) = (0, false);
-                        if let Some(actor) = g.sel {
-                            g.prepare_native_item_panel(actor);
-                        }
-                    })));
+                    // 道具（原版 0x1BBDC）：收環後開道具子環，見 56「2026-12-08 戰場道具子環」。
+                    self.begin_action_overlay_close(Some(Box::new(|g: &mut Game| g.open_native_item_subring())));
                 }
                 3 => {
                     // 休息回復／格子互動(原版 0x13fd4→0x190ac)
@@ -7600,6 +7623,7 @@ impl Game {
             if unit.camp == battle::OWN && !unit.acted {
                 let (ux, uy) = (unit.x, unit.y);
                 self.sel = Some(u);
+                self.native_item_handoff = false; // 0x188B3：[0x53C53] = 0
                 self.native_field_event_pending = None; // 0x188BF：[0x51A8F] = 0xff
                 (self.sel_orig_x, self.sel_orig_y) = (ux, uy); // 記移動前位置(ESC 取消退回,playfix #4)
                 self.moved = false;
@@ -7616,6 +7640,10 @@ impl Game {
         };
         if let Some(sp) = self.cast_sp.clone() {
             self.confirm_cast_spell(sel, sp);
+            return;
+        }
+        if self.native_item_give_targeting {
+            self.confirm_native_item_give_target();
             return;
         }
         if self.native_item_targeting {
@@ -8445,6 +8473,11 @@ impl Game {
             return Ok(());
         }
         let cancel = just(Key::Escape) || just(Key::Backspace);
+        if self.native_item_give_targeting && cancel {
+            // 0x115B6 回 -1：清欄位、0x12CEA 走回存下的游標，再回道具子環。
+            self.finish_native_item_give_targeting(None);
+            return Ok(());
+        }
         if (self.native_item_targeting || self.native_item_relocating) && cancel {
             // 原始物品第一階段 target selector：ESC 回物品列
             self.cancel_native_item_target_modal();
@@ -9818,6 +9851,9 @@ impl Game {
     /// Go：`main.go:10516`，`func (g *Game) nativeActionOverlayState() fdother.ActionOverlayState`
     /// Go 檢查接收者是否為 nil；Rust 的 `self` 不會是 null，該分支不移植。
     pub(crate) fn native_action_overlay_state(&mut self) -> fdother::ActionOverlayState {
+        if let Some(state) = self.native_item_subring {
+            return state;
+        }
         if self.native_system_options_open {
             return match self.current_native_system_options().action_overlay_state() {
                 Ok(state) => state,
