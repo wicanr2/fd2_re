@@ -8848,10 +8848,25 @@ IDA Pro 9.4 匯出；Capstone 逐指令核對 `0x12CEA..0x12D7B`、`0x11B48..0x1
 | `0x1A30B` 返回後輸入迴圈的重繪 | `restoreNativeDisplayGateB` → `redrawNativeMapHUD` | 接上 |
 | 戰場節點進場第一次重繪 | `materializeNativeMapRuntime` | 接上 |
 | 走行步進 `0x12EAA` 家族 | 不評估（只 `0x1297D` 局部重繪） | 照原版 |
-| 玩家指令演出前 `0x1D3FF`、完整攻擊收尾 `0x1563B`／`0x1565C` | 玩家指令／物理攻擊owner | **未接**：對應時機未逐點證明，不為收斂差異自行加評估點 |
+| 玩家指令確認 `0x1D3FF` | Rust `Game::confirm` 指令選目標分支：確認通過後、指令演出前 → `redraw_native_map_hud` | 接上（Rust）。第 30 章指令 6 收據：雙閘門 1、可見游標 (5,4) |
+| 敵方物理收尾 `0x1563B`／`0x1565C` | 不另接：只在 `0x1A30B` 裡執行，閘 B 為 0，anchor 不變；Rust 敵方回合閘 B 同為 0 | 照原版 |
+| 升級對話關框 `0x1E50E`→`0x19742` | 不另接：`0x1E292` 期間閘門與可見游標不變，評估結果等於前一次 | 照原版；玩家路徑的前一次是 `0x11951` |
+| 玩家行動結束 `0x11951`、玩家物理 `0x18F0E`、劇情關框 `0x354FE`／`0x356B7`／`0x35C79` | 無 | **未接**：對應時機未逐點證明，不為收斂差異自行加評估點 |
 | 簡略攻擊前 `0x15510` | #335 `begin_native_ai_abbreviated_physical` 以 `compose_native_map_frame` 重組整幀，不另推進 HUD 錨點 | 重組已接；錨點評估時機未逐點證明。第 2 章收據第 0 段的整幀（含 HUD）逐像素一致 |
 | `0x1DB65` 的 `0x1DEAE` | `startNativeUnitDeathPresent` 最後steady候選 → `redrawNativeMapHUD` | READY實作，candidate回歸與新章前綴通過；正常物理死亡consumer仍待接 |
-| 戰場END／獎勵訊息關框 `0x19742` | 明示196CB的closing job在restore最後Draw後 → `redrawNativeMapHUD` | READY實作，Draw／gate回歸通過；劇情／升級owner尚未覆蓋 |
+| 戰場END／獎勵訊息關框 `0x19742` | 明示196CB的closing job在restore最後Draw後 → `redrawNativeMapHUD` | READY實作，Draw／gate回歸通過；升級關框見上列，劇情關框尚未覆蓋 |
+
+2026-12-08 的逐點證據見 [`fd2_hud_redraw_owners_20261208.json`](../data/ida/fd2_hud_redraw_owners_20261208.json)：
+
+- `0x1D3FF`：`0x1CFF0` 在 `0x115B6` 回傳不是 -1 時一律走 `0x1D3F3 [0x51A83]=0`、`0x1D3FF 0x11CAC(0)`，沒有依指令編號
+  繞過的分支（已證實）。
+- `0x1563B`／`0x1565C`：`0x1548E` 的呼叫者閉包只經 `0x1D80B`／`0x1D8BA` 到 `0x1A30B`；三個 `0x1A30B` 呼叫點進入前都寫
+  閘 B=0，閘 B 的 14 個寫入端都不在 `0x1A30B` 的閉包內。閉包另有 31 個未展開的間接呼叫，所以「敵方回合閘 B 恆為 0」
+  是強推論；第 24 章收據 0x1563B、0x1565C 各 4 次取樣都是閘 B=0。
+- 升級關框：`0x1E292` 底下沒有閘門寫入端；可見游標只能經 `0x15F84` 讀到 `0xFFEC`..`0xFFEF` 時呼叫的 `0x165AC → 0x12CEA`
+  改變，原版升級字串沒有這些碼（Rust 測試 `level_up_dialogue_strings_have_no_speaker_focus_codes`）。
+- `0x11951` 在玩家每次行動後無條件重繪；移動確認後 `0x18A14` 先把 `[0x51A83]` 寫 0 再走回單位，行動結束時的可見游標可能
+  還沒評估過。這一點的閘門沒有執行期取樣，Go 與 Rust 都沒有接。
 
 `redrawNativeMapHUD` 只做 anchor 評估（閘門由 `AdvanceNativeMapHUDAnchor` 判），不重組畫面；每幀 Draw 的
 整幀重組不是原版重繪，不經過它。`finishNativeTransientPlayerPhaseInput` 照 `0x1A79F` 在聚焦前寫
@@ -10129,7 +10144,7 @@ event40由增援後接鏡頭(17,37)及text1三句，原始ranges與既有lower�
 未覆蓋owner仍保留40節的未接狀態，#41不關閉。
 
 IDA原始bytes確認1D3FF屬玩家command確認前重繪，15510屬簡略演出，
-不能歸到普通物理完成。新短原版收據已補1D3FF雙gate／view，正式consumer尚待規格。
+不能歸到普通物理完成。新短原版收據已補1D3FF雙gate／view，正式consumer尚待規格（2026-12-08起Rust已接，見§#40）。
 #52的新native來源仍有地形像素差異，舊adapter清零只能解釋舊收據；
 不由目前remake已有116推定原版118最後writer。
 唯一數字、來源與限制見[58](58-fd2-exe-re-coverage.md)、[HUD契約](../data/ida/fd2_hud_redraw_20261006.json)及

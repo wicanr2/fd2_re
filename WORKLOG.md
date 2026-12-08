@@ -6469,3 +6469,14 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 - Rust：`execute_native_ai_item_restore` 在聚焦之後、建畫格之前呼叫 `compose_native_map_frame()`。我方道具在目標選擇期間每次 Draw 都重新合成，不改。Go 凍結，不改。
 - 測試：新增 `ai_item_presentation_recomposes_map_before_first_frame`。第一版拿聚焦前的地圖當期望值，回復路線聚焦後游標移到施放者，畫面合法改變而失敗；改成同一情境跑兩次比較。第二版把殘影放在整列，差異只剩視窗外的 VGA 邊框 8 個位元組與 work 邊緣 144 個位元組，這兩處原版本來就不重畫，殘影改放視窗內。拿掉修正時測試失敗，放回後通過。
 - 驗證：`tools/rust_game_test.sh` 1196 項通過，fmt、clippy 乾淨。30 章 Rust 重播 `work/rust-parity-all-i337` 全數通過，每章檢查點數與存檔 sha256 都和 `work/rust-parity-all-bit7b` 相同。沒有做原版畫面對拍：殘影只在設定關閉、簡略鏈收尾後同一個 update 接敵方道具時出現，現有原版收據沒有這個情境。
+
+## 2026-12-08 HUD 重繪的剩餘 owner（#41）
+
+- 起點：#41 剩下玩家指令確認 `0x1D3FF`、敵方物理收尾 `0x1563B`／`0x1565C` 與劇情／升級關框。`0x1D3FF` 在 2026-10-06 已有第 30 章指令 6 的原版收據（雙閘門 1、可見游標 (5,4)），當時只有 Go 版，Rust 沒有接。
+- 原版：IDA 9.4 匯出 `0x1548E`、`0x1CFF0`、`0x1A30B`、`0x1D80B`、`0x1D8BA`、`0x117E7`、`0x1E292`、`0x15F84`、`0x16F55`、`0x13565`，新增 `tools/ida_export_caller_closure.py` 算呼叫者閉包、屏障底下的寫入端與未展開的間接呼叫。證據 `docs/data/ida/fd2_hud_redraw_owners_20261208.json`。
+- 閉包工具的兩個假邊：第一版把所有 `jmp` 都算成呼叫邊，`0x1A7B8 jmp loc_10B46` 與 `0x164E3 jmp loc_15309` 是跳進別的函式中段的共用收尾，讓 `0x1A30B` 看起來能走到讀檔與主迴圈；改成只算跳到函式開頭的 `jmp`。IDA 也把不返回的 `exit` 與堆疊檢查失敗路徑接到 `start`，所以加 `stop=` 讓 `exit`、`start` 不往下展開，不設 stop 的輸出一併保留。
+- 結論：`0x1563B`／`0x1565C` 只在 `0x1A30B` 裡執行，閘 B 為 0，anchor 不變（強推論，31 個間接呼叫未展開；第 24 章收據各 4 次取樣閘 B=0）。升級關框期間閘門與可見游標不變，評估結果等於前一次；可見游標唯一的改變途徑是文字裡的 `0xFFEC`..`0xFFEF`，原版升級字串沒有。
+- Rust：`Game::confirm` 的指令選目標分支在確認通過後、`start_native_player_command` 之前呼叫 `redraw_native_map_hud`。敵方物理收尾與升級關框不另接。Go 凍結，不改。
+- 測試：新增 `player_command_confirm_evaluates_hud_anchor_before_presentation`（可見游標 (0,6)、雙閘門非 0 時 anchor 由 1 變 0xF2，閘 B 為 0 時不變；拿掉修正時 anchor 停在 1，測試失敗）與 `level_up_dialogue_strings_have_no_speaker_focus_codes`（讀原版 FDTXT_000，並確認 FDTXT_001 有這些碼，檢查不是空轉）。
+- 新發現、未接：玩家行動結束的 `0x11951` 無條件重繪；移動確認後 `0x18A14` 先把 `[0x51A83]` 寫 0 再走回單位，所以行動結束時的可見游標可能還沒評估過。`0x18F0E` 同類。兩者的閘門沒有執行期取樣，Go 與 Rust 都沒有接，記在 56 §#40 的未接列。取消選目標的 `0x1D3C9..0x1D3EE` 會把游標聚焦回施法者，Go 與 Rust 取消後游標都留在原處。
+- 驗證：`cargo test -p fd2-game` 1198 項通過，fmt、clippy（`-D warnings`）乾淨。30 章 Rust 重播 `work/rust-parity-all-i41` 全數通過，每章檢查點數與存檔 sha256 都和 `work/rust-parity-all-i337` 相同。重播只比狀態檢查點，不比 HUD anchor；`0x1D3FF` 的對應靠新測試與 2026-10-06 原版收據。

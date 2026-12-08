@@ -151,3 +151,31 @@ fn native_message_words_errors_match_go_text() {
         "message text 0x1e8 has an unexpected line break"
     );
 }
+
+/// #41：`0x1E292` 寫字只經 `0x15F84`，而 `0x15F84` 只有讀到 `0xFFEC`..`0xFFEF`（頭像控制碼，`0x16367`、`0x163E3`、
+/// `0x16140`、`0x1622A` 四個分支）才呼叫 `0x165AC`；`0x165AC → 0x12CEA` 是升級對話期間唯一能改可見游標的直接呼叫鏈，
+/// 閘門 `[0x51AAB]`／`[0x51AAC]` 在 `0x1E292` 底下沒有寫入端（`fd2_hud_redraw_owners_20261208.json`）。原版
+/// FDTXT_000 裡升級對話會用到的字串都沒有這四個碼，所以 `0x1E50E` 關框的 `0x19742` 重繪與前一次評估結果相同。
+#[test]
+fn level_up_dialogue_strings_have_no_speaker_focus_codes() {
+    let Some(path) = crate::test_support::input("FD2_EXTRACTED_RAW_DIR", "FDTXT/FDTXT_000.bin") else { return };
+    let strings = fdtxt::parse(&std::fs::read(path).unwrap()).unwrap();
+    let mut indices =
+        vec![NATIVE_LEVEL_UP_EXP_TEXT_INDEX, NATIVE_LEVEL_UP_TEXT_INDEX, NATIVE_LEVEL_UP_LEARN_TEXT_INDEX];
+    indices.extend((0..5).map(|i| NATIVE_LEVEL_UP_GROWTH_TEXT_BASE + i));
+    indices.extend((0..battle::NATIVE_COMMAND_RECORD_COUNT).map(|id| NATIVE_LEVEL_UP_LEARN_NAME_BASE + id));
+    for index in indices {
+        let words = NativeMessageStrings::words(&strings, index).unwrap();
+        assert!(
+            !words.iter().any(|word| (0xffec..=0xffef).contains(word)),
+            "FDTXT_000 {index:#x} has a speaker focus code: {words:04x?}"
+        );
+    }
+    // 這四個碼在原版劇情字串裡確實出現，上面的檢查不是空轉。
+    let Some(path) = crate::test_support::input("FD2_EXTRACTED_RAW_DIR", "FDTXT/FDTXT_001.bin") else { return };
+    let story = fdtxt::parse(&std::fs::read(path).unwrap()).unwrap();
+    let with_codes = (0..story.count() as i64)
+        .filter(|&i| story.words(i).unwrap().iter().any(|word| (0xffec..=0xffef).contains(word)))
+        .count();
+    assert!(with_codes > 0, "FDTXT_001 has no speaker focus code");
+}

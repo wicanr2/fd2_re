@@ -6395,6 +6395,21 @@
         ],
         "pattern": "&mut vga\\[at\\(STEADY_VIEWPORT_OFFSET\\)\\.\\.\\]"
       }
+    },
+    {
+      "id": "ida-closure-ignores-shared-epilogue-jumps",
+      "area": "逆向證據",
+      "date": "2026-12-08",
+      "rule": "用 IDA code xref 算呼叫閉包時，只把 call 與跳到函式開頭的 jmp 當呼叫邊；跳進別的函式中段的 jmp 是編譯器共用的收尾，不是呼叫。不返回的 exit、程式入口 start 要設成終點，並把未展開的間接呼叫列出來，沒展開就只能寫強推論。",
+      "why": "#41 第一版閉包把 0x1A7B8 jmp loc_10B46（0x1088D 的 add esp／pop／retn）與 0x164E3 jmp loc_15309 算成呼叫，0x1A30B 與 0x1E292 看起來都能走到讀檔、主迴圈和游標寫入端；IDA 又把 exit 與堆疊檢查失敗路徑接到 start → __CMain → main。修正規則後，閘 B 寫入端在 0x1A30B 底下全部不可達。",
+      "evidence": "docs/data/ida/fd2_hud_redraw_owners_20261208.json",
+      "guard": {
+        "kind": "present",
+        "paths": [
+          "tools/ida_export_caller_closure.py"
+        ],
+        "pattern": "callee != ref.to"
+      }
     }
   ]
 }

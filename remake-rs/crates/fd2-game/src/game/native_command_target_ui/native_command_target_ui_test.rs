@@ -351,6 +351,60 @@ fn test_player_native_command13_runs_cursor_transaction_through_confirm() {
     assert_eq!(g.msg, "原始指令 13：回復 60");
 }
 
+/// #41：`0x1CFF0` 確認通過後先 `0x1D3F3 [0x51A83]=0`、`0x1D3FF 0x11CAC(0)`，這次重繪經 `0x1ACF3` 依當下可見游標
+/// 評估 HUD anchor，然後才進指令演出。可見游標在左下 (0,6)：雙閘門非零時 anchor 由 1 翻成 0xF2，閘 B 為 0 時不動。
+/// 測試裡游標沒有移動過，anchor 只能由確認這一步推進。
+#[test]
+fn player_command_confirm_evaluates_hud_anchor_before_presentation() {
+    for (gate_b, want) in [(1u8, 0xf2), (0u8, 1)] {
+        let (mut assets, mut field, mut state) = complete_native_map_frame_fixture();
+        for lut in &mut assets.luts {
+            for (index, value) in lut.iter_mut().enumerate() {
+                *value = index as u8;
+            }
+        }
+        let mut book: Vec<battle::NativeCommandRecord> = (0..36).map(|id| record(id, 0, 0, 0)).collect();
+        book[13] = battle::NativeCommandRecord { damage: 70, ..record(13, 1, 3, 1) };
+        {
+            let actor = &mut state.units[0];
+            assert!(actor.set_map_placement(0, 6, 0));
+            (actor.camp, actor.on_field, actor.hp, actor.max_hp, actor.mp) = (battle::OWN, true, 40, 100, 5);
+            (actor.native_record_word42, actor.has_native_record_word42) = (100, true);
+        }
+        state.native_command_book = book;
+        state.native_composition_event_bytes = vec![0; (state.w * state.h) as usize];
+        let cell = (6 * state.w) as usize;
+        (state.native_tile_blit_modes[cell], field.native_tile_blit_modes[cell]) = (0, 0);
+        state
+            .materialize_native_map_view_state(battle::NativeMapViewState {
+                cursor_y: 6,
+                visible_cursor_y: 6,
+                ..Default::default()
+            })
+            .expect("view state");
+        assert!(state.materialize_native_map_hud_state(1, gate_b, 1));
+        assert!(state.materialize_native_map_range_mode(3));
+        let dac = assets.palette_dac.clone();
+        let mut g = Game {
+            native_map_assets: Some(assets),
+            native_map_dac: dac,
+            m: Some(field),
+            st: Some(state),
+            sel: Some(0),
+            native_command0_targeting: true,
+            native_command_target_id: 13,
+            rng: Some(battle::GoMathRand::new(2)),
+            ..Default::default()
+        };
+        (g.cur_x, g.cur_y) = (0, 6);
+        g.compose_native_map_frame_at_with_palette_cycle(VIRTUAL_CLOCK_ORIGIN, false, true).expect("compose");
+        g.confirm();
+        assert!(g.native_heal_presentation.is_some(), "gate_b={gate_b}: command13 did not start: {}", g.msg);
+        let hud = g.st.as_ref().unwrap().native_map_hud_state;
+        assert_eq!(hud.anchor_x, want, "gate_b={gate_b}: 0x1D3FF anchor");
+    }
+}
+
 /// Go：`native_action_overlay_test.go:827` `TestPlayerNativeCommand17WaitsForEightPalettePhasesBeforeTransaction`。
 /// Go 中途 `t.Setenv("FD2_MUTE", "1")`；Rust 改設 `shot_path`，`os_mute_or_shot` 對兩者同樣成立。
 #[test]

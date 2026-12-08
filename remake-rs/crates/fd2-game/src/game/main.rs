@@ -7650,6 +7650,10 @@ impl Game {
             let Some((id, target)) = self.native_command_target_confirmation() else {
                 return;
             };
+            // 0x1CFF0 確認通過（0x115B6 不是 -1）後，所有指令都先走 0x1D3F3 [0x51A83]=0、0x1D3FF 0x11CAC(0)，
+            // 才進 0x2A6BD 或指令函式表。這次重繪經 0x1ACF3 依當下可見游標評估 HUD anchor（第 30 章指令 6
+            // 收據：雙閘門 1、可見游標 (5,4)）。證據見 docs/data/ida/fd2_hud_redraw_owners_20261208.json。
+            self.redraw_native_map_hud();
             // 各指令的玩家演出入口（Go `main.go:7631`..`8193`）逐一補移植；尚未接上的指令與 Go 執行失敗時相同，
             // 留在選目標並顯示原因，Esc 回指令格。
             if !self.start_native_player_command(id, target) {

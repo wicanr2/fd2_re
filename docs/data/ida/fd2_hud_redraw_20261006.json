@@ -4822,5 +4822,9 @@
       }
     ],
     "result": "1D3FF／1D404同一正常確認；雙gate1、visible(5,4)、anchor1、RNG3473；2A6BD後續入口一致。限固定第三方槽，不當完整戰役PLAYER-E2。"
+  },
+  "followup_20261208": {
+    "path": "docs/data/ida/fd2_hud_redraw_owners_20261208.json",
+    "note": "spec.pending_owners 的 1D3FF 已由 Rust 接上（RUNTIME-E1）；1563B／1565C 與升級關框證明不改 anchor（強推論），不另接；劇情關框、0x11951、0x18F0E 仍未覆蓋。本檔其餘內容不改。"
   }
 }
