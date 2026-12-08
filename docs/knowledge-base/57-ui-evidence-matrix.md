@@ -2398,6 +2398,7 @@ event40由增援後接鏡頭(17,37)及text1三句，原始ranges與既有lower�
 #41兩項最小owner已由READY接入，死亡最後candidate與END／獎勵最後restore後評估HUD；
 未覆蓋指令、物理前後及劇情closing保持未完成。正常新章第五回合前綴的行為與完整像素已通過，
 存檔未抽樣，不新增章PLAYER-E2，不用通過前綴替代owner抽樣。
+2026-12-08 起指令確認、物理取消與劇情closing的評估點已在Rust接上，仍未關閉的項目見[58](58-fd2-exe-re-coverage.md)的#41列。
 
 #52原生來源仍有單一地形像素不同，舊adapter的0不再作現況解釋。
 跨同步HP漂移、unknown UI與整體比較失敗均保留，沒有遮罩、固定色或放寬預算。

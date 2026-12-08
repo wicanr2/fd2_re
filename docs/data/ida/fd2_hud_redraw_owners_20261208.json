@@ -50,7 +50,13 @@
     {"path": "work/issue41/closure-145cd.json", "tool": "tools/ida_export_caller_closure.py", "arguments": "barrier=145cd watch=53ab9 watch=53abd watch=51aab watch=51aac stop=36de4 stop=3c964", "size": 25040, "sha256": "4900de0702f2d6585b084718a57a428b8dd4272ff9aef0fcf0a363e141edb769"},
     {"path": "work/issue41/closure-4e040.json", "tool": "tools/ida_export_caller_closure.py", "arguments": "barrier=4e040 watch=53ab9 watch=53abd watch=51aab watch=51aac stop=36de4 stop=3c964", "size": 20786, "sha256": "4c72c1556c7631b02f023a77076eecd7375075ed56bd1e51e35c79b85a8133ee"},
     {"path": "work/issue41/closure-146d1.json", "tool": "tools/ida_export_caller_closure.py", "arguments": "barrier=146d1 watch=53ab9 watch=53abd watch=51aab watch=51aac stop=36de4 stop=3c964", "size": 17601, "sha256": "ac519255ec3f145ecd76980913ed476643fdfffe7f98b806444927a87901d20f"},
-    {"path": "remake/generated-assets/fd2-original-b97caf22/text/FDTXT_000/resource.json", "tool": "python:3.12-slim-bookworm 容器內掃 strings[1..256] 的 token kind", "arguments": "source_index 1..256 只有 glyph；全表 glyph 2423、control 73", "size": 343209, "sha256": "01bde5a75f847b66d269a8572f6e0733930346c15dd072569e5a6141d07a38d6"}
+    {"path": "remake/generated-assets/fd2-original-b97caf22/text/FDTXT_000/resource.json", "tool": "python:3.12-slim-bookworm 容器內掃 strings[1..256] 的 token kind", "arguments": "source_index 1..256 只有 glyph；全表 glyph 2423、control 73", "size": 343209, "sha256": "01bde5a75f847b66d269a8572f6e0733930346c15dd072569e5a6141d07a38d6"},
+    {"path": "work/issue41/closure-354fe.json", "tool": "tools/ida_export_caller_closure.py", "arguments": "barrier=354fe watch=51aab watch=51aac watch=51a83 stop=36de4 stop=3c964", "size": 77755, "sha256": "c2f607a9c094a536967074517c0f2549283923c46269f9b947b58bf642cea0b7"},
+    {"path": "work/issue41/closure-356b7.json", "tool": "tools/ida_export_caller_closure.py", "arguments": "barrier=356b7 watch=51aab watch=51aac watch=51a83 stop=36de4 stop=3c964", "size": 78129, "sha256": "7e30b38ea6d134d529838cdb119d6460cac29bfcf8700f3223be016e473448e4"},
+    {"path": "work/issue41/closure-35c79.json", "tool": "tools/ida_export_caller_closure.py", "arguments": "barrier=35c79 watch=51aab watch=51aac watch=51a83 stop=36de4 stop=3c964", "size": 77704, "sha256": "ab05ea77411c0b72f2d7ca7454aa4326474702b6da7db0d36ea4671ebb834f25"},
+    {"path": "work/issue41/closure-196cb.json", "tool": "tools/ida_export_caller_closure.py", "arguments": "barrier=196cb watch=51aab watch=51aac watch=51a83 stop=36de4 stop=3c964", "size": 93882, "sha256": "fd5a6e9dd39d2bcfb37475653b8e716645776059cf2c3c3e086359455ace057e"},
+    {"path": "work/issue41/listing14.txt", "tool": "tools/ida_export_function_listing.py", "arguments": "0x165ac 0x354fe 0x356b7 0x35c79", "size": 57624, "sha256": "b446ce69ee1fd8755d3ae83fc4457dd892e0b11572d804a4f14237e455941332"},
+    {"path": "work/issue41/closure-1a30b-tables.json", "tool": "tools/ida_export_caller_closure.py", "arguments": "barrier=1a30b watch=51aac watch=51aab stop=36de4 stop=3c964 table=1d80b:51b19:30 table=1d80b:51b91:90 table=1d8ba:51b19:30 table=1d8ba:51b91:90 table=1a866:51b19:30 table=1a813:51b91:90 table=1aa1d:51b91:90 table=190ac:51b91:90 table=15311:51d01:36 table=1cff0:51d01:36 table=2a6bd:523b9:10 table=2ba22:523b9:10 1548e 1cff0", "size": 109361, "sha256": "bd3e72f8e59f57db522e6ea2b0a1f72c3a98993fa549e7e2ab7fc64db3fd98bc"}
   ],
   "closure_tool_rules": [
     "呼叫邊只算 call 與跳到函式開頭的 jmp。0x1A7B8 jmp loc_10B46（落在 0x1088D 的 add esp／pop／retn）與 0x164E3 jmp loc_15309（落在 0x15055 的收尾）是編譯器共用的函式收尾，算成呼叫邊會讓閉包多出假路徑。",
@@ -74,17 +80,17 @@
     },
     {
       "id": "15627-closing-redraws",
-      "level": "已證實（指令與 ch24 取樣）；強推論（全部情況閘 B 為 0）",
-      "original": "0x15627..0x1566F",
+      "level": "已證實（指令與 ch24 取樣）；全部情況閘 B 為 0：遊戲碼已證實，CRT 與音效驅動指標未展開",
+      "original": "0x15510（簡略演出前）與 0x15627..0x1566F",
       "evidence": "0x15627 call 0x134E4；0x1562F call 0x1B6B7；0x15639 push 0；0x1563B call 0x11CAC；0x15643 call 0x1DB65；0x15652 call 0x1AA1D；0x1565A push 0；0x1565C call 0x11CAC；0x1566A call 0x1E292。完整演出（0x1561F call 0x28A6C）與簡略演出（0x15616 jmp 0x15627）共用這段收尾。",
       "gate_b": {
         "callers": "0x1548E 的直接呼叫者閉包只有 0x13A9F（0x13E39）、0x14EF0（0x14F9B），往上是 0x1D80B（0x1D876）與 0x1D8BA（0x1D942、0x1D9D2），兩者唯一的呼叫者都是 0x1A30B（0x1A4EB、0x1A58F）；escapes 為空。",
         "barrier_entry": "0x1A30B 的三個呼叫點進入前都寫閘 B=0：0x135B4 → 0x135C5；0x170BA → 迴圈 → 0x1714C → 0x17154；0x1726B → 0x17272。返回後才寫 1（0x135D4、0x17163、0x17277）。0x1A30B 的開頭沒有 data xref。",
         "barrier_body": "閘 B 的 14 個直接寫入端（0x135B4、0x135D4、0x170BA、0x17163、0x1726B、0x17277、0x25DDE、0x25DEA、0x25E0B、0x25E5E、0x25F04、0x25F2E、0x260DE、0x26112）都不在 0x1A30B 的閉包內（closure-1a30b.json，含兩張事件函式表）。不設 stop 時可達，但每條鏈都經 exit → start → __CMain → main（closure-1a30b-nostop.json）。",
-        "residual": "0x1A30B 閉包內還有 31 個未併入的間接呼叫：funcs_2AC25（0x15311 底下的 AI 指令表）14 筆、funcs_1541F 1 筆、Watcom CRT 的 call edi 9 筆與其他 runtime／驅動 hook。這些去向沒有展開，所以「整個敵方回合閘 B 恆為 0」是強推論。",
+        "residual": "closure-1a30b-tables 以 table= 展開 0x1D80B／0x1D8BA／0x1A866 的 0x51B19（30 筆）、0x1D80B／0x1D8BA／0x1A813／0x1AA1D／0x190AC 的 0x51B91（90 筆）、0x15311／0x1CFF0 的 0x51D01（36 筆）、0x2A6BD／0x2BA22 的 0x523B9（前 10 筆是函式），共 563 個後代，沒有閘 A、閘 B 的寫入端。剩下未展開的間接呼叫是 Watcom CRT（sprintf 的 call edi、0x3E2B2、_matherr、sin 的 jmp eax）與音效驅動經 0x25977 到 0x42630、0x44080 的函式指標。",
         "runtime": "fd2_hud_redraw_20261006.json probe_r2（第 24 章正常前綴，trace sha256 61708fc1…）：0x1563B 與 0x1565C 各 4 次取樣，閘 B 都是 0，anchor 前後都是 1。"
       },
-      "semantic": "這兩次重繪會呼叫 0x1ACF3，但閘 B 為 0，anchor 不變。"
+      "semantic": "0x15510、0x1563B、0x1565C 這三次重繪都會呼叫 0x1ACF3，但閘 B 為 0，anchor 不變。"
     },
     {
       "id": "1e292-level-up-closing",
@@ -775,21 +781,174 @@
     },
     {
       "id": "story-closing",
-      "level": "未知",
-      "original": "0x354FE（0x3558E、0x35618）、0x356B7（0x35745、0x3578B）、0x35C79（0x35D03 jmp）→ 0x196CB",
-      "evidence": "劇情原語的文字會帶 0xFFEC..0xFFEF，0x15F84 → 0x165AC → 0x12CEA 會移動可見游標；章節處理器在敵方回合（0x1D80B／0x1D8BA）與玩家回合（0x1197B）都會呼叫。玩家回合時閘 B 的值與關框當下的可見游標沒有執行期取樣。",
-      "semantic": "仍未覆蓋。Rust 的戰場劇情視圖另有 HUD（native_story_map.rs 把 display_gate_b 設 false），不推進戰場 anchor。"
+      "level": "已證實（指令）；各呼叫情境的閘門為強推論",
+      "original": "0x165AC（0x165C4 [0x51A83]=0、0x165D6 0x12CEA、0x165DE [0x51A83]=1）；0x354FE（0x3558E、0x35618）、0x356B7（0x35745、0x3578B）、0x35C79（0x35D03 jmp）→ 0x196CB → 0x19742 0x11CAC",
+      "evidence": "每一句依序 0x15F84 開框、0x16C57 等鍵、0x196CB 收框（0x35572／0x35586／0x3558E、0x355E7／0x355FB／0x35618、0x35729／0x3573D／0x35745、0x35779／0x35783／0x3578B、0x35CE7／0x35CFB／0x35D03）。0x15F84 只在 0xFFEC..0xFFEF 時呼叫 0x165AC（見 1e292-level-up-closing）；0x165AC 在 arg_8 非 0 時寫 [0x51A83]=0、0x12CEA 聚焦、無條件寫回 1，之後開框動畫直接寫 0xA0000，不經 0x11CAC。0x12CEA 的逐步重繪規則見 fd2_redraw_callers_hud_gates_ida.txt：開頭 0x12D01 一次，之後捲鏡頭或 [0x51A83]!=0 才重繪。0x196CB 只有 0x1974B 一個 retn，0x19740 push 0、0x19742 call 0x11CAC 無條件。closure-354fe（171 個後代）、closure-356b7（193）、closure-35c79（168）、closure-196cb（64）沒有閘 A、閘 B 的寫入端；[0x51A83] 的寫入只有 0x165C4、0x165DE；未展開的間接呼叫只在 sprintf。IDA 列出的三個原語呼叫點（含查表間接呼叫）是 0x1199C、0x1712D、0x19511、0x1A85A、0x1AC1A、0x1D890、0x1D95C、0x1D9EC：玩家回合的格子事件與行動中死亡程式閘 B 為 1，敵方回合 AI 與 0x1A30B 換手閘 B 為 0。",
+      "semantic": "說話者聚焦只在開頭評估一次（加上捲鏡頭的步），每一句收框依當下可見游標評估。玩家回合收框後 anchor 等於最後可見游標的評估；聚焦途中到收框之前停在聚焦前的值。Rust 的故事視圖（native_story_map.rs 把 display_gate_b 設 false）另有 HUD，不推進戰場 anchor。",
+      "instructions": [
+        {
+          "address": "0x165b9",
+          "bytes": "837c241800",
+          "text": "cmp     [esp+0Ch+arg_8], 0"
+        },
+        {
+          "address": "0x165be",
+          "bytes": "0f84dd000000",
+          "text": "jz      loc_166A1"
+        },
+        {
+          "address": "0x165c4",
+          "bytes": "c705831a050000000000",
+          "text": "mov     dword_51A83, 0"
+        },
+        {
+          "address": "0x165ce",
+          "bytes": "ff742414",
+          "text": "push    [esp+0Ch+arg_4]"
+        },
+        {
+          "address": "0x165d2",
+          "bytes": "ff742414",
+          "text": "push    [esp+10h+arg_0]"
+        },
+        {
+          "address": "0x165d6",
+          "bytes": "e80fc7ffff",
+          "text": "call    sub_12CEA"
+        },
+        {
+          "address": "0x165db",
+          "bytes": "83c408",
+          "text": "add     esp, 8"
+        },
+        {
+          "address": "0x165de",
+          "bytes": "c705831a050001000000",
+          "text": "mov     dword_51A83, 1"
+        },
+        {
+          "address": "0x35572",
+          "bytes": "e80d0afeff",
+          "text": "call    sub_15F84"
+        },
+        {
+          "address": "0x35586",
+          "bytes": "e8cc16feff",
+          "text": "call    sub_16C57"
+        },
+        {
+          "address": "0x3558e",
+          "bytes": "e83841feff",
+          "text": "call    sub_196CB"
+        },
+        {
+          "address": "0x355e7",
+          "bytes": "e89809feff",
+          "text": "call    sub_15F84"
+        },
+        {
+          "address": "0x355fb",
+          "bytes": "e85716feff",
+          "text": "call    sub_16C57"
+        },
+        {
+          "address": "0x35618",
+          "bytes": "e8ae40feff",
+          "text": "call    sub_196CB"
+        },
+        {
+          "address": "0x35729",
+          "bytes": "e85608feff",
+          "text": "call    sub_15F84"
+        },
+        {
+          "address": "0x3573d",
+          "bytes": "e81515feff",
+          "text": "call    sub_16C57"
+        },
+        {
+          "address": "0x35745",
+          "bytes": "e8813ffeff",
+          "text": "call    sub_196CB"
+        },
+        {
+          "address": "0x35779",
+          "bytes": "e80608feff",
+          "text": "call    sub_15F84"
+        },
+        {
+          "address": "0x35783",
+          "bytes": "e8cf14feff",
+          "text": "call    sub_16C57"
+        },
+        {
+          "address": "0x3578b",
+          "bytes": "e83b3ffeff",
+          "text": "call    sub_196CB"
+        },
+        {
+          "address": "0x35817",
+          "bytes": "e86807feff",
+          "text": "call    sub_15F84"
+        },
+        {
+          "address": "0x35ce7",
+          "bytes": "e89802feff",
+          "text": "call    sub_15F84"
+        },
+        {
+          "address": "0x35cfb",
+          "bytes": "e8570ffeff",
+          "text": "call    sub_16C57"
+        },
+        {
+          "address": "0x35d03",
+          "bytes": "e9c339feff",
+          "text": "jmp     sub_196CB"
+        },
+        {
+          "address": "0x35d27",
+          "bytes": "e85802feff",
+          "text": "call    sub_15F84"
+        },
+        {
+          "address": "0x19740",
+          "bytes": "6a00",
+          "text": "push    0"
+        },
+        {
+          "address": "0x19742",
+          "bytes": "e86585ffff",
+          "text": "call    sub_11CAC"
+        },
+        {
+          "address": "0x19747",
+          "bytes": "83c404",
+          "text": "add     esp, 4"
+        },
+        {
+          "address": "0x1974a",
+          "bytes": "5b",
+          "text": "pop     ebx"
+        },
+        {
+          "address": "0x1974b",
+          "bytes": "c3",
+          "text": "retn"
+        }
+      ]
     }
   ],
   "remake_status": {
     "rust": [
       "0x1D3FF：main.rs Game::confirm 的指令選目標分支，native_command_target_confirmation 通過後、start_native_player_command 之前呼叫 redraw_native_map_hud。測試 player_command_confirm_evaluates_hud_anchor_before_presentation：可見游標 (0,6)、雙閘門非 0 時 anchor 由 1 變 0xF2，閘 B 為 0 時不變；拿掉這一行時 gate_b=1 的情況失敗（anchor 停在 1）。",
-      "0x1563B／0x1565C：不另接。Rust 的 END 兩條路徑（begin_native_end_turn_recovery 與 main.rs 舊路徑）進敵方回合前把 display_gate_b 寫 0，restore_native_display_gate_b 到玩家回合才寫回 1，與原版同樣不會改 anchor。",
+      "0x15510、0x1563B／0x1565C：不另接。Rust 的 END 兩條路徑（begin_native_end_turn_recovery 與 main.rs 舊路徑）進敵方回合前把 display_gate_b 寫 0，restore_native_display_gate_b 到玩家回合才寫回 1，與原版同樣不會改 anchor。",
       "升級關框：不另接。理由見 1e292-level-up-closing；玩家路徑的等價前提是 0x11951，Rust 已接（下一條）。",
       "0x174DF 開環評估：begin_action_overlay_open 開頭呼叫 redraw_native_map_hud，所有開環端（外層、巢狀、設定面板、指令環、選單返回指令環）都經過。0x176B4 收環重繪：step_action_overlay_lifecycle 在收環四幀結束、執行接續之前呼叫 redraw_native_map_hud，native_system_options_open（0x1728C）時不呼叫。測試 ring_open_evaluates_hud_before_first_frame：可見游標 (1,6)、雙閘門 1 時，開環後第一張展開幀之前 anchor 已是 0xF2，設定面板亦同；拿掉開環評估時失敗。測試 ring_close_redraws_hud_before_dispatch_except_system_options：開環時游標 (5,5)、開好後把可見游標改成 (1,6)，四幀期間 anchor 停在 1，接續看到 0xF2；設定面板一路停在 1。拿掉收環重繪或拿掉設定面板的例外時各失敗一次。Rust 沒有道具子環 0x1BBDC，0x1BC77／0x1BCAB 無對應點；0x18C2C 未接。",
       "系統選單返回：設定面板與巢狀系統環的 ESC 在收環接續裡呼叫 reopen_native_system_cursor_overlay，以選擇 0 重開外層系統環（0x118CC）；設定面板 Enter 先在複本上驗證，收環四幀後才 toggle_native_system_option，再以同一個選擇 begin_action_overlay_open（0x1734A、0x17324）。測試 system_submenu_escape_reopens_outer_system_ring、system_options_toggle_closes_then_reopens_with_same_selector。",
       "0x11951：finish_successful_unit_action 在設好 acted／+5 bit7 之後、run_pending_native_level_up_dialogues 之前，!ai_busy 時呼叫 redraw_native_map_hud。重入時可見游標與閘門不變，結果相同。測試 player_action_end_evaluates_hud_before_level_up_dialogue：可見游標 (1,6)、雙閘門 1 時，玩家收尾在升級對話接手前 anchor 已是 0xF2，ai_busy 時停在 1；拿掉這一行時失敗。",
       "0x18C2C：prepare_native_player_movement（0x18B84 的對應入口：單位選定與指令環 ESC 退回）備好移動計畫與單位資訊視窗後呼叫 redraw_native_map_hud。進迴圈時已有待處理按鍵、原版不評估的情況，重製端照常評估。測試 player_unit_selection_evaluates_hud_in_unit_window_wait：可見游標 (1,6)、雙閘門 1，anchor 1 → 0xF2；拿掉這一行時失敗。",
+      "劇情說話者聚焦與關框：start_native_dialogue_frames 在戰場視圖建立聚焦前 materialize_native_map_range_mode(0)，聚焦接續先寫回 1；finish_native_story_dialogue_closing 在戰場視圖收框後呼叫 redraw_native_map_hud。測試 battle_story_speaker_focus_defers_hud_to_dialogue_close：可見游標 (5,6) → 說話者 (1,6)，聚焦後 anchor 仍是 1，收框後 0xF2；拿掉設 0 或收框評估時各失敗一次。",
       "Go：凍結，不改。"
     ]
   }

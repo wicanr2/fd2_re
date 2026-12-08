@@ -6560,3 +6560,12 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 - Rust：`prepare_native_player_movement` 備好移動計畫與單位資訊視窗後呼叫 `redraw_native_map_hud`。待處理按鍵讓原版跳過評估的情況不模擬。Go 凍結，不改。
 - 測試：新增 `player_unit_selection_evaluates_hud_in_unit_window_wait`；拿掉評估時失敗（anchor 停在 1）。
 - 驗證：`cargo test -p fd2-game` 1209 項通過，fmt、clippy 乾淨。30 章 Rust 重播 `work/rust-parity-all-unitwin` 全數通過，逐章檢查點數與存檔 sha256 和 `work/rust-parity-all-actionend` 相同。沒有原版畫面對拍。
+
+## 2026-12-08 劇情說話者聚焦與關框（#41）
+
+- 原版：劇情原語每一句 `0x15F84` 開框、`0x16C57` 等鍵、`0x196CB` 收框。說話者聚焦 `0x165AC` 在 `0x165C4` 寫 `[0x51A83]=0`、`0x12CEA` 聚焦、`0x165DE` 寫回 1，只動可見游標的步不評估；`0x196CB` 唯一出口 `0x19742` 無條件 `0x11CAC(0)`。三個原語與 `0x196CB` 的閉包沒有閘門寫入端。`story-closing` 由「未知」改為指令已證實、各呼叫情境閘門強推論。
+- Rust：戰場視圖的說話者聚焦前範圍模式設 0、聚焦完寫回 1；`finish_native_story_dialogue_closing` 在戰場視圖收框後評估。故事視圖不動。Go 凍結，不改。
+- 測試：新增 `battle_story_speaker_focus_defers_hud_to_dialogue_close`；拿掉設 0 時在範圍模式斷言失敗，拿掉收框評估時在收框斷言失敗（anchor 停在 1）。
+- 同輪：`0x1A30B` 閉包以 `table=` 展開全部遊戲分派表重跑（`work/issue41/closure-1a30b-tables.json`，563 個後代），沒有閘門寫入端，剩下 CRT 與音效驅動指標。`0x15510` 同在 `0x1548E`，閘 B 為 0，改列「照原版，不另接」。56 的 `0x1DEAE` 列原寫「正常物理死亡 consumer 仍待接」，但一般行動死亡已經 `begin_native_action_death_presentation` → `start_native_map_death_visual` → `start_native_unit_death_present_mode` 走同一入口，改寫現況；Rust 沒有斷言這次 anchor 的單元測試。
+- 驗證：`cargo test -p fd2-game` 1210 項通過，fmt、clippy 乾淨。30 章 Rust 重播 `work/rust-parity-all-story` 全數通過，逐章檢查點數與存檔 sha256 和 `work/rust-parity-all-unitwin` 相同。沒有原版畫面對拍。
+- #41 仍開著：各點的證據是靜態指令與閉包，沒有原版 eip-trace 逐點取樣。

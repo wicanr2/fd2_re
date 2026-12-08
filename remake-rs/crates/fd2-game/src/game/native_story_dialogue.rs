@@ -316,12 +316,21 @@ impl Game {
             return Err(GameError::new("native story dialogue: focus view is unavailable"));
         }
         self.native_focus_endpoint(target_x, target_y)?;
+        // 0x165AC：戰場上的說話者聚焦前 [0x51A83]=0（0x165C4），0x12CEA 只在開頭（0x12D01）與捲鏡頭的步重繪，
+        // 只動可見游標的步不評估 HUD anchor；聚焦後無條件寫回 1（0x165DE）。故事視圖另有 HUD，不動這個全域。
+        let battle_view = !self.has_story_native_map_view;
+        if battle_view && let Some(st) = self.st.as_mut().filter(|st| st.has_native_map_view_state) {
+            st.materialize_native_map_range_mode(0);
+        }
         let pending = std::mem::take(&mut self.dialog);
         self.focus_job = Some(FocusUnitJob {
             target_x,
             target_y,
             native_view: true,
             then: Some(Box::new(move |g: &mut Game| {
+                if battle_view && let Some(st) = g.st.as_mut().filter(|st| st.has_native_map_view_state) {
+                    st.materialize_native_map_range_mode(1);
+                }
                 g.dialog = pending;
                 g.native_map_vga = Vec::new();
                 (g.dlg_shown, g.dlg_phase, g.dlg_t) = (DLG_NONE, 0, 0);
@@ -767,6 +776,11 @@ impl Game {
         self.dialog.pop();
         (self.dlg_page, self.dlg_scroll_t, self.dlg_scroll_from, self.native_dialogue_progress) = (0, 0, 0, -1);
         (self.dlg_shown, self.dlg_phase, self.dlg_t) = (DLG_NONE, 0, 0);
+        // 0x196CB 關框最後一定 0x19742 0x11CAC(0)：戰場上的每一句（劇情原語 0x354FE／0x356B7／0x35C79 與升級對話
+        // 0x1E50E）收框後依當下可見游標與閘門評估 HUD anchor。說話者聚焦只動可見游標時沒評估，這裡補上。
+        if !self.has_story_native_map_view && self.st.as_ref().is_some_and(|st| st.has_native_map_view_state) {
+            self.redraw_native_map_hud();
+        }
         if self.native_level_up_dialogue.is_some() {
             self.finish_native_level_up_dialogue();
             return;

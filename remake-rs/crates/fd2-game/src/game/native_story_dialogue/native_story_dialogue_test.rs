@@ -154,6 +154,64 @@ fn test_native_story_dialogue_closing_keeps_old_line_until_all_frames_published(
     );
 }
 
+/// 0x165AC 與 0x196CB：戰場上的說話者聚焦以 [0x51A83]=0 走 0x12CEA，開頭 0x12D01 在 (5,6) 評估（中段，不翻），
+/// 之後只動可見游標的步不評估，聚焦完寫回 1；收框的 0x19742 才在 (1,6) 評估成 0xF2。地圖 13×8，鏡頭不動。
+#[test]
+fn battle_story_speaker_focus_defers_hud_to_dialogue_close() {
+    let (assets, field, mut state) =
+        crate::game::native_map_frame_input::native_map_frame_input_test::complete_native_map_frame_fixture();
+    {
+        let speaker = &mut state.units[0];
+        assert!(speaker.set_map_placement(1, 6, 0));
+        (speaker.camp, speaker.on_field) = (battle::OWN, true);
+    }
+    state
+        .materialize_native_map_view_state(battle::NativeMapViewState {
+            cursor_x: 5,
+            visible_cursor_x: 5,
+            cursor_y: 6,
+            visible_cursor_y: 6,
+            ..Default::default()
+        })
+        .expect("view state");
+    assert!(state.materialize_native_map_hud_state(1, 1, 1));
+    assert!(state.materialize_native_map_range_mode(1));
+    let layout = battle::NativeDialogueLayout {
+        control: String::from("FFED"),
+        operand: 0,
+        has_motion_target_y: true,
+        motion_target_y: 2,
+        ..Default::default()
+    };
+    let mut g = Game {
+        native_map_assets: Some(assets),
+        m: Some(field),
+        st: Some(state),
+        dialog: vec![battle::DialogLine { native_dialogue: Some(layout), ..Default::default() }],
+        ..Default::default()
+    };
+    g.start_native_dialogue_frames().unwrap_or_else(|e| panic!("開框前聚焦：{}", e.message()));
+    assert!(g.focus_job.is_some());
+    assert_eq!(g.st.as_ref().unwrap().native_map_range_mode, 0, "0x165C4");
+    for _ in 0..32 {
+        if g.focus_job.is_none() {
+            break;
+        }
+        g.step_focus_unit();
+    }
+    assert!(g.focus_job.is_none(), "聚焦沒有走完：{}", g.load_err);
+    let st = g.st.as_ref().unwrap();
+    let view = st.native_map_view_state;
+    assert_eq!((view.visible_cursor_x, view.visible_cursor_y), (1, 6));
+    assert_eq!(st.native_map_range_mode, 1, "0x165DE");
+    assert_eq!(st.native_map_hud_state.anchor_x, 1, "只動可見游標的步不評估");
+    // 這一句的開框素材在單元測試裡缺件；直接收框。
+    g.dialog = vec![native_line(&[&["甲"]])];
+    g.native_dialogue_closing_live = true;
+    g.finish_native_story_dialogue_closing();
+    assert_eq!(g.st.as_ref().unwrap().native_map_hud_state.anchor_x, 0xf2, "0x19742 的評估");
+}
+
 /// Go：`native_story_dialogue_progress_test.go:111` `TestNativeStoryDialogueProgressWaitsForStableDialoguePhase`
 #[test]
 fn test_native_story_dialogue_progress_waits_for_stable_dialogue_phase() {

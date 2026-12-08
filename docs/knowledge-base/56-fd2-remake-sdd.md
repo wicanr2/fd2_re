@@ -8861,10 +8861,10 @@ IDA Pro 9.4 匯出；Capstone 逐指令核對 `0x12CEA..0x12D7B`、`0x11B48..0x1
 | 開環 `0x174DF`（`0x1741C` 第一張展開幀之前，五個開環端）；收環 `0x18F0E`、`0x16FCB`、`0x19EE6`（`0x176B4` 之後；設定面板 `0x1728C` 沒有） | Rust `begin_action_overlay_open` 開頭；`step_action_overlay_lifecycle` 收環結束、執行接續之前（設定面板開著時不呼叫）→ `redraw_native_map_hud` | 接上（Rust），見[指令環開收時的 HUD 評估](#2026-12-08-指令環開收時的-hud-評估)；道具子環在 Rust 沒有對應的環 |
 | 玩家行動結束 `0x11951`（`0x18890`／`0x17AED` 返回後、`0x1196D` 升級對話之前） | Rust `finish_successful_unit_action` 設好 acted／bit7 之後、升級對話之前，非 AI 回合 → `redraw_native_map_hud` | 接上（Rust），見[玩家行動結束的重繪](#2026-12-08-玩家行動結束的重繪) |
 | 選單位後的等鍵迴圈 `0x18C2C`（`0x18B84`，每個 tick） | Rust `prepare_native_player_movement` 備好移動範圍與單位資訊視窗之後 → `redraw_native_map_hud` | 接上（Rust），見[選單位後的等鍵迴圈](#2026-12-08-選單位後的等鍵迴圈) |
-| 劇情關框 `0x354FE`／`0x356B7`／`0x35C79` | 無 | **未接**：對應時機未逐點證明，不為收斂差異自行加評估點 |
-| 簡略攻擊前 `0x15510` | #335 `begin_native_ai_abbreviated_physical` 以 `compose_native_map_frame` 重組整幀，不另推進 HUD 錨點 | 重組已接；錨點評估時機未逐點證明。第 2 章收據第 0 段的整幀（含 HUD）逐像素一致 |
-| `0x1DB65` 的 `0x1DEAE` | `startNativeUnitDeathPresent` 最後steady候選 → `redrawNativeMapHUD` | READY實作，candidate回歸與新章前綴通過；正常物理死亡consumer仍待接 |
-| 戰場END／獎勵訊息關框 `0x19742` | 明示196CB的closing job在restore最後Draw後 → `redrawNativeMapHUD` | READY實作，Draw／gate回歸通過；升級關框見上列，劇情關框尚未覆蓋 |
+| 劇情說話者聚焦 `0x165AC`（`[0x51A83]=0` 走 `0x12CEA`，`0x165DE` 寫回 1）與劇情關框 `0x354FE`／`0x356B7`／`0x35C79` → `0x196CB` 的 `0x19742` | Rust `start_native_dialogue_frames` 在戰場視圖聚焦前設範圍模式 0、聚焦完寫回 1；`finish_native_story_dialogue_closing` 在戰場視圖 → `redraw_native_map_hud` | 接上（Rust），見[劇情說話者聚焦與關框](#2026-12-08-劇情說話者聚焦與關框) |
+| 簡略攻擊前 `0x15510` | #335 `begin_native_ai_abbreviated_physical` 以 `compose_native_map_frame` 重組整幀，不另推進 HUD 錨點 | 照原版：與 `0x1563B`／`0x1565C` 同在 `0x1548E`，只在 `0x1A30B` 裡執行，閘 B 為 0，anchor 不變（`15627-closing-redraws`）。第 2 章收據第 0 段的整幀（含 HUD）逐像素一致 |
+| `0x1DB65` 的 `0x1DEAE` | Rust `start_native_unit_death_present_mode` 最後 steady 候選 → `redraw_native_map_hud_state`；一般行動的死亡經 `finish_successful_unit_action` → `begin_native_action_death_presentation` → `start_native_map_death_visual` 走同一入口 | 接上；Rust 沒有斷言這次 anchor 的單元測試，30 章重播有執行這條路徑 |
+| 戰場END／獎勵訊息關框 `0x19742` | 明示196CB的closing job在restore最後Draw後 → `redrawNativeMapHUD` | READY實作，Draw／gate回歸通過；升級關框與劇情關框見上列 |
 
 2026-12-08 的逐點證據見 [`fd2_hud_redraw_owners_20261208.json`](../data/ida/fd2_hud_redraw_owners_20261208.json)：
 
@@ -10823,3 +10823,25 @@ HD 事件幀沿用穩定世界的幾何：
 
 - 單元測試 `player_unit_selection_evaluates_hud_in_unit_window_wait`：可見游標 (1,6)、雙閘門 1，`prepare_native_player_movement` 之後 anchor 是 `0xF2`。拿掉評估時測試失敗。
 - 30 章 Rust 重播全數通過。
+
+## 2026-12-08 劇情說話者聚焦與關框
+
+原版（指令 `RE-CLOSED`，各呼叫情境的閘門為強推論；[證據](../data/ida/fd2_hud_redraw_owners_20261208.json) 的 `story-closing`）：
+
+- 劇情原語 `0x354FE`／`0x356B7`／`0x35C79` 每一句依序 `0x15F84` 開框（文字帶 `0xFFEC..0xFFEF` 時經 `0x165AC` 聚焦說話者）、`0x16C57` 等鍵、`0x196CB` 收框。
+- `0x165AC` 在 `0x165C4` 寫 `[0x51A83]=0`，`0x165D6` 呼叫 `0x12CEA`，`0x165DE` 無條件寫回 1。`0x12CEA` 開頭 `0x12D01` 重繪一次；之後只有捲鏡頭的步重繪，只動可見游標的步不評估 HUD anchor。開框動畫直接寫 VRAM，不經 `0x11CAC`。
+- `0x196CB` 只有一個出口，最後 `0x19740 push 0`、`0x19742 call 0x11CAC`，所以每一句收框都依當下可見游標與閘門評估。
+- 三個原語與 `0x196CB` 的閉包沒有閘 A、閘 B 的寫入端，`[0x51A83]` 的寫入只有上面兩處。閘門取呼叫情境的值：玩家回合（格子事件 `0x1199C`、玩家行動中的死亡程式 `0x19511`／`0x1AC1A`）閘 B 為 1；敵方回合與換手（`0x1D890`／`0x1D95C`／`0x1D9EC`、`0x1A85A`）閘 B 為 0，不評估。
+
+重製端（Rust）：
+
+- `start_native_dialogue_frames` 在戰場視圖（不是故事視圖）建立說話者聚焦前把範圍模式（`[0x51A83]`）設 0，聚焦完的接續先寫回 1，再備開框。聚焦工作開頭照舊評估一次，逐步評估依範圍模式，所以只動可見游標的步不評估。
+- `finish_native_story_dialogue_closing` 在戰場視圖收框後、接續之前呼叫 `redraw_native_map_hud`。升級對話也走這裡，原版同樣是 `0x196CB`；`1e292-level-up-closing` 已證那次評估等於前一次。
+- 故事視圖（第 12 章等）另有 HUD，不動戰場的 anchor 與範圍模式。
+- Go 凍結，不改。
+
+驗收（`RUNTIME-E1`）：
+
+- 單元測試 `battle_story_speaker_focus_defers_hud_to_dialogue_close`：13×8 地圖、鏡頭不動，可見游標 (5,6)、雙閘門 1、anchor 1，說話者在 (1,6)。聚焦時範圍模式是 0，走完可見游標 (1,6)、範圍模式寫回 1、anchor 仍是 1；收框後 anchor 是 `0xF2`。拿掉設 0 或拿掉收框評估時測試各失敗一次。
+- 30 章 Rust 重播全數通過。
+- 說話者聚焦途中的畫面（例如開框背景上的 HUD）沒有原版同狀態收據。
