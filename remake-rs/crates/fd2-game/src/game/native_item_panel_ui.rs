@@ -543,6 +543,12 @@ impl Game {
                 );
                 g.check_result();
             });
+            // 0x1BE15..0x1BE28 先聚焦使用者，0x1BE45 才進 0x20C6F；type 20／24／21 的第一個演出呼叫
+            // 0x1C4CC 在 0x1C517 以 0x11CAC(0) 依使用者的可見游標評估 anchor，並從目前戰場重畫底圖。
+            // 證據見 docs/data/ida/fd2_player_target_focus_20261208.json。
+            self.focus_native_player_actor(Some(actor));
+            self.redraw_native_map_hud();
+            self.compose_native_map_frame()?;
             let job = self.build_native_target_item_presentation(transaction, then)?;
             self.native_ai_item_presentation = Some(job);
             return Ok(true);
@@ -587,6 +593,13 @@ impl Game {
             return Ok(false);
         } else {
             return Ok(false);
+        }
+        // 0x1BE15..0x1BE28：效果前先聚焦使用者。type 5／13 經 0x211A4 的第一個演出呼叫是 0x1C4CC，
+        // 0x1C517 的 0x11CAC(0) 再依使用者的可見游標評估 anchor；Rust 我方回復沒有演出，只留這次評估。
+        // 其他 type 的第一個演出呼叫沒有查證，不另評估。
+        self.focus_native_player_actor(Some(actor));
+        if battle::native_item_hp_restore_route_for_type(item_type, amount).1 {
+            self.redraw_native_map_hud();
         }
         let units = &mut self.st.as_mut().unwrap().units;
         for (index, unit) in units.iter_mut().enumerate() {
@@ -1048,7 +1061,8 @@ impl Game {
             return false;
         }
         self.reset_native_target_field();
-        self.st.as_mut().unwrap().materialize_native_map_range_mode(1);
+        // 道具 0x1BE60..0x1BE73 與指令 23 目的地 0x1D3C9：取消時聚焦回使用者，之後 [0x51A83]=1。
+        self.focus_native_player_actor(self.sel);
         (self.native_item_targeting, self.native_item_relocating) = (false, false);
         self.native_movement_cost_rows = Default::default();
         if self.native_command23_relocating {

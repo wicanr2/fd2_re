@@ -6480,3 +6480,13 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 - 測試：新增 `player_command_confirm_evaluates_hud_anchor_before_presentation`（可見游標 (0,6)、雙閘門非 0 時 anchor 由 1 變 0xF2，閘 B 為 0 時不變；拿掉修正時 anchor 停在 1，測試失敗）與 `level_up_dialogue_strings_have_no_speaker_focus_codes`（讀原版 FDTXT_000，並確認 FDTXT_001 有這些碼，檢查不是空轉）。
 - 新發現、未接：玩家行動結束的 `0x11951` 無條件重繪；移動確認後 `0x18A14` 先把 `[0x51A83]` 寫 0 再走回單位，所以行動結束時的可見游標可能還沒評估過。`0x18F0E` 同類。兩者的閘門沒有執行期取樣，Go 與 Rust 都沒有接，記在 56 §#40 的未接列。取消選目標的 `0x1D3C9..0x1D3EE` 會把游標聚焦回施法者，Go 與 Rust 取消後游標都留在原處。
 - 驗證：`cargo test -p fd2-game` 1198 項通過，fmt、clippy（`-D warnings`）乾淨。30 章 Rust 重播 `work/rust-parity-all-i41` 全數通過，每章檢查點數與存檔 sha256 都和 `work/rust-parity-all-i337` 相同。重播只比狀態檢查點，不比 HUD anchor；`0x1D3FF` 的對應靠新測試與 2026-10-06 原版收據。
+
+## 2026-12-08 選目標結束時聚焦回施法者（#41）
+
+- 起點：#41 上一輪發現取消選目標的 `0x1D3C9` 會把游標聚焦回施法者，Go 與 Rust 都沒有。順著 `0x12D7B` 的 28 個呼叫點查，我方道具的取消 `0x1BE60` 與確認 `0x1BE20` 也是同樣的聚焦；#337 規格把 `0x1BE15..0x1BE28` 對演出底圖的影響記為未知。
+- 原版：IDA 9.4 匯出 `0x12CEA`、`0x12D7B`、`0x18D8C`、`0x2218A`。`0x12CEA` 開頭 `0x11CAC(0)`，先 X 後 Y 逐格移游標，`[0x51A83]` 是 0 或 6 時不等待，每格的 `0x4E031` 只清鍵盤緩衝。證據 `docs/data/ida/fd2_player_target_focus_20261208.json`。
+- Rust：新增 `focus_native_player_actor`（range mode 0 → `ai_focus_cursor` → range mode 1）。指令取消、道具取消（含 type 23 與指令 23 的目的地取消）、道具確認的非傳送路線呼叫它。道具 type 5／13、20／24、21 接著 `redraw_native_map_hud`（`0x1C517`），傷害路線再重新合成才建演出。Go 凍結，不改。
+- 測試：新增 `player_command_target_cancel_focuses_actor` 與 `player_damage_item_focuses_user_before_presentation`，道具傳送測試補目的地取消後的游標檢查。指令 23 測試原本在取消後直接重新確認，靠的是游標還停在目標上；改成先移回目標再確認，並檢查取消後游標在施法者。把聚焦換成只寫 range mode 1 時，這四項都失敗。
+- 未接：指令 23 與道具傳送的 `0x1D270`／`0x1BE20`、`0x2219D`、`0x2221B` 三次聚焦與 `0x1CA89`；Rust 指令 23 的 `0x1D3FF` 重繪也還在第一段確認。道具傳送進 `0x2218A` 時 `[0x51A83]` 已是 1，`0x2219D` 的聚焦每格要等一個 tick，和指令路徑不同。
+- 另一個未接：物理攻擊選目標取消 `0x18FA4` 以 `0x12CEA` 走回選攻擊時（`0x18F2F`）存下的游標，Rust 留在原處。`0x18D8C` 不寫 `[0x51A83]`；玩家路徑的寫入端都成對寫回 1，平常每格等一個 tick（強推論），只寫 0 的事件處理器能否在玩家階段留下 0 沒有查。
+- 驗證：`cargo test -p fd2-game` 1200 項通過，fmt、clippy（`-D warnings`）乾淨。30 章 Rust 重播 `work/rust-parity-all-focus` 全數通過，每章檢查點數與存檔 sha256 都和 `work/rust-parity-all-i41` 相同；重播在動作點以絕對座標擺游標，取消與道具確認後的游標位置不會被檢查點逐一抓到。沒有原版畫面對拍。

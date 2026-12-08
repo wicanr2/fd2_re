@@ -110,10 +110,31 @@ impl Game {
     pub(crate) fn cancel_native_command_target_selection(&mut self) {
         if self.native_command0_targeting && self.st.is_some() {
             self.reset_native_target_field();
-            self.st.as_mut().unwrap().materialize_native_map_range_mode(1);
+            // 0x1D3C9..0x1D3E2：選擇器回 -1 時聚焦回施法者，之後 [0x51A83]=1。
+            self.focus_native_player_actor(self.sel);
         }
         (self.cast_sp, self.native_command0_targeting, self.native_command_open) = (None, false, true);
         self.native_command30_saved_cursor = None;
+    }
+
+    /// 玩家選目標結束時把游標聚焦回施法者或道具使用者：`[0x51A83]=0` → `0x12D7B(actor)` →
+    /// `[0x51A83]=1`。指令取消 `0x1D3C9`、道具取消 `0x1BE60`、道具確認 `0x1BE15` 都是這三步。
+    /// `[0x51A83]` 是 0 時 `0x12CEA` 每格不等待，所以一次走完；開頭的 `0x11CAC(0)` 依聚焦前的可見游標
+    /// 評估 HUD anchor，由 `ai_focus_cursor` 承擔。沒有選取單位時只把 range mode 寫回 1。
+    /// 證據見 docs/data/ida/fd2_player_target_focus_20261208.json。
+    ///
+    /// R8 新增，沒有 Go 對應。
+    pub(crate) fn focus_native_player_actor(&mut self, actor: Option<UnitIdx>) {
+        let Some(st) = self.st.as_mut() else {
+            return;
+        };
+        let Some((x, y)) = actor.and_then(|actor| st.units.get(actor)).map(|unit| (unit.x, unit.y)) else {
+            st.materialize_native_map_range_mode(1);
+            return;
+        };
+        st.materialize_native_map_range_mode(0);
+        self.ai_focus_cursor(x, y);
+        self.st.as_mut().expect("ai_focus_cursor 不會清掉 g.st").materialize_native_map_range_mode(1);
     }
 
     /// 指令格開著時的輸入（方向鍵移動、Esc 回指令環、Enter 進選目標）。回傳值同 `ring_input`：已攔截。

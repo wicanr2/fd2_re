@@ -144,7 +144,10 @@ fn test_native_command23_formal_confirm_cancel_and_full_presentation() {
         g.cancel_native_item_target_modal() && g.native_command_open && !g.item_open && !g.native_command23_relocating,
         "spell23 destination cancel did not return to command grid"
     );
+    // Rust 補充：0x1D3C9 取消時聚焦回施法者，游標離開目標；Go 版沒有聚焦，原測試在這裡直接重新確認。
+    assert_eq!((g.cur_x, g.cur_y), (unit(&g, actor).x, unit(&g, actor).y), "0x1D3C9 focus");
     g.begin_native_command_target_selection(23).unwrap();
+    (g.cur_x, g.cur_y) = (unit(&g, target).x, unit(&g, target).y);
     g.confirm();
     (g.cur_x, g.cur_y) = (unit(&g, actor).x, unit(&g, actor).y);
     g.confirm();
@@ -302,6 +305,9 @@ fn test_native_relocation_uses_separate_destination_cursor_and_mode6_legality() 
             && field_reset(&g),
         "destination cancel did not return to item panel"
     );
+    // Rust 補充：0x1BE60 取消時聚焦回使用者 (0,0)；取消前可見游標在 (1,0)。
+    let view = g.st.as_ref().unwrap().native_map_view_state;
+    assert_eq!(((view.cursor_x, view.cursor_y), (g.cur_x, g.cur_y)), ((0, 0), (0, 0)), "0x1BE60 focus");
     assert!(matches!(g.begin_native_target_item(0, 101), Ok(true)), "retargeting");
     assert!(matches!(g.apply_native_target_item(target), Ok(false)) && g.native_item_relocating, "second target stage");
     let destinations = g.native_relocation_destinations();

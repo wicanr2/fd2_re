@@ -47,10 +47,10 @@
     },
     {
       "id": "1d3c9-player-command-cancel",
-      "level": "已證實（指令）；Go 與 Rust 都沒有對應",
+      "level": "已證實（指令）；Rust 已接，Go 沒有對應",
       "original": "0x1D3C9..0x1D3EE",
       "evidence": "edi==-1 時 mov [0x51A83],0；push arg_0；call 0x12D7B；mov [0x51A83],1；xor eax,eax；jmp 0x1D4C0。",
-      "semantic": "取消選目標時原版把游標聚焦回施法者（0x12D7B → 0x12CEA 開頭的 0x11CAC 也會評估 anchor）。Go cancelNativeCommandTargetSelection 與 Rust cancel_native_command_target_selection 只重設範圍欄位與 [0x51A83]=1，游標留在選目標時的位置。"
+      "semantic": "取消選目標時原版把游標聚焦回施法者（0x12D7B → 0x12CEA 開頭的 0x11CAC 也會評估 anchor）。Go cancelNativeCommandTargetSelection 只重設範圍欄位與 [0x51A83]=1，游標留在選目標時的位置；Rust 2026-12-08 起由 focus_native_player_actor 聚焦，見 fd2_player_target_focus_20261208.json。"
     },
     {
       "id": "15627-closing-redraws",

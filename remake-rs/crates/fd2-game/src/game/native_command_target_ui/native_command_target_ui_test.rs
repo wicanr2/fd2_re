@@ -405,6 +405,48 @@ fn player_command_confirm_evaluates_hud_anchor_before_presentation() {
     }
 }
 
+/// 0x1D3C9..0x1D3E2：選目標取消時 [0x51A83]=0、0x12D7B(施法者)、[0x51A83]=1，回到指令格。聚焦開頭的
+/// 0x11CAC(0) 依聚焦前的可見游標 (1,6) 評估 anchor（1 → 0xF2），之後游標走回施法者 (5,6)。
+/// 地圖 13×8，鏡頭不動。
+#[test]
+fn player_command_target_cancel_focuses_actor() {
+    let (assets, field, mut state) = complete_native_map_frame_fixture();
+    {
+        let actor = &mut state.units[0];
+        assert!(actor.set_map_placement(5, 6, 0));
+        (actor.camp, actor.on_field) = (battle::OWN, true);
+    }
+    state
+        .materialize_native_map_view_state(battle::NativeMapViewState {
+            cursor_x: 1,
+            visible_cursor_x: 1,
+            cursor_y: 6,
+            visible_cursor_y: 6,
+            ..Default::default()
+        })
+        .expect("view state");
+    assert!(state.materialize_native_map_hud_state(1, 1, 1));
+    assert!(state.materialize_native_map_range_mode(3));
+    let mut g = Game {
+        native_map_assets: Some(assets),
+        m: Some(field),
+        st: Some(state),
+        sel: Some(0),
+        native_command0_targeting: true,
+        native_command_target_id: 13,
+        ..Default::default()
+    };
+    (g.cur_x, g.cur_y) = (1, 6);
+    g.cancel_native_command_target_selection();
+    let st = g.st.as_ref().unwrap();
+    let view = st.native_map_view_state;
+    assert_eq!((view.cursor_x, view.cursor_y, view.visible_cursor_x, view.visible_cursor_y), (5, 6, 5, 6));
+    assert_eq!((g.cur_x, g.cur_y), (5, 6));
+    assert_eq!(st.native_map_range_mode, 1);
+    assert_eq!(st.native_map_hud_state.anchor_x, 0xf2, "0x12D01 的 anchor 評估");
+    assert!(g.native_command_open && !g.native_command0_targeting);
+}
+
 /// Go：`native_action_overlay_test.go:827` `TestPlayerNativeCommand17WaitsForEightPalettePhasesBeforeTransaction`。
 /// Go 中途 `t.Setenv("FD2_MUTE", "1")`；Rust 改設 `shot_path`，`os_mute_or_shot` 對兩者同樣成立。
 #[test]

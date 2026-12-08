@@ -213,6 +213,41 @@ fn test_player_damage_items_use_original_indexed_tails() {
     }
 }
 
+/// 0x1BE15..0x1BE28：我方道具確認後先聚焦使用者，0x1BE45 才進 0x20C6F；type 24 的第一個演出呼叫 0x1C4CC
+/// 從目前戰場重畫底圖。演出底圖要等於「游標放在使用者 (0,0)、range mode 1」時合成的地圖。
+/// 測具的游標原本在目標 (1,0)；不聚焦時底圖停在測具合成的那一張，游標框與 HUD 都在目標上。
+#[test]
+fn player_damage_item_focuses_user_before_presentation() {
+    let item_id = 79;
+    let setup = |g: &mut Game| {
+        let actor = &mut g.st.as_mut().unwrap().units[0];
+        actor.inventory = vec![item_id].into();
+        actor.equipped = vec![false].into();
+        actor.inventory_slots = vec![item_id, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff].into();
+        actor.native_inventory_flags = vec![0, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80].into();
+        (g.sel, g.moved, g.item_open, g.native_rng_state) = (Some(0), true, true, 7);
+    };
+    let Some(mut reference) = item_fixture(battle::OWN) else { return };
+    setup(&mut reference);
+    let st = reference.st.as_mut().unwrap();
+    st.materialize_native_map_view_state(battle::NativeMapViewState::default()).unwrap();
+    reference.sync_native_map_view();
+    reference.compose_native_map_frame().unwrap();
+
+    let Some(mut g) = item_fixture(battle::OWN) else { return };
+    setup(&mut g);
+    assert!(g.begin_native_target_item(0, item_id).unwrap(), "targeting");
+    assert!(g.apply_native_target_item(1).unwrap(), "applied");
+    let st = g.st.as_ref().unwrap();
+    let view = st.native_map_view_state;
+    assert_eq!(((view.cursor_x, view.cursor_y), (g.cur_x, g.cur_y)), ((0, 0), (0, 0)), "0x1BE20 focus");
+    assert_eq!(st.native_map_range_mode, 1);
+    assert_eq!(st.native_map_hud_state, reference.st.as_ref().unwrap().native_map_hud_state);
+    let job = g.native_ai_item_presentation.as_ref().expect("我方傷害物品演出要建立");
+    assert!(job.baseline_vga == reference.native_map_vga, "演出底圖不是聚焦使用者後的戰場");
+    assert!(job.baseline_work == reference.native_map_work, "演出 work 底圖不是聚焦使用者後的戰場");
+}
+
 /// Go：`native_ai_item_presentation_test.go:228`，`testPlayerDamageItemUsesOriginalIndexedTail`
 fn player_damage_item_uses_original_indexed_tail(name: &str, item_id: i64, want_frames: usize, want_publish: i64) {
     let Some(mut g) = item_fixture(battle::OWN) else { return };
