@@ -90,6 +90,10 @@ def lower(chapter: Chapter, event, event_id):
     for o in event["ops"]:
         kind, source = o["op"], o["source"]
         when = o.get("when")
+        unsupported = set(when or {}) - {"state_eq", "state_ne", "round_lt", "any_active"}
+        if unsupported:
+            # 執行期 NativeActionWhen 只認這四種；round_eq 要由 bind_round 先靜態解掉。
+            raise ValueError(f"事件 {event_id} 的條件 {sorted(unsupported)} 執行期不認得")
         if kind == "dialogue":
             lowered = chapter.dialogue(o["text"], source, event_id)
         elif kind == "join_party":

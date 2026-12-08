@@ -1439,6 +1439,146 @@
       ]
     },
     {
+      "id": 47,
+      "handler": "0x35112",
+      "battle_units": [],
+      "ops": [
+        {
+          "op": "spawn_group",
+          "group_from": "round_half",
+          "gate": 0,
+          "source": "0x3511c"
+        },
+        {
+          "op": "tick_wait",
+          "ticks": 1,
+          "source": "0x35133"
+        },
+        {
+          "op": "pan",
+          "x": 0,
+          "y": 0,
+          "source": "0x3513d"
+        },
+        {
+          "op": "tick_wait",
+          "ticks": 8,
+          "source": "0x35149"
+        },
+        {
+          "op": "pan",
+          "x": 28,
+          "y": 0,
+          "source": "0x35153"
+        },
+        {
+          "op": "tick_wait",
+          "ticks": 8,
+          "source": "0x3515f"
+        },
+        {
+          "op": "pan",
+          "x": 28,
+          "y": 32,
+          "source": "0x35169"
+        },
+        {
+          "op": "tick_wait",
+          "ticks": 8,
+          "source": "0x35175"
+        },
+        {
+          "op": "pan",
+          "x": 0,
+          "y": 32,
+          "source": "0x3517f"
+        },
+        {
+          "op": "tick_wait",
+          "ticks": 8,
+          "source": "0x3518b"
+        },
+        {
+          "op": "dialogue",
+          "text": 3,
+          "when": {
+            "round_eq": 2
+          },
+          "source": "0x3519e"
+        }
+      ]
+    },
+    {
+      "id": 48,
+      "handler": "0x351c6",
+      "battle_units": [],
+      "ops": [
+        {
+          "op": "ai_mode_range",
+          "first": 35,
+          "last": 42,
+          "mode": 3,
+          "source": "0x351d0"
+        },
+        {
+          "op": "ai_mode_range",
+          "first": 67,
+          "last": 74,
+          "mode": 3,
+          "source": "0x351de",
+          "tail_sources": [
+            "0x34f39"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 49,
+      "handler": "0x351e9",
+      "battle_units": [],
+      "ops": [
+        {
+          "op": "spawn_group",
+          "group_from": "round_half",
+          "gate": 0,
+          "source": "0x351f3"
+        },
+        {
+          "op": "pan",
+          "x": 32,
+          "y": 35,
+          "source": "0x3520a"
+        },
+        {
+          "op": "tick_wait",
+          "ticks": 8,
+          "source": "0x35216"
+        },
+        {
+          "op": "pan",
+          "x": 0,
+          "y": 35,
+          "source": "0x35220"
+        },
+        {
+          "op": "tick_wait",
+          "ticks": 8,
+          "source": "0x3522c"
+        },
+        {
+          "op": "dialogue",
+          "text": 1,
+          "when": {
+            "round_eq": 3
+          },
+          "source": "0x35243",
+          "tail_sources": [
+            "0x35a20"
+          ]
+        }
+      ]
+    },
+    {
       "id": 50,
       "handler": "0x35261",
       "battle_units": [],

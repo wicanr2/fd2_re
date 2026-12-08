@@ -6418,6 +6418,14 @@
       "rule": "要寫「某條路徑會執行這段指令」之前，從這段往回讀到最近的條件跳躍，並找出所有跳進這段的跳躍，確認每條路徑（確認、取消、各個 type）真的經過。從呼叫點往後讀只證明這段做什麼，不證明誰會走到。",
       "why": "6c0efb35 從 0x12D7B 的呼叫點讀到 0x1BE15..0x1BE28 就記成「所有道具確認都聚焦使用者」，Rust 跟著接；0x1BDB4 的 jnz loc_1BE32 其實讓 type 不是 0x17 的確認跳過這段。",
       "evidence": "docs/data/ida/fd2_player_target_focus_20261208.json"
+    },
+    {
+      "id": "turn-event-sync-problems-are-not-failures",
+      "area": "工具鏈",
+      "date": "2026-12-08",
+      "rule": "`sync_native_turn_events.py --write` 印出「無法降階（該事件維持原樣）」時，那個事件沒有被替換，但工具仍寫檔、`--check` 仍通過。每次 --write 後讀這一段，必須是空的；接著打開劇本確認目標事件的動作真的換成轉寫版本。",
+      "why": "事件 47／49 的群組在 event_id_groups.json 記成 `$round_counter_div2[0x53bef]`，同步工具只認 `$turn_counter[0x53bef]`，第一次 --write 只換了事件 48，其餘六列維持 spawn 版本，輸出仍寫「已更新 1 份劇本」。",
+      "evidence": "docs/data/ida/fd2_turn_events47_49_20261208.json"
     }
   ]
 }

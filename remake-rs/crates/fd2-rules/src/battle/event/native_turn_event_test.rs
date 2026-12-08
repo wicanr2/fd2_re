@@ -162,3 +162,56 @@ fn event76_repeat_missing_raw_provenance_fails_without_mutation() {
         "event76 rejected plan partially mutated state"
     );
 }
+
+/// 回合事件動作的精簡描述：只取原版轉寫帶來的欄位，讓斷言直接對照證據檔的指令順序。
+fn turn_actions_at(sc: &mut Scenario, turn: i64) -> Vec<String> {
+    let st = State { turn, ..Default::default() };
+    sc.trigger_actions_where(Some(&st), "on_turn_end", "", None)
+        .iter()
+        .map(|a| match a.r#type.as_str() {
+            "spawn_group" => format!("spawn {:?}", a.groups),
+            "delay" => format!("delay {}", a.ms),
+            "pan" => format!("pan {:?}", a.grid.unwrap()),
+            "dialogue" => format!("dialogue {} {}", a.native_text_index.unwrap(), a.native_source),
+            "native_death_op" => {
+                let op = a.native_death_op.as_ref().unwrap();
+                format!("{} {}..{} {}", op.op, op.first, op.last, op.mode)
+            }
+            other => other.to_string(),
+        })
+        .collect()
+}
+
+/// Rust 新增（#33，2026-12-08，Go 凍結不補）：正式第 21／22 章劇本的事件 47／48／49 依回合交出
+/// 原版的鏡頭、等待、對白與 AI 模式範圍。順序與參數見 docs/data/ida/fd2_turn_events47_49_20261208.json：
+/// 0x35195 只在回合 2、0x35236 只在回合 3 顯示對白；事件 48 是兩段 0x3419C。
+#[test]
+fn chapter21_22_turn_events_47_48_49_follow_native_handlers() {
+    let Some(path21) = remake_asset("scenarios/ch21.json") else { return };
+    let Some(path22) = remake_asset("scenarios/ch22.json") else { return };
+    // 0x10B4E(回合/2) → 0x17AA9(1) → 四次 0x135DD，每次之後 0x17AA9(8)。
+    let ch21_wave = |group: i64| -> Vec<String> {
+        let rest = ["delay 55", "pan [0, 0]", "delay 439", "pan [28, 0]", "delay 439", "pan [28, 32]", "delay 439"];
+        let tail = ["pan [0, 32]", "delay 439"];
+        std::iter::once(format!("spawn [{group}]")).chain(rest.iter().chain(&tail).map(|s| s.to_string())).collect()
+    };
+    let mut sc = load_scenario(&path21).unwrap();
+    let mut t2 = ch21_wave(1);
+    t2.push("dialogue 3 0x3519e".into());
+    assert_eq!(turn_actions_at(&mut sc, 2), t2, "第21章T2");
+    assert_eq!(turn_actions_at(&mut sc, 3), ["ai_mode_range 35..42 3", "ai_mode_range 67..74 3"], "第21章T3");
+    for (turn, group) in [(4, 2), (6, 3), (8, 4)] {
+        assert_eq!(turn_actions_at(&mut sc, turn), ch21_wave(group), "第21章T{turn}");
+    }
+    for turn in [1, 5, 7, 9] {
+        assert!(turn_actions_at(&mut sc, turn).is_empty(), "第21章T{turn}不該有回合事件");
+    }
+
+    let mut sc = load_scenario(&path22).unwrap();
+    let pans = ["pan [32, 35]", "delay 439", "pan [0, 35]", "delay 439"];
+    let mut t3: Vec<String> = std::iter::once("spawn [1]").chain(pans).map(String::from).collect();
+    t3.extend(std::iter::repeat_n("dialogue 1 0x35243".to_string(), 3));
+    assert_eq!(turn_actions_at(&mut sc, 3), t3, "第22章T3");
+    let t7: Vec<String> = std::iter::once("spawn [3]").chain(pans).map(String::from).collect();
+    assert_eq!(turn_actions_at(&mut sc, 7), t7, "第22章T7");
+}

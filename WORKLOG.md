@@ -6588,3 +6588,12 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 
 - 原版：`0x115B6` 進場時模式不是 6 且數量非 0，就聚焦 `buf[0]`（+7 是 0x79 時不動）；Z 與數字鍵 5 先加 1、到尾端回 0，再聚焦。九個呼叫點裡帶數量的五個，模式都等於 `0x14818` 的代碼。證據 `docs/data/ida/fd2_battle_item_subring_20261208.json` 的 `115b6-first-candidate-focus`、`115b6-caller-arguments`。
 - Rust：新增 `native_target_candidate_focus.rs` 與 `battle::native_field_target_candidates`，接在物理攻擊、道具使用、交付與指令（記錄 +3 不是 0）四個入口。30 章重播測具在攻擊與道具使用的選擇器開頭先等聚焦走完，再把游標移到目標。Go 凍結，不改。
+
+## 2026-12-08 第二十一、二十二章回合事件 47／48／49（#33）
+
+- 原版：IDA 9.4 匯出 `0x35112`、`0x351C6`、`0x351E9`、`0x3419C` 與 `0x34F39` 尾段，132 條指令寫入 `docs/data/ida/fd2_turn_events47_49_20261208.json`。劇本原本只有登場群組，缺鏡頭、等待、對白與事件 48 整個 AI 模式範圍。
+- 使用者 2026-12-08 定案：改共用劇本，Go 不重編、不發版；Go 測試若因資料改變失敗只記錄不修。
+- 轉寫工具新增 `round_half` 登場與 `guard_round_eq` 守衛；`bind_round` 依列回合解掉 `round_eq`，`lower` 拒收執行期不認得的條件。`fd2-cap-local` 映像不存在，依 `tools/docker/fd2-cap.Dockerfile` 重建（建置時開網路裝 capstone 5.0.3）。
+- 同步：`sync_native_turn_events.py` 找群組來源時補上 `$round_counter_div2[0x53bef]` 鍵，否則事件 47／49 降階失敗並維持原樣。維持 spawn 版本的回合事件 12 → 5 筆。
+- 驗證：轉寫 `--check` 61 個事件一致，三種改壞方式各自報錯。Rust 四個 crate 2881 項通過；新增規則層測試及兩個負控制。30 章重播與基準相同，第 22 章 T3 實際執行事件 49；第 21 章兩個事件與第 22 章 T7 重播沒走到。
+- Go（凍結，只記錄）：`cmd/fd2`、`internal/battle`、`internal/campaign`、`internal/editorcanonical` 只有 `TestBattleSnapshotQuickSaveRestoresSameTurn` 失敗，讀檔後五個 `nativeDialogue*` 欄位不同。這項測試只用第 1 章；把本次改的六個資料檔以唯讀掛載換回 HEAD 版重跑，失敗相同，與本次資料無關。`27d279c4`（2026-11-27 Go 失敗清零）之後 `remake/` 只有 #336 與 CI 兩次提交，沒有追查是哪一次。

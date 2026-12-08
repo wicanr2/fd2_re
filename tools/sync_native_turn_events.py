@@ -41,17 +41,33 @@ CANONICAL = ROOT / "remake/assets/editor-canonical"
 
 def bind_round(event, row):
     """group 取自回合計數 [0x53BEF] 的 spawn_group：回合事件列在回合計數等於該列回合時分派，
-    所以代入 row["turn"]；低byte算式在producer完成，runtime沿用固定group。其餘事件原樣回傳。"""
-    if not any(o.get("group_from") == "round" for o in event["ops"]):
+    所以代入 row["turn"]；低byte算式在producer完成，runtime沿用固定group。
+    同理，when.round_eq 在這裡依列回合靜態保留或刪除該動作（#33，event 47／49 的
+    0x35195／0x35236 守衛）。其餘事件原樣回傳。"""
+    if not any(o.get("group_from") in ("round", "round_half") or "round_eq" in o.get("when", {})
+               for o in event["ops"]):
         return event
     ops = []
     for original in event["ops"]:
-        if original.get("group_from") != "round":
+        when = original.get("when", {})
+        if "round_eq" in when:
+            if when["round_eq"] != row["turn"]:
+                continue
+            original = dict(original)
+            rest = {k: v for k, v in when.items() if k != "round_eq"}
+            if rest:
+                original["when"] = rest
+            else:
+                original.pop("when")
+        if original.get("group_from") not in ("round", "round_half"):
             ops.append(original)
             continue
         o = dict(original)
         group = row["turn"]
-        if "group_subtract" in o:
+        if o["group_from"] == "round_half":
+            # 0x3511C 的 sar／sub／sar：有號向零截斷除以 2。
+            group = group // 2 if group >= 0 else -((-group) // 2)
+        elif "group_subtract" in o:
             group = ((group - o.pop("group_subtract")) * o.pop("group_scale") +
                      o.pop("group_addend")) & o.pop("group_mask")
         o.pop("group_from")
@@ -72,8 +88,11 @@ def lowered_turn_event(chapter: Chapter, event, row, cid: str, group_sources):
             for call in action["native_spawns"]:
                 key = (row["event_id"], call["group"])
                 if key not in group_sources:
-                    # event_id_groups.json 對回合計數群組記的是 "$turn_counter[0x53bef]"。
+                    # event_id_groups.json 對回合計數群組記的是 "$turn_counter[0x53bef]"；
+                    # 除以 2 的 event 47／49 記成 "$round_counter_div2[0x53bef]"。
                     key = (row["event_id"], "$turn_counter[0x53bef]")
+                    if key not in group_sources:
+                        key = (row["event_id"], "$round_counter_div2[0x53bef]")
                 call["source"] = group_sources[key]
             action["groups"] = [call["group"] for call in action["native_spawns"]]
             action.pop("act_immediately", None)

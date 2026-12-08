@@ -514,7 +514,7 @@ writer／consumer列已證實，與本次崩潰的關係列強推論，沒有實
 | 第3章接續 | CONFORMED／PLAYER-E2限111流程例外：正常兩次END、T3兩端援軍、鐵諾存活JOIN、下一城鎮與保存／LOAD冷讀通過；18筆AI零順序差，整份22987 bytes含checksum相同 | [正式收據](../data/ui-traces/parity-ch03.json)及[主契約](../data/ida/fd2_ch03_flow_20261017.json)。JOIN在SYNC之後，沿LOAD未使用第6筆基底，未新增保存例外；援軍後單次清敵20筆，無HP鎖或新強化。未抽樣死亡勝利分支與全寶物 |
 | 正式第一版 | v.1.0.0-20261017已公開為Latest；macOS通用ZIP、Windows x86_64 ZIP與Linux x86_64 AppImage均通過原生程序自檢，回下載SHA、架構、授權及447份公開素材核對通過 | [發行主收據](../data/fd2-release-v.1.0.0-20261017.json)與[41封包契約](41-packaging.md)。公開引擎包需完整合法分離素材；實機抽測[#9](https://github.com/wicanr2/fd2_re/issues/9)與HD仍待完成，舊tag／Release保持 |
 | 本機非HD完整版與影片 | v.1.0.0-20261017三平台完整包已交付，每包43177份資產；Linux與Wine啟動通過。2分18秒實際開場、首章操作、戰後存檔接續與購物影片通過，金幣1000→980 | [交付收據](../data/fd2-full-local-v.1.0.0-20261017.json)與[41](41-packaging.md)。原版素材及影片只留本機，未改公開Release；Windows／macOS實機、HD與完整matching狀態保持 |
-| 回合事件 | 全域 `sync_native_turn_events.py --check` 通過，仍有12筆維持spawn版本；第28章66／68／70休眠增援已補完整對白、PAN與物化，正常三波及保存通過 | [#33](https://github.com/wicanr2/fd2_re/issues/33)隨相關章補完整事件。固定EXE、來源、命令與日期見[event57主契約](../data/ida/fd2_turn_event57_20261016.json)，不重做已轉寫部分 |
+| 回合事件 | 全域 `sync_native_turn_events.py --check` 通過，仍有5筆維持spawn版本（第1章事件0～3由手寫劇本承接，第3章事件9劇本已有完整動作）；第28章66／68／70休眠增援已補完整對白、PAN與物化，正常三波及保存通過；第21章47／48與第22章49於2026-12-08補齊鏡頭、等待、對白與AI模式範圍（DATA-READY；第22章T3經30章重播實際執行為RUNTIME-E1，第21章兩個事件與第22章T7的分派點重播沒走到），見[事件47～49主契約](../data/ida/fd2_turn_events47_49_20261208.json) | [#33](https://github.com/wicanr2/fd2_re/issues/33)隨相關章補完整事件。固定EXE、來源、命令與日期見[event57主契約](../data/ida/fd2_turn_event57_20261016.json)，不重做已轉寫部分 |
 | 戰役故事節點稽核 | 第30章完整戰後接線後，工具重算119故事／過場、9直接腳本、60handler、50fallback，其中26為舊撤退骨架 | Docker `tools/audit_story_script_coverage.py --json`，2026-10-17；輸入SHA與輸出見[第30章主契約的validation.campaign_coverage](../data/ida/fd2_ch30_flow_20261017.json)。其他章fallback不因本次接線視為已證 |
 | HUD重繪 | 死亡steady、已證實戰場END／獎勵closing、玩家確認、選目標取消、開收環、玩家行動結束、選單位等鍵迴圈與劇情說話者聚焦／關框已接線；#41已依靜態證據關閉，各點沒有原版eip-trace逐點取樣 | [#41](https://github.com/wicanr2/fd2_re/issues/41)，利用後續正常章收據驗證 |
 | 現代素材 | catalog結構及私人檔尺寸／SHA／透明度驗證通過。現行清冊與完整／runtime-only數量只依本檔上方目前狀態表及其機器收據；由validate_modern_theme_catalog.py、sync_modern_theme_private.py及audit_fd2_battle_hd_coverage.py重生，不沿用早期195筆快照 | [#201](https://github.com/wicanr2/fd2_re/issues/201)由正式consumer盤點需求；現有檔案完整不證明全玩家路徑覆蓋 |
@@ -606,6 +606,14 @@ sub_20B3C既有54-byte C匹配與原始caller證據已足夠，本批沒有新ma
 攻略只作玩家可見情境旁證。完整原始位址、bytes、推論等級與6/6 coverage見
 [`fd2_reinforcement_eax_sources.json`](../data/ida/fd2_reinforcement_eax_sources.json)。
 此項只閉合增援來源公式，不提升兩章整體一般玩家 `PLAYER-E2`。
+
+2026-12-08 事件47／48／49其餘動作（`RE-CLOSED`／`DATA-READY`）：同一固定雜湊以IDA 9.4匯出
+`0x35112`、`0x351C6`、`0x351E9`、`0x3419C`及`0x34F39`尾段，132條原始指令寫入
+[主契約](../data/ida/fd2_turn_events47_49_20261208.json)。事件47在登場後等1 tick、四次PAN各接8 ticks，
+`0x35195`回合等於2才顯示文字3；事件48把0x23..0x2A與0x43..0x4A的+0x34低4位元設為3；事件49兩次PAN
+各接8 ticks，`0x35236`回合等於3才經`0x35A20`顯示文字1。`tools/extract_native_death_events.py`以Capstone
+逐條重核並檢查覆蓋，`sync_native_turn_events.py`依列回合解掉`round_eq`。不重做`0x135DD`、`0x17AA9`、
+`0x3419C`與增援公式。規格與驗收見56「2026-12-08 第二十一、二十二章回合事件 47／48／49」。
 
 2026-09-14 戰鬥對白輸入（`RE-CLOSED`／`RUNTIME-E1`）：dosgolem 三臂在第一關
 第 3 回合事件分派呼叫鏈 `0x342AB`，以及第二關回合起手呼叫鏈 `0x32D6B`，分別

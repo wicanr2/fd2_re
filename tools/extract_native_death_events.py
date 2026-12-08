@@ -52,6 +52,7 @@ def H(value):
 # ---- 轉寫 ----
 # 每個動作的 ranges 是 [起, 迄) 的 LE linear 範圍；跨共用尾段時給多段。
 # when 是條件：state_eq／state_ne（狀態表索引, 值）、round_lt（回合上限）、
+# round_eq（回合等於；只出現在回合事件，sync_native_turn_events 代入列回合時靜態解掉）、
 # any_active（單位索引區間，含兩端）。條件在執行到該動作時才判斷，與原版
 # 在同一時間點讀取狀態的順序一致。
 def op(kind, ranges, **args):
@@ -325,6 +326,38 @@ EVENTS = [
         op("dialogue", [(0x350E0, 0x35107)], text=1),
         op("join_party", [(0x35107, 0x35111)], char_id=27),
     ]},
+    # 第二十一章 T2／4／6／8 援軍與四角鏡頭，第 2 回合多一句對白；T3 改兩段 AI 模式。
+    # 第二十二章 T3／7 援軍與兩次鏡頭，第 3 回合多一句對白。READY 與原始指令：
+    # docs/data/ida/fd2_turn_events47_49_20261208.json。
+    {"id": 47, "handler": 0x35112, "guards": [
+        op("guard_round_eq", [(0x35195, 0x3519E)], equals=2),
+    ], "ops": [
+        op("spawn_group", [(0x3511C, 0x35133)], group_from="round_half", gate=0),
+        op("tick_wait", [(0x35133, 0x3513D)], ticks=1),
+        op("pan", [(0x3513D, 0x35149)], x=0, y=0),
+        op("tick_wait", [(0x35149, 0x35153)], ticks=8),
+        op("pan", [(0x35153, 0x3515F)], x=0x1C, y=0),
+        op("tick_wait", [(0x3515F, 0x35169)], ticks=8),
+        op("pan", [(0x35169, 0x35175)], x=0x1C, y=0x20),
+        op("tick_wait", [(0x35175, 0x3517F)], ticks=8),
+        op("pan", [(0x3517F, 0x3518B)], x=0, y=0x20),
+        op("tick_wait", [(0x3518B, 0x35195)], ticks=8),
+        op("dialogue", [(0x3519E, 0x351C5)], text=3, when={"round_eq": 2}),
+    ]},
+    {"id": 48, "handler": 0x351C6, "ops": [
+        op("ai_mode_range", [(0x351D0, 0x351DE)], first=0x23, last=0x2A, mode=3),
+        op("ai_mode_range", [(0x351DE, 0x351E9), (0x34F39, 0x34F41)], first=0x43, last=0x4A, mode=3),
+    ]},
+    {"id": 49, "handler": 0x351E9, "guards": [
+        op("guard_round_eq", [(0x35236, 0x35243)], equals=3),
+    ], "ops": [
+        op("spawn_group", [(0x351F3, 0x3520A)], group_from="round_half", gate=0),
+        op("pan", [(0x3520A, 0x35216)], x=0x20, y=0x23),
+        op("tick_wait", [(0x35216, 0x35220)], ticks=8),
+        op("pan", [(0x35220, 0x3522C)], x=0, y=0x23),
+        op("tick_wait", [(0x3522C, 0x35236)], ticks=8),
+        op("dialogue", [(0x35243, 0x35261), (0x35A20, 0x35A2E)], text=1, when={"round_eq": 3}),
+    ]},
     # 第二十二章T5完整順序；READY及IDA原始位址見58與
     # docs/data/ida/fd2_ch22_turn_event50_20261003.json。
     {"id": 50, "handler": 0x35261, "ops": [
@@ -570,6 +603,10 @@ def check_op(image, event_id, o):
         if o.get("group_from") == "round":
             # group 取自回合計數；由回合事件列觸發時就是該列的回合。
             body = [("push dword ptr [0x3bef]", ROUND), "call 0x10b4e", "add esp, 4"]
+        elif o.get("group_from") == "round_half":
+            # 0x3511C／0x351F3：回合計數有號向零截斷除以 2。
+            body = [("mov eax, dword ptr [0x3bef]", ROUND), "mov edx, eax", "sar edx, 0x1f",
+                    "sub eax, edx", "sar eax, 1", "push eax", "call 0x10b4e", "add esp, 4"]
         elif o.get("group_from") == "state":
             # group 取自戰場狀態表；登場時才讀，所以劇本要在執行期讀同一格。
             body = [("mov eax, dword ptr [0x3ad5]", STATE), f"movzx eax, byte ptr [eax + {imm(o['index'])}]",
@@ -667,6 +704,9 @@ def check_op(image, event_id, o):
     elif kind == "guard_round":
         expect_seq(insns, [(f"cmp dword ptr [0x3bef], {imm(o['below'])}", ROUND),
                            lambda i: i[1] == "jge"], where)
+    elif kind == "guard_round_eq":
+        expect_seq(insns, [(f"cmp dword ptr [0x3bef], {imm(o['equals'])}", ROUND),
+                           lambda i: i[1] == "jne"], where)
     elif kind == "guard_active":
         expect_seq(insns, [f"push {imm(o['unit'])}", "call 0x3453e", "add esp, 4",
                            "test eax, eax", lambda i: i[1] == "jne"], where)

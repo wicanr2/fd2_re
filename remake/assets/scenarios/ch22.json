@@ -1016,7 +1016,6 @@
           "groups": [
             1
           ],
-          "camp": "enemy",
           "native_spawns": [
             {
               "group": 1,
@@ -1025,7 +1024,162 @@
               "raw_placement_gate": 0
             }
           ],
-          "native_event_id": 49
+          "native_event_id": 49,
+          "camp": "enemy"
+        },
+        {
+          "type": "pan",
+          "native_source": "0x3520a",
+          "grid": [
+            32,
+            35
+          ],
+          "native_event_id": 49,
+          "camp": "enemy"
+        },
+        {
+          "type": "delay",
+          "native_source": "0x35216",
+          "ms": 439,
+          "native_event_id": 49,
+          "camp": "enemy"
+        },
+        {
+          "type": "pan",
+          "native_source": "0x35220",
+          "grid": [
+            0,
+            35
+          ],
+          "native_event_id": 49,
+          "camp": "enemy"
+        },
+        {
+          "type": "delay",
+          "native_source": "0x3522c",
+          "ms": 439,
+          "native_event_id": 49,
+          "camp": "enemy"
+        },
+        {
+          "type": "dialogue",
+          "native_source": "0x35243",
+          "native_text_index": 1,
+          "native_dialogue_ref": {
+            "script": "assets/story/ch22.json",
+            "scene_index": 0,
+            "line": 11,
+            "source_dat": "FDTXT_022",
+            "string_index": 1,
+            "utterance": 0,
+            "control": "FFEF",
+            "operand": 108,
+            "pages": [
+              [
+                "『嘎嘎．．．！』"
+              ]
+            ],
+            "glyph_ids": [
+              [
+                [
+                  557,
+                  1457,
+                  1457,
+                  584,
+                  584,
+                  584,
+                  342,
+                  560
+                ]
+              ]
+            ]
+          },
+          "native_event_id": 49,
+          "camp": "enemy"
+        },
+        {
+          "type": "dialogue",
+          "native_source": "0x35243",
+          "native_text_index": 1,
+          "native_dialogue_ref": {
+            "script": "assets/story/ch22.json",
+            "scene_index": 0,
+            "line": 12,
+            "source_dat": "FDTXT_022",
+            "string_index": 1,
+            "utterance": 1,
+            "control": "FFEF",
+            "operand": 124,
+            "pages": [
+              [
+                "『來了嗎．．，",
+                "　宰了這些傢伙！』"
+              ]
+            ],
+            "glyph_ids": [
+              [
+                [
+                  557,
+                  579,
+                  341,
+                  338,
+                  584,
+                  584,
+                  370
+                ],
+                [
+                  181,
+                  656,
+                  341,
+                  462,
+                  608,
+                  612,
+                  609,
+                  342,
+                  560
+                ]
+              ]
+            ]
+          },
+          "native_event_id": 49,
+          "camp": "enemy"
+        },
+        {
+          "type": "dialogue",
+          "native_source": "0x35243",
+          "native_text_index": 1,
+          "native_dialogue_ref": {
+            "script": "assets/story/ch22.json",
+            "scene_index": 0,
+            "line": 13,
+            "source_dat": "FDTXT_022",
+            "string_index": 1,
+            "utterance": 2,
+            "control": "FFEF",
+            "operand": 108,
+            "pages": [
+              [
+                "『嘎嘎嘎．．．！』"
+              ]
+            ],
+            "glyph_ids": [
+              [
+                [
+                  557,
+                  1457,
+                  1457,
+                  1457,
+                  584,
+                  584,
+                  584,
+                  342,
+                  560
+                ]
+              ]
+            ]
+          },
+          "native_event_id": 49,
+          "camp": "enemy"
         }
       ]
     },
@@ -1489,7 +1643,6 @@
           "groups": [
             3
           ],
-          "camp": "enemy",
           "native_spawns": [
             {
               "group": 3,
@@ -1498,7 +1651,42 @@
               "raw_placement_gate": 0
             }
           ],
-          "native_event_id": 49
+          "native_event_id": 49,
+          "camp": "enemy"
+        },
+        {
+          "type": "pan",
+          "native_source": "0x3520a",
+          "grid": [
+            32,
+            35
+          ],
+          "native_event_id": 49,
+          "camp": "enemy"
+        },
+        {
+          "type": "delay",
+          "native_source": "0x35216",
+          "ms": 439,
+          "native_event_id": 49,
+          "camp": "enemy"
+        },
+        {
+          "type": "pan",
+          "native_source": "0x35220",
+          "grid": [
+            0,
+            35
+          ],
+          "native_event_id": 49,
+          "camp": "enemy"
+        },
+        {
+          "type": "delay",
+          "native_source": "0x3522c",
+          "ms": 439,
+          "native_event_id": 49,
+          "camp": "enemy"
         }
       ]
     }

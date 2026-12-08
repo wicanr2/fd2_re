@@ -938,7 +938,6 @@
           "groups": [
             1
           ],
-          "camp": "enemy",
           "native_spawns": [
             {
               "group": 1,
@@ -947,7 +946,140 @@
               "raw_placement_gate": 0
             }
           ],
-          "native_event_id": 47
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "delay",
+          "native_source": "0x35133",
+          "ms": 55,
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "pan",
+          "native_source": "0x3513d",
+          "grid": [
+            0,
+            0
+          ],
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "delay",
+          "native_source": "0x35149",
+          "ms": 439,
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "pan",
+          "native_source": "0x35153",
+          "grid": [
+            28,
+            0
+          ],
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "delay",
+          "native_source": "0x3515f",
+          "ms": 439,
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "pan",
+          "native_source": "0x35169",
+          "grid": [
+            28,
+            32
+          ],
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "delay",
+          "native_source": "0x35175",
+          "ms": 439,
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "pan",
+          "native_source": "0x3517f",
+          "grid": [
+            0,
+            32
+          ],
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "delay",
+          "native_source": "0x3518b",
+          "ms": 439,
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "dialogue",
+          "native_source": "0x3519e",
+          "native_text_index": 3,
+          "native_dialogue_ref": {
+            "script": "assets/story/ch21.json",
+            "scene_index": 1,
+            "line": 2,
+            "source_dat": "FDTXT_021",
+            "string_index": 3,
+            "utterance": 0,
+            "control": "FFEF",
+            "operand": 120,
+            "pages": [
+              [
+                "『終於來了嗎！",
+                "　宰了這些傢伙！』"
+              ]
+            ]
+          },
+          "native_event_id": 47,
+          "camp": "enemy"
+        }
+      ]
+    },
+    {
+      "id": "turn_ch21_e48_t3",
+      "trigger": "on_turn_end",
+      "when": {
+        "turn": 3
+      },
+      "once": true,
+      "do": [
+        {
+          "type": "native_death_op",
+          "native_source": "0x351d0",
+          "native_death_op": {
+            "op": "ai_mode_range",
+            "first": 35,
+            "last": 42,
+            "mode": 3
+          },
+          "native_event_id": 48,
+          "camp": "enemy"
+        },
+        {
+          "type": "native_death_op",
+          "native_source": "0x351de",
+          "native_death_op": {
+            "op": "ai_mode_range",
+            "first": 67,
+            "last": 74,
+            "mode": 3
+          },
+          "native_event_id": 48,
+          "camp": "enemy"
         }
       ]
     },
@@ -964,7 +1096,6 @@
           "groups": [
             2
           ],
-          "camp": "enemy",
           "native_spawns": [
             {
               "group": 2,
@@ -973,7 +1104,83 @@
               "raw_placement_gate": 0
             }
           ],
-          "native_event_id": 47
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "delay",
+          "native_source": "0x35133",
+          "ms": 55,
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "pan",
+          "native_source": "0x3513d",
+          "grid": [
+            0,
+            0
+          ],
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "delay",
+          "native_source": "0x35149",
+          "ms": 439,
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "pan",
+          "native_source": "0x35153",
+          "grid": [
+            28,
+            0
+          ],
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "delay",
+          "native_source": "0x3515f",
+          "ms": 439,
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "pan",
+          "native_source": "0x35169",
+          "grid": [
+            28,
+            32
+          ],
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "delay",
+          "native_source": "0x35175",
+          "ms": 439,
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "pan",
+          "native_source": "0x3517f",
+          "grid": [
+            0,
+            32
+          ],
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "delay",
+          "native_source": "0x3518b",
+          "ms": 439,
+          "native_event_id": 47,
+          "camp": "enemy"
         }
       ]
     },
@@ -990,7 +1197,6 @@
           "groups": [
             3
           ],
-          "camp": "enemy",
           "native_spawns": [
             {
               "group": 3,
@@ -999,7 +1205,83 @@
               "raw_placement_gate": 0
             }
           ],
-          "native_event_id": 47
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "delay",
+          "native_source": "0x35133",
+          "ms": 55,
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "pan",
+          "native_source": "0x3513d",
+          "grid": [
+            0,
+            0
+          ],
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "delay",
+          "native_source": "0x35149",
+          "ms": 439,
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "pan",
+          "native_source": "0x35153",
+          "grid": [
+            28,
+            0
+          ],
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "delay",
+          "native_source": "0x3515f",
+          "ms": 439,
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "pan",
+          "native_source": "0x35169",
+          "grid": [
+            28,
+            32
+          ],
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "delay",
+          "native_source": "0x35175",
+          "ms": 439,
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "pan",
+          "native_source": "0x3517f",
+          "grid": [
+            0,
+            32
+          ],
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "delay",
+          "native_source": "0x3518b",
+          "ms": 439,
+          "native_event_id": 47,
+          "camp": "enemy"
         }
       ]
     },
@@ -1016,7 +1298,6 @@
           "groups": [
             4
           ],
-          "camp": "enemy",
           "native_spawns": [
             {
               "group": 4,
@@ -1025,7 +1306,83 @@
               "raw_placement_gate": 0
             }
           ],
-          "native_event_id": 47
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "delay",
+          "native_source": "0x35133",
+          "ms": 55,
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "pan",
+          "native_source": "0x3513d",
+          "grid": [
+            0,
+            0
+          ],
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "delay",
+          "native_source": "0x35149",
+          "ms": 439,
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "pan",
+          "native_source": "0x35153",
+          "grid": [
+            28,
+            0
+          ],
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "delay",
+          "native_source": "0x3515f",
+          "ms": 439,
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "pan",
+          "native_source": "0x35169",
+          "grid": [
+            28,
+            32
+          ],
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "delay",
+          "native_source": "0x35175",
+          "ms": 439,
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "pan",
+          "native_source": "0x3517f",
+          "grid": [
+            0,
+            32
+          ],
+          "native_event_id": 47,
+          "camp": "enemy"
+        },
+        {
+          "type": "delay",
+          "native_source": "0x3518b",
+          "ms": 439,
+          "native_event_id": 47,
+          "camp": "enemy"
         }
       ]
     }

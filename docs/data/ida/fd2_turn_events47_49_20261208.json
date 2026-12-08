@@ -1,0 +1,795 @@
+{
+  "schema_version": 1,
+  "kind": "fd2-turn-event-contract",
+  "date": "2026-12-08",
+  "issues": [
+    33
+  ],
+  "status": "READY",
+  "input": {
+    "file": "FD2.EXE",
+    "size": 357074,
+    "md5": "b97caf2239a27a896069d03549d96e1e",
+    "sha256": "222b7d067ad4450eb9c5f6e6bce1797d54bb050417ba39ced6067f8039f28c4f"
+  },
+  "tool": {
+    "name": "IDA Pro",
+    "version": "9.4",
+    "address_space": "IDA LE loader linear；extract_native_death_events.py 以 Capstone 5.0.3（fd2-cap-local）逐條重核同一線性位址"
+  },
+  "source_export": [
+    {
+      "path": "work/issue41/listing_ev4749.txt",
+      "functions": [
+        "0x35112",
+        "0x351c6",
+        "0x351e9"
+      ],
+      "size": 15505,
+      "sha256": "25191fcbb05f78d475a624e33f9813cb7653bfcf916c32b5a9e644e5c9eaa57a"
+    },
+    {
+      "path": "work/issue41/listing_ev48.txt",
+      "functions": [
+        "0x3419c",
+        "0x34f02"
+      ],
+      "size": 8205,
+      "sha256": "7466503c913686b5c239a5c675d3ea7b30ded9c4d0b4f3e3ab81c6d7521c2be7"
+    }
+  ],
+  "dispatch": "0x51B91 表的 event 47／48／49 分別指向 0x35112／0x351C6／0x351E9（event 47／49 的表項與回合公式已於 fd2_reinforcement_eax_sources.json 閉合）。回合事件列只在 [0x53BEF] 等於該列回合時由 0x1A813 分派，處理器在守衛之前沒有寫 [0x53BEF]。",
+  "claims": [
+    {
+      "id": "event47-0x35112",
+      "level": "已證實（指令）",
+      "summary": "第 21 章 T2／4／6／8（raw camp enemy）。0x10B4E(round/2)（0x3511C..0x3512B 的 sar/sub/sar 是有號向零截斷除以 2）→ 0x17AA9(1) → 0x135DD(0,0) → 0x17AA9(8) → 0x135DD(0x1C,0) → 0x17AA9(8) → 0x135DD(0x1C,0x20) → 0x17AA9(8) → 0x135DD(0,0x20) → 0x17AA9(8)；0x35195 cmp [0x53BEF],2，不等於就 ret，等於才 0x15F84(FDTXT, 3, 0xA0000, 0x140, 0xCD, 0x4C, 0x4A, 0x13, 1)。",
+      "instructions": [
+        {
+          "address": "0x35112",
+          "bytes": "6828000000",
+          "text": "push    28h ; '('"
+        },
+        {
+          "address": "0x35117",
+          "bytes": "e8bb1b0000",
+          "text": "call    sub_36CD7"
+        },
+        {
+          "address": "0x3511c",
+          "bytes": "a1ef3b0500",
+          "text": "mov     eax, dword_53BEF"
+        },
+        {
+          "address": "0x35121",
+          "bytes": "89c2",
+          "text": "mov     edx, eax"
+        },
+        {
+          "address": "0x35123",
+          "bytes": "c1fa1f",
+          "text": "sar     edx, 1Fh"
+        },
+        {
+          "address": "0x35126",
+          "bytes": "2bc2",
+          "text": "sub     eax, edx"
+        },
+        {
+          "address": "0x35128",
+          "bytes": "d1f8",
+          "text": "sar     eax, 1"
+        },
+        {
+          "address": "0x3512a",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x3512b",
+          "bytes": "e81ebafdff",
+          "text": "call    sub_10B4E"
+        },
+        {
+          "address": "0x35130",
+          "bytes": "83c404",
+          "text": "add     esp, 4"
+        },
+        {
+          "address": "0x35133",
+          "bytes": "6a01",
+          "text": "push    1"
+        },
+        {
+          "address": "0x35135",
+          "bytes": "e86f29feff",
+          "text": "call    sub_17AA9"
+        },
+        {
+          "address": "0x3513a",
+          "bytes": "83c404",
+          "text": "add     esp, 4"
+        },
+        {
+          "address": "0x3513d",
+          "bytes": "6a00",
+          "text": "push    0"
+        },
+        {
+          "address": "0x3513f",
+          "bytes": "6a00",
+          "text": "push    0"
+        },
+        {
+          "address": "0x35141",
+          "bytes": "e897e4fdff",
+          "text": "call    sub_135DD"
+        },
+        {
+          "address": "0x35146",
+          "bytes": "83c408",
+          "text": "add     esp, 8"
+        },
+        {
+          "address": "0x35149",
+          "bytes": "6a08",
+          "text": "push    8"
+        },
+        {
+          "address": "0x3514b",
+          "bytes": "e85929feff",
+          "text": "call    sub_17AA9"
+        },
+        {
+          "address": "0x35150",
+          "bytes": "83c404",
+          "text": "add     esp, 4"
+        },
+        {
+          "address": "0x35153",
+          "bytes": "6a00",
+          "text": "push    0"
+        },
+        {
+          "address": "0x35155",
+          "bytes": "6a1c",
+          "text": "push    1Ch"
+        },
+        {
+          "address": "0x35157",
+          "bytes": "e881e4fdff",
+          "text": "call    sub_135DD"
+        },
+        {
+          "address": "0x3515c",
+          "bytes": "83c408",
+          "text": "add     esp, 8"
+        },
+        {
+          "address": "0x3515f",
+          "bytes": "6a08",
+          "text": "push    8"
+        },
+        {
+          "address": "0x35161",
+          "bytes": "e84329feff",
+          "text": "call    sub_17AA9"
+        },
+        {
+          "address": "0x35166",
+          "bytes": "83c404",
+          "text": "add     esp, 4"
+        },
+        {
+          "address": "0x35169",
+          "bytes": "6a20",
+          "text": "push    20h ; ' '"
+        },
+        {
+          "address": "0x3516b",
+          "bytes": "6a1c",
+          "text": "push    1Ch"
+        },
+        {
+          "address": "0x3516d",
+          "bytes": "e86be4fdff",
+          "text": "call    sub_135DD"
+        },
+        {
+          "address": "0x35172",
+          "bytes": "83c408",
+          "text": "add     esp, 8"
+        },
+        {
+          "address": "0x35175",
+          "bytes": "6a08",
+          "text": "push    8"
+        },
+        {
+          "address": "0x35177",
+          "bytes": "e82d29feff",
+          "text": "call    sub_17AA9"
+        },
+        {
+          "address": "0x3517c",
+          "bytes": "83c404",
+          "text": "add     esp, 4"
+        },
+        {
+          "address": "0x3517f",
+          "bytes": "6a20",
+          "text": "push    20h ; ' '"
+        },
+        {
+          "address": "0x35181",
+          "bytes": "6a00",
+          "text": "push    0"
+        },
+        {
+          "address": "0x35183",
+          "bytes": "e855e4fdff",
+          "text": "call    sub_135DD"
+        },
+        {
+          "address": "0x35188",
+          "bytes": "83c408",
+          "text": "add     esp, 8"
+        },
+        {
+          "address": "0x3518b",
+          "bytes": "6a08",
+          "text": "push    8"
+        },
+        {
+          "address": "0x3518d",
+          "bytes": "e81729feff",
+          "text": "call    sub_17AA9"
+        },
+        {
+          "address": "0x35192",
+          "bytes": "83c404",
+          "text": "add     esp, 4"
+        },
+        {
+          "address": "0x35195",
+          "bytes": "833def3b050002",
+          "text": "cmp     dword_53BEF, 2"
+        },
+        {
+          "address": "0x3519c",
+          "bytes": "7527",
+          "text": "jnz     short locret_351C5"
+        },
+        {
+          "address": "0x3519e",
+          "bytes": "6a01",
+          "text": "push    1"
+        },
+        {
+          "address": "0x351a0",
+          "bytes": "6a13",
+          "text": "push    13h"
+        },
+        {
+          "address": "0x351a2",
+          "bytes": "6a4a",
+          "text": "push    4Ah ; 'J'"
+        },
+        {
+          "address": "0x351a4",
+          "bytes": "6a4c",
+          "text": "push    4Ch ; 'L'"
+        },
+        {
+          "address": "0x351a6",
+          "bytes": "68cd000000",
+          "text": "push    0CDh"
+        },
+        {
+          "address": "0x351ab",
+          "bytes": "6840010000",
+          "text": "push    140h"
+        },
+        {
+          "address": "0x351b0",
+          "bytes": "6800000a00",
+          "text": "push    0A0000h"
+        },
+        {
+          "address": "0x351b5",
+          "bytes": "6a03",
+          "text": "push    3"
+        },
+        {
+          "address": "0x351b7",
+          "bytes": "ff35793a0500",
+          "text": "push    dword_53A79"
+        },
+        {
+          "address": "0x351bd",
+          "bytes": "e8c20dfeff",
+          "text": "call    sub_15F84"
+        },
+        {
+          "address": "0x351c2",
+          "bytes": "83c424",
+          "text": "add     esp, 24h"
+        },
+        {
+          "address": "0x351c5",
+          "bytes": "c3",
+          "text": "retn"
+        }
+      ]
+    },
+    {
+      "id": "event48-0x351c6",
+      "level": "已證實（指令）",
+      "summary": "第 21 章 T3（raw camp enemy，沒有登場群組）。0x3419C(0x23, 0x2A, 3) 後 jmp 0x34F39，以 0x3419C(0x43, 0x4A, 3) 收尾。0x3419C(起, 迄, 模式) 對起..迄（含兩端）每筆把 +0x34 低 4 位元換成模式（0x341C8..0x341D0）。",
+      "instructions": [
+        {
+          "address": "0x351c6",
+          "bytes": "6810000000",
+          "text": "push    10h"
+        },
+        {
+          "address": "0x351cb",
+          "bytes": "e8071b0000",
+          "text": "call    sub_36CD7"
+        },
+        {
+          "address": "0x351d0",
+          "bytes": "6a03",
+          "text": "push    3"
+        },
+        {
+          "address": "0x351d2",
+          "bytes": "6a2a",
+          "text": "push    2Ah ; '*'"
+        },
+        {
+          "address": "0x351d4",
+          "bytes": "6a23",
+          "text": "push    23h ; '#'"
+        },
+        {
+          "address": "0x351d6",
+          "bytes": "e8c1efffff",
+          "text": "call    sub_3419C"
+        },
+        {
+          "address": "0x351db",
+          "bytes": "83c40c",
+          "text": "add     esp, 0Ch"
+        },
+        {
+          "address": "0x351de",
+          "bytes": "6a03",
+          "text": "push    3"
+        },
+        {
+          "address": "0x351e0",
+          "bytes": "6a4a",
+          "text": "push    4Ah ; 'J'"
+        },
+        {
+          "address": "0x351e2",
+          "bytes": "6a43",
+          "text": "push    43h ; 'C'"
+        },
+        {
+          "address": "0x351e4",
+          "bytes": "e950fdffff",
+          "text": "jmp     loc_34F39"
+        },
+        {
+          "address": "0x34f39",
+          "bytes": "e85ef2ffff",
+          "text": "call    sub_3419C"
+        },
+        {
+          "address": "0x34f3e",
+          "bytes": "83c40c",
+          "text": "add     esp, 0Ch"
+        },
+        {
+          "address": "0x34f41",
+          "bytes": "c3",
+          "text": "retn"
+        },
+        {
+          "address": "0x3419c",
+          "bytes": "680c000000",
+          "text": "push    0Ch"
+        },
+        {
+          "address": "0x341a1",
+          "bytes": "e8312b0000",
+          "text": "call    sub_36CD7"
+        },
+        {
+          "address": "0x341a6",
+          "bytes": "53",
+          "text": "push    ebx"
+        },
+        {
+          "address": "0x341a7",
+          "bytes": "56",
+          "text": "push    esi"
+        },
+        {
+          "address": "0x341a8",
+          "bytes": "8b742410",
+          "text": "mov     esi, [esp+8+arg_4]"
+        },
+        {
+          "address": "0x341ac",
+          "bytes": "8b4c2414",
+          "text": "mov     ecx, [esp+8+arg_8]"
+        },
+        {
+          "address": "0x341b0",
+          "bytes": "8b54240c",
+          "text": "mov     edx, [esp+8+arg_0]"
+        },
+        {
+          "address": "0x341b4",
+          "bytes": "eb1e",
+          "text": "jmp     short loc_341D4"
+        },
+        {
+          "address": "0x341b6",
+          "bytes": "89d0",
+          "text": "mov     eax, edx"
+        },
+        {
+          "address": "0x341b8",
+          "bytes": "c1e002",
+          "text": "shl     eax, 2"
+        },
+        {
+          "address": "0x341bb",
+          "bytes": "01d0",
+          "text": "add     eax, edx"
+        },
+        {
+          "address": "0x341bd",
+          "bytes": "c1e004",
+          "text": "shl     eax, 4"
+        },
+        {
+          "address": "0x341c0",
+          "bytes": "8b1d453a0500",
+          "text": "mov     ebx, dword_53A45"
+        },
+        {
+          "address": "0x341c6",
+          "bytes": "01d8",
+          "text": "add     eax, ebx"
+        },
+        {
+          "address": "0x341c8",
+          "bytes": "8a5834",
+          "text": "mov     bl, [eax+34h]"
+        },
+        {
+          "address": "0x341cb",
+          "bytes": "80e3f0",
+          "text": "and     bl, 0F0h"
+        },
+        {
+          "address": "0x341ce",
+          "bytes": "08cb",
+          "text": "or      bl, cl"
+        },
+        {
+          "address": "0x341d0",
+          "bytes": "885834",
+          "text": "mov     [eax+34h], bl"
+        },
+        {
+          "address": "0x341d3",
+          "bytes": "42",
+          "text": "inc     edx"
+        },
+        {
+          "address": "0x341d4",
+          "bytes": "39f2",
+          "text": "cmp     edx, esi"
+        },
+        {
+          "address": "0x341d6",
+          "bytes": "7ede",
+          "text": "jle     short loc_341B6"
+        },
+        {
+          "address": "0x341d8",
+          "bytes": "5e",
+          "text": "pop     esi"
+        },
+        {
+          "address": "0x341d9",
+          "bytes": "5b",
+          "text": "pop     ebx"
+        },
+        {
+          "address": "0x341da",
+          "bytes": "c3",
+          "text": "retn"
+        }
+      ]
+    },
+    {
+      "id": "event49-0x351e9",
+      "level": "已證實（指令）",
+      "summary": "第 22 章 T3／7（raw camp enemy）。0x10B4E(round/2) → 0x135DD(0x20,0x23) → 0x17AA9(8) → 0x135DD(0,0x23) → 0x17AA9(8)；0x35236 cmp [0x53BEF],3，不等於就跳 0x35A2E ret，等於才推對白參數後 jmp 0x35A20 共用尾段做 0x15F84(FDTXT, 1, …, 1)。",
+      "instructions": [
+        {
+          "address": "0x351e9",
+          "bytes": "6828000000",
+          "text": "push    28h ; '('"
+        },
+        {
+          "address": "0x351ee",
+          "bytes": "e8e41a0000",
+          "text": "call    sub_36CD7"
+        },
+        {
+          "address": "0x351f3",
+          "bytes": "a1ef3b0500",
+          "text": "mov     eax, dword_53BEF"
+        },
+        {
+          "address": "0x351f8",
+          "bytes": "89c2",
+          "text": "mov     edx, eax"
+        },
+        {
+          "address": "0x351fa",
+          "bytes": "c1fa1f",
+          "text": "sar     edx, 1Fh"
+        },
+        {
+          "address": "0x351fd",
+          "bytes": "2bc2",
+          "text": "sub     eax, edx"
+        },
+        {
+          "address": "0x351ff",
+          "bytes": "d1f8",
+          "text": "sar     eax, 1"
+        },
+        {
+          "address": "0x35201",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x35202",
+          "bytes": "e847b9fdff",
+          "text": "call    sub_10B4E"
+        },
+        {
+          "address": "0x35207",
+          "bytes": "83c404",
+          "text": "add     esp, 4"
+        },
+        {
+          "address": "0x3520a",
+          "bytes": "6a23",
+          "text": "push    23h ; '#'"
+        },
+        {
+          "address": "0x3520c",
+          "bytes": "6a20",
+          "text": "push    20h ; ' '"
+        },
+        {
+          "address": "0x3520e",
+          "bytes": "e8cae3fdff",
+          "text": "call    sub_135DD"
+        },
+        {
+          "address": "0x35213",
+          "bytes": "83c408",
+          "text": "add     esp, 8"
+        },
+        {
+          "address": "0x35216",
+          "bytes": "6a08",
+          "text": "push    8"
+        },
+        {
+          "address": "0x35218",
+          "bytes": "e88c28feff",
+          "text": "call    sub_17AA9"
+        },
+        {
+          "address": "0x3521d",
+          "bytes": "83c404",
+          "text": "add     esp, 4"
+        },
+        {
+          "address": "0x35220",
+          "bytes": "6a23",
+          "text": "push    23h ; '#'"
+        },
+        {
+          "address": "0x35222",
+          "bytes": "6a00",
+          "text": "push    0"
+        },
+        {
+          "address": "0x35224",
+          "bytes": "e8b4e3fdff",
+          "text": "call    sub_135DD"
+        },
+        {
+          "address": "0x35229",
+          "bytes": "83c408",
+          "text": "add     esp, 8"
+        },
+        {
+          "address": "0x3522c",
+          "bytes": "6a08",
+          "text": "push    8"
+        },
+        {
+          "address": "0x3522e",
+          "bytes": "e87628feff",
+          "text": "call    sub_17AA9"
+        },
+        {
+          "address": "0x35233",
+          "bytes": "83c404",
+          "text": "add     esp, 4"
+        },
+        {
+          "address": "0x35236",
+          "bytes": "833def3b050003",
+          "text": "cmp     dword_53BEF, 3"
+        },
+        {
+          "address": "0x3523d",
+          "bytes": "0f85eb070000",
+          "text": "jnz     locret_35A2E"
+        },
+        {
+          "address": "0x35243",
+          "bytes": "6a01",
+          "text": "push    1"
+        },
+        {
+          "address": "0x35245",
+          "bytes": "6a13",
+          "text": "push    13h"
+        },
+        {
+          "address": "0x35247",
+          "bytes": "6a4a",
+          "text": "push    4Ah ; 'J'"
+        },
+        {
+          "address": "0x35249",
+          "bytes": "6a4c",
+          "text": "push    4Ch ; 'L'"
+        },
+        {
+          "address": "0x3524b",
+          "bytes": "68cd000000",
+          "text": "push    0CDh"
+        },
+        {
+          "address": "0x35250",
+          "bytes": "6840010000",
+          "text": "push    140h"
+        },
+        {
+          "address": "0x35255",
+          "bytes": "6800000a00",
+          "text": "push    0A0000h"
+        },
+        {
+          "address": "0x3525a",
+          "bytes": "6a01",
+          "text": "push    1"
+        },
+        {
+          "address": "0x3525c",
+          "bytes": "e9bf070000",
+          "text": "jmp     loc_35A20"
+        },
+        {
+          "address": "0x35a20",
+          "bytes": "ff35793a0500",
+          "text": "push    dword_53A79"
+        },
+        {
+          "address": "0x35a26",
+          "bytes": "e85905feff",
+          "text": "call    sub_15F84"
+        },
+        {
+          "address": "0x35a2b",
+          "bytes": "83c424",
+          "text": "add     esp, 24h"
+        },
+        {
+          "address": "0x35a2e",
+          "bytes": "c3",
+          "text": "retn"
+        }
+      ]
+    }
+  ],
+  "spec": {
+    "transcription": "三個事件寫進 tools/extract_native_death_events.py 的 EVENTS，逐條核對原始指令與覆蓋，輸出到 remake/assets/data/native_death_events.json；再以 tools/sync_native_turn_events.py --write --chapters 21,22 降成劇本動作。",
+    "new_forms": [
+      "spawn_group group_from=round_half：0x3511C..0x35130／0x351F3..0x35207 的 mov eax,[0x53BEF]; mov edx,eax; sar edx,0x1f; sub eax,edx; sar eax,1; push eax; call 0x10B4E。bind_round 代入該列回合 r，群組是 r 向零截斷除以 2。",
+      "guard_round_eq：cmp dword ptr [0x53BEF],N; jne。受它管的動作帶 when.round_eq=N；回合事件只在 [0x53BEF] 等於列回合時分派，bind_round 依列回合靜態保留或刪除這些動作。降階後仍留有 round_eq 時同步工具報錯，執行期不認這個條件，不能讓它被當成成立。"
+    ],
+    "lowered": {
+      "ch21 T2": "登場 1、delay 55ms（1 tick）、四次鏡頭各接 439ms（8 tick），再一句 FDTXT #3",
+      "ch21 T3": "兩筆 ai_mode_range（0x23..0x2A、0x43..0x4A，模式 3）",
+      "ch21 T4／6／8": "登場 2／3／4、同樣的等待與四次鏡頭，沒有對白",
+      "ch22 T3": "登場 1、兩次鏡頭各接 439ms，再一句 FDTXT #1",
+      "ch22 T7": "登場 3、兩次鏡頭各接 439ms，沒有對白"
+    },
+    "timing": "tick_wait 沿 58 的 BIOS tick 契約換算成毫秒近似值，不宣稱 0x17AA9 初始 latch 逐週期一致。",
+    "fail_closed": "FDTXT 索引對不到劇本對白時同步工具報錯，不補猜測字串。"
+  },
+  "validation": [
+    {
+      "command": "docker run --rm --network none … fd2-cap-local tools/extract_native_death_events.py --exe /orig/FD2.EXE --check",
+      "date": "2026-12-08",
+      "image": "fd2-cap-local（tools/docker/fd2-cap.Dockerfile，capstone 5.0.3，映像 50824b1a0679）",
+      "result": "61 個事件與原版轉寫一致（改動前 58 個）"
+    },
+    {
+      "negative_controls": [
+        "事件 47 守衛回合改成 4：0x35195 是 cmp dword ptr [0x3bef], 2，報錯",
+        "事件 49 第二次鏡頭 x 改成 1：0x35222 是 push 0，報錯",
+        "拿掉事件 48 第二段 ai_mode_range：覆蓋檢查列出 0x351e0 push 0x4a、0x351e2 push 0x43 沒人認領，報錯"
+      ],
+      "date": "2026-12-08"
+    },
+    {
+      "command": "docker run --rm --network none … python:3.12-slim python3 tools/sync_native_turn_events.py --check",
+      "date": "2026-12-08",
+      "result": "劇本與回合事件轉寫一致；維持 spawn 版本的回合事件 5 筆（第 1 章事件 0～3、第 3 章事件 9）"
+    },
+    {
+      "command": "rust_game_test.sh 環境：cargo test -p fd2-game -p fd2-rules -p fd2-formats -p fd2-campaign",
+      "date": "2026-12-08",
+      "result": "2881 項通過、0 失敗、62 項 ignored"
+    },
+    {
+      "test": "fd2-rules battle::event::native_turn_event_test::chapter21_22_turn_events_47_48_49_follow_native_handlers",
+      "date": "2026-12-08",
+      "result": "通過。載入正式 ch21／ch22 劇本，以 trigger_actions_where（遊戲端 run_editable_turn_events 用的同一個 API）逐回合取出動作：第 21 章 T2 有對白 3、T3 兩段 ai_mode_range、T4／6／8 沒有對白、T1／5／7／9 沒有事件；第 22 章 T3 有對白 1 三句、T7 沒有對白",
+      "negative_controls": [
+        "期望對白索引改成 4：第21章T2 斷言失敗",
+        "資產根換成 HEAD 版 ch21／ch22 劇本：第21章T2 只有 spawn [1]，斷言失敗"
+      ]
+    },
+    {
+      "command": "tools/rust_parity_all.sh work/rust-parity-all-e47",
+      "date": "2026-12-08",
+      "result": "30 章狀態、檢查點數與存檔 sha256 與 work/rust-parity-all-story 相同；第 21、22 章檢查點檔逐位元組相同",
+      "coverage": "第 22 章計畫走過第 3 回合敵方階段（檢查點有 after_enemy_phase 回合 4），事件 49 T3 在敵方 AI 之前分派並執行；消費者 advance_battle_event 對 pan／delay／dialogue 缺欄位會失敗即關閉，重播通過。第 21 章在第 2 回合玩家階段清場，事件 47 T2 與事件 48 T3 沒有走到，只有上面的規則層測試。第 22 章 T7 也沒走到。"
+    },
+    {
+      "command": "tools/remake_go_test.sh <素材根> <log> ./cmd/fd2/... ./internal/battle/... ./internal/campaign/... ./internal/editorcanonical/...",
+      "date": "2026-12-08",
+      "result": "只有 cmd/fd2 的 TestBattleSnapshotQuickSaveRestoresSameTurn 失敗（讀檔後 Game.nativeDialogueClosing／Frames／MouthOpen／Opening／Progressive 不同）。以唯讀掛載把 ch21／ch22 劇本、canonical、bundle-summary 與 native_death_events.json 換回 HEAD 版單獨重跑，同樣五個欄位失敗，所以與本次資料無關。這項測試只用第 1 章。Go 凍結，不修。"
+    }
+  ],
+  "remake_status": {
+    "rust": [
+      "Rust 執行期程式不改；既有 run_editable_turn_events → start_battle_event 消費新動作。新增規則層測試 chapter21_22_turn_events_47_48_49_follow_native_handlers。"
+    ],
+    "go": [
+      "Go：凍結，不重編、不發版；共用劇本改變後，從原始碼執行的 Go 版也會有這些動作（使用者 2026-12-08 同意）。四個相關套件只有一項既有失敗，與本次資料無關，見 validation。"
+    ]
+  }
+}
