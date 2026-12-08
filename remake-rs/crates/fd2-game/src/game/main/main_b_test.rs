@@ -472,6 +472,36 @@ fn test_finish_ai_action_sets_native_bit7_after_level_up_dialogues() {
     assert_eq!(byte5(&g, 2), 0x82, "我方行動者在升級對話前未設 bit7");
 }
 
+/// 0x11951：玩家控制器 0x117E7 在 0x18890／0x17AED 返回後無條件 0x11CAC(0)，在 0x1196D 升級對話之前；
+/// AI 行動者不經 0x117E7。Rust 補充，Go 沒有這個評估點。
+#[test]
+fn player_action_end_evaluates_hud_before_level_up_dialogue() {
+    for ai_busy in [false, true] {
+        let mut st = battle::State::default();
+        (st.w, st.h) = (30, 30);
+        let mut unit = battle::Unit::default();
+        (unit.has_native_record_byte5, unit.native_record_byte5) = (true, 0x02);
+        (unit.has_native_record_byte6, unit.native_record_byte6) = (true, 2);
+        (unit.hp, unit.max_hp, unit.on_field) = (5, 10, true);
+        st.units = vec![unit.clone(), unit];
+        st.materialize_native_map_view_state(battle::NativeMapViewState {
+            cursor_x: 1,
+            cursor_y: 6,
+            visible_cursor_x: 1,
+            visible_cursor_y: 6,
+            ..Default::default()
+        })
+        .expect("view");
+        assert!(st.materialize_native_map_hud_state(1, 1, 1));
+        let mut g = Game { st: Some(st), ai_busy, ..Default::default() };
+        // 升級對話素材缺件，begin 失敗但回報已接手：收尾停在升級對話這一步。
+        g.pending_native_level_ups.push(PendingNativeLevelUp { unit: Some(1), exp: 0, ups: Vec::new() });
+        g.finish_successful_unit_action(Some(0), None);
+        let want = if ai_busy { 1 } else { 0xf2 };
+        assert_eq!(g.st.as_ref().unwrap().native_map_hud_state.anchor_x, want, "ai_busy={ai_busy}");
+    }
+}
+
 /// 規則層 `native_counter_experience_pair` 的 Game 版：敵人（+6＝0）打我方（+6＝2）落空，我方反擊得經驗升級。
 fn native_enemy_attack_counter_level_up_state() -> battle::State {
     let unit = || {

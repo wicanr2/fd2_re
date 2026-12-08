@@ -6545,3 +6545,11 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
   - 外層系統環 ESC 與其他返回維持回地圖。Go 凍結，不改。
 - 測試：新增 `system_submenu_escape_reopens_outer_system_ring`、`system_options_toggle_closes_then_reopens_with_same_selector`。反向對照：改回關掉外層旗標時 ESC 測試失敗；改回原地切換時切換測試在第一個收環幀失敗（閘 A 已是 1）。
 - 驗證：`cargo test -p fd2-game` 1207 項通過，fmt、clippy 乾淨。30 章 Rust 重播 `work/rust-parity-all-sysmenu` 全數通過，逐章檢查點數與存檔 sha256 和 `work/rust-parity-all-ringclose` 相同；重播不經設定面板與巢狀選單，這兩條路徑只由單元測試覆蓋。沒有原版畫面對拍。
+
+## 2026-12-08 玩家行動結束的重繪（#41）
+
+- 原版：`0x117E7` 在 `0x18890`／`0x17AED` 返回後於 `0x11951` 無條件 `0x11CAC(0)`，之後才升級對話。先前證據只寫「閘門未知」，因為 `0x18890` 的分派經三張函式表間接呼叫。這輪以 `table=` 展開 `0x51B91`（90 筆）、`0x51D01`（36 筆）、`0x523B9`（只有 0..9 是函式）重跑閉包（`work/issue41/closure-18890-tables.json`），521 個後代沒有閘門寫入端，剩下的間接呼叫是 CRT 與音效驅動函式指標；`0x17AED` 的閉包也沒有。閘門不變升為強推論。
+- Rust：`finish_successful_unit_action` 設好 acted／bit7 之後、升級對話之前，非 AI 回合時呼叫 `redraw_native_map_hud`。Go 凍結，不改。
+- 測試：新增 `player_action_end_evaluates_hud_before_level_up_dialogue`；拿掉評估時失敗。
+- 驗證：`cargo test -p fd2-game` 1208 項通過，fmt、clippy 乾淨。30 章 Rust 重播 `work/rust-parity-all-actionend` 全數通過，逐章檢查點數與存檔 sha256 和 `work/rust-parity-all-sysmenu` 相同。沒有原版畫面對拍。
+- 同輪 RE：`0x18B84`（選單位後的等鍵迴圈，`0x18C2C`）的證據寫入 `18b84-unit-window-wait`。`0x18C6D` 畫名字經 `0x15F84`，FDTXT_000 第 1..256 號字串沒有 `0xFFEC..0xFFEF`，到不了 `0x165AC`；閉包沒有閘門寫入端。Rust 尚未接。

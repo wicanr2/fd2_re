@@ -40,7 +40,17 @@
     {"path": "work/issue41/closure-1741c.json", "tool": "tools/ida_export_caller_closure.py", "arguments": "barrier=1741c watch=51aab watch=51aac stop=36de4 stop=3c964", "size": 18982, "sha256": "340fe0869d6ff94d4f34148f20350f4f67f0b3c514b1f234cc48684bd42643d5"},
     {"path": "work/issue41/closure-177fc.json", "tool": "tools/ida_export_caller_closure.py", "arguments": "barrier=177fc watch=51aab watch=51aac stop=36de4 stop=3c964", "size": 18855, "sha256": "a9850de4170365e3c2be279159e7d13c9ab0d4a1cdab5e728bcc71b2f42f9b0e"},
     {"path": "work/issue41/closure-176b4.json", "tool": "tools/ida_export_caller_closure.py", "arguments": "barrier=176b4 watch=51aab watch=51aac stop=36de4 stop=3c964", "size": 18559, "sha256": "083abae8891edce91d91fba1d9d1362c38cf0a566766162b386f17e678d1949c"},
-    {"path": "work/issue41/listing11.txt", "tool": "tools/ida_export_function_listing.py", "functions": ["0x1741c", "0x17898", "0x1acf3"], "size": 40208, "sha256": "c975b1b1d376c1a04e986ad76c27c051f8a1fbafdbd3229dc2af493c2ff04662"}
+    {"path": "work/issue41/listing11.txt", "tool": "tools/ida_export_function_listing.py", "functions": ["0x1741c", "0x17898", "0x1acf3"], "size": 40208, "sha256": "c975b1b1d376c1a04e986ad76c27c051f8a1fbafdbd3229dc2af493c2ff04662"},
+    {"path": "work/issue41/closure-18890-tables.json", "tool": "tools/ida_export_caller_closure.py", "arguments": "barrier=18890 watch=51aab watch=51aac stop=36de4 stop=3c964 table=190ac:51b91:90 table=1aa1d:51b91:90 table=1cff0:51d01:36 table=2a6bd:523b9:36 table=2ba22:523b9:36", "size": 64290, "sha256": "275cd111ed2ea28617564908b05ce41b2fd14e142fc7df9b01cbe7c6f6cedbb9"},
+    {"path": "work/issue41/listing12.txt", "tool": "tools/ida_export_function_listing.py", "arguments": "0x18b84", "size": 8067, "sha256": "61201502c54a32cc61afc40b077b4676a2b1b0eeade4f8aa4875c66cc6e7c182"},
+    {"path": "work/issue41/listing13.txt", "tool": "tools/ida_export_function_listing.py", "arguments": "0x18c6d 0x11b48", "size": 15705, "sha256": "273402811e90d80ab75da4e8e12088313cae313ca471e9de6ccdbe42f47728f9"},
+    {"path": "work/issue41/closure-18b84.json", "tool": "tools/ida_export_caller_closure.py", "arguments": "barrier=18b84 watch=53ab9 watch=53abd watch=51aab watch=51aac stop=36de4 stop=3c964", "size": 23876, "sha256": "2f9d12a3a534056ae51ea194b4a0bd1673d2a261fac6cea6bcac094aa9ebe6ca"},
+    {"path": "work/issue41/closure-1f183.json", "tool": "tools/ida_export_caller_closure.py", "arguments": "barrier=1f183 watch=53ab9 watch=53abd watch=51aab watch=51aac stop=36de4 stop=3c964", "size": 32648, "sha256": "2b08ace6863db5ea6e56f0486413afd941cb273c98c02b78fb57ccccec2e0209"},
+    {"path": "work/issue41/closure-4e555.json", "tool": "tools/ida_export_caller_closure.py", "arguments": "barrier=4e555 watch=53ab9 watch=53abd watch=51aab watch=51aac stop=36de4 stop=3c964", "size": 22660, "sha256": "b10910962a162b445676e61700511830bdefed7384533989bd8da4d26efb450c"},
+    {"path": "work/issue41/closure-145cd.json", "tool": "tools/ida_export_caller_closure.py", "arguments": "barrier=145cd watch=53ab9 watch=53abd watch=51aab watch=51aac stop=36de4 stop=3c964", "size": 25040, "sha256": "4900de0702f2d6585b084718a57a428b8dd4272ff9aef0fcf0a363e141edb769"},
+    {"path": "work/issue41/closure-4e040.json", "tool": "tools/ida_export_caller_closure.py", "arguments": "barrier=4e040 watch=53ab9 watch=53abd watch=51aab watch=51aac stop=36de4 stop=3c964", "size": 20786, "sha256": "4c72c1556c7631b02f023a77076eecd7375075ed56bd1e51e35c79b85a8133ee"},
+    {"path": "work/issue41/closure-146d1.json", "tool": "tools/ida_export_caller_closure.py", "arguments": "barrier=146d1 watch=53ab9 watch=53abd watch=51aab watch=51aac stop=36de4 stop=3c964", "size": 17601, "sha256": "ac519255ec3f145ecd76980913ed476643fdfffe7f98b806444927a87901d20f"},
+    {"path": "remake/generated-assets/fd2-original-b97caf22/text/FDTXT_000/resource.json", "tool": "python:3.12-slim-bookworm 容器內掃 strings[1..256] 的 token kind", "arguments": "source_index 1..256 只有 glyph；全表 glyph 2423、control 73", "size": 343209, "sha256": "01bde5a75f847b66d269a8572f6e0733930346c15dd072569e5a6141d07a38d6"}
   ],
   "closure_tool_rules": [
     "呼叫邊只算 call 與跳到函式開頭的 jmp。0x1A7B8 jmp loc_10B46（落在 0x1088D 的 add esp／pop／retn）與 0x164E3 jmp loc_15309（落在 0x15055 的收尾）是編譯器共用的函式收尾，算成呼叫邊會讓閉包多出假路徑。",
@@ -89,7 +99,7 @@
       "level": "已證實（指令）",
       "original": "0x174DF（0x1741C 開環，第一張展開幀之前）、0x1793F（0x17898 環等待迴圈每一圈）",
       "evidence": "0x1741C 的直接呼叫者是 0x16F97（外層系統環）、0x17324（設定面板，含切換後重開）、0x18E67（指令環）、0x19EB6（巢狀系統環）、0x1BC77（道具子環）。0x1741C 在 0x1749D..0x174DF 依序 0x1297D、0x11EEE、0x127A9、0x1ACF3，之後 0x174E7 才進四張展開幀的迴圈（每張 0x11EB0 發布）。0x17898 每一圈先 0x1297D、0x11EEE、0x127A9、0x1793F 0x1ACF3，再 0x179D5 畫環、0x11EB0 發布，所以環開著時整個視窗與 HUD 每圈重組，HUD 依當下閘門畫或不畫。0x1ACF3 在雙閘門非 0 時進 0x1AD2A 評估 anchor（fd2_redraw_callers_hud_gates_ida.txt）。closure-1741c、closure-177fc、closure-176b4 底下沒有可見游標的寫入端（0x11B48／0x11B9B／0x11BFA／0x11C59／0x12CEA 都不在後代）也沒有閘門寫入端，所以開環之後每圈的評估與收環後的 0x11CAC 都和開環時同值。",
-      "semantic": "開環時評估一次 HUD anchor，這是環期間 anchor 會翻的唯一時機；設定面板開環也評估。0x18C2C（0x18B84，選單位後顯示移動範圍）是 0x1ACF3 的第三個選單呼叫端，本輪未接。",
+      "semantic": "開環時評估一次 HUD anchor，這是環期間 anchor 會翻的唯一時機；設定面板開環也評估。0x18C2C（0x18B84，選單位後顯示移動範圍）見 18b84-unit-window-wait。",
       "instructions": [
         {
           "address": "0x1749d",
@@ -629,10 +639,139 @@
     },
     {
       "id": "11951-player-action-end",
-      "level": "已證實（指令）；閘門未知",
+      "level": "已證實（指令）；閘門不變為強推論",
       "original": "0x1194F..0x11956",
-      "evidence": "0x117E7 在 0x18890（0x11943）或 0x17AED（0x11926）返回後無條件 push 0；call 0x11CAC。Go 與 Rust 都沒有在這裡評估 anchor。0x18A14 在移動確認後先把 [0x51A83] 寫 0 再 0x18A26 → 0x12CEA 走回單位，走行步進 0x12EAA 家族也不重繪，所以行動結束時的可見游標可能還沒被評估過。",
-      "semantic": "這是 #41 清單外的重繪點，可能改變 anchor。closure-18890 與 closure-17aed 底下沒有閘門的直接寫入端，但 0x18890 的分派經 funcs_1199C（章節處理器）、funcs_1541F、funcs_2AC25 間接呼叫，這幾張表沒有併入閉包，行動結束時的閘門還不能下結論；本輪不接，記為未覆蓋。原列的 0x18F0E 是 0x18D8C 收起指令環後的重繪，不是物理攻擊專屬，已併入 176b4-ring-close-redraw。"
+      "evidence": "0x117E7 在 0x18890（0x11943）或 0x17AED（0x11926）返回後無條件 push 0；call 0x11CAC。Go 與 Rust 都沒有在這裡評估 anchor。0x18A14 在移動確認後先把 [0x51A83] 寫 0 再 0x18A26 → 0x12CEA 走回單位，走行步進 0x12EAA 家族也不重繪，所以行動結束時的可見游標可能還沒被評估過。 閘門：closure-18890-tables 以 table= 展開 0x190AC／0x1AA1D 的 0x51B91（90 筆，全為函式）、0x1CFF0 的 0x51D01（36 筆，全為函式）、0x2A6BD／0x2BA22 的 0x523B9（只有 0..9 是函式，其餘是資料，不展開），共 521 個後代，沒有閘 A、閘 B 的直接寫入端。剩下未展開的間接呼叫是 CRT（sprintf 的 0x3DDC7 call edi、0x3E2B2、_matherr、sin 的 jmp eax）與音效庫經 0x25977 → 0x3AC0B／0x3AAA5 到 0x42630、0x44080 的驅動函式指標（[eax+1A0h]、[esi+1Ch]、[esi+20h]、[eax+1A4h]）。closure-17aed 的 179 個後代也沒有寫入端，未展開的只有 sprintf。所以 0x11951 的閘門等於進 0x18890／0x17AED 時的閘門，即玩家輸入迴圈的閘門。",
+      "semantic": "玩家行動結束時評估一次 HUD anchor，評估時閘門與玩家輸入迴圈相同。可見游標是行動結束當下的位置；行動中以 [0x51A83]=0 聚焦而沒有逐步評估的情況（例如傳送的 0x2221B）會在這裡補評。原列的 0x18F0E 是 0x18D8C 收起指令環後的重繪，見 176b4-ring-close-redraw。"
+    },
+    {
+      "id": "18b84-unit-window-wait",
+      "level": "已證實（指令）；可見游標與閘門不變為強推論",
+      "original": "0x18C2C（0x18B84，玩家選定未行動的我方單位、顯示移動範圍與單位資訊視窗之後的等鍵迴圈，每個 BIOS tick 一次）",
+      "evidence": "0x18B84 唯一的呼叫點是 0x18890 的 0x18973；0x18890 每次進入（0x117E7 的 0x11943，以及 0x1194D 在 0x18890 回 0 時重呼）都經過這裡。迴圈在 0x18BAB 先 0x10620 查鍵，有鍵就跳 0x18B7F 返回；沒鍵就比 [0x46C] 的 tick，變了才 0x1297D、0x11EEE、0x122DC、0x127A9、0x18C6D（單位資訊視窗）、0x18C2C 0x1ACF3、0x11EB0 發布。esi 在入口是 0x18890 的記錄指標（0x188D1 起），不會等於 movsx 的 16 位元 tick，所以沒有待處理按鍵時第一圈就評估。closure-18b84（168 個後代）沒有閘門寫入端；可見游標寫入端 0x11B81／0x11BE0／0x11C3F／0x11C92 只經 0x18C6D → 0x15F84 → 0x165AC → 0x12CEA 可達。0x18C6D 以 [0x53A7D]（FDTXT_000）的 byte[record+8]+1 號字串呼叫 0x15F84（0x18D73..0x18D7F），0x15F84 只在讀到 0xFFEC..0xFFEF 時呼叫 0x165AC（見 1e292-level-up-closing）；FDTXT_000 第 1..256 號字串只有字模，沒有控制碼（解碼器在同表其他字串輸出 73 個 control token）。0x18890 在 0x18973 之前呼叫的 0x1F183、0x4E555、0x145CD、0x4E040、0x146D1 的閉包都沒有可見游標或閘門寫入端，0x18890 自身在這段只讀 [0x53AB1]／[0x53AB5]。",
+      "semantic": "選定單位後的等鍵迴圈以選定當下的可見游標與閘門評估 HUD anchor，每圈結果相同，等於評估一次。只有進迴圈時鍵盤緩衝已有按鍵才不評估。進入前的狀態若已在可見游標評估過（玩家輸入迴圈的常態），這次評估不改 anchor。",
+      "instructions": [
+        {
+          "address": "0x18b96",
+          "bytes": "833db93a050007",
+          "text": "cmp     dword_53AB9, 7"
+        },
+        {
+          "address": "0x18b9d",
+          "bytes": "7d07",
+          "text": "jge     short loc_18BA6"
+        },
+        {
+          "address": "0x18b9f",
+          "bytes": "bf84090000",
+          "text": "mov     edi, 984h"
+        },
+        {
+          "address": "0x18ba4",
+          "bytes": "eb05",
+          "text": "jmp     short loc_18BAB"
+        },
+        {
+          "address": "0x18ba6",
+          "bytes": "bfed080000",
+          "text": "mov     edi, 8EDh"
+        },
+        {
+          "address": "0x18bab",
+          "bytes": "e8707affff",
+          "text": "call    sub_10620"
+        },
+        {
+          "address": "0x18bb0",
+          "bytes": "85c0",
+          "text": "test    eax, eax"
+        },
+        {
+          "address": "0x18bb2",
+          "bytes": "75cb",
+          "text": "jnz     short loc_18B7F"
+        },
+        {
+          "address": "0x18bb4",
+          "bytes": "e813540300",
+          "text": "call    sub_4DFCC"
+        },
+        {
+          "address": "0x18bb9",
+          "bytes": "b86c040000",
+          "text": "mov     eax, 46Ch"
+        },
+        {
+          "address": "0x18bbe",
+          "bytes": "0fbf00",
+          "text": "movsx   eax, word ptr [eax]"
+        },
+        {
+          "address": "0x18bc1",
+          "bytes": "39c6",
+          "text": "cmp     esi, eax"
+        },
+        {
+          "address": "0x18bc3",
+          "bytes": "74e6",
+          "text": "jz      short loc_18BAB"
+        },
+        {
+          "address": "0x18c1c",
+          "bytes": "68c8010000",
+          "text": "push    1C8h"
+        },
+        {
+          "address": "0x18c21",
+          "bytes": "a1493a0500",
+          "text": "mov     eax, dword_53A49"
+        },
+        {
+          "address": "0x18c26",
+          "bytes": "0588800000",
+          "text": "add     eax, 8088h"
+        },
+        {
+          "address": "0x18c2b",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x18c2c",
+          "bytes": "e8c2200000",
+          "text": "call    sub_1ACF3"
+        },
+        {
+          "address": "0x18c31",
+          "bytes": "83c408",
+          "text": "add     esp, 8"
+        },
+        {
+          "address": "0x18c58",
+          "bytes": "e85392ffff",
+          "text": "call    sub_11EB0"
+        },
+        {
+          "address": "0x18c5d",
+          "bytes": "83c418",
+          "text": "add     esp, 18h"
+        },
+        {
+          "address": "0x18c60",
+          "bytes": "b86c040000",
+          "text": "mov     eax, 46Ch"
+        },
+        {
+          "address": "0x18c65",
+          "bytes": "0fbf30",
+          "text": "movsx   esi, word ptr [eax]"
+        },
+        {
+          "address": "0x18c68",
+          "bytes": "e93effffff",
+          "text": "jmp     loc_18BAB"
+        }
+      ]
     },
     {
       "id": "story-closing",
@@ -646,10 +785,11 @@
     "rust": [
       "0x1D3FF：main.rs Game::confirm 的指令選目標分支，native_command_target_confirmation 通過後、start_native_player_command 之前呼叫 redraw_native_map_hud。測試 player_command_confirm_evaluates_hud_anchor_before_presentation：可見游標 (0,6)、雙閘門非 0 時 anchor 由 1 變 0xF2，閘 B 為 0 時不變；拿掉這一行時 gate_b=1 的情況失敗（anchor 停在 1）。",
       "0x1563B／0x1565C：不另接。Rust 的 END 兩條路徑（begin_native_end_turn_recovery 與 main.rs 舊路徑）進敵方回合前把 display_gate_b 寫 0，restore_native_display_gate_b 到玩家回合才寫回 1，與原版同樣不會改 anchor。",
-      "升級關框：不另接。理由見 1e292-level-up-closing；玩家路徑的等價前提是 0x11951，Rust 尚未接。",
-      "Go：凍結，不改。",
+      "升級關框：不另接。理由見 1e292-level-up-closing；玩家路徑的等價前提是 0x11951，Rust 已接（下一條）。",
       "0x174DF 開環評估：begin_action_overlay_open 開頭呼叫 redraw_native_map_hud，所有開環端（外層、巢狀、設定面板、指令環、選單返回指令環）都經過。0x176B4 收環重繪：step_action_overlay_lifecycle 在收環四幀結束、執行接續之前呼叫 redraw_native_map_hud，native_system_options_open（0x1728C）時不呼叫。測試 ring_open_evaluates_hud_before_first_frame：可見游標 (1,6)、雙閘門 1 時，開環後第一張展開幀之前 anchor 已是 0xF2，設定面板亦同；拿掉開環評估時失敗。測試 ring_close_redraws_hud_before_dispatch_except_system_options：開環時游標 (5,5)、開好後把可見游標改成 (1,6)，四幀期間 anchor 停在 1，接續看到 0xF2；設定面板一路停在 1。拿掉收環重繪或拿掉設定面板的例外時各失敗一次。Rust 沒有道具子環 0x1BBDC，0x1BC77／0x1BCAB 無對應點；0x18C2C 未接。",
-      "系統選單返回：設定面板與巢狀系統環的 ESC 在收環接續裡呼叫 reopen_native_system_cursor_overlay，以選擇 0 重開外層系統環（0x118CC）；設定面板 Enter 先在複本上驗證，收環四幀後才 toggle_native_system_option，再以同一個選擇 begin_action_overlay_open（0x1734A、0x17324）。測試 system_submenu_escape_reopens_outer_system_ring、system_options_toggle_closes_then_reopens_with_same_selector。"
+      "系統選單返回：設定面板與巢狀系統環的 ESC 在收環接續裡呼叫 reopen_native_system_cursor_overlay，以選擇 0 重開外層系統環（0x118CC）；設定面板 Enter 先在複本上驗證，收環四幀後才 toggle_native_system_option，再以同一個選擇 begin_action_overlay_open（0x1734A、0x17324）。測試 system_submenu_escape_reopens_outer_system_ring、system_options_toggle_closes_then_reopens_with_same_selector。",
+      "0x11951：finish_successful_unit_action 在設好 acted／+5 bit7 之後、run_pending_native_level_up_dialogues 之前，!ai_busy 時呼叫 redraw_native_map_hud。重入時可見游標與閘門不變，結果相同。測試 player_action_end_evaluates_hud_before_level_up_dialogue：可見游標 (1,6)、雙閘門 1 時，玩家收尾在升級對話接手前 anchor 已是 0xF2，ai_busy 時停在 1；拿掉這一行時失敗。",
+      "Go：凍結，不改。"
     ]
   }
 }

@@ -6285,7 +6285,11 @@ impl Game {
         }
         // 0x11951 0x11CAC 重繪之後才 0x1196D 0x1E292：經驗／升級對話看到的是攻擊者已變灰、
         // 屍體已移除、姿勢已靜止的地圖（r4 seq 968、r6 seq 1836）；章節函式表、0x13565 自動
-        // 換手與 0x1198A 格子事件都在它之後。
+        // 換手與 0x1198A 格子事件都在它之後。這次重繪也評估 HUD anchor；只有玩家控制器
+        // 0x117E7 走這裡，AI 行動者的收尾在 0x1A30B 裡。重入時可見游標與閘門不變，結果相同。
+        if !ai_busy {
+            self.redraw_native_map_hud();
+        }
         if self.run_pending_native_level_up_dialogues(Some(finish_successful_unit_action_then(actor, &after))) {
             return;
         }

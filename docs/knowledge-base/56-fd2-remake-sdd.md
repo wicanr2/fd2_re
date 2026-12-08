@@ -8859,7 +8859,8 @@ IDA Pro 9.4 匯出；Capstone 逐指令核對 `0x12CEA..0x12D7B`、`0x11B48..0x1
 | 指令 23／道具傳送的 `0x1D270`／`0x1BE20`、`0x2219D`、`0x2221B` 聚焦 | Rust `apply_native_relocation_destination` 的 `focus_native_player_actor`、`begin_native_relocation_target_focus`、`stage_native_relocation_appear` 的 `ai_focus_cursor` | 接上（Rust），見[傳送的三次聚焦與道具傳送的前奏](#2026-12-08-傳送的三次聚焦與道具傳送的前奏) |
 | 物理攻擊選目標取消 `0x18FA4`（`0x12CEA` 走回選攻擊時存下的游標） | Rust `native_cursor_walk` 開頭的 `redraw_native_map_hud` 與逐步 `native_cursor_step_hud` | 接上（Rust），見[物理攻擊選目標取消的游標回位](#2026-12-08-物理攻擊選目標取消的游標回位) |
 | 開環 `0x174DF`（`0x1741C` 第一張展開幀之前，五個開環端）；收環 `0x18F0E`、`0x16FCB`、`0x19EE6`（`0x176B4` 之後；設定面板 `0x1728C` 沒有） | Rust `begin_action_overlay_open` 開頭；`step_action_overlay_lifecycle` 收環結束、執行接續之前（設定面板開著時不呼叫）→ `redraw_native_map_hud` | 接上（Rust），見[指令環開收時的 HUD 評估](#2026-12-08-指令環開收時的-hud-評估)；道具子環在 Rust 沒有對應的環 |
-| 玩家行動結束 `0x11951`、移動範圍 `0x18C2C`（`0x18B84`）、劇情關框 `0x354FE`／`0x356B7`／`0x35C79` | 無 | **未接**：對應時機未逐點證明，不為收斂差異自行加評估點 |
+| 玩家行動結束 `0x11951`（`0x18890`／`0x17AED` 返回後、`0x1196D` 升級對話之前） | Rust `finish_successful_unit_action` 設好 acted／bit7 之後、升級對話之前，非 AI 回合 → `redraw_native_map_hud` | 接上（Rust），見[玩家行動結束的重繪](#2026-12-08-玩家行動結束的重繪) |
+| 移動範圍 `0x18C2C`（`0x18B84`）、劇情關框 `0x354FE`／`0x356B7`／`0x35C79` | 無 | **未接**：對應時機未逐點證明，不為收斂差異自行加評估點 |
 | 簡略攻擊前 `0x15510` | #335 `begin_native_ai_abbreviated_physical` 以 `compose_native_map_frame` 重組整幀，不另推進 HUD 錨點 | 重組已接；錨點評估時機未逐點證明。第 2 章收據第 0 段的整幀（含 HUD）逐像素一致 |
 | `0x1DB65` 的 `0x1DEAE` | `startNativeUnitDeathPresent` 最後steady候選 → `redrawNativeMapHUD` | READY實作，candidate回歸與新章前綴通過；正常物理死亡consumer仍待接 |
 | 戰場END／獎勵訊息關框 `0x19742` | 明示196CB的closing job在restore最後Draw後 → `redrawNativeMapHUD` | READY實作，Draw／gate回歸通過；升級關框見上列，劇情關框尚未覆蓋 |
@@ -10780,4 +10781,24 @@ HD 事件幀沿用穩定世界的幾何：
 驗收（`RUNTIME-E1`）：
 
 - 單元測試以 `ring_input` 送鍵（`system_submenu_escape_reopens_outer_system_ring`、`system_options_toggle_closes_then_reopens_with_same_selector`）：設定面板 ESC 與巢狀 ESC 收環四幀後外層系統環在開環中、選擇 0、面板旗標已清；外層 ESC 回地圖。設定面板 Enter 選 HUD 閘 A（原值 0、可見游標 (1,6)）時，四幀期間閘 A 仍是 0、anchor 停在 1，收完才切換，以選擇 3 重開，開環評估讀到新的閘 A，anchor 變 `0xF2`。改回舊的 ESC 或原地切換時，對應測試各失敗一次。
+- 30 章 Rust 重播全數通過。
+
+## 2026-12-08 玩家行動結束的重繪
+
+原版（指令 `RE-CLOSED`，閘門不變為強推論；[證據](../data/ida/fd2_hud_redraw_owners_20261208.json) 的 `11951-player-action-end`）：
+
+- 玩家控制器 `0x117E7` 在 `0x18890`（`0x11943`）或 `0x17AED`（`0x11926`）返回後，`0x1194F`／`0x11951` 無條件 `0x11CAC(0)`，之後才 `0x1196D` 升級對話、`0x1197B` 章節函式、`0x11985` 自動換手。`0x18890` 回 0（取消）時 `0x1194D` 跳回重選，不經這裡。
+- 閘門：`0x18890` 的直接呼叫閉包展開三張分派表（`0x51B91` 90 筆、`0x51D01` 36 筆、`0x523B9` 的 10 個函式）後有 521 個後代，`0x17AED` 有 179 個，都沒有閘 A、閘 B 的直接寫入端；剩下的間接呼叫是 CRT 與音效驅動的函式指標。所以這次評估的閘門與玩家輸入迴圈相同。
+- 行動中以 `[0x51A83]=0` 聚焦、沒有逐步評估的情況（例如傳送 `0x2221B` 聚焦目的地），在這裡以行動結束時的可見游標補評。
+- 挑目的地時取消（`0x115B6` 回 -1）也經這裡：`0x189AA` 以 `[0x51A83]=1` 走 `0x12CEA` 回原位，每一步都已評估，`0x189BE` 跳 `0x18B77` 回 1，`0x11951` 的評估不改 anchor。Rust 的取消不經 `finish_successful_unit_action`，不另接。
+
+重製端（Rust）：
+
+- `finish_successful_unit_action` 在設好 acted 與 `+5` bit7 之後、`run_pending_native_level_up_dialogues` 之前，`ai_busy` 為假時呼叫 `redraw_native_map_hud`。這個函式在死亡演出、獎勵訊息與升級對話之後會重入，重入時可見游標與閘門不變，評估結果相同。
+- AI 行動者不經 `0x117E7`，不評估；AI 回合閘 B 本來就是 0。
+- Go 凍結，不改。
+
+驗收（`RUNTIME-E1`）：
+
+- 單元測試：可見游標 (1,6)、雙閘門 1，玩家收尾在升級對話接手之前 anchor 已是 `0xF2`；`ai_busy` 時停在 1。拿掉評估時測試失敗。
 - 30 章 Rust 重播全數通過。
