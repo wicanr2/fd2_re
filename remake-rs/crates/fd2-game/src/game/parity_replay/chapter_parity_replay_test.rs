@@ -1635,13 +1635,13 @@ impl ParityReplay {
         }
         // 0x18FA4 的游標回位走完才開環。
         let mut i = 0;
-        while i < 600 && self.d.g.native_attack_cancel_return.is_some() {
+        while i < 600 && self.d.g.native_cursor_walk.is_some() {
             if let Err(err) = parity_update_game(&mut self.d) {
                 panic!("Update：{err}");
             }
             i += 1;
         }
-        if self.d.g.native_attack_cancel_return.is_some() {
+        if self.d.g.native_cursor_walk.is_some() {
             panic!("rejected attack(seq {})：游標回位沒有完成", action.seq);
         }
         self.settle_action_overlay(action);

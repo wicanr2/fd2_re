@@ -6508,3 +6508,19 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 - 修正：Rust 拿掉兩條路線的聚焦，保留 `0x1C517` 的 anchor 評估與傷害路線的重新合成，游標留在目標上。測試 `player_damage_item_focuses_user_before_presentation` 改成 `player_damage_item_keeps_cursor_on_target_before_presentation`，期望底圖改為游標在目標上合成；把聚焦放回去時這項失敗。兩份證據 JSON 的舊摘要移到 `superseded`，56、58 改寫為現況。教訓 `read-back-to-nearest-branch-before-citing-a-block` 記在 `docs/data/fd2-lessons.json`。
 - 驗證（回位與勘誤同一次提交）：`cargo test -p fd2-game` 1202 項通過，fmt、clippy（`-D warnings`）乾淨。30 章 Rust 重播 `work/rust-parity-all-atk`（只含回位）與 `work/rust-parity-all-itemfix`（含勘誤）全數通過，每章檢查點數與存檔 sha256 都和 `work/rust-parity-all-focus` 相同。沒有原版畫面對拍。
 - 同輪另寫了傳送三次聚焦的規格（56「2026-12-08 傳送的三次聚焦與道具傳送的前奏」），尚未實作。整理時發現兩處：`0x22253` 在 `0x222EA` 以可見游標定演出幾何，Rust 目的地確認時游標在目的地，消失段的效果落在目的地而不是目標；`0x1D6C8` 唯一的直接呼叫端是 `0x1CFF0`，Rust 道具傳送卻也跑調色盤前奏。
+
+## 2026-12-08 傳送的三次聚焦與道具傳送的前奏（#41）
+
+- 起點：上一輪寫好的規格（56「2026-12-08 傳送的三次聚焦與道具傳送的前奏」）。`0x22253` 在 `0x222EA` 以可見游標定演出幾何；Rust 目的地確認時游標在目的地，消失段的效果落在目的地而不是目標。
+- 原版補充：指令 23 第一段在 `0x1D1A7` 判斷 ID 後連續跑目標與目的地兩個選擇器，`0x1D3F3`／`0x1D3FF` 只在目的地確認之後。道具 `0x20C6F` 開頭只呼叫 `0x1D4CB`，type 0x17 在 `0x2103E` 直接進 `0x2218A`；`0x1D6C8` 只有 `0x1CFF0` 一個直接呼叫端。證據補進 `relocation-focus-sequence`。
+- Rust：
+  - 物理攻擊取消的回位工作改成通用的 `native_cursor_walk`（`NativeCursorWalk` 加接續回呼），攻擊取消的接續是重開指令環。
+  - `apply_native_relocation_destination` 照舊先預檢兩段演出，之後 `focus_native_player_actor` 聚焦施法者或使用者。指令 23 再 range mode 0、`redraw_native_map_hud`、合成，才開調色盤前奏；道具不開前奏。
+  - `begin_native_relocation_target_focus`：指令 23 用 `ai_focus_cursor` 不等待；道具交給 `native_cursor_walk`，每步等一個 BIOS tick。`stage_native_relocation_disappear` 確認游標在目標上，合成後從當時的戰場建消失段。消失段結束由 `stage_native_relocation_appear` 以 range mode 0 聚焦目的地、合成、建出現段，結束時沿用原本的寫回與收尾。中途建不起來就回復目標與確認前的畫面，寫 `load_err`。
+  - 指令 23 第一段確認不再呼叫 `redraw_native_map_hud`。Go 凍結，不改。
+- 測試：
+  - 指令 23 完整演出測試補上「調色盤前游標在施法者、range mode 0」「消失段建在目標聚焦之後」「目標寫成 0xFF 之前游標都在目標上，之後出現段的游標都在目的地」。
+  - 道具傳送測試改成沒有調色盤前奏，目標聚焦一步後等滿一個 tick 才建消失段（Go 版有前奏，測試註明）。
+  - 新增 `command23_first_stage_confirm_does_not_redraw_hud`。
+  - 反向對照：第一段確認放回重繪時新測試失敗；拿掉指令 23 的目標聚焦時完整演出測試失敗。
+- 驗證：`cargo test -p fd2-game` 1203 項通過，fmt、clippy（`-D warnings`）乾淨。30 章 Rust 重播 `work/rust-parity-all-reloc` 全數通過，每章檢查點數與存檔 sha256 都和 `work/rust-parity-all-focus` 相同；30 章的重播動作沒有指令 23 或傳送道具，這條路徑只由單元測試覆蓋。沒有原版畫面對拍。

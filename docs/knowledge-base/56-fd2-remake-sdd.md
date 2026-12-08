@@ -1593,8 +1593,8 @@ debit、raw action bit、item 保留及 action cleanup。destination cursor、te
 owner 負責。缺 command book、raw records、FDOTHER #80、DAC、完整 indexed map bundle 或任一 `0x22253`
 前置條件時，必須在第一個 sample／frame 前失敗；演出期間不得接受其他玩家輸入。呈現器若在中途發生
 不可預期錯誤，必須把 target coordinates 與 indexed work/VGA 回復到目的地確認前快照，不可留下
-`0xff/0xff` 的半完成狀態。這項 E1 契約只還原已證實的 palette→disappear→appear→transaction ordering；
-尚不宣稱 camera choreography 或逐幀／逐音訊 E2。
+`0xff/0xff` 的半完成狀態。這項 E1 契約還原已證實的 palette→disappear→appear→transaction ordering；三次聚焦見
+[傳送的三次聚焦與道具傳送的前奏](#2026-12-08-傳送的三次聚焦與道具傳送的前奏)，道具傳送沒有 palette 前奏。不宣稱逐幀／逐音訊 E2。
 
 IDs25..27 也已由 jump-table 閉合。ID25 `0x22C04` 以 record25 扣 MP，僅對 final target 已有
 `record+5` bit `0x80` 已設的項目清該 bit，直接保留 raw clear writer（不命名 acted/action-complete）。ID26
@@ -1651,7 +1651,7 @@ actor raw completion writer。它與 ID20/21「借 record10」的 clear/restore 
 | 17–19 | 玩家`0x1CFF0→1D6C8→226EA/2282F/22960`；敵方`0x15311→1541F table→226EA/2282F/22960`；modifier writers與`+0x22..+0x24` duration已釘死 | 玩家／敵方皆以私有raw records原子發布target duration、derived words、MP與acted；ID17明確由record18扣MP。玩家先走#80 selector0＋八個DAC phases；敵方省略該玩家前段但仍走各wrapper內建的單段effect／mask／numeric tail | `RUNTIME-E1`：玩家grid／palette、敵方單段tail、倒數、到期提示及status color已接；到期HD與四語依61，正常玩家及音訊抽樣仍待，精確tick／逐音訊不作HD閘門 |
 | 20–21 | `0x1CFF0→1D6C8→22A85/22BC6→22AF6`，#80 selector0＋八個DAC phases，clear `+0x25/+0x26` 並借 record10 restore | `ExecuteNativeCommandClearRestore`；完整preflight後才允許玩家演出與交易 | 玩家grid＋八phase palette／sample已接E1；status名稱、expiry UI、精確tick／逐音訊E2未接 |
 | 22 | `0x1CFF0→1D6C8→22BE1→22D1B`，#80 selector0＋八個DAC phases，class/RNG gate、base10 經第二 RNG 實際9 HP、第三 RNG write `+0x27` | `ExecuteNativeCommandApplication`；完整preflight後才允許玩家演出與交易 | 玩家grid＋八phase palette／sample已接E1；status名稱、expiry UI、精確tick／逐音訊E2未接 |
-| 23 | `0x1CFF0→1D6C8→2218A→22253×2` special relocation selector | first target→mode-6 destination cursor、八段palette、離場／入場兩次完整indexed presenter及延後raw transaction已接 | 玩家正式`RUNTIME-E1`；缺同狀態逐幀／逐音訊E2與精確camera choreography核對 |
+| 23 | `0x1CFF0→1D6C8→2218A→22253×2` special relocation selector | first target→mode-6 destination cursor、八段palette、離場／入場兩次完整indexed presenter及延後raw transaction已接 | 玩家正式`RUNTIME-E1`；三次聚焦見[傳送](#2026-12-08-傳送的三次聚焦與道具傳送的前奏)；缺同狀態逐幀／逐音訊E2 |
 | 24 | 玩家 `2A6BD→276EC→2B659/1CA89→1C81F`：`actor +48 * 15/10 - target +4a`；selector32 resource98、FDOTHER #53 samples3／2、damage denominator1；AI table 另別名 `22153`，不可混用 | `ExecuteNativeCommand24`＋正式marker交易 | indexed actor／target base、前導、轉場與SFX已達E1；精確時序／音訊與E2待接 |
 | 28, 29, 31 | 同玩家 `276EC` derived-strike route，倍率分別20、12、18；28的target writer分母8且略過`29C90`，29／31分母1並保留逐target轉場 | `ExecuteNativeCommandDerivedStrike`；28已修正為單一可達impact marker發布roll的1/8，29／31補有獨立倍率回歸；`BuildNativeCommandDerivedStrikeSchedule`保存command-specific header／marker／audio／base／prelude／transition契約 | 29原生／HD分段owner及SFX已接，見61；28／31無已證實正常來源，維持原取得範圍；不得借用command24 resource98，集中正常玩家驗收依58 |
 
@@ -8848,13 +8848,13 @@ IDA Pro 9.4 匯出；Capstone 逐指令核對 `0x12CEA..0x12D7B`、`0x11B48..0x1
 | `0x1A30B` 返回後輸入迴圈的重繪 | `restoreNativeDisplayGateB` → `redrawNativeMapHUD` | 接上 |
 | 戰場節點進場第一次重繪 | `materializeNativeMapRuntime` | 接上 |
 | 走行步進 `0x12EAA` 家族 | 不評估（只 `0x1297D` 局部重繪） | 照原版 |
-| 玩家指令確認 `0x1D3FF` | Rust `Game::confirm` 指令選目標分支：確認通過後、指令演出前 → `redraw_native_map_hud` | 接上（Rust）。第 30 章指令 6 收據：雙閘門 1、可見游標 (5,4) |
+| 玩家指令確認 `0x1D3FF` | Rust `Game::confirm` 指令選目標分支：確認通過後、指令演出前 → `redraw_native_map_hud`；指令 23 第一段確認除外，改在目的地確認聚焦施法者之後 | 接上（Rust）。第 30 章指令 6 收據：雙閘門 1、可見游標 (5,4)；指令 23 見[傳送的三次聚焦](#2026-12-08-傳送的三次聚焦與道具傳送的前奏) |
 | 敵方物理收尾 `0x1563B`／`0x1565C` | 不另接：只在 `0x1A30B` 裡執行，閘 B 為 0，anchor 不變；Rust 敵方回合閘 B 同為 0 | 照原版 |
 | 升級對話關框 `0x1E50E`→`0x19742` | 不另接：`0x1E292` 期間閘門與可見游標不變，評估結果等於前一次 | 照原版；玩家路徑的前一次是 `0x11951` |
 | 選目標取消 `0x1D3C9`／`0x1BE60`，兩處都經 `0x12CEA` 開頭的 `0x12D01` | Rust `focus_native_player_actor` → `ai_focus_cursor` 開頭的 `redraw_native_map_hud` | 接上（Rust），見[選目標結束時聚焦回施法者](#2026-12-08-選目標結束時聚焦回施法者) |
 | 我方道具非傳送確認後 `0x1C4CC` 的 `0x1C517`（type 5／13、20／24、21），游標在目標上 | Rust `apply_native_target_item` 的 `redraw_native_map_hud` | 接上（Rust），同上節 |
-| 指令 23／道具傳送的 `0x1D270`、`0x2219D`、`0x2221B` 聚焦 | 無 | 未接，同上節 |
-| 物理攻擊選目標取消 `0x18FA4`（`0x12CEA` 走回選攻擊時存下的游標） | Rust `native_attack_cancel_return` 開頭的 `redraw_native_map_hud` 與逐步 `native_cursor_step_hud` | 接上（Rust），見[物理攻擊選目標取消的游標回位](#2026-12-08-物理攻擊選目標取消的游標回位) |
+| 指令 23／道具傳送的 `0x1D270`／`0x1BE20`、`0x2219D`、`0x2221B` 聚焦 | Rust `apply_native_relocation_destination` 的 `focus_native_player_actor`、`begin_native_relocation_target_focus`、`stage_native_relocation_appear` 的 `ai_focus_cursor` | 接上（Rust），見[傳送的三次聚焦與道具傳送的前奏](#2026-12-08-傳送的三次聚焦與道具傳送的前奏) |
+| 物理攻擊選目標取消 `0x18FA4`（`0x12CEA` 走回選攻擊時存下的游標） | Rust `native_cursor_walk` 開頭的 `redraw_native_map_hud` 與逐步 `native_cursor_step_hud` | 接上（Rust），見[物理攻擊選目標取消的游標回位](#2026-12-08-物理攻擊選目標取消的游標回位) |
 | 玩家行動結束 `0x11951`、玩家物理 `0x18F0E`、劇情關框 `0x354FE`／`0x356B7`／`0x35C79` | 無 | **未接**：對應時機未逐點證明，不為收斂差異自行加評估點 |
 | 簡略攻擊前 `0x15510` | #335 `begin_native_ai_abbreviated_physical` 以 `compose_native_map_frame` 重組整幀，不另推進 HUD 錨點 | 重組已接；錨點評估時機未逐點證明。第 2 章收據第 0 段的整幀（含 HUD）逐像素一致 |
 | `0x1DB65` 的 `0x1DEAE` | `startNativeUnitDeathPresent` 最後steady候選 → `redrawNativeMapHUD` | READY實作，candidate回歸與新章前綴通過；正常物理死亡consumer仍待接 |
@@ -10669,7 +10669,7 @@ HD 事件幀沿用穩定世界的幾何：
 - `cancel_native_command_target_selection` 與 `cancel_native_item_target_modal` 重設範圍欄位後呼叫它；沒有選取單位時只把 range mode 寫回 1。
 - `apply_native_target_item` 的非傳送路線不聚焦，游標留在目標上。type 5／13、20／24、21 在效果計算成功之後呼叫 `redraw_native_map_hud`（`0x1C517`）。傷害路線（20／24、21）再 `compose_native_map_frame()` 才建演出，底圖的游標在目標上、沒有範圍標示。Rust 我方 type 5／13 回復沒有演出，只做 anchor 評估。
 - 其他 type（6／7、11、12、14～16、22）的第一個演出呼叫沒有查證，不另評估 anchor。
-- 指令 23 與道具傳送（type 0x17）不在這次範圍：原版目的地確認後還有 `0x1D270`／`0x1BE20` 聚焦施法者、`0x2219D` 聚焦目標、`0x2221B` 聚焦目的地，Rust 都沒有。Rust 指令 23 的 `0x1D3FF` 重繪也還在第一段確認，原版在目的地確認與聚焦之後。
+- 指令 23 與道具傳送（type 0x17）目的地確認後的三次聚焦另見[傳送的三次聚焦與道具傳送的前奏](#2026-12-08-傳送的三次聚焦與道具傳送的前奏)。
 - 物理攻擊選目標取消另見[物理攻擊選目標取消的游標回位](#2026-12-08-物理攻擊選目標取消的游標回位)：`0x18FA4` 以 `0x12CEA` 走回 `0x18F2F` 存下的游標，不經 `0x12D7B`。
 - Go 凍結，不改。
 
@@ -10690,7 +10690,7 @@ HD 事件幀沿用穩定世界的幾何：
 重製端（Rust）：
 
 - `begin_player_attack_targeting` 在標記射程前存下目前的游標（`native_attack_saved_cursor`）。
-- `return_player_attack_target_to_ring` 重設範圍欄位後，有存下的游標與原生視圖時，建立 `native_attack_cancel_return` 工作，不立刻開環。
+- `return_player_attack_target_to_ring` 重設範圍欄位後，有存下的游標與原生視圖時，建立逐格聚焦工作 `native_cursor_walk`（接續是重開指令環），不立刻開環。
 - 工作每次 update 推進：第一次先 `redraw_native_map_hud`（`0x12D01`）；每一步照 `move_native_map_cursor` 移一格（先 X 後 Y）、同步游標與鏡頭、`native_cursor_step_hud`。當下 range mode 不是 0 也不是 6 時，這一步之後等一個 BIOS tick（`NATIVE_BIOS_TICK_PERIOD`，以 `game_now` 計，與其他 `0x17AA9` 消費端相同的整 tick 近似）；否則同一次 update 接著走。走到存下的游標、最後一次等待也結束後，才照原本的規則重開指令環。
 - 工作進行中，地圖輸入全部擋下（對應每一步的 `0x4E031` 清鍵盤緩衝）。
 - 沒有存下的游標或沒有原生視圖時（舊版 JSON 戰場），維持立刻開環。
@@ -10721,7 +10721,7 @@ HD 事件幀沿用穩定世界的幾何：
 
 - 指令 23 第一段確認不呼叫 `redraw_native_map_hud`。目的地確認時依序 `focus_native_player_actor(施法者)`、range mode 0、`redraw_native_map_hud`、`compose_native_map_frame`，再開調色盤前奏。
 - 道具 type 0x17 目的地確認時 `focus_native_player_actor(使用者)`、`compose_native_map_frame`，不開調色盤，直接進目標聚焦。
-- 目標聚焦用物理攻擊取消的逐格回位工作（加上接續回呼）：指令 23 在 range mode 0 下同一次 update 走完；道具在 range mode 1 下每一步等一個 BIOS tick。走完後 `compose_native_map_frame`，從目前戰場與畫面重新建消失段並發布。
+- 目標聚焦（`begin_native_relocation_target_focus`）：指令 23 在 range mode 0 下同一次 update 走完；道具在 range mode 1 下交給逐格聚焦工作 `native_cursor_walk`（與物理攻擊取消同一個），每一步等一個 BIOS tick。走完後 `compose_native_map_frame`，從目前戰場與畫面重新建消失段並發布。
 - 消失段結束（目標座標已寫成 `0xFF`）：range mode 0，聚焦目的地，`compose_native_map_frame`，重新建出現段並發布。出現段結束沿用原本的記錄寫回與收尾，range mode 回到 1。
 - 預檢：目的地確認時仍先在複本上建兩段工作，前置條件不成立就在第一個畫格前拒絕。正式演出用各階段重新建的工作；階段中途建工作失敗時，回復目標座標與確認前的畫面，寫 `load_err`。
 - Go 凍結，不改。

@@ -82,6 +82,48 @@ fn unit_mut(g: &mut Game, index: UnitIdx) -> &mut battle::Unit {
     &mut g.st.as_mut().unwrap().units[index]
 }
 
+fn view_cursor(g: &Game) -> (i64, i64) {
+    let view = g.st.as_ref().unwrap().native_map_view_state;
+    (view.cursor_x, view.cursor_y)
+}
+
+/// 推進傳送的消失與出現兩段，回傳「看過目標在 0xFF」與每一步之後的游標與目標座標。
+fn run_relocation_present(
+    g: &mut Game,
+    target: UnitIdx,
+    mut screen: Option<&mut Picture>,
+) -> (bool, Vec<((i64, i64), (i64, i64))>) {
+    let (mut saw_off_map, mut cursors) = (false, Vec::new());
+    for _ in 0..120 {
+        if g.native_unit_present.is_none() {
+            break;
+        }
+        if let Some(screen) = screen.as_deref_mut() {
+            g.draw_native_unit_present(Some(screen));
+        }
+        step_native_unit_present_now(g);
+        let t = unit(g, target);
+        saw_off_map |= t.x == 0xff && t.y == 0xff;
+        cursors.push((view_cursor(g), (t.x, t.y)));
+    }
+    (saw_off_map, cursors)
+}
+
+/// 0x2219D 與 0x2221B：目標還在原地時游標停在目標上；目標寫成 0xFF 之後，出現段建立時游標已在目的地。
+fn assert_relocation_cursors(cursors: &[((i64, i64), (i64, i64))], target: (i64, i64), destination: (i64, i64)) {
+    let first_off = cursors.iter().position(|&(_, t)| t == (0xff, 0xff)).expect("target never left the map");
+    assert!(
+        cursors[..first_off].iter().all(|&(c, _)| c == target),
+        "disappear frames left the target focus: {cursors:?}"
+    );
+    let appear = cursors.iter().position(|&(c, _)| c == destination).expect("destination focus never happened");
+    assert!(appear > first_off, "destination focus came before the disappear mutation: {cursors:?}");
+    assert!(
+        cursors[appear..].iter().all(|&(c, _)| c == destination),
+        "appear frames left the destination: {cursors:?}"
+    );
+}
+
 fn flash_table() -> Option<battle::NativeCommandPaletteFlashTable> {
     let path = test_support::remake_asset("data/native_command_palette_flash.json")?;
     Some(battle::load_native_command_palette_flash_table(&path).expect("flash"))
@@ -162,6 +204,11 @@ fn test_native_command23_formal_confirm_cancel_and_full_presentation() {
         "spell23 did not preflight complete palette/disappear/appear chain: {}",
         g.msg
     );
+    // Rust 補充：0x1D270 聚焦施法者，0x1D3F3 寫 [0x51A83]=0，調色盤前奏的畫面是聚焦施法者後的戰場。
+    assert!(
+        view_cursor(&g) == (0, 0) && g.st.as_ref().unwrap().native_map_range_mode == 0,
+        "spell23 destination confirm did not focus the caster before the palette"
+    );
     let mut screen = Picture::new_image(640, 400);
     for _ in 0..20 {
         if g.native_modifier_presentation.is_none() {
@@ -170,17 +217,14 @@ fn test_native_command23_formal_confirm_cancel_and_full_presentation() {
         g.present_native_command_modifier(Some(&mut screen));
         g.step_native_command_modifier_presentation();
     }
-    let (mut stages, mut saw_off_map) = (0, false);
-    for _ in 0..120 {
-        if g.native_unit_present.is_none() {
-            break;
-        }
-        g.draw_native_unit_present(Some(&mut screen));
-        step_native_unit_present_now(&mut g);
-        stages += 1;
-        let t = unit(&g, target);
-        saw_off_map |= t.x == 255 && t.y == 255;
-    }
+    // 0x2219D：[0x51A83]=0，聚焦目標不等待，消失段建在目標聚焦之後。
+    assert!(
+        g.native_unit_present.is_some() && view_cursor(&g) == (1, 0),
+        "spell23 disappear was not built after the target focus"
+    );
+    let (saw_off_map, cursors) = run_relocation_present(&mut g, target, Some(&mut screen));
+    assert_relocation_cursors(&cursors, (1, 0), (8, 7));
+    let stages = cursors.len();
     let (a, t) = (unit(&g, actor), unit(&g, target));
     assert!(
         g.native_modifier_presentation.is_none()
@@ -201,6 +245,41 @@ fn test_native_command23_formal_confirm_cancel_and_full_presentation() {
         t.y,
         g.load_err
     );
+}
+
+/// 指令 23 第一段確認直接進目的地選擇器（0x1D229..0x1D238），不經 0x1D3F3／0x1D3FF，不評估 HUD anchor。
+/// 施放者 (0,6)、目標 (1,6)：可見游標 y>5、x<3，評估就會把 anchor 改成 0xF2。
+/// Rust 新增，Go 沒有對應。
+#[test]
+fn command23_first_stage_confirm_does_not_redraw_hud() {
+    let Some((mut g, _, target)) = command23_test_game() else { return };
+    let view = |x: i64, y: i64| battle::NativeMapViewState {
+        cursor_x: x,
+        cursor_y: y,
+        visible_cursor_x: x,
+        visible_cursor_y: y,
+        ..Default::default()
+    };
+    {
+        let st = g.st.as_mut().unwrap();
+        for (i, unit) in st.units.iter_mut().enumerate() {
+            assert!(unit.set_native_map_coordinates_raw(i as i64, 6), "raw map coordinates unavailable");
+        }
+        st.materialize_native_map_view_state(view(0, 6)).expect("view state");
+        assert!(st.materialize_native_map_hud_state(1, 1, 1));
+    }
+    g.sync_native_map_view();
+    g.compose_native_map_frame().expect("compose");
+    g.begin_native_command_target_selection(23).unwrap();
+    let (x, y) = (unit(&g, target).x, unit(&g, target).y);
+    g.st.as_mut().unwrap().materialize_native_map_view_state(view(x, y)).expect("target cursor");
+    g.sync_native_map_view();
+    g.confirm();
+    assert!(g.native_command23_relocating, "spell23 did not enter its destination stage: {}", g.msg);
+    assert_eq!(g.st.as_ref().unwrap().native_map_hud_state.anchor_x, 1, "0x1D3FF ran at the first-stage confirm");
+    // 對照：同一個可見游標若評估，anchor 會變成 0xF2。
+    g.redraw_native_map_hud();
+    assert_eq!(g.st.as_ref().unwrap().native_map_hud_state.anchor_x, 0xf2);
 }
 
 /// Go：`native_command23_presentation_test.go:107` `TestNativeCommand23InsufficientMPOrMissingArtIsAtomic`
@@ -329,35 +408,32 @@ fn test_native_relocation_uses_separate_destination_cursor_and_mode6_legality() 
     );
     g.native_map_assets.as_mut().unwrap().fdother6[0x72].pixels = intro;
     assert!(matches!(g.apply_native_relocation_destination(8, 7), Ok(true)), "destination applied");
-    let (a, t) = (unit(&g, actor), unit(&g, target));
-    assert!(
-        g.native_modifier_presentation.is_some() && (t.x, t.y) == (1, 0) && a.mp == 30 && !a.acted,
-        "relocation crossed palette boundary"
-    );
-    for phase in 0..8 {
-        assert!(
-            g.present_native_command_modifier(Some(&mut Picture::new_image(640, 400))),
-            "command23 palette phase {phase} did not draw"
-        );
-        g.step_native_command_modifier_presentation();
-    }
+    // Rust 補充（Go 版有調色盤前奏）：0x1BE15..0x1BE28 聚焦使用者；道具 0x20C6F 不經 0x1D6C8（唯一的直接呼叫端是
+    // 0x1CFF0），沒有調色盤前奏。
     let (a, t) = (unit(&g, actor), unit(&g, target));
     assert!(
         g.native_modifier_presentation.is_none()
-            && g.native_unit_present.is_some()
+            && g.native_unit_present.is_none()
+            && g.native_cursor_walk.is_some()
+            && view_cursor(&g) == (0, 0)
             && (t.x, t.y) == (1, 0)
-            && a.mp == 30,
-        "command23 did not enter disappear presentation atomically"
+            && a.mp == 30
+            && !a.acted,
+        "item relocation entered a palette prelude or skipped the user focus"
     );
-    let mut saw_off_map = false;
-    for _ in 0..120 {
-        if g.native_unit_present.is_none() {
-            break;
-        }
-        step_native_unit_present_now(&mut g);
-        let t = unit(&g, target);
-        saw_off_map |= t.x == 0xff && t.y == 0xff;
-    }
+    // 0x2219D：進來時 [0x51A83]=1，聚焦目標 (1,0) 走一步，之後等滿一個 tick 才建消失段。
+    let start = GameInstant(1_000_000_000);
+    g.step_native_cursor_walk(start);
+    assert!(view_cursor(&g) == (1, 0) && g.native_unit_present.is_none(), "target focus step");
+    g.step_native_cursor_walk(start + GoDuration(NATIVE_BIOS_TICK_PERIOD.0 - 1));
+    assert!(g.native_unit_present.is_none(), "disappear started before the tick elapsed");
+    g.step_native_cursor_walk(start + NATIVE_BIOS_TICK_PERIOD);
+    assert!(
+        g.native_cursor_walk.is_none() && g.native_unit_present.is_some() && view_cursor(&g) == (1, 0),
+        "disappear was not built after the target focus"
+    );
+    let (saw_off_map, cursors) = run_relocation_present(&mut g, target, None);
+    assert_relocation_cursors(&cursors, (1, 0), (8, 7));
     let (a, t) = (unit(&g, actor), unit(&g, target));
     assert!(
         g.native_unit_present.is_none()

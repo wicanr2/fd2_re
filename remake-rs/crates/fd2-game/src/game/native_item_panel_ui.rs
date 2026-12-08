@@ -690,9 +690,10 @@ impl Game {
         result
     }
 
-    /// 確認傳送目的地：先在複本記錄上跑 0x2218A 交易，再預算 0x22253 消失與出現兩段演出；
-    /// 全部成功才開 0x1D6C8 調色盤前奏。前奏八個階段畫完才接消失段，出現段結束時才把記錄寫回。
-    /// 原版索引色分支；HD 的 `unitPresent`／`hdNext` 預檢串接屬 R6。
+    /// 確認傳送目的地：先在複本記錄上跑 0x2218A 交易，再預檢 0x22253 消失與出現兩段演出能否建立；
+    /// 全部成功才進演出。之後依原版順序：聚焦施法者或使用者；指令 23 再 0x1D3FF 重繪並跑 0x1D6C8 調色盤
+    /// 前奏，道具沒有前奏；聚焦目標、消失、聚焦目的地、出現。兩段演出都在各自的聚焦之後從當時的戰場重新建，
+    /// 出現段結束時才把記錄寫回。規格見 56「2026-12-08 傳送的三次聚焦與道具傳送的前奏」。
     ///
     /// Go：`native_item_panel_ui.go:797`，`func (g *Game) applyNativeRelocationDestination(x, y int) (bool, error)`
     pub(crate) fn apply_native_relocation_destination(&mut self, x: i64, y: i64) -> Result<bool> {
@@ -738,6 +739,7 @@ impl Game {
             )?
         };
         if self.native_unit_present.is_some()
+            || self.native_cursor_walk.is_some()
             || self.native2189_a.is_some()
             || self.transition_reveal.is_some()
             || self.indexed_transition.is_some()
@@ -762,7 +764,7 @@ impl Game {
             ..Default::default()
         };
         let (before_work, before_vga) = (self.native_map_work.clone(), self.native_map_vga.clone());
-        let mut disappear_job =
+        let disappear_job =
             self.build_native_unit_present_job(&disappear, self.st.as_ref(), &before_work, &before_vga, None)?;
         let mut off_map = clone_native_unit_present_state(self.st.as_ref())
             .map_err(|_| game_err!("native relocation off-map preflight failed"))?;
@@ -779,21 +781,17 @@ impl Game {
             ..Default::default()
         };
         let (last_work, last_vga) = (disappear_job.work_frames[last].clone(), disappear_job.vga_frames[last].clone());
-        let mut appear_job =
-            self.build_native_unit_present_job(&appear, Some(&off_map), &last_work, &last_vga, None)?;
+        let appear_job = self.build_native_unit_present_job(&appear, Some(&off_map), &last_work, &last_vga, None)?;
 
         let actor = source_unit;
-        let rollback =
-            move || native_relocation_rollback(slot, before_target.clone(), before_work.clone(), before_vga.clone());
-        disappear_job.rollback = Some(rollback());
-        appear_job.rollback = Some(rollback());
-        let then_rollback = rollback();
-        appear_job.then =
-            Some(Box::new(move |g: &mut Game| {
+        let commit_rollback =
+            native_relocation_rollback(slot, before_target.clone(), before_work.clone(), before_vga.clone());
+        let commit: Box<dyn FnOnce(&mut Game) + Send> =
+            Box::new(move |g: &mut Game| {
                 let Some(st) = g.st.as_mut().filter(|st| {
                     st.units.len() * 80 == planned.len() && actor < st.units.len() && slot < st.units.len()
                 }) else {
-                    then_rollback(g);
+                    commit_rollback(g);
                     g.load_err = String::from("native command 23 relocation state changed during presentation");
                     return;
                 };
@@ -830,30 +828,152 @@ impl Game {
                 } else {
                     format!("物品 {:02X}h：原始移位效果完成", g.native_item_target_id)
                 };
-            }));
-        // Go `disappearJob.then = func() { g.nativeUnitPresent = appearJob; publish }`、`disappearJob.hdNext = appearJob` 與
-        // `g.nativeModifierPresentation.unitPresent = disappearJob`：兩段工作在調色盤前奏期間就可以由換主題找到（`unit_present`
-        // 與 `hd_next`），消失段完成時 `step_native_unit_present` 把 `hd_next` 交給回呼。
-        disappear_job.then = Some(Box::new(|g: &mut Game| {
-            g.native_unit_present = g.native_unit_present_follow.take();
-            g.publish_native_unit_present_frame();
-        }));
-        disappear_job.hd_next = Some(Box::new(appear_job));
-        self.start_native_command_palette_presentation(
+            });
+        let stages = NativeRelocationStages {
+            command23,
+            slot,
+            target: battle::Cell { x: before_target.x, y: before_target.y },
+            destination: battle::Cell { x, y },
+            before_target,
+            before_work,
+            before_vga,
+            commit,
+        };
+        // 上面兩段只是預檢：前置條件不成立就在第一個畫格前拒絕。正式演出在各次聚焦之後，從當時的戰場重新建，
+        // 因為 0x22253 以可見游標定演出幾何（0x222EA）。規格見 56「2026-12-08 傳送的三次聚焦與道具傳送的前奏」。
+        drop((disappear_job, appear_job));
+        // 0x1D25F..0x1D278／0x1BE15..0x1BE28：目的地確認後先聚焦施法者或使用者。
+        self.focus_native_player_actor(Some(actor));
+        if !command23 {
+            // 道具 0x20C6F 只呼叫 0x1D4CB，不經 0x1D6C8（唯一的直接呼叫端是 0x1CFF0），沒有調色盤前奏；
+            // 0x2218A 進來時 [0x51A83]=1，0x2219D 聚焦目標每一步等一個 tick。
+            self.begin_native_relocation_target_focus(stages);
+            return Ok(true);
+        }
+        // 0x1D3F3 [0x51A83]=0、0x1D3FF 0x11CAC(0)，之後 0x1D6C8 的調色盤前奏，畫面是聚焦施法者後的戰場。
+        self.st.as_mut().unwrap().materialize_native_map_range_mode(0);
+        self.redraw_native_map_hud();
+        if let Err(err) = self.compose_native_map_frame() {
+            self.fail_native_relocation_stage(stages, &err);
+            return Err(err);
+        }
+        let mut stages = Some(stages);
+        let started = self.start_native_command_palette_presentation(
             23,
             |_| Ok(()),
-            Box::new(|g: &mut Game| {
-                g.native_unit_present = g.native_modifier_presentation.as_mut().and_then(|j| j.unit_present.take());
-                g.publish_native_unit_present_frame();
+            Box::new(move |g: &mut Game| {
+                if let Some(stages) = stages.take() {
+                    g.begin_native_relocation_target_focus(stages);
+                }
                 Ok(())
             }),
             Box::new(|_| {}),
-        )?;
-        self.native_modifier_presentation
-            .as_mut()
-            .ok_or_else(|| game_err!("native relocation presentation owner is unavailable"))?
-            .unit_present = Some(disappear_job);
+        );
+        if let Err(err) = started {
+            // 調色盤前奏開不起來時接續沒有交出去；回復範圍模式，留在目的地選擇。
+            self.st.as_mut().unwrap().materialize_native_map_range_mode(1);
+            return Err(err);
+        }
         Ok(true)
+    }
+
+    /// 0x2219D：以 0x12D7B(目標) 聚焦目標。指令 23 進來時 range mode 0，同一次 update 走完；道具路徑是 1，
+    /// 交給逐格聚焦工作，每一步等一個 tick。走完才建消失段。
+    ///
+    /// R8 新增，沒有 Go 對應。
+    fn begin_native_relocation_target_focus(&mut self, stages: NativeRelocationStages) {
+        let target = stages.target;
+        if stages.command23 {
+            self.ai_focus_cursor(target.x, target.y);
+            self.stage_native_relocation_disappear(stages);
+            return;
+        }
+        self.native_cursor_walk = Some(NativeCursorWalk {
+            target,
+            then: Some(Box::new(move |g: &mut Game| g.stage_native_relocation_disappear(stages))),
+            ..Default::default()
+        });
+    }
+
+    /// 0x221FD：游標在目標上，從目前戰場建 0x22253(目標, 0xFF, 0xFF) 的消失段並發布；結束時接出現段。
+    ///
+    /// R8 新增，沒有 Go 對應。
+    fn stage_native_relocation_disappear(&mut self, stages: NativeRelocationStages) {
+        let at_target = self.st.as_ref().is_some_and(|st| {
+            let view = st.native_map_view_state;
+            st.has_native_map_view_state && (view.cursor_x, view.cursor_y) == (stages.target.x, stages.target.y)
+        });
+        if !at_target {
+            self.fail_native_relocation_stage(stages, &game_err!("native relocation target focus did not arrive"));
+            return;
+        }
+        let spec = campaign::NativeUnitPresent {
+            slot: stages.slot as i64,
+            new_x: 0xff,
+            new_y: 0xff,
+            visual_x: stages.target.x,
+            visual_y: stages.target.y,
+            ..Default::default()
+        };
+        let job = self.compose_native_map_frame().and_then(|()| {
+            let (work, vga) = (self.native_map_work.clone(), self.native_map_vga.clone());
+            self.build_native_unit_present_job(&spec, self.st.as_ref(), &work, &vga, None)
+        });
+        let mut job = match job {
+            Ok(job) => job,
+            Err(err) => {
+                self.fail_native_relocation_stage(stages, &err);
+                return;
+            }
+        };
+        job.rollback = Some(stages.rollback());
+        job.then = Some(Box::new(move |g: &mut Game| g.stage_native_relocation_appear(stages)));
+        self.native_unit_present = Some(job);
+        self.publish_native_unit_present_frame();
+    }
+
+    /// 0x22205..0x2223F：目標已寫成 0xFF；[0x51A83]=0、0x12CEA(目的地) 聚焦，再從目前戰場建
+    /// 0x22253(目標, 目的地) 的出現段並發布。出現段結束時寫回記錄並收尾。
+    ///
+    /// R8 新增，沒有 Go 對應。
+    fn stage_native_relocation_appear(&mut self, stages: NativeRelocationStages) {
+        let destination = stages.destination;
+        self.st.as_mut().unwrap().materialize_native_map_range_mode(0);
+        self.ai_focus_cursor(destination.x, destination.y);
+        let spec = campaign::NativeUnitPresent {
+            slot: stages.slot as i64,
+            new_x: destination.x,
+            new_y: destination.y,
+            visual_x: destination.x,
+            visual_y: destination.y,
+            ..Default::default()
+        };
+        let job = self.compose_native_map_frame().and_then(|()| {
+            let (work, vga) = (self.native_map_work.clone(), self.native_map_vga.clone());
+            self.build_native_unit_present_job(&spec, self.st.as_ref(), &work, &vga, None)
+        });
+        let mut job = match job {
+            Ok(job) => job,
+            Err(err) => {
+                self.fail_native_relocation_stage(stages, &err);
+                return;
+            }
+        };
+        job.rollback = Some(stages.rollback());
+        job.then = Some(stages.commit);
+        self.native_unit_present = Some(job);
+        self.publish_native_unit_present_frame();
+    }
+
+    /// 階段中途建工作失敗：回復目標與確認前的畫面，range mode 回到 1，寫 `load_err`。
+    ///
+    /// R8 新增，沒有 Go 對應。
+    fn fail_native_relocation_stage(&mut self, stages: NativeRelocationStages, err: &GameError) {
+        (stages.rollback())(self);
+        if let Some(st) = self.st.as_mut() {
+            st.materialize_native_map_range_mode(1);
+        }
+        self.load_err = format!("native relocation presentation: {}", err.message());
     }
 
     /// 原版十二格開收動畫：每格依 `native_item_panel_frame_for` 畫三個區塊。HD 文字層開著時（#331 第一片）
@@ -1077,6 +1197,31 @@ impl Game {
 }
 
 /// 傳送演出失敗或狀態變動時，把目標單位與地圖 work／VGA 還原到確認目的地前。
+/// 傳送演出各階段之間交接的資料：目標、目的地、確認前的快照與出現段結束時的寫回。
+///
+/// R8 新增，沒有 Go 對應。
+struct NativeRelocationStages {
+    command23: bool,
+    slot: usize,
+    target: battle::Cell,
+    destination: battle::Cell,
+    before_target: battle::Unit,
+    before_work: Vec<u8>,
+    before_vga: Vec<u8>,
+    commit: Box<dyn FnOnce(&mut Game) + Send>,
+}
+
+impl NativeRelocationStages {
+    fn rollback(&self) -> Box<dyn FnOnce(&mut Game) + Send> {
+        native_relocation_rollback(
+            self.slot,
+            self.before_target.clone(),
+            self.before_work.clone(),
+            self.before_vga.clone(),
+        )
+    }
+}
+
 fn native_relocation_rollback(
     slot: usize,
     before_target: battle::Unit,

@@ -3,7 +3,7 @@
   "kind": "fd2-player-target-focus",
   "date": "2026-12-08",
   "issue": "https://github.com/wicanr2/fd2_re/issues/41",
-  "state": "RE-CLOSED（取消聚焦；道具確認只有 type 0x17 聚焦）；指令 23 與道具傳送的三次聚焦已證實但重製端未接；物理攻擊取消 0x18FA4 Rust 已接",
+  "state": "RE-CLOSED（取消聚焦；道具確認只有 type 0x17 聚焦；傳送三次聚焦）；物理攻擊取消 0x18FA4 與傳送三次聚焦 Rust 已接",
   "input": {
     "file": "FD2.EXE",
     "size": 357074,
@@ -820,8 +820,8 @@
     },
     {
       "id": "relocation-focus-sequence",
-      "level": "已證實（指令）；重製端未接",
-      "summary": "指令 23 目的地確認：0x1D24B..0x1D25A 存游標到 [0x51CF9]／[0x51CFD]，0x1D25F [0x51A83]=0、0x1D270 0x12D7B(施法者)、0x1D278 [0x51A83]=1，再經 0x1D3F3／0x1D3FF 重繪進 0x2218A。0x2218A（也由道具 0x2103E 呼叫）先 0x2219D 0x12D7B(目標)，0x221AB 0x1CA89(施法者, 0x17)，0x221FD 0x22253 讓目標消失，0x22205 [0x51A83]=0、0x2221B 0x12CEA([0x51CF9], [0x51CFD]) 聚焦目的地，0x2223F 0x22253 讓目標出現，0x22247 [0x51A83]=1。指令路徑進 0x2218A 時 [0x51A83]=0（0x1D3F3 寫 0，0x1D4B1 才寫回 1），所以 0x2219D 不等待；道具路徑在 0x1BE28 已寫回 1，0x2219D 每格等一個 tick。",
+      "level": "已證實（指令）；Rust 已接",
+      "summary": "指令 23 目的地確認：0x1D24B..0x1D25A 存游標到 [0x51CF9]／[0x51CFD]，0x1D25F [0x51A83]=0、0x1D270 0x12D7B(施法者)、0x1D278 [0x51A83]=1，再經 0x1D3F3／0x1D3FF 重繪進 0x2218A。0x2218A（也由道具 0x2103E 呼叫）先 0x2219D 0x12D7B(目標)，0x221AB 0x1CA89(施法者, 0x17)，0x221FD 0x22253 讓目標消失，0x22205 [0x51A83]=0、0x2221B 0x12CEA([0x51CF9], [0x51CFD]) 聚焦目的地，0x2223F 0x22253 讓目標出現，0x22247 [0x51A83]=1。指令路徑進 0x2218A 時 [0x51A83]=0（0x1D3F3 寫 0，0x1D4B1 才寫回 1），所以 0x2219D 不等待；道具路徑在 0x1BE28 已寫回 1，0x2219D 每格等一個 tick。 補充：0x22253 在 0x222EA 以可見游標 [0x53AB9] 定演出幾何（fd2_unit_present_stage_20261025.json），所以三次聚焦決定消失與出現的效果落在哪一格。指令 23 第一段選目標在 0x1D188 寫 [0x51A83]=record+4+2，0x1D1A7 判斷指令 23 後在 0x1D1DA／0x1D238 連續跑目標與目的地兩個選擇器，0x1D3F3／0x1D3FF 只在目的地確認之後。道具 0x20C6F 開頭只呼叫 0x1D4CB，type 0x17 在 0x2102A..0x2103E 直接進 0x2218A；0x1D6C8 唯一的直接呼叫端是 0x1CFF0（fd2_function_inventory.json，沒有資料參照），所以道具傳送沒有調色盤前奏。",
       "instructions": [
         {
           "address": "0x1d229",
@@ -1187,7 +1187,176 @@
           "address": "0x22252",
           "bytes": "c3",
           "text": "retn"
+        },
+        {
+          "address": "0x1d188",
+          "bytes": "a3831a0500",
+          "text": "mov     dword_51A83, eax"
+        },
+        {
+          "address": "0x1d18d",
+          "bytes": "0fb64603",
+          "text": "movzx   eax, byte ptr [esi+3]"
+        },
+        {
+          "address": "0x1d191",
+          "bytes": "85c0",
+          "text": "test    eax, eax"
+        },
+        {
+          "address": "0x1d193",
+          "bytes": "0f84ee000000",
+          "text": "jz      loc_1D287"
+        },
+        {
+          "address": "0x1d199",
+          "bytes": "8b1d573c0500",
+          "text": "mov     ebx, dword_53C57"
+        },
+        {
+          "address": "0x1d19f",
+          "bytes": "0fb69c1cc8000000",
+          "text": "movzx   ebx, [esp+ebx+0E8h+var_20]"
+        },
+        {
+          "address": "0x1d1a7",
+          "bytes": "83fb17",
+          "text": "cmp     ebx, 17h"
+        },
+        {
+          "address": "0x1d1aa",
+          "bytes": "0f85d7000000",
+          "text": "jnz     loc_1D287"
+        },
+        {
+          "address": "0x1d3f3",
+          "bytes": "c705831a050000000000",
+          "text": "mov     dword_51A83, 0"
+        },
+        {
+          "address": "0x1d3fd",
+          "bytes": "6a00",
+          "text": "push    0"
+        },
+        {
+          "address": "0x1d3ff",
+          "bytes": "e8a848ffff",
+          "text": "call    sub_11CAC"
+        },
+        {
+          "address": "0x20c80",
+          "bytes": "8bac248c000000",
+          "text": "mov     ebp, [esp+7Ch+arg_C]"
+        },
+        {
+          "address": "0x20c87",
+          "bytes": "e83fc8ffff",
+          "text": "call    sub_1D4CB"
+        },
+        {
+          "address": "0x20c8c",
+          "bytes": "c705c43e050000000000",
+          "text": "mov     dword_53EC4, 0"
+        },
+        {
+          "address": "0x20c96",
+          "bytes": "ffb42484000000",
+          "text": "push    [esp+7Ch+arg_4]"
+        },
+        {
+          "address": "0x20c9d",
+          "bytes": "ffb42484000000",
+          "text": "push    [esp+80h+arg_0]"
+        },
+        {
+          "address": "0x20ca4",
+          "bytes": "e879aaffff",
+          "text": "call    sub_1B722"
+        },
+        {
+          "address": "0x20ca9",
+          "bytes": "83c408",
+          "text": "add     esp, 8"
+        },
+        {
+          "address": "0x20cac",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x20cad",
+          "bytes": "e8bad80200",
+          "text": "call    sub_4E56C"
+        },
+        {
+          "address": "0x20cb2",
+          "bytes": "83c404",
+          "text": "add     esp, 4"
+        },
+        {
+          "address": "0x20cb5",
+          "bytes": "0fb7500e",
+          "text": "movzx   edx, word ptr [eax+0Eh]"
+        },
+        {
+          "address": "0x20cb9",
+          "bytes": "89542468",
+          "text": "mov     [esp+7Ch+var_14], edx"
+        },
+        {
+          "address": "0x20cbd",
+          "bytes": "8a580d",
+          "text": "mov     bl, [eax+0Dh]"
+        },
+        {
+          "address": "0x20cc0",
+          "bytes": "0fb6c3",
+          "text": "movzx   eax, bl"
+        },
+        {
+          "address": "0x2102a",
+          "bytes": "83f817",
+          "text": "cmp     eax, 17h"
+        },
+        {
+          "address": "0x2102d",
+          "bytes": "7517",
+          "text": "jnz     short loc_21046"
+        },
+        {
+          "address": "0x2102f",
+          "bytes": "55",
+          "text": "push    ebp"
+        },
+        {
+          "address": "0x21030",
+          "bytes": "ffb4248c000000",
+          "text": "push    [esp+80h+arg_8]"
+        },
+        {
+          "address": "0x21037",
+          "bytes": "ffb42488000000",
+          "text": "push    [esp+84h+arg_0]"
+        },
+        {
+          "address": "0x2103e",
+          "bytes": "e847110000",
+          "text": "call    sub_2218A"
+        },
+        {
+          "address": "0x222ea",
+          "bytes": "6b05b93a050018",
+          "text": "imul    eax, dword_53AB9, 18h"
+        },
+        {
+          "address": "0x222f1",
+          "bytes": "83c00c",
+          "text": "add     eax, 0Ch"
         }
+      ],
+      "sources": [
+        "docs/data/ida/fd2_unit_present_stage_20261025.json",
+        "docs/data/ida/fd2_function_inventory.json"
       ]
     },
     {
@@ -1486,8 +1655,8 @@
   "remake_status": {
     "rust": [
       "取消聚焦：見 56「2026-12-08 選目標結束時聚焦回施法者」。我方道具非傳送路線確認時不聚焦，只在 type 5／13、20／24、21 依目標上的游標評估 anchor。",
-      "指令 23 與道具傳送（type 23）：apply_native_relocation_destination 在目的地確認時游標仍在目的地，消失與出現兩段演出都用同一個視圖，沒有 0x1D270／0x1BE20、0x2219D、0x2221B 三次聚焦，也沒有 0x1CA89。0x1D3FF 的重繪在 Rust 發生在指令 23 第一段確認，原版在目的地確認與施法者聚焦之後。未接。",
-      "物理攻擊取消 0x18FA4：begin_player_attack_targeting 存游標，return_player_attack_target_to_ring 建 native_attack_cancel_return，逐格走回並依 range mode 每步等一個 BIOS tick，走完才開環。"
+      "指令 23 與道具傳送（type 0x17）：見 56「2026-12-08 傳送的三次聚焦與道具傳送的前奏」。apply_native_relocation_destination 預檢兩段演出後，聚焦施法者或使用者；指令 23 再 range mode 0、0x1D3FF 重繪、調色盤前奏；道具沒有前奏。begin_native_relocation_target_focus 聚焦目標（指令 23 不等待、道具交給 native_cursor_walk 每步等一個 tick），stage_native_relocation_disappear／stage_native_relocation_appear 在各自的聚焦之後從當時的戰場重新建演出。指令 23 第一段確認不再呼叫 redraw_native_map_hud。",
+      "物理攻擊取消 0x18FA4：begin_player_attack_targeting 存游標，return_player_attack_target_to_ring 建 native_cursor_walk（接續是重開指令環），逐格走回並依 range mode 每步等一個 BIOS tick，走完才開環。"
     ],
     "go": "凍結，不改。"
   }

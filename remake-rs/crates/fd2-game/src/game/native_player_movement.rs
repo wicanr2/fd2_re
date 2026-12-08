@@ -147,7 +147,11 @@ impl Game {
         if let Some((_, target)) = saved
             && self.st.as_ref().is_some_and(|st| st.has_native_map_view_state)
         {
-            self.native_attack_cancel_return = Some(NativeAttackCancelReturn { target, ..Default::default() });
+            self.native_cursor_walk = Some(NativeCursorWalk {
+                target,
+                then: Some(Box::new(|g: &mut Game| g.reopen_ring_after_attack_cancel())),
+                ..Default::default()
+            });
             self.msg.clear();
             return true;
         }
@@ -166,13 +170,14 @@ impl Game {
         self.msg.clear();
     }
 
-    /// 推進 0x18FA4 的 0x12CEA 回位：第一次先 0x12D01 的 0x11CAC(0)，再先 X 後 Y 逐格移游標。當下 range mode
-    /// 不是 0 也不是 6 時，每一步之後（含最後一步）等一個 BIOS tick；否則同一次 update 接著走。走完、等完才開環。
-    /// 每格等一個整 tick 是與其他 0x17AA9(1) 消費端相同的近似。
+    /// 推進玩家階段的 0x12CEA 逐格聚焦（物理攻擊取消 0x18FA4、道具傳送 0x2219D）：第一次先 0x12D01 的
+    /// 0x11CAC(0)，再先 X 後 Y 逐格移游標。當下 range mode 不是 0 也不是 6 時，每一步之後（含最後一步）等一個
+    /// BIOS tick；否則同一次 update 接著走。走完、等完才執行接續。每格等一個整 tick 是與其他 0x17AA9(1)
+    /// 消費端相同的近似。游標走不動時寫 `load_err`，仍執行接續，由接續自己檢查游標。
     ///
     /// R8 新增，沒有 Go 對應。
-    pub(crate) fn step_native_attack_cancel_return(&mut self, now: GameInstant) {
-        let Some(mut job) = self.native_attack_cancel_return.take() else {
+    pub(crate) fn step_native_cursor_walk(&mut self, now: GameInstant) {
+        let Some(mut job) = self.native_cursor_walk.take() else {
             return;
         };
         if !job.started {
@@ -182,7 +187,7 @@ impl Game {
         loop {
             if let Some(start) = job.wait_from {
                 if now - start < NATIVE_BIOS_TICK_PERIOD {
-                    self.native_attack_cancel_return = Some(job);
+                    self.native_cursor_walk = Some(job);
                     return;
                 }
                 job.wait_from = None;
@@ -201,7 +206,7 @@ impl Game {
             };
             let (moved, ok) = self.st.as_mut().unwrap().move_native_map_cursor(dx, dy);
             if !ok || !moved {
-                self.load_err = String::from("native attack cancel: cursor step rejected");
+                self.load_err = String::from("native cursor walk: cursor step rejected");
                 break;
             }
             self.sync_native_map_view();
@@ -211,7 +216,9 @@ impl Game {
                 job.wait_from = Some(now);
             }
         }
-        self.reopen_ring_after_attack_cancel();
+        if let Some(then) = job.then.take() {
+            then(self);
+        }
     }
 
     /// markNativePlayerAttackField 在指令環選攻擊收合後，把 0x18f6a 那次 0x14818 的
@@ -237,17 +244,19 @@ impl Game {
     }
 }
 
-/// 0x18FA4 的 0x12CEA 回位工作。
+/// 玩家階段的 0x12CEA 逐格聚焦工作，見 [`Game::step_native_cursor_walk`]。
 ///
-/// R8 新增，沒有 Go 對應。
-#[derive(Clone, Copy, Debug, Default)]
-pub(crate) struct NativeAttackCancelReturn {
-    /// 選攻擊時存下的游標（0x18F2F）。
+/// R8 新增，沒有 Go 對應。不 derive `Debug`／`Clone`：接續是 `Box<dyn FnOnce>`。
+#[derive(Default)]
+pub(crate) struct NativeCursorWalk {
+    /// 要走到的格（物理攻擊取消是 0x18F2F 存下的游標）。
     pub(crate) target: battle::Cell,
     /// 開頭的 0x11CAC(0) 已經做過。
     pub(crate) started: bool,
     /// 上一步之後開始等 tick 的時間；沒有在等時是 None。
     pub(crate) wait_from: Option<GameInstant>,
+    /// 走完、等完之後的接續。
+    pub(crate) then: Option<Box<dyn FnOnce(&mut Game) + Send>>,
 }
 
 /// Go 內建 `copy(dst, src)`：複製兩者較短的長度，回傳複製的元素數。

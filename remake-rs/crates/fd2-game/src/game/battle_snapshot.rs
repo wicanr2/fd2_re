@@ -82,7 +82,7 @@ impl Game {
             || self.cam_pan.is_some()
             || self.focus_job.is_some()
             || self.native_player_focus.is_some()
-            || self.native_attack_cancel_return.is_some()
+            || self.native_cursor_walk.is_some()
             || self.fade.is_some()
             || self.banner_t > 0
             || self.native_ch22_reload.is_some()

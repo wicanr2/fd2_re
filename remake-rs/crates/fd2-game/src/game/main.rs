@@ -466,8 +466,8 @@ pub struct Game {
     pub(crate) native_gate_b_after_focus: bool,
     /// 0x18F2F：選攻擊時存下的游標（[0x53AB1]／[0x53AB5]）與當時的選取單位；取消選目標時 0x18FA4 走回這裡。
     pub(crate) native_attack_saved_cursor: Option<(UnitIdx, battle::Cell)>,
-    /// 0x18FA4 以 0x12CEA 走回存下的游標；走完 0x18890 才重進 0x18D8C 開環。
-    pub(crate) native_attack_cancel_return: Option<NativeAttackCancelReturn>,
+    /// 玩家階段的 0x12CEA 逐格聚焦（0x18FA4 走回存下的游標、0x2219D 聚焦傳送目標）；走完才執行接續。
+    pub(crate) native_cursor_walk: Option<NativeCursorWalk>,
     pub(crate) native_next_player_index: i64,
     pub(crate) transient_ui: bool,
     pub(crate) native_class_ui_clock: NativeBIOSClock,
@@ -7637,7 +7637,10 @@ impl Game {
                 Err(err) => self.msg = format!("物品 {item_id:02X}h：{}", err.message()),
                 Ok(true) if self.native_command23_relocating => self.msg = String::from("傳送術：演出進行中"),
                 Ok(true) => {
-                    let key = if self.native_modifier_presentation.is_some() || self.native_unit_present.is_some() {
+                    let key = if self.native_modifier_presentation.is_some()
+                        || self.native_unit_present.is_some()
+                        || self.native_cursor_walk.is_some()
+                    {
                         "battle.item.relocation_presenting"
                     } else {
                         "battle.item.relocation_complete"
@@ -7657,7 +7660,11 @@ impl Game {
             // 0x1CFF0 確認通過（0x115B6 不是 -1）後，所有指令都先走 0x1D3F3 [0x51A83]=0、0x1D3FF 0x11CAC(0)，
             // 才進 0x2A6BD 或指令函式表。這次重繪經 0x1ACF3 依當下可見游標評估 HUD anchor（第 30 章指令 6
             // 收據：雙閘門 1、可見游標 (5,4)）。證據見 docs/data/ida/fd2_hud_redraw_owners_20261208.json。
-            self.redraw_native_map_hud();
+            // 指令 23 的第一段確認直接進目的地選擇器（0x1D229..0x1D238），0x1D3FF 等目的地確認與聚焦施法者之後
+            // 才走，見 apply_native_relocation_destination。
+            if id != 23 {
+                self.redraw_native_map_hud();
+            }
             // 各指令的玩家演出入口（Go `main.go:7631`..`8193`）逐一補移植；尚未接上的指令與 Go 執行失敗時相同，
             // 留在選目標並顯示原因，Esc 回指令格。
             if !self.start_native_player_command(id, target) {
@@ -8402,10 +8409,10 @@ impl Game {
             self.step_native_player_focus();
             return Ok(());
         }
-        if self.native_attack_cancel_return.is_some() {
-            // 0x12CEA 每一步之後 0x4E031 清鍵盤緩衝：回位期間地圖輸入全部擋下。
+        if self.native_cursor_walk.is_some() {
+            // 0x12CEA 每一步之後 0x4E031 清鍵盤緩衝：聚焦期間地圖輸入全部擋下。
             let now = self.game_now();
-            self.step_native_attack_cancel_return(now);
+            self.step_native_cursor_walk(now);
             return Ok(());
         }
         if self.ring_input() {

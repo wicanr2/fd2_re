@@ -48,22 +48,22 @@ fn cursor(g: &Game) -> (i64, i64) {
 fn attack_cancel_walks_cursor_back_one_tick_per_step() {
     let mut g = attack_cancel_game(1);
     assert!(g.return_player_attack_target_to_ring());
-    assert!(g.native_attack_cancel_return.is_some() && !g.ring, "回位走完前不開環");
+    assert!(g.native_cursor_walk.is_some() && !g.ring, "回位走完前不開環");
     let start = GameInstant(1_000_000_000);
     let tick = NATIVE_BIOS_TICK_PERIOD;
     let path = [(3, 4), (4, 4), (5, 4), (5, 5), (5, 6)];
     let mut now = start;
     for (index, want) in path.iter().enumerate() {
-        g.step_native_attack_cancel_return(now);
+        g.step_native_cursor_walk(now);
         assert_eq!(cursor(&g), *want, "第 {index} 步");
         assert_eq!((g.cur_x, g.cur_y), *want, "第 {index} 步同步游標");
-        assert!(g.native_attack_cancel_return.is_some() && !g.ring, "第 {index} 步之後還在等 tick");
-        g.step_native_attack_cancel_return(now + GoDuration(tick.0 - 1));
+        assert!(g.native_cursor_walk.is_some() && !g.ring, "第 {index} 步之後還在等 tick");
+        g.step_native_cursor_walk(now + GoDuration(tick.0 - 1));
         assert_eq!(cursor(&g), *want, "第 {index} 步未滿一個 tick 不能走");
         now = now + tick;
     }
-    g.step_native_attack_cancel_return(now);
-    assert!(g.native_attack_cancel_return.is_none() && g.ring, "最後一個 tick 等完才開環");
+    g.step_native_cursor_walk(now);
+    assert!(g.native_cursor_walk.is_none() && g.ring, "最後一個 tick 等完才開環");
     assert_eq!(cursor(&g), (5, 6));
 }
 
@@ -72,7 +72,7 @@ fn attack_cancel_walks_cursor_back_one_tick_per_step() {
 fn attack_cancel_without_wait_finishes_in_one_update() {
     let mut g = attack_cancel_game(0);
     assert!(g.return_player_attack_target_to_ring());
-    g.step_native_attack_cancel_return(GameInstant(1_000_000_000));
-    assert!(g.native_attack_cancel_return.is_none() && g.ring);
+    g.step_native_cursor_walk(GameInstant(1_000_000_000));
+    assert!(g.native_cursor_walk.is_none() && g.ring);
     assert_eq!(cursor(&g), (5, 6));
 }
