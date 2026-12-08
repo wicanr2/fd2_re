@@ -447,6 +447,38 @@ fn player_command_target_cancel_focuses_actor() {
     assert!(g.native_command_open && !g.native_command0_targeting);
 }
 
+/// 0x18B84 的 0x18C2C：選定我方單位、移動範圍與單位資訊視窗備好時，依當下可見游標 (1,6) 與雙閘門 1 評估 anchor（1 → 0xF2）。
+#[test]
+fn player_unit_selection_evaluates_hud_in_unit_window_wait() {
+    let Some((mut g, actor, _)) = ordinary_command_test_game() else { return };
+    g.interface_mode = PLAYER_INTERFACE_ORIGINAL.into();
+    let st = g.st.as_mut().unwrap();
+    {
+        let unit = &mut st.units[actor];
+        (unit.native_record_byte6, unit.has_native_record_byte6) = (2, true);
+        (unit.native_record_byte8, unit.has_native_record_byte8) = (0, true);
+        (unit.lv, unit.hp, unit.max_hp, unit.mp, unit.max_mp, unit.mv) = (7, 120, 130, 30, 40, 5);
+        (unit.has_native_record_byte34, unit.has_native_record_byte35, unit.has_native_record_byte36) =
+            (true, true, true);
+        (unit.native_record_byte34, unit.native_record_byte35, unit.native_record_byte36) = (0, 0, 0);
+        (unit.has_native_record_word46, unit.native_record_word46) = (true, 0);
+    }
+    let own = st.units[actor].clone();
+    st.units = vec![own];
+    st.materialize_native_map_view_state(battle::NativeMapViewState {
+        cursor_x: 1,
+        visible_cursor_x: 1,
+        cursor_y: 6,
+        visible_cursor_y: 6,
+        ..Default::default()
+    })
+    .expect("view state");
+    assert!(st.materialize_native_map_hud_state(1, 1, 1));
+    g.prepare_native_player_movement(0).unwrap_or_else(|e| panic!("備移動計畫失敗：{}", e.message()));
+    assert!(g.native_move_plan.is_some() && g.native_move_panel.is_some());
+    assert_eq!(g.st.as_ref().unwrap().native_map_hud_state.anchor_x, 0xf2, "0x18C2C 的 anchor 評估");
+}
+
 /// Go：`native_action_overlay_test.go:827` `TestPlayerNativeCommand17WaitsForEightPalettePhasesBeforeTransaction`。
 /// Go 中途 `t.Setenv("FD2_MUTE", "1")`；Rust 改設 `shot_path`，`os_mute_or_shot` 對兩者同樣成立。
 #[test]

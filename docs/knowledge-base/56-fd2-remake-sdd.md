@@ -8860,7 +8860,8 @@ IDA Pro 9.4 匯出；Capstone 逐指令核對 `0x12CEA..0x12D7B`、`0x11B48..0x1
 | 物理攻擊選目標取消 `0x18FA4`（`0x12CEA` 走回選攻擊時存下的游標） | Rust `native_cursor_walk` 開頭的 `redraw_native_map_hud` 與逐步 `native_cursor_step_hud` | 接上（Rust），見[物理攻擊選目標取消的游標回位](#2026-12-08-物理攻擊選目標取消的游標回位) |
 | 開環 `0x174DF`（`0x1741C` 第一張展開幀之前，五個開環端）；收環 `0x18F0E`、`0x16FCB`、`0x19EE6`（`0x176B4` 之後；設定面板 `0x1728C` 沒有） | Rust `begin_action_overlay_open` 開頭；`step_action_overlay_lifecycle` 收環結束、執行接續之前（設定面板開著時不呼叫）→ `redraw_native_map_hud` | 接上（Rust），見[指令環開收時的 HUD 評估](#2026-12-08-指令環開收時的-hud-評估)；道具子環在 Rust 沒有對應的環 |
 | 玩家行動結束 `0x11951`（`0x18890`／`0x17AED` 返回後、`0x1196D` 升級對話之前） | Rust `finish_successful_unit_action` 設好 acted／bit7 之後、升級對話之前，非 AI 回合 → `redraw_native_map_hud` | 接上（Rust），見[玩家行動結束的重繪](#2026-12-08-玩家行動結束的重繪) |
-| 移動範圍 `0x18C2C`（`0x18B84`）、劇情關框 `0x354FE`／`0x356B7`／`0x35C79` | 無 | **未接**：對應時機未逐點證明，不為收斂差異自行加評估點 |
+| 選單位後的等鍵迴圈 `0x18C2C`（`0x18B84`，每個 tick） | Rust `prepare_native_player_movement` 備好移動範圍與單位資訊視窗之後 → `redraw_native_map_hud` | 接上（Rust），見[選單位後的等鍵迴圈](#2026-12-08-選單位後的等鍵迴圈) |
+| 劇情關框 `0x354FE`／`0x356B7`／`0x35C79` | 無 | **未接**：對應時機未逐點證明，不為收斂差異自行加評估點 |
 | 簡略攻擊前 `0x15510` | #335 `begin_native_ai_abbreviated_physical` 以 `compose_native_map_frame` 重組整幀，不另推進 HUD 錨點 | 重組已接；錨點評估時機未逐點證明。第 2 章收據第 0 段的整幀（含 HUD）逐像素一致 |
 | `0x1DB65` 的 `0x1DEAE` | `startNativeUnitDeathPresent` 最後steady候選 → `redrawNativeMapHUD` | READY實作，candidate回歸與新章前綴通過；正常物理死亡consumer仍待接 |
 | 戰場END／獎勵訊息關框 `0x19742` | 明示196CB的closing job在restore最後Draw後 → `redrawNativeMapHUD` | READY實作，Draw／gate回歸通過；升級關框見上列，劇情關框尚未覆蓋 |
@@ -10801,4 +10802,24 @@ HD 事件幀沿用穩定世界的幾何：
 驗收（`RUNTIME-E1`）：
 
 - 單元測試：可見游標 (1,6)、雙閘門 1，玩家收尾在升級對話接手之前 anchor 已是 `0xF2`；`ai_busy` 時停在 1。拿掉評估時測試失敗。
+- 30 章 Rust 重播全數通過。
+
+## 2026-12-08 選單位後的等鍵迴圈
+
+原版（指令 `RE-CLOSED`，可見游標與閘門不變為強推論；[證據](../data/ida/fd2_hud_redraw_owners_20261208.json) 的 `18b84-unit-window-wait`）：
+
+- `0x18890` 每次進入都在 `0x18973` 呼叫 `0x18B84`，包括 `0x117E7` 選定單位（`0x11943`）與 `0x18890` 回 0 時 `0x1194D` 的重呼（指令環 ESC 退回原位）。
+- `0x18B84` 先查鍵，有鍵就返回；沒鍵且 BIOS tick 變了，就重組視窗、`0x18C6D` 畫單位資訊視窗、`0x18C2C` 呼叫 `0x1ACF3`、發布。入口的 esi 是記錄指標，不會等於 16 位元 tick，所以沒有待處理按鍵時第一圈就評估。
+- 迴圈裡可見游標與閘門都不變：閉包沒有閘門寫入端；可見游標的寫入端只經 `0x18C6D` → `0x15F84` → `0x165AC` 可達，而 `0x15F84` 只在讀到 `0xFFEC..0xFFEF` 時呼叫 `0x165AC`，`0x18C6D` 畫的名字（FDTXT_000 第 1..256 號字串）沒有控制碼。每圈評估同值。
+
+重製端（Rust）：
+
+- `prepare_native_player_movement` 是 `0x18B84` 的對應入口（單位選定與指令環 ESC 退回都呼叫它），備好移動計畫與單位資訊視窗後呼叫 `redraw_native_map_hud`。
+- 進迴圈時鍵盤緩衝已有按鍵、原版不評估的情況，重製端沒有這層緩衝，照常評估。
+- 玩家輸入迴圈的 anchor 平常已在可見游標評估過，這次評估通常不改值；它補的是之前沒評估到的情況。
+- Go 凍結，不改。
+
+驗收（`RUNTIME-E1`）：
+
+- 單元測試 `player_unit_selection_evaluates_hud_in_unit_window_wait`：可見游標 (1,6)、雙閘門 1，`prepare_native_player_movement` 之後 anchor 是 `0xF2`。拿掉評估時測試失敗。
 - 30 章 Rust 重播全數通過。

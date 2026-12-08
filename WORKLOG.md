@@ -6553,3 +6553,10 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 - 測試：新增 `player_action_end_evaluates_hud_before_level_up_dialogue`；拿掉評估時失敗。
 - 驗證：`cargo test -p fd2-game` 1208 項通過，fmt、clippy 乾淨。30 章 Rust 重播 `work/rust-parity-all-actionend` 全數通過，逐章檢查點數與存檔 sha256 和 `work/rust-parity-all-sysmenu` 相同。沒有原版畫面對拍。
 - 同輪 RE：`0x18B84`（選單位後的等鍵迴圈，`0x18C2C`）的證據寫入 `18b84-unit-window-wait`。`0x18C6D` 畫名字經 `0x15F84`，FDTXT_000 第 1..256 號字串沒有 `0xFFEC..0xFFEF`，到不了 `0x165AC`；閉包沒有閘門寫入端。Rust 尚未接。
+
+## 2026-12-08 選單位後的等鍵迴圈（#41）
+
+- 原版：`0x18890` 每次進入都經 `0x18973` 呼叫 `0x18B84`，迴圈每個 tick 於 `0x18C2C` 評估 anchor，迴圈裡可見游標與閘門不變。證據 `18b84-unit-window-wait`。
+- Rust：`prepare_native_player_movement` 備好移動計畫與單位資訊視窗後呼叫 `redraw_native_map_hud`。待處理按鍵讓原版跳過評估的情況不模擬。Go 凍結，不改。
+- 測試：新增 `player_unit_selection_evaluates_hud_in_unit_window_wait`；拿掉評估時失敗（anchor 停在 1）。
+- 驗證：`cargo test -p fd2-game` 1209 項通過，fmt、clippy 乾淨。30 章 Rust 重播 `work/rust-parity-all-unitwin` 全數通過，逐章檢查點數與存檔 sha256 和 `work/rust-parity-all-actionend` 相同。沒有原版畫面對拍。

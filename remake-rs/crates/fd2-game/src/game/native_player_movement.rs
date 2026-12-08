@@ -46,6 +46,10 @@ impl Game {
         self.reach = plan.reach.clone();
         go_copy(&mut self.st.as_mut().unwrap().native_tile_blit_modes, &plan.field);
         self.native_move_plan = Some(plan);
+        // 0x18B84 等鍵迴圈每個 tick 的 0x18C2C 0x1ACF3：選定單位（0x18890 每次進入，含指令環 ESC 退回後
+        // 0x1194D 的重呼）當下的可見游標與閘門評估 HUD anchor。迴圈裡兩者都不變，每圈同值，只評一次。
+        // 進迴圈時鍵盤緩衝已有按鍵就不畫也不評，重製端沒有這層緩衝，照常評估。
+        self.redraw_native_map_hud();
         Ok(())
     }
 
