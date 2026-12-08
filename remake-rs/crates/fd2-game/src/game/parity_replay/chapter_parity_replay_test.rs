@@ -1633,6 +1633,17 @@ impl ParityReplay {
         if !self.d.g.return_player_attack_target_to_ring() {
             panic!("rejected attack(seq {})：正式取消owner拒收", action.seq);
         }
+        // 0x18FA4 的游標回位走完才開環。
+        let mut i = 0;
+        while i < 600 && self.d.g.native_attack_cancel_return.is_some() {
+            if let Err(err) = parity_update_game(&mut self.d) {
+                panic!("Update：{err}");
+            }
+            i += 1;
+        }
+        if self.d.g.native_attack_cancel_return.is_some() {
+            panic!("rejected attack(seq {})：游標回位沒有完成", action.seq);
+        }
         self.settle_action_overlay(action);
         self.wait_instead_of_attack(actor);
         if !unit_at(&self.d.g, actor).acted {

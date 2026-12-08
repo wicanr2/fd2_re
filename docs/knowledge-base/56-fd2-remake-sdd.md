@@ -8851,9 +8851,10 @@ IDA Pro 9.4 匯出；Capstone 逐指令核對 `0x12CEA..0x12D7B`、`0x11B48..0x1
 | 玩家指令確認 `0x1D3FF` | Rust `Game::confirm` 指令選目標分支：確認通過後、指令演出前 → `redraw_native_map_hud` | 接上（Rust）。第 30 章指令 6 收據：雙閘門 1、可見游標 (5,4) |
 | 敵方物理收尾 `0x1563B`／`0x1565C` | 不另接：只在 `0x1A30B` 裡執行，閘 B 為 0，anchor 不變；Rust 敵方回合閘 B 同為 0 | 照原版 |
 | 升級對話關框 `0x1E50E`→`0x19742` | 不另接：`0x1E292` 期間閘門與可見游標不變，評估結果等於前一次 | 照原版；玩家路徑的前一次是 `0x11951` |
-| 選目標取消 `0x1D3C9`／`0x1BE60`、道具確認 `0x1BE20`，三處都經 `0x12CEA` 開頭的 `0x12D01` | Rust `focus_native_player_actor` → `ai_focus_cursor` 開頭的 `redraw_native_map_hud` | 接上（Rust），見[選目標結束時聚焦回施法者](#2026-12-08-選目標結束時聚焦回施法者) |
+| 選目標取消 `0x1D3C9`／`0x1BE60`，兩處都經 `0x12CEA` 開頭的 `0x12D01` | Rust `focus_native_player_actor` → `ai_focus_cursor` 開頭的 `redraw_native_map_hud` | 接上（Rust），見[選目標結束時聚焦回施法者](#2026-12-08-選目標結束時聚焦回施法者) |
+| 我方道具非傳送確認後 `0x1C4CC` 的 `0x1C517`（type 5／13、20／24、21），游標在目標上 | Rust `apply_native_target_item` 的 `redraw_native_map_hud` | 接上（Rust），同上節 |
 | 指令 23／道具傳送的 `0x1D270`、`0x2219D`、`0x2221B` 聚焦 | 無 | 未接，同上節 |
-| 物理攻擊選目標取消 `0x18FA4`（`0x12CEA` 走回選攻擊時存下的游標） | 無 | 未接，同上節；當時 `[0x51A83]` 平常是 1（強推論） |
+| 物理攻擊選目標取消 `0x18FA4`（`0x12CEA` 走回選攻擊時存下的游標） | Rust `native_attack_cancel_return` 開頭的 `redraw_native_map_hud` 與逐步 `native_cursor_step_hud` | 接上（Rust），見[物理攻擊選目標取消的游標回位](#2026-12-08-物理攻擊選目標取消的游標回位) |
 | 玩家行動結束 `0x11951`、玩家物理 `0x18F0E`、劇情關框 `0x354FE`／`0x356B7`／`0x35C79` | 無 | **未接**：對應時機未逐點證明，不為收斂差異自行加評估點 |
 | 簡略攻擊前 `0x15510` | #335 `begin_native_ai_abbreviated_physical` 以 `compose_native_map_frame` 重組整幀，不另推進 HUD 錨點 | 重組已接；錨點評估時機未逐點證明。第 2 章收據第 0 段的整幀（含 HUD）逐像素一致 |
 | `0x1DB65` 的 `0x1DEAE` | `startNativeUnitDeathPresent` 最後steady候選 → `redrawNativeMapHUD` | READY實作，candidate回歸與新章前綴通過；正常物理死亡consumer仍待接 |
@@ -10643,7 +10644,7 @@ HD 事件幀沿用穩定世界的幾何：
 重製端：
 
 - Rust `execute_native_ai_item_restore` 在聚焦之後、建畫格之前呼叫 `compose_native_map_frame()`，與敵方指令簡略演出相同。前一段演出在同一個 update 收尾時留在 `native_map_vga`／`native_map_work` 的畫面（例如 #335 收尾的血條）不會進第一張演出。
-- 我方道具：確認後先聚焦使用者再合成，見[選目標結束時聚焦回施法者](#2026-12-08-選目標結束時聚焦回施法者)。
+- 我方道具：非傳送確認後游標留在目標上，評估 anchor 後再合成，見[選目標結束時聚焦回施法者](#2026-12-08-選目標結束時聚焦回施法者)。
 - Go 凍結，不改。
 
 驗收（`RUNTIME-E1`）：
@@ -10659,19 +10660,73 @@ HD 事件幀沿用穩定世界的幾何：
 - `0x12D7B(unit)` 讀單位記錄的 x、y，呼叫 `0x12CEA(x, y)`。`0x12CEA` 先在 `0x12D01` 呼叫 `0x11CAC(0)`，依聚焦前的可見游標評估 HUD anchor，再先走 X 軸、後走 Y 軸逐格移游標。`[0x51A83]` 是 0 或 6 時每格不等待；每格之後的 `0x4E031` 只清鍵盤緩衝，不送畫面。
 - 指令選目標取消：選擇器回 -1 時，`0x1D3C9` 寫 `[0x51A83]=0`，`0x1D3DA` 呼叫 `0x12D7B(施法者)`，`0x1D3E2` 寫回 1，回到指令格。指令 23 的目的地取消也走這段。
 - 道具選目標取消：`0x1BE60..0x1BE73` 是同樣三步，之後回到道具選單。type 23 的目的地取消也走這段。
-- 道具確認：`0x1BE01..0x1BE10` 把可見游標存進 `[0x51CF9]`／`[0x51CFD]`，`0x1BE15..0x1BE28` 是同樣三步，`0x1BE45` 才進 `0x20C6F`。type 5／13、20／24、21 的第一個演出呼叫 `0x1C4CC` 在 `0x1C517` 再呼叫一次 `0x11CAC(0)`，這次依使用者的可見游標評估 anchor。
+- 道具確認：第一個選擇器返回後，`0x1BD6C` 寫 `[0x51A83]=1`。`0x1BDAD` 讀道具 type，`0x1BDB4` 在 type 不是 0x17 時跳到 `0x1BE32`，確認後直接 `0x1BE45` 進 `0x20C6F`，游標留在選定的目標上，不存游標也不聚焦。type 5／13、20／24、21 的第一個演出呼叫 `0x1C4CC` 在 `0x1C517` 呼叫 `0x11CAC(0)`，依目標上的可見游標評估 anchor；範圍欄位已重設，底圖沒有範圍標示。
+- 只有 type 0x17（傳送）在目的地選擇器確認後，才走 `0x1BE01..0x1BE10` 存游標到 `[0x51CF9]`／`[0x51CFD]`，`0x1BE15..0x1BE28` 是同樣三步，再進 `0x20C6F`。
 
 重製端（Rust）：
 
 - `focus_native_player_actor(actor)` 依序做 range mode 0、`ai_focus_cursor(單位座標)`、range mode 1。`ai_focus_cursor` 是不等待的 `0x12CEA`：開頭 `redraw_native_map_hud`，逐格照 `native_cursor_step_hud`，最後同步 `cur_x`／`cur_y` 與鏡頭。
 - `cancel_native_command_target_selection` 與 `cancel_native_item_target_modal` 重設範圍欄位後呼叫它；沒有選取單位時只把 range mode 寫回 1。
-- `apply_native_target_item` 的非傳送路線在效果計算成功之後、寫回單位與建演出之前呼叫它。type 5／13、20／24、21 接著呼叫 `redraw_native_map_hud`（`0x1C517`）。傷害路線（20／24、21）再 `compose_native_map_frame()` 才建演出，底圖的游標在使用者身上、沒有範圍標示。Rust 我方 type 5／13 回復沒有演出，只做聚焦與 anchor 評估。
-- 其他 type（6／7、11、12、14～16、22）的第一個演出呼叫沒有查證，只聚焦，不另評估 anchor。
-- 指令 23 與道具傳送（type 23）不在這次範圍：原版目的地確認後還有 `0x1D270`／`0x1BE20` 聚焦施法者、`0x2219D` 聚焦目標、`0x2221B` 聚焦目的地，Rust 都沒有。Rust 指令 23 的 `0x1D3FF` 重繪也還在第一段確認，原版在目的地確認與聚焦之後。
-- 物理攻擊選目標取消不在這次範圍：`0x18FA4` 以 `0x12CEA` 走回 `0x18F2F` 存下的游標（選攻擊時的位置），不經 `0x12D7B`。`0x18D8C` 不寫 `[0x51A83]`；玩家路徑的寫入端都成對寫回 1，所以平常每格等一個 tick（強推論），但有幾個事件處理器只寫 0，能否在玩家階段留下 0 沒有查。Rust `return_player_attack_target_to_ring` 游標留在原處。
+- `apply_native_target_item` 的非傳送路線不聚焦，游標留在目標上。type 5／13、20／24、21 在效果計算成功之後呼叫 `redraw_native_map_hud`（`0x1C517`）。傷害路線（20／24、21）再 `compose_native_map_frame()` 才建演出，底圖的游標在目標上、沒有範圍標示。Rust 我方 type 5／13 回復沒有演出，只做 anchor 評估。
+- 其他 type（6／7、11、12、14～16、22）的第一個演出呼叫沒有查證，不另評估 anchor。
+- 指令 23 與道具傳送（type 0x17）不在這次範圍：原版目的地確認後還有 `0x1D270`／`0x1BE20` 聚焦施法者、`0x2219D` 聚焦目標、`0x2221B` 聚焦目的地，Rust 都沒有。Rust 指令 23 的 `0x1D3FF` 重繪也還在第一段確認，原版在目的地確認與聚焦之後。
+- 物理攻擊選目標取消另見[物理攻擊選目標取消的游標回位](#2026-12-08-物理攻擊選目標取消的游標回位)：`0x18FA4` 以 `0x12CEA` 走回 `0x18F2F` 存下的游標，不經 `0x12D7B`。
 - Go 凍結，不改。
 
 驗收（`RUNTIME-E1`）：
 
-- 單元測試涵蓋指令取消、道具取消、道具確認三處：游標與鏡頭回到施法者或使用者，range mode 回到 1；道具傷害路線第一張演出的底圖和「先聚焦再合成」的結果相同。
+- 單元測試涵蓋指令取消與道具取消：游標與鏡頭回到施法者或使用者，range mode 回到 1。道具傷害路線確認後游標留在目標上，第一張演出的底圖和「游標在目標上、評估 anchor 後合成」的結果相同。
 - 30 章 Rust 重播 `work/rust-parity-all-focus` 全數通過，每章檢查點數與存檔 sha256 和修改前相同。重播在動作點以絕對座標擺游標，不構成這次聚焦的原版對拍；沒有原版畫面收據。
+
+## 2026-12-08 物理攻擊選目標取消的游標回位
+
+原版（指令 `RE-CLOSED`，等待條件強推論；[證據](../data/ida/fd2_player_target_focus_20261208.json) 的 `18fa4-attack-cancel-return`）：
+
+- 指令環選攻擊後，`0x18F2F..0x18F3D` 把當下游標 `[0x53AB1]`／`[0x53AB5]` 存起來，再以 `0x115B6(0, …)` 選目標。
+- 選擇器回 -1 時，`0x18F86` 重設範圍欄位，`0x18FA4` 呼叫 `0x12CEA(存下的游標)`，回傳 0。`0x12CEA` 開頭先 `0x11CAC(0)`，再先 X 後 Y 逐格移游標；`[0x51A83]` 不是 0 也不是 6 時，每一步之後（含最後一步）等一個 tick，每一步之後清鍵盤緩衝。
+- 呼叫端 `0x18890` 在回傳 0 時再呼叫一次 `0x18D8C`，指令環在裡面重開，原點是走回後的可見游標。
+- `0x18D8C` 不寫 `[0x51A83]`。玩家路徑的寫入端都成對寫回 1，平常每格都等（強推論）。
+
+重製端（Rust）：
+
+- `begin_player_attack_targeting` 在標記射程前存下目前的游標（`native_attack_saved_cursor`）。
+- `return_player_attack_target_to_ring` 重設範圍欄位後，有存下的游標與原生視圖時，建立 `native_attack_cancel_return` 工作，不立刻開環。
+- 工作每次 update 推進：第一次先 `redraw_native_map_hud`（`0x12D01`）；每一步照 `move_native_map_cursor` 移一格（先 X 後 Y）、同步游標與鏡頭、`native_cursor_step_hud`。當下 range mode 不是 0 也不是 6 時，這一步之後等一個 BIOS tick（`NATIVE_BIOS_TICK_PERIOD`，以 `game_now` 計，與其他 `0x17AA9` 消費端相同的整 tick 近似）；否則同一次 update 接著走。走到存下的游標、最後一次等待也結束後，才照原本的規則重開指令環。
+- 工作進行中，地圖輸入全部擋下（對應每一步的 `0x4E031` 清鍵盤緩衝）。
+- 沒有存下的游標或沒有原生視圖時（舊版 JSON 戰場），維持立刻開環。
+- Go 凍結，不改。
+
+驗收（`RUNTIME-E1`）：
+
+- 單元測試：游標從目標格逐格走回選攻擊時的位置，range mode 1 時每一步之間要等滿一個 tick 才走下一格，走完並等完最後一個 tick 才開環；range mode 0 時同一次 update 走完。拿掉回位時測試失敗。
+- 30 章 Rust 重播全數通過，重播的「攻擊被拒」路徑要等回位走完才進指令環。
+
+## 2026-12-08 傳送的三次聚焦與道具傳送的前奏
+
+原版（指令 `RE-CLOSED`；[證據](../data/ida/fd2_player_target_focus_20261208.json) 的 `relocation-focus-sequence` 與 `1be20-item-confirm-focus`）：
+
+- `0x22253` 以可見游標定演出幾何：`0x222EA` 是 `imul eax, [0x53AB9], 18h`（[`fd2_unit_present_stage_20261025.json`](../data/ida/fd2_unit_present_stage_20261025.json)）。每次呼叫前的聚焦決定消失與出現的效果落在哪一格。
+- 指令 23，目的地確認後：
+  1. `0x1D24B..0x1D25A` 把游標存為目的地 `[0x51CF9]`／`[0x51CFD]`。
+  2. `0x1D25F` 寫 `[0x51A83]=0`，`0x1D270` 呼叫 `0x12D7B(施法者)`，`0x1D278` 寫回 1。
+  3. `0x1D3F3` 寫 `[0x51A83]=0`，`0x1D3FF` 呼叫 `0x11CAC(0)`。第一段選目標確認後直接進目的地選擇器（`0x1D229..0x1D238`），不經這裡。
+  4. `0x1D4CB` 載音效，`0x1D6C8` 跑八階段調色盤，畫面是聚焦施法者後的戰場。
+  5. `0x2218A`，進來時 `[0x51A83]=0`：`0x2219D` 以 `0x12D7B(目標)` 聚焦目標，不等待；`0x1CA89` 扣 MP、累計經驗；`0x221FD` 呼叫 `0x22253` 讓目標消失；`0x22205` 寫 0，`0x2221B` 以 `0x12CEA(目的地)` 聚焦，不等待；`0x2223F` 呼叫 `0x22253` 讓目標出現；`0x22247` 寫回 1。
+- 道具 type 0x17，目的地確認後：
+  1. `0x1BE01` 存游標，`0x1BE15` 寫 0，`0x1BE20` 呼叫 `0x12D7B(使用者)`，`0x1BE28` 寫回 1。
+  2. `0x20C6F` 開頭 `0x1D4CB`，`0x2103E` 進 `0x2218A`。`0x1D6C8` 唯一的直接呼叫端是 `0x1CFF0`（[`fd2_function_inventory.json`](../data/ida/fd2_function_inventory.json)，沒有資料參照），道具路徑沒有調色盤前奏。
+  3. `0x2218A` 進來時 `[0x51A83]=1`：`0x2219D` 聚焦目標時每一步之後等一個 tick，其餘與指令 23 相同。
+
+重製端（Rust）：
+
+- 指令 23 第一段確認不呼叫 `redraw_native_map_hud`。目的地確認時依序 `focus_native_player_actor(施法者)`、range mode 0、`redraw_native_map_hud`、`compose_native_map_frame`，再開調色盤前奏。
+- 道具 type 0x17 目的地確認時 `focus_native_player_actor(使用者)`、`compose_native_map_frame`，不開調色盤，直接進目標聚焦。
+- 目標聚焦用物理攻擊取消的逐格回位工作（加上接續回呼）：指令 23 在 range mode 0 下同一次 update 走完；道具在 range mode 1 下每一步等一個 BIOS tick。走完後 `compose_native_map_frame`，從目前戰場與畫面重新建消失段並發布。
+- 消失段結束（目標座標已寫成 `0xFF`）：range mode 0，聚焦目的地，`compose_native_map_frame`，重新建出現段並發布。出現段結束沿用原本的記錄寫回與收尾，range mode 回到 1。
+- 預檢：目的地確認時仍先在複本上建兩段工作，前置條件不成立就在第一個畫格前拒絕。正式演出用各階段重新建的工作；階段中途建工作失敗時，回復目標座標與確認前的畫面，寫 `load_err`。
+- Go 凍結，不改。
+
+驗收（`RUNTIME-E1`）：
+
+- 單元測試：指令 23 與道具傳送各一項。消失段建立時可見游標在目標上、出現段建立時在目的地上；道具路徑沒有調色盤前奏，目標聚焦每一步等滿一個 tick；指令 23 第一段確認不評估 anchor、目的地確認後游標先回到施法者。
+- 30 章 Rust 重播全數通過。

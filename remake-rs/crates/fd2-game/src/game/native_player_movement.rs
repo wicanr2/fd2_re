@@ -87,6 +87,13 @@ impl Game {
     ///
     /// Go：`native_player_movement.go:122`，`func (g *Game) beginPlayerAttackTargeting()`
     pub(crate) fn begin_player_attack_targeting(&mut self) {
+        // 0x18F2F..0x18F3D：選目標前存下目前的游標，取消時 0x18FA4 走回這裡。
+        let cursor = self
+            .st
+            .as_ref()
+            .filter(|st| st.has_native_map_view_state)
+            .map(|st| battle::Cell { x: st.native_map_view_state.cursor_x, y: st.native_map_view_state.cursor_y });
+        self.native_attack_saved_cursor = self.sel.zip(cursor);
         self.mark_native_player_attack_field();
         if let (message, true) = self.locale_message("battle.attack.choose_target", &[]) {
             self.msg = message;
@@ -134,6 +141,22 @@ impl Game {
             return false;
         }
         self.reset_native_target_field();
+        // 0x18FA4：0x12CEA 走回選攻擊時存下的游標，回傳 0 後 0x18890 才重進 0x18D8C 開環（原點是走回後的
+        // 可見游標）。證據見 docs/data/ida/fd2_player_target_focus_20261208.json 的 18fa4-attack-cancel-return。
+        let saved = self.native_attack_saved_cursor.take().filter(|&(actor, _)| Some(actor) == self.sel);
+        if let Some((_, target)) = saved
+            && self.st.as_ref().is_some_and(|st| st.has_native_map_view_state)
+        {
+            self.native_attack_cancel_return = Some(NativeAttackCancelReturn { target, ..Default::default() });
+            self.msg.clear();
+            return true;
+        }
+        self.reopen_ring_after_attack_cancel();
+        true
+    }
+
+    /// 回到指令環原本的選項；該選項不可選時重開整個指令環。
+    fn reopen_ring_after_attack_cancel(&mut self) {
         let availability = self.action_overlay_availability();
         if fdother::action_overlay_accepts_direction(availability, self.ring_sel) {
             self.begin_action_overlay_open(self.ring_sel);
@@ -141,7 +164,54 @@ impl Game {
             self.begin_battle_action_overlay();
         }
         self.msg.clear();
-        true
+    }
+
+    /// 推進 0x18FA4 的 0x12CEA 回位：第一次先 0x12D01 的 0x11CAC(0)，再先 X 後 Y 逐格移游標。當下 range mode
+    /// 不是 0 也不是 6 時，每一步之後（含最後一步）等一個 BIOS tick；否則同一次 update 接著走。走完、等完才開環。
+    /// 每格等一個整 tick 是與其他 0x17AA9(1) 消費端相同的近似。
+    ///
+    /// R8 新增，沒有 Go 對應。
+    pub(crate) fn step_native_attack_cancel_return(&mut self, now: GameInstant) {
+        let Some(mut job) = self.native_attack_cancel_return.take() else {
+            return;
+        };
+        if !job.started {
+            job.started = true;
+            self.redraw_native_map_hud();
+        }
+        loop {
+            if let Some(start) = job.wait_from {
+                if now - start < NATIVE_BIOS_TICK_PERIOD {
+                    self.native_attack_cancel_return = Some(job);
+                    return;
+                }
+                job.wait_from = None;
+            }
+            let Some(before) =
+                self.st.as_ref().filter(|st| st.has_native_map_view_state).map(|st| st.native_map_view_state)
+            else {
+                break;
+            };
+            let (dx, dy) = if before.cursor_x != job.target.x {
+                ((job.target.x - before.cursor_x).signum(), 0)
+            } else if before.cursor_y != job.target.y {
+                (0, (job.target.y - before.cursor_y).signum())
+            } else {
+                break;
+            };
+            let (moved, ok) = self.st.as_mut().unwrap().move_native_map_cursor(dx, dy);
+            if !ok || !moved {
+                self.load_err = String::from("native attack cancel: cursor step rejected");
+                break;
+            }
+            self.sync_native_map_view();
+            let after = self.st.as_ref().unwrap().native_map_view_state;
+            self.native_cursor_step_hud(before, after);
+            if !matches!(self.st.as_ref().unwrap().native_map_range_mode, 0 | 6) {
+                job.wait_from = Some(now);
+            }
+        }
+        self.reopen_ring_after_attack_cancel();
     }
 
     /// markNativePlayerAttackField 在指令環選攻擊收合後，把 0x18f6a 那次 0x14818 的
@@ -165,6 +235,19 @@ impl Game {
         };
         go_copy(&mut self.st.as_mut().unwrap().native_tile_blit_modes, &field);
     }
+}
+
+/// 0x18FA4 的 0x12CEA 回位工作。
+///
+/// R8 新增，沒有 Go 對應。
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct NativeAttackCancelReturn {
+    /// 選攻擊時存下的游標（0x18F2F）。
+    pub(crate) target: battle::Cell,
+    /// 開頭的 0x11CAC(0) 已經做過。
+    pub(crate) started: bool,
+    /// 上一步之後開始等 tick 的時間；沒有在等時是 None。
+    pub(crate) wait_from: Option<GameInstant>,
 }
 
 /// Go 內建 `copy(dst, src)`：複製兩者較短的長度，回傳複製的元素數。
@@ -212,3 +295,7 @@ impl Game {
         });
     }
 }
+
+#[cfg(test)]
+#[path = "native_player_movement/native_player_movement_test.rs"]
+mod native_player_movement_test;

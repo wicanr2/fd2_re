@@ -6410,6 +6410,14 @@
         ],
         "pattern": "callee != ref.to"
       }
+    },
+    {
+      "id": "read-back-to-nearest-branch-before-citing-a-block",
+      "area": "逆向證據",
+      "date": "2026-12-08",
+      "rule": "要寫「某條路徑會執行這段指令」之前，從這段往回讀到最近的條件跳躍，並找出所有跳進這段的跳躍，確認每條路徑（確認、取消、各個 type）真的經過。從呼叫點往後讀只證明這段做什麼，不證明誰會走到。",
+      "why": "6c0efb35 從 0x12D7B 的呼叫點讀到 0x1BE15..0x1BE28 就記成「所有道具確認都聚焦使用者」，Rust 跟著接；0x1BDB4 的 jnz loc_1BE32 其實讓 type 不是 0x17 的確認跳過這段。",
+      "evidence": "docs/data/ida/fd2_player_target_focus_20261208.json"
     }
   ]
 }

@@ -464,6 +464,10 @@ pub struct Game {
     pub(crate) native_player_focus_started: bool,
     /// 0x1A7AB 聚焦在 0x1A30B 裡；閘 B 要等 0x17277／0x135D4 返回後才寫回 1
     pub(crate) native_gate_b_after_focus: bool,
+    /// 0x18F2F：選攻擊時存下的游標（[0x53AB1]／[0x53AB5]）與當時的選取單位；取消選目標時 0x18FA4 走回這裡。
+    pub(crate) native_attack_saved_cursor: Option<(UnitIdx, battle::Cell)>,
+    /// 0x18FA4 以 0x12CEA 走回存下的游標；走完 0x18890 才重進 0x18D8C 開環。
+    pub(crate) native_attack_cancel_return: Option<NativeAttackCancelReturn>,
     pub(crate) native_next_player_index: i64,
     pub(crate) transient_ui: bool,
     pub(crate) native_class_ui_clock: NativeBIOSClock,
@@ -8396,6 +8400,12 @@ impl Game {
         }
         if self.native_player_focus.is_some() {
             self.step_native_player_focus();
+            return Ok(());
+        }
+        if self.native_attack_cancel_return.is_some() {
+            // 0x12CEA 每一步之後 0x4E031 清鍵盤緩衝：回位期間地圖輸入全部擋下。
+            let now = self.game_now();
+            self.step_native_attack_cancel_return(now);
             return Ok(());
         }
         if self.ring_input() {

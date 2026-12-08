@@ -6490,3 +6490,21 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 - 未接：指令 23 與道具傳送的 `0x1D270`／`0x1BE20`、`0x2219D`、`0x2221B` 三次聚焦與 `0x1CA89`；Rust 指令 23 的 `0x1D3FF` 重繪也還在第一段確認。道具傳送進 `0x2218A` 時 `[0x51A83]` 已是 1，`0x2219D` 的聚焦每格要等一個 tick，和指令路徑不同。
 - 另一個未接：物理攻擊選目標取消 `0x18FA4` 以 `0x12CEA` 走回選攻擊時（`0x18F2F`）存下的游標，Rust 留在原處。`0x18D8C` 不寫 `[0x51A83]`；玩家路徑的寫入端都成對寫回 1，平常每格等一個 tick（強推論），只寫 0 的事件處理器能否在玩家階段留下 0 沒有查。
 - 驗證：`cargo test -p fd2-game` 1200 項通過，fmt、clippy（`-D warnings`）乾淨。30 章 Rust 重播 `work/rust-parity-all-focus` 全數通過，每章檢查點數與存檔 sha256 都和 `work/rust-parity-all-i41` 相同；重播在動作點以絕對座標擺游標，取消與道具確認後的游標位置不會被檢查點逐一抓到。沒有原版畫面對拍。
+
+## 2026-12-08 物理攻擊選目標取消的游標回位（#41）
+
+- 起點：上一輪記下的未接項。物理攻擊選目標按取消時，原版 `0x18FA4` 以 `0x12CEA` 把游標逐格走回選攻擊時存下的位置，Rust 讓游標停在目標格。
+- 原版：沿用 `0x18D8C` 匯出，另從 `work/issue41/listing3.txt` 補 `0x18890` 的重開迴圈（`0x18A82`／`0x18B33` 呼叫 `0x18D8C`，回傳 0 時跳回去再呼叫）。指令環要等游標走回之後才開，原點是走回後的可見游標。證據補進 `docs/data/ida/fd2_player_target_focus_20261208.json` 的 `18fa4-attack-cancel-return`。
+- Rust：`begin_player_attack_targeting` 存下游標與當時的選取單位；`return_player_attack_target_to_ring` 重設範圍欄位後建立 `native_attack_cancel_return`。這個工作每次 update 推進：第一次先 `redraw_native_map_hud`，之後先 X 後 Y 逐格移游標並做 `native_cursor_step_hud`。range mode 不是 0 也不是 6 時，每一步之後等一個 BIOS tick（以 `game_now` 計）。走完、等完才重開指令環，進行中擋下地圖輸入。沒有原生視圖時維持立刻開環。Go 凍結，不改。
+- 重播：`finish_rejected_attack_from_keys` 取消後先推進到回位結束，再等指令環展開。30 章裡只有第 20 章 seq 580 走到攻擊被拒的取消路徑。
+- 測試：新增 `attack_cancel_walks_cursor_back_one_tick_per_step` 與 `attack_cancel_without_wait_finishes_in_one_update`。讓取消時不建回位工作，兩項都失敗。
+- 證據限制：每格等一個整 tick 是與其他 `0x17AA9(1)` 消費端相同的近似；`[0x51A83]` 平常是 1 屬強推論，只寫 0 的事件處理器能否在玩家階段留下 0 沒有查。沒有原版畫面對拍。
+
+## 2026-12-08 勘誤：我方道具非傳送確認不聚焦使用者（#41）
+
+- 被推翻的斷言：`6c0efb35` 記為「道具確認 `0x1BE15..0x1BE28` 聚焦使用者，之後才 `0x1BE45` 進 `0x20C6F`」，Rust 因此在 `apply_native_target_item` 的傷害與即時路線呼叫 `focus_native_player_actor`。`fd2_item_presentation_redraw_20261207.json` 的 `player-item-caller` 也這樣寫。
+- 新證據：整理傳送切片時往前讀 `0x1BBDC`。`0x1BDAD` 讀道具 row+0x0D，`0x1BDB4` 的 `jnz loc_1BE32` 讓 type 不是 0x17 的確認跳過 `0x1BE01..0x1BE28`，直接 `0x1BE45` 進 `0x20C6F`。這段只在 type 0x17 的目的地選擇器（`0x1BDF2`）確認後執行。取消路徑 `0x1BE60` 不受影響。
+- 成因：當時從 `0x12D7B` 的呼叫點往後讀，沒有回頭找最近的條件跳躍。
+- 修正：Rust 拿掉兩條路線的聚焦，保留 `0x1C517` 的 anchor 評估與傷害路線的重新合成，游標留在目標上。測試 `player_damage_item_focuses_user_before_presentation` 改成 `player_damage_item_keeps_cursor_on_target_before_presentation`，期望底圖改為游標在目標上合成；把聚焦放回去時這項失敗。兩份證據 JSON 的舊摘要移到 `superseded`，56、58 改寫為現況。教訓 `read-back-to-nearest-branch-before-citing-a-block` 記在 `docs/data/fd2-lessons.json`。
+- 驗證（回位與勘誤同一次提交）：`cargo test -p fd2-game` 1202 項通過，fmt、clippy（`-D warnings`）乾淨。30 章 Rust 重播 `work/rust-parity-all-atk`（只含回位）與 `work/rust-parity-all-itemfix`（含勘誤）全數通過，每章檢查點數與存檔 sha256 都和 `work/rust-parity-all-focus` 相同。沒有原版畫面對拍。
+- 同輪另寫了傳送三次聚焦的規格（56「2026-12-08 傳送的三次聚焦與道具傳送的前奏」），尚未實作。整理時發現兩處：`0x22253` 在 `0x222EA` 以可見游標定演出幾何，Rust 目的地確認時游標在目的地，消失段的效果落在目的地而不是目標；`0x1D6C8` 唯一的直接呼叫端是 `0x1CFF0`，Rust 道具傳送卻也跑調色盤前奏。

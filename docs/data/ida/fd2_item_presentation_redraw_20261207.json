@@ -310,8 +310,23 @@
     {
       "id": "player-item-caller",
       "evidence_level": "已證實",
-      "summary": "我方道具在 0x1BBDC 確認目標後：0x1BE15 寫 [0x51A83]=0、0x1BE20 呼叫 0x12D7B、0x1BE28 寫 [0x51A83]=1，0x1BE45 呼叫 0x20C6F，返回後 0x1BE4E 呼叫 0x13512。與敵方相同，第一張演出前經 0x1C4CC 的 0x11CAC(0) 重畫。",
+      "summary": "我方道具在 0x1BBDC 確認目標後，type 不是 0x17 時 0x1BDB4 跳到 0x1BE32，0x1BE45 直接呼叫 0x20C6F，返回後 0x1BE4E 呼叫 0x13512；游標留在目標上，[0x51A83] 已在 0x1BD6C 寫回 1。type 0x17 另在目的地確認後經 0x1BE15..0x1BE28 聚焦使用者。與敵方相同，第一張演出前經 0x1C4CC 的 0x11CAC(0) 重畫。",
       "instructions": [
+        {
+          "address": "0x1bdad",
+          "bytes": "0fb6460d",
+          "text": "movzx   eax, byte ptr [esi+0Dh]"
+        },
+        {
+          "address": "0x1bdb1",
+          "bytes": "83f817",
+          "text": "cmp     eax, 17h"
+        },
+        {
+          "address": "0x1bdb4",
+          "bytes": "0f8578000000",
+          "text": "jnz     loc_1BE32"
+        },
         {
           "address": "0x1be15",
           "bytes": "c705831a050000000000",
@@ -392,8 +407,13 @@
           "bytes": "e8bf76ffff",
           "text": "call    sub_13512"
         }
-      ]
+      ],
+      "superseded": {
+        "date": "2026-12-08",
+        "old_summary": "我方道具在 0x1BBDC 確認目標後：0x1BE15 寫 [0x51A83]=0、0x1BE20 呼叫 0x12D7B、0x1BE28 寫 [0x51A83]=1，0x1BE45 呼叫 0x20C6F，返回後 0x1BE4E 呼叫 0x13512。與敵方相同，第一張演出前經 0x1C4CC 的 0x11CAC(0) 重畫。",
+        "reason": "0x1BDB4 的 jnz loc_1BE32 讓 type 不是 0x17 的確認不經 0x1BE15..0x1BE28；見 fd2_player_target_focus_20261208.json 的 1be20-item-confirm-focus。"
+      }
     }
   ],
-  "remake_status": "Rust execute_native_ai_item_restore 原本直接拿 native_map_work／native_map_vga 當底圖。聚焦只更新視圖狀態，前一段演出在同一個 update 收尾時（例如 #335 敵方物理簡略鏈的血條），殘影會帶進第一張演出；修正為建畫格前呼叫 compose_native_map_frame()，與 execute_native_ai_abbreviated_command 相同。我方道具不改：目標選擇期間 draw_native_map_frame 每次 Draw 都重新合成，確認時的底圖是目前戰場，不會是前一段演出的殘影。0x1BE15..0x1BE28 對 [0x51A83] 與 0x12D7B 的處理是否讓 0x11CAC(0) 的畫面不含範圍標示，本檔沒有查證（未知）。Go 凍結，不改。"
+  "remake_status": "Rust execute_native_ai_item_restore 原本直接拿 native_map_work／native_map_vga 當底圖。聚焦只更新視圖狀態，前一段演出在同一個 update 收尾時（例如 #335 敵方物理簡略鏈的血條），殘影會帶進第一張演出；修正為建畫格前呼叫 compose_native_map_frame()，與 execute_native_ai_abbreviated_command 相同。我方道具不改：目標選擇期間 draw_native_map_frame 每次 Draw 都重新合成，確認時的底圖是目前戰場，不會是前一段演出的殘影。非傳送道具確認不經 0x1BE15..0x1BE28；範圍欄位在第一個選擇器返回後就重設，0x11CAC(0) 的畫面不含範圍標示（fd2_player_target_focus_20261208.json）。Go 凍結，不改。"
 }

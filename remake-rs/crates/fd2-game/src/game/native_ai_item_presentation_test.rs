@@ -213,11 +213,11 @@ fn test_player_damage_items_use_original_indexed_tails() {
     }
 }
 
-/// 0x1BE15..0x1BE28：我方道具確認後先聚焦使用者，0x1BE45 才進 0x20C6F；type 24 的第一個演出呼叫 0x1C4CC
-/// 從目前戰場重畫底圖。演出底圖要等於「游標放在使用者 (0,0)、range mode 1」時合成的地圖。
-/// 測具的游標原本在目標 (1,0)；不聚焦時底圖停在測具合成的那一張，游標框與 HUD 都在目標上。
+/// 0x1BDB4：type 不是 0x17 的我方道具確認直接 0x1BE45 進 0x20C6F，不聚焦使用者，游標留在目標上；type 24
+/// 的第一個演出呼叫 0x1C4CC 在 0x1C517 以 0x11CAC(0) 評估 anchor，並從目前戰場重畫底圖。演出底圖要等於
+/// 「游標在目標 (1,0)、範圍欄位重設、range mode 1、評估 anchor」後合成的地圖。
 #[test]
-fn player_damage_item_focuses_user_before_presentation() {
+fn player_damage_item_keeps_cursor_on_target_before_presentation() {
     let item_id = 79;
     let setup = |g: &mut Game| {
         let actor = &mut g.st.as_mut().unwrap().units[0];
@@ -229,23 +229,31 @@ fn player_damage_item_focuses_user_before_presentation() {
     };
     let Some(mut reference) = item_fixture(battle::OWN) else { return };
     setup(&mut reference);
-    let st = reference.st.as_mut().unwrap();
-    st.materialize_native_map_view_state(battle::NativeMapViewState::default()).unwrap();
+    let view = reference.st.as_ref().unwrap().native_map_view_state;
+    assert_eq!((view.cursor_x, view.cursor_y), (1, 0), "測具游標在目標上");
     reference.sync_native_map_view();
+    assert!(reference.st.as_mut().unwrap().materialize_native_map_range_mode(1));
+    reference.redraw_native_map_hud();
     reference.compose_native_map_frame().unwrap();
 
     let Some(mut g) = item_fixture(battle::OWN) else { return };
     setup(&mut g);
     assert!(g.begin_native_target_item(0, item_id).unwrap(), "targeting");
+    g.sync_native_map_view();
     assert!(g.apply_native_target_item(1).unwrap(), "applied");
     let st = g.st.as_ref().unwrap();
     let view = st.native_map_view_state;
-    assert_eq!(((view.cursor_x, view.cursor_y), (g.cur_x, g.cur_y)), ((0, 0), (0, 0)), "0x1BE20 focus");
+    assert_eq!(
+        ((view.cursor_x, view.cursor_y), (g.cur_x, g.cur_y)),
+        ((1, 0), (1, 0)),
+        "0x1BDB4：非傳送確認不聚焦使用者"
+    );
     assert_eq!(st.native_map_range_mode, 1);
+    assert_eq!(st.native_tile_blit_modes, reference.st.as_ref().unwrap().native_tile_blit_modes, "範圍欄位已重設");
     assert_eq!(st.native_map_hud_state, reference.st.as_ref().unwrap().native_map_hud_state);
     let job = g.native_ai_item_presentation.as_ref().expect("我方傷害物品演出要建立");
-    assert!(job.baseline_vga == reference.native_map_vga, "演出底圖不是聚焦使用者後的戰場");
-    assert!(job.baseline_work == reference.native_map_work, "演出 work 底圖不是聚焦使用者後的戰場");
+    assert!(job.baseline_vga == reference.native_map_vga, "演出底圖不是游標在目標上的戰場");
+    assert!(job.baseline_work == reference.native_map_work, "演出 work 底圖不是游標在目標上的戰場");
 }
 
 /// Go：`native_ai_item_presentation_test.go:228`，`testPlayerDamageItemUsesOriginalIndexedTail`

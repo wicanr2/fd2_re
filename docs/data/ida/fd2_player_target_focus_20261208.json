@@ -3,7 +3,7 @@
   "kind": "fd2-player-target-focus",
   "date": "2026-12-08",
   "issue": "https://github.com/wicanr2/fd2_re/issues/41",
-  "state": "RE-CLOSED（取消聚焦、道具確認聚焦）；指令 23 與道具傳送的三次聚焦已證實但重製端未接；物理攻擊取消 0x18FA4 未接",
+  "state": "RE-CLOSED（取消聚焦；道具確認只有 type 0x17 聚焦）；指令 23 與道具傳送的三次聚焦已證實但重製端未接；物理攻擊取消 0x18FA4 Rust 已接",
   "input": {
     "file": "FD2.EXE",
     "size": 357074,
@@ -71,6 +71,16 @@
       ],
       "size": 26514,
       "sha256": "5c9a02aca1cf4aaa70d66657cdee15b9f11f866decb5188b7b1fe2c1b2ab9d2d"
+    },
+    {
+      "path": "work/issue41/listing3.txt",
+      "functions": [
+        "0x117e7",
+        "0x1e292",
+        "0x18890"
+      ],
+      "size": 77427,
+      "sha256": "8c31bed1492f5ae3606652b436ee7b1322dd87284b714c1b87df92649454160a"
     }
   ],
   "conclusions": [
@@ -552,8 +562,8 @@
     },
     {
       "id": "1be20-item-confirm-focus",
-      "level": "已證實",
-      "summary": "我方道具確認（edi 不是 -1）時，0x1BE01..0x1BE10 把可見游標存進 [0x51CF9]／[0x51CFD]，0x1BE15 寫 [0x51A83]=0、0x1BE20 0x12D7B(使用者)、0x1BE28 寫 [0x51A83]=1，之後 0x1BE45 才呼叫 0x20C6F。0x20C6F 的 type 5／13、20／24、21 第一個演出呼叫是 0x1C4CC，它在 0x1C517 再呼叫一次 0x11CAC(0)（fd2_item_presentation_redraw_20261207.json）。所以演出底圖的游標在使用者身上，範圍標示由 0x12CEA 開頭那次 [0x51A83]=0 的重畫清掉。",
+      "level": "已證實（指令）",
+      "summary": "0x1BD5C 收第一個選擇器的結果，0x1BD6C 寫 [0x51A83]=1。0x1BDAD 讀道具 row+0x0D，0x1BDB4 在 type 不是 0x17 時跳到 0x1BE32：確認（edi 不是 -1）直接 0x1BE45 進 0x20C6F，游標留在選定的目標上，不存游標也不聚焦。只有 type 0x17 在目的地選擇器（0x1BDF2，0x115B6 模式 6）確認後，才走 0x1BE01..0x1BE10 存游標到 [0x51CF9]／[0x51CFD]、0x1BE15 [0x51A83]=0、0x1BE20 0x12D7B(使用者)、0x1BE28 寫回 1。type 5／13、20／24、21 的第一個演出呼叫 0x1C4CC 在 0x1C517 呼叫 0x11CAC(0)（fd2_item_presentation_redraw_20261207.json），這時可見游標在目標上；範圍欄位已在第一個選擇器返回後重設，所以底圖沒有範圍標示。",
       "instructions": [
         {
           "address": "0x1bd54",
@@ -739,8 +749,74 @@
           "address": "0x19060",
           "bytes": "74f3",
           "text": "jz      short loc_19055"
+        },
+        {
+          "address": "0x1bdad",
+          "bytes": "0fb6460d",
+          "text": "movzx   eax, byte ptr [esi+0Dh]"
+        },
+        {
+          "address": "0x1bdb1",
+          "bytes": "83f817",
+          "text": "cmp     eax, 17h"
+        },
+        {
+          "address": "0x1bdb4",
+          "bytes": "0f8578000000",
+          "text": "jnz     loc_1BE32"
+        },
+        {
+          "address": "0x1bde3",
+          "bytes": "83ffff",
+          "text": "cmp     edi, 0FFFFFFFFh"
+        },
+        {
+          "address": "0x1bde6",
+          "bytes": "7414",
+          "text": "jz      short loc_1BDFC"
+        },
+        {
+          "address": "0x1bde8",
+          "bytes": "6a00",
+          "text": "push    0"
+        },
+        {
+          "address": "0x1bdea",
+          "bytes": "0fb6442404",
+          "text": "movzx   eax, [esp+7Ch+var_78]"
+        },
+        {
+          "address": "0x1bdef",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x1bdf0",
+          "bytes": "6a06",
+          "text": "push    6"
+        },
+        {
+          "address": "0x1bdf2",
+          "bytes": "e8bf57ffff",
+          "text": "call    sub_115B6"
+        },
+        {
+          "address": "0x1bdf7",
+          "bytes": "83c40c",
+          "text": "add     esp, 0Ch"
+        },
+        {
+          "address": "0x1bdfa",
+          "bytes": "89c7",
+          "text": "mov     edi, eax"
         }
-      ]
+      ],
+      "superseded": {
+        "date": "2026-12-08",
+        "commit": "6c0efb35",
+        "old_summary": "我方道具確認（edi 不是 -1）時，0x1BE01..0x1BE10 把可見游標存進 [0x51CF9]／[0x51CFD]，0x1BE15 寫 [0x51A83]=0、0x1BE20 0x12D7B(使用者)、0x1BE28 寫 [0x51A83]=1，之後 0x1BE45 才呼叫 0x20C6F。0x20C6F 的 type 5／13、20／24、21 第一個演出呼叫是 0x1C4CC，它在 0x1C517 再呼叫一次 0x11CAC(0)（fd2_item_presentation_redraw_20261207.json）。所以演出底圖的游標在使用者身上，範圍標示由 0x12CEA 開頭那次 [0x51A83]=0 的重畫清掉。",
+        "reason": "舊摘要把 0x1BE01..0x1BE28 當成所有道具確認都會走。0x1BDAD 讀道具 row+0x0D，0x1BDB4 的 jnz loc_1BE32 讓 type 不是 0x17 的確認直接到 0x1BE32／0x1BE45，不經這段。"
+      }
     },
     {
       "id": "relocation-focus-sequence",
@@ -1116,8 +1192,8 @@
     },
     {
       "id": "18fa4-attack-cancel-return",
-      "level": "已證實（指令）；當時的 [0x51A83] 平常是 1 屬強推論；重製端未接",
-      "summary": "物理攻擊選目標：0x18F2F..0x18F3D 把當下游標 [0x53AB1]／[0x53AB5] 存進區域變數，0x18F76 呼叫 0x115B6(0, …)。回 -1 時 0x18FA4 呼叫 0x12CEA(存下的游標)，再回傳 0 回到指令環。0x18D8C 本身不寫 [0x51A83]，逐格要不要等待取決於進來前的值。fd2_51a83_xrefs.txt 的直接寫入端裡，玩家路徑（0x1BBDC、0x1CFF0、0x18890、0x165AC）都成對寫回 1，敵方回合結束 0x17159 與開局 0x1060C 也寫 1，所以平常是 1、每格等一個 tick（強推論）。0x135F2、0x1D817、0x1D832、0x1D8D7 與 0x22F37..0x24336 的多個事件處理器只寫 0，它們能否在玩家階段執行而留下 0，沒有查。Rust return_player_attack_target_to_ring 只重設範圍欄位並重開指令環，游標留在原處。 0x16F55（呼叫端 0x118C1）是空游標系統面板，0x170B0 寫 0、0x17159 寫 1 夾著敵方回合 0x1A30B，不是單位指令環。",
+      "level": "已證實（指令）；當時的 [0x51A83] 平常是 1 屬強推論；Rust 已接",
+      "summary": "物理攻擊選目標：0x18F2F..0x18F3D 把當下游標 [0x53AB1]／[0x53AB5] 存進區域變數，0x18F76 呼叫 0x115B6(0, …)。回 -1 時 0x18FA4 呼叫 0x12CEA(存下的游標)，再回傳 0 回到指令環。0x18D8C 本身不寫 [0x51A83]，逐格要不要等待取決於進來前的值。fd2_51a83_xrefs.txt 的直接寫入端裡，玩家路徑（0x1BBDC、0x1CFF0、0x18890、0x165AC）都成對寫回 1，敵方回合結束 0x17159 與開局 0x1060C 也寫 1，所以平常是 1、每格等一個 tick（強推論）。0x135F2、0x1D817、0x1D832、0x1D8D7 與 0x22F37..0x24336 的多個事件處理器只寫 0，它們能否在玩家階段執行而留下 0，沒有查。Rust 由 native_attack_cancel_return 接上，見 56「2026-12-08 物理攻擊選目標取消的游標回位」。 0x16F55（呼叫端 0x118C1）是空游標系統面板，0x170B0 寫 0、0x17159 寫 1 夾著敵方回合 0x1A30B，不是單位指令環。 呼叫端 0x18890 在 0x18A82／0x18B33 呼叫 0x18D8C，回傳 0 時 0x18A8E／0x18B3D 跳回去再呼叫一次，指令環在 0x18D8C 裡重開；所以環要等游標走回之後才開，原點是走回後的可見游標。0x12CEA 的等待在每一步之後，包括最後一步。",
       "instructions": [
         {
           "address": "0x18f2f",
@@ -1298,14 +1374,120 @@
           "address": "0x18fae",
           "bytes": "e9ee000000",
           "text": "jmp     loc_190A1"
+        },
+        {
+          "address": "0x18a7a",
+          "bytes": "6a01",
+          "text": "push    1"
+        },
+        {
+          "address": "0x18a7c",
+          "bytes": "8d442404",
+          "text": "lea     eax, [esp+40h+var_3C]"
+        },
+        {
+          "address": "0x18a80",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x18a81",
+          "bytes": "55",
+          "text": "push    ebp"
+        },
+        {
+          "address": "0x18a82",
+          "bytes": "e805030000",
+          "text": "call    sub_18D8C"
+        },
+        {
+          "address": "0x18a87",
+          "bytes": "89c3",
+          "text": "mov     ebx, eax"
+        },
+        {
+          "address": "0x18a89",
+          "bytes": "83c40c",
+          "text": "add     esp, 0Ch"
+        },
+        {
+          "address": "0x18a8c",
+          "bytes": "85c0",
+          "text": "test    eax, eax"
+        },
+        {
+          "address": "0x18a8e",
+          "bytes": "74ea",
+          "text": "jz      short loc_18A7A"
+        },
+        {
+          "address": "0x18a90",
+          "bytes": "83f8ff",
+          "text": "cmp     eax, 0FFFFFFFFh"
+        },
+        {
+          "address": "0x18a93",
+          "bytes": "756c",
+          "text": "jnz     short loc_18B01"
+        },
+        {
+          "address": "0x18b2b",
+          "bytes": "6a00",
+          "text": "push    0"
+        },
+        {
+          "address": "0x18b2d",
+          "bytes": "8d442404",
+          "text": "lea     eax, [esp+40h+var_3C]"
+        },
+        {
+          "address": "0x18b31",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x18b32",
+          "bytes": "55",
+          "text": "push    ebp"
+        },
+        {
+          "address": "0x18b33",
+          "bytes": "e854020000",
+          "text": "call    sub_18D8C"
+        },
+        {
+          "address": "0x18b38",
+          "bytes": "83c40c",
+          "text": "add     esp, 0Ch"
+        },
+        {
+          "address": "0x18b3b",
+          "bytes": "85c0",
+          "text": "test    eax, eax"
+        },
+        {
+          "address": "0x18b3d",
+          "bytes": "74ec",
+          "text": "jz      short loc_18B2B"
+        },
+        {
+          "address": "0x18b3f",
+          "bytes": "83f8ff",
+          "text": "cmp     eax, 0FFFFFFFFh"
+        },
+        {
+          "address": "0x18b42",
+          "bytes": "7517",
+          "text": "jnz     short loc_18B5B"
         }
       ]
     }
   ],
   "remake_status": {
     "rust": [
-      "取消聚焦與道具確認聚焦：見 56「2026-12-08 選目標結束時聚焦回施法者」。",
-      "指令 23 與道具傳送（type 23）：apply_native_relocation_destination 在目的地確認時游標仍在目的地，消失與出現兩段演出都用同一個視圖，沒有 0x1D270／0x1BE20、0x2219D、0x2221B 三次聚焦，也沒有 0x1CA89。0x1D3FF 的重繪在 Rust 發生在指令 23 第一段確認，原版在目的地確認與施法者聚焦之後。未接。"
+      "取消聚焦：見 56「2026-12-08 選目標結束時聚焦回施法者」。我方道具非傳送路線確認時不聚焦，只在 type 5／13、20／24、21 依目標上的游標評估 anchor。",
+      "指令 23 與道具傳送（type 23）：apply_native_relocation_destination 在目的地確認時游標仍在目的地，消失與出現兩段演出都用同一個視圖，沒有 0x1D270／0x1BE20、0x2219D、0x2221B 三次聚焦，也沒有 0x1CA89。0x1D3FF 的重繪在 Rust 發生在指令 23 第一段確認，原版在目的地確認與施法者聚焦之後。未接。",
+      "物理攻擊取消 0x18FA4：begin_player_attack_targeting 存游標，return_player_attack_target_to_ring 建 native_attack_cancel_return，逐格走回並依 range mode 每步等一個 BIOS tick，走完才開環。"
     ],
     "go": "凍結，不改。"
   }
