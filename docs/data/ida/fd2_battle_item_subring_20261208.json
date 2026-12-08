@@ -88,6 +88,15 @@
       ],
       "size": 63514,
       "sha256": "af5640eca593becf302990543c3b28c546d22c9a061c8b11683e4abeb7d4065a"
+    },
+    {
+      "path": "work/issue41/callsites340.json",
+      "functions": [
+        "0x115b6",
+        "0x12d7b"
+      ],
+      "size": 63684,
+      "sha256": "fe8d4996fe9ba330a26a8f01287825807e820c6c0fd0a9db41b3d55bb2c81cc6"
     }
   ],
   "conclusions": [
@@ -1877,8 +1886,8 @@
     },
     {
       "id": "115b6-first-candidate-focus",
-      "level": "已證實（指令）；Rust 各選目標都沒有接，另列",
-      "summary": "0x115B6(模式, 數量, buf) 在模式不是 6 且數量非 0 時，0x115F6..0x1161C 取 buf[0] 的單位，+7（FIGANI 選擇值，Rust battle_fig）不是 0x79 就 0x12D7B 聚焦過去；0x12D7B 只把該單位座標交給 0x12CEA，所以聚焦照當下 [0x51A83] 逐格等待。0x1176B..0x11788 的 Z（0x2C）與數字鍵 5（0x4C）在候選間輪替，走到尾端回 0，同樣經 +7 檢查後聚焦。buf 由 0x14818 依記錄順序填入（0x14940..0x149EB：跳過 +5 bit0、欄位 0xFF，+6 依代碼比對），所以第一個候選是範圍內記錄索引最小的單位。帶數量的呼叫端：物理攻擊 0x18F76、指令第一段 0x1D1DA 與 0x1D2E3、道具使用 0x1BD54、交付 0x1BEDB；0x1D3AC 傳 0、0x1D238 與 0x1BDF2 是模式 6，都不聚焦。Rust 的物理攻擊、指令與道具選目標都從行動者格開始，沒有這段聚焦與輪替；交付選對象沿用同一慣例。",
+      "level": "已證實（指令）；Rust 已接（#340）",
+      "summary": "0x115B6(模式, 數量, buf) 在模式不是 6 且數量非 0 時，0x115F6..0x1161C 取 buf[0] 的單位，+7（FIGANI 選擇值，Rust battle_fig）不是 0x79 就 0x12D7B 聚焦過去；0x12D7B 只把該單位座標交給 0x12CEA，所以聚焦照當下 [0x51A83] 逐格等待。0x1176B..0x11788 的 Z（0x2C）與數字鍵 5（0x4C）在候選間輪替，走到尾端回 0，同樣經 +7 檢查後聚焦。buf 由 0x14818 依記錄順序填入（0x14940..0x149EB：跳過 +5 bit0、欄位 0xFF，+6 依代碼比對），所以第一個候選是範圍內記錄索引最小的單位。帶數量的呼叫端：物理攻擊 0x18F76、指令第一段 0x1D1DA 與 0x1D2E3、道具使用 0x1BD54、交付 0x1BEDB；0x1D3AC 傳 0、0x1D238 與 0x1BDF2 是模式 6，都不聚焦。Rust 見 56「2026-12-08 選目標開頭聚焦第一個候選」。",
       "instructions": [
         {
           "address": "0x115c7",
@@ -2531,12 +2540,764 @@
           "text": "call    sub_115B6"
         }
       ]
+    },
+    {
+      "id": "115b6-caller-arguments",
+      "level": "已證實（指令）",
+      "summary": "IDA 直接呼叫點列出 0x115B6 九個呼叫點（callsites340.json）。帶數量的五個都先呼叫 0x14818(游標x, 游標y, buf, 距離, 內圈, 代碼)，再以同一個代碼當模式呼叫 0x115B6(代碼, 回傳數量, buf)：物理攻擊 0x18F6A／0x18F76 代碼 0，距離與內圈是武器列 +0x0C／+0x0B；道具使用 0x1BD43／0x1BD54 代碼是道具列 +0x15，距離 +0x10，內圈是 type==0x17，前面 0x1BD14 寫 [0x51A83]=道具列 +0x12 加 2；交付 0x1BECF／0x1BEDB 代碼 3、距離 1、內圈 1；指令 23 第一段 0x1D1C9／0x1D1DA 代碼是記錄 +6、距離 +3、內圈 1；其他指令 0x1D2BF／0x1D2E3 代碼 +6、距離 +3、內圈 0。0x1D18D／0x1D287 在記錄 +3 為 0 時跳 0x1D366，0x1D3AC 以 0x115B6(4 或 5, 0, buf) 呼叫，數量 0。0x1BDF2 與 0x1D238 是模式 6（目的地），0x18981 是 0x115B6(4, 0, 0)（選單位後的等鍵迴圈）。物理攻擊與交付在 0x14818 之前沒有寫 [0x51A83]，聚焦時沿用當下的值。",
+      "instructions": [
+        {
+          "address": "0x18f2f",
+          "bytes": "a1b13a0500",
+          "text": "mov     eax, dword_53AB1"
+        },
+        {
+          "address": "0x18f34",
+          "bytes": "89442478",
+          "text": "mov     [esp+94h+var_1C], eax"
+        },
+        {
+          "address": "0x18f38",
+          "bytes": "a1b53a0500",
+          "text": "mov     eax, dword_53AB5"
+        },
+        {
+          "address": "0x18f3d",
+          "bytes": "89442474",
+          "text": "mov     [esp+94h+var_20], eax"
+        },
+        {
+          "address": "0x18f41",
+          "bytes": "6a64",
+          "text": "push    64h ; 'd'"
+        },
+        {
+          "address": "0x18f43",
+          "bytes": "e8cedd0100",
+          "text": "call    malloc"
+        },
+        {
+          "address": "0x18f48",
+          "bytes": "89c6",
+          "text": "mov     esi, eax"
+        },
+        {
+          "address": "0x18f4a",
+          "bytes": "83c404",
+          "text": "add     esp, 4"
+        },
+        {
+          "address": "0x18f4d",
+          "bytes": "6a00",
+          "text": "push    0"
+        },
+        {
+          "address": "0x18f4f",
+          "bytes": "ffb42484000000",
+          "text": "push    [esp+98h+var_14]"
+        },
+        {
+          "address": "0x18f56",
+          "bytes": "ffb42484000000",
+          "text": "push    [esp+9Ch+var_18]"
+        },
+        {
+          "address": "0x18f5d",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x18f5e",
+          "bytes": "ff35b53a0500",
+          "text": "push    dword_53AB5"
+        },
+        {
+          "address": "0x18f64",
+          "bytes": "ff35b13a0500",
+          "text": "push    dword_53AB1"
+        },
+        {
+          "address": "0x18f6a",
+          "bytes": "e8a9b8ffff",
+          "text": "call    sub_14818"
+        },
+        {
+          "address": "0x18f6f",
+          "bytes": "83c418",
+          "text": "add     esp, 18h"
+        },
+        {
+          "address": "0x18f72",
+          "bytes": "56",
+          "text": "push    esi"
+        },
+        {
+          "address": "0x18f73",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x18f74",
+          "bytes": "6a00",
+          "text": "push    0"
+        },
+        {
+          "address": "0x18f76",
+          "bytes": "e83b86ffff",
+          "text": "call    sub_115B6"
+        },
+        {
+          "address": "0x1bd0b",
+          "bytes": "89c6",
+          "text": "mov     esi, eax"
+        },
+        {
+          "address": "0x1bd0d",
+          "bytes": "0fb67812",
+          "text": "movzx   edi, byte ptr [eax+12h]"
+        },
+        {
+          "address": "0x1bd11",
+          "bytes": "83c702",
+          "text": "add     edi, 2"
+        },
+        {
+          "address": "0x1bd14",
+          "bytes": "893d831a0500",
+          "text": "mov     dword_51A83, edi"
+        },
+        {
+          "address": "0x1bd1a",
+          "bytes": "0fb6400d",
+          "text": "movzx   eax, byte ptr [eax+0Dh]"
+        },
+        {
+          "address": "0x1bd1e",
+          "bytes": "83f817",
+          "text": "cmp     eax, 17h"
+        },
+        {
+          "address": "0x1bd21",
+          "bytes": "0f94c2",
+          "text": "setz    dl"
+        },
+        {
+          "address": "0x1bd24",
+          "bytes": "0fb64615",
+          "text": "movzx   eax, byte ptr [esi+15h]"
+        },
+        {
+          "address": "0x1bd28",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x1bd29",
+          "bytes": "0fb6c2",
+          "text": "movzx   eax, dl"
+        },
+        {
+          "address": "0x1bd2c",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x1bd2d",
+          "bytes": "0fb64610",
+          "text": "movzx   eax, byte ptr [esi+10h]"
+        },
+        {
+          "address": "0x1bd31",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x1bd32",
+          "bytes": "8d44240c",
+          "text": "lea     eax, [esp+84h+var_78]"
+        },
+        {
+          "address": "0x1bd36",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x1bd37",
+          "bytes": "ff35b53a0500",
+          "text": "push    dword_53AB5"
+        },
+        {
+          "address": "0x1bd3d",
+          "bytes": "ff35b13a0500",
+          "text": "push    dword_53AB1"
+        },
+        {
+          "address": "0x1bd43",
+          "bytes": "e8d08affff",
+          "text": "call    sub_14818"
+        },
+        {
+          "address": "0x1bd48",
+          "bytes": "83c418",
+          "text": "add     esp, 18h"
+        },
+        {
+          "address": "0x1bd4b",
+          "bytes": "89e7",
+          "text": "mov     edi, esp"
+        },
+        {
+          "address": "0x1bd4d",
+          "bytes": "57",
+          "text": "push    edi"
+        },
+        {
+          "address": "0x1bd4e",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x1bd4f",
+          "bytes": "0fb64615",
+          "text": "movzx   eax, byte ptr [esi+15h]"
+        },
+        {
+          "address": "0x1bd53",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x1bd54",
+          "bytes": "e85d58ffff",
+          "text": "call    sub_115B6"
+        },
+        {
+          "address": "0x1beb0",
+          "bytes": "6a64",
+          "text": "push    64h ; 'd'"
+        },
+        {
+          "address": "0x1beb2",
+          "bytes": "e85fae0100",
+          "text": "call    malloc"
+        },
+        {
+          "address": "0x1beb7",
+          "bytes": "89c7",
+          "text": "mov     edi, eax"
+        },
+        {
+          "address": "0x1beb9",
+          "bytes": "83c404",
+          "text": "add     esp, 4"
+        },
+        {
+          "address": "0x1bebc",
+          "bytes": "6a03",
+          "text": "push    3"
+        },
+        {
+          "address": "0x1bebe",
+          "bytes": "6a01",
+          "text": "push    1"
+        },
+        {
+          "address": "0x1bec0",
+          "bytes": "6a01",
+          "text": "push    1"
+        },
+        {
+          "address": "0x1bec2",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x1bec3",
+          "bytes": "ff35b53a0500",
+          "text": "push    dword_53AB5"
+        },
+        {
+          "address": "0x1bec9",
+          "bytes": "ff35b13a0500",
+          "text": "push    dword_53AB1"
+        },
+        {
+          "address": "0x1becf",
+          "bytes": "e84489ffff",
+          "text": "call    sub_14818"
+        },
+        {
+          "address": "0x1bed4",
+          "bytes": "83c418",
+          "text": "add     esp, 18h"
+        },
+        {
+          "address": "0x1bed7",
+          "bytes": "57",
+          "text": "push    edi"
+        },
+        {
+          "address": "0x1bed8",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x1bed9",
+          "bytes": "6a03",
+          "text": "push    3"
+        },
+        {
+          "address": "0x1bedb",
+          "bytes": "e8d656ffff",
+          "text": "call    sub_115B6"
+        },
+        {
+          "address": "0x1d17f",
+          "bytes": "89c5",
+          "text": "mov     ebp, eax"
+        },
+        {
+          "address": "0x1d181",
+          "bytes": "0fb64004",
+          "text": "movzx   eax, byte ptr [eax+4]"
+        },
+        {
+          "address": "0x1d185",
+          "bytes": "83c002",
+          "text": "add     eax, 2"
+        },
+        {
+          "address": "0x1d188",
+          "bytes": "a3831a0500",
+          "text": "mov     dword_51A83, eax"
+        },
+        {
+          "address": "0x1d18d",
+          "bytes": "0fb64603",
+          "text": "movzx   eax, byte ptr [esi+3]"
+        },
+        {
+          "address": "0x1d191",
+          "bytes": "85c0",
+          "text": "test    eax, eax"
+        },
+        {
+          "address": "0x1d193",
+          "bytes": "0f84ee000000",
+          "text": "jz      loc_1D287"
+        },
+        {
+          "address": "0x1d199",
+          "bytes": "8b1d573c0500",
+          "text": "mov     ebx, dword_53C57"
+        },
+        {
+          "address": "0x1d19f",
+          "bytes": "0fb69c1cc8000000",
+          "text": "movzx   ebx, [esp+ebx+0E8h+var_20]"
+        },
+        {
+          "address": "0x1d1a7",
+          "bytes": "83fb17",
+          "text": "cmp     ebx, 17h"
+        },
+        {
+          "address": "0x1d1aa",
+          "bytes": "0f85d7000000",
+          "text": "jnz     loc_1D287"
+        },
+        {
+          "address": "0x1d1b0",
+          "bytes": "0fb65e06",
+          "text": "movzx   ebx, byte ptr [esi+6]"
+        },
+        {
+          "address": "0x1d1b4",
+          "bytes": "53",
+          "text": "push    ebx"
+        },
+        {
+          "address": "0x1d1b5",
+          "bytes": "6a01",
+          "text": "push    1"
+        },
+        {
+          "address": "0x1d1b7",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x1d1b8",
+          "bytes": "8d44240c",
+          "text": "lea     eax, [esp+0F4h+var_E8]"
+        },
+        {
+          "address": "0x1d1bc",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x1d1bd",
+          "bytes": "ff35b53a0500",
+          "text": "push    dword_53AB5"
+        },
+        {
+          "address": "0x1d1c3",
+          "bytes": "ff35b13a0500",
+          "text": "push    dword_53AB1"
+        },
+        {
+          "address": "0x1d1c9",
+          "bytes": "e84a76ffff",
+          "text": "call    sub_14818"
+        },
+        {
+          "address": "0x1d1ce",
+          "bytes": "83c418",
+          "text": "add     esp, 18h"
+        },
+        {
+          "address": "0x1d1d1",
+          "bytes": "89e3",
+          "text": "mov     ebx, esp"
+        },
+        {
+          "address": "0x1d1d3",
+          "bytes": "53",
+          "text": "push    ebx"
+        },
+        {
+          "address": "0x1d1d4",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x1d1d5",
+          "bytes": "0fb64606",
+          "text": "movzx   eax, byte ptr [esi+6]"
+        },
+        {
+          "address": "0x1d1d9",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x1d1da",
+          "bytes": "e8d743ffff",
+          "text": "call    sub_115B6"
+        },
+        {
+          "address": "0x1d287",
+          "bytes": "85c0",
+          "text": "test    eax, eax"
+        },
+        {
+          "address": "0x1d289",
+          "bytes": "0f84d7000000",
+          "text": "jz      loc_1D366"
+        },
+        {
+          "address": "0x1d28f",
+          "bytes": "8b1d573c0500",
+          "text": "mov     ebx, dword_53C57"
+        },
+        {
+          "address": "0x1d295",
+          "bytes": "0fb69c1cc8000000",
+          "text": "movzx   ebx, [esp+ebx+0E8h+var_20]"
+        },
+        {
+          "address": "0x1d29d",
+          "bytes": "83fb17",
+          "text": "cmp     ebx, 17h"
+        },
+        {
+          "address": "0x1d2a0",
+          "bytes": "0f84c0000000",
+          "text": "jz      loc_1D366"
+        },
+        {
+          "address": "0x1d2a6",
+          "bytes": "0fb65d06",
+          "text": "movzx   ebx, byte ptr [ebp+6]"
+        },
+        {
+          "address": "0x1d2aa",
+          "bytes": "53",
+          "text": "push    ebx"
+        },
+        {
+          "address": "0x1d2ab",
+          "bytes": "6a00",
+          "text": "push    0"
+        },
+        {
+          "address": "0x1d2ad",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x1d2ae",
+          "bytes": "8d44240c",
+          "text": "lea     eax, [esp+0F4h+var_E8]"
+        },
+        {
+          "address": "0x1d2b2",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x1d2b3",
+          "bytes": "ff35b53a0500",
+          "text": "push    dword_53AB5"
+        },
+        {
+          "address": "0x1d2b9",
+          "bytes": "ff35b13a0500",
+          "text": "push    dword_53AB1"
+        },
+        {
+          "address": "0x1d2bf",
+          "bytes": "e85475ffff",
+          "text": "call    sub_14818"
+        },
+        {
+          "address": "0x1d2c4",
+          "bytes": "83c418",
+          "text": "add     esp, 18h"
+        },
+        {
+          "address": "0x1d2c7",
+          "bytes": "8b35b13a0500",
+          "text": "mov     esi, dword_53AB1"
+        },
+        {
+          "address": "0x1d2cd",
+          "bytes": "8b1db53a0500",
+          "text": "mov     ebx, dword_53AB5"
+        },
+        {
+          "address": "0x1d2d3",
+          "bytes": "899c24d4000000",
+          "text": "mov     [esp+0E8h+var_14], ebx"
+        },
+        {
+          "address": "0x1d2da",
+          "bytes": "89e3",
+          "text": "mov     ebx, esp"
+        },
+        {
+          "address": "0x1d2dc",
+          "bytes": "53",
+          "text": "push    ebx"
+        },
+        {
+          "address": "0x1d2dd",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x1d2de",
+          "bytes": "0fb64506",
+          "text": "movzx   eax, byte ptr [ebp+6]"
+        },
+        {
+          "address": "0x1d2e2",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x1d2e3",
+          "bytes": "e8ce42ffff",
+          "text": "call    sub_115B6"
+        },
+        {
+          "address": "0x1d366",
+          "bytes": "a1831a0500",
+          "text": "mov     eax, dword_51A83"
+        },
+        {
+          "address": "0x1d36b",
+          "bytes": "83e802",
+          "text": "sub     eax, 2"
+        },
+        {
+          "address": "0x1d36e",
+          "bytes": "c705831a050001000000",
+          "text": "mov     dword_51A83, 1"
+        },
+        {
+          "address": "0x1d378",
+          "bytes": "6a00",
+          "text": "push    0"
+        },
+        {
+          "address": "0x1d37a",
+          "bytes": "6a00",
+          "text": "push    0"
+        },
+        {
+          "address": "0x1d37c",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x1d37d",
+          "bytes": "8d44240c",
+          "text": "lea     eax, [esp+0F4h+var_E8]"
+        },
+        {
+          "address": "0x1d381",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x1d382",
+          "bytes": "ff35b53a0500",
+          "text": "push    dword_53AB5"
+        },
+        {
+          "address": "0x1d388",
+          "bytes": "ff35b13a0500",
+          "text": "push    dword_53AB1"
+        },
+        {
+          "address": "0x1d38e",
+          "bytes": "e88574ffff",
+          "text": "call    sub_14818"
+        },
+        {
+          "address": "0x1d393",
+          "bytes": "83c418",
+          "text": "add     esp, 18h"
+        },
+        {
+          "address": "0x1d396",
+          "bytes": "89c6",
+          "text": "mov     esi, eax"
+        },
+        {
+          "address": "0x1d398",
+          "bytes": "bf04000000",
+          "text": "mov     edi, 4"
+        },
+        {
+          "address": "0x1d39d",
+          "bytes": "85c0",
+          "text": "test    eax, eax"
+        },
+        {
+          "address": "0x1d39f",
+          "bytes": "7505",
+          "text": "jnz     short loc_1D3A6"
+        },
+        {
+          "address": "0x1d3a1",
+          "bytes": "bf05000000",
+          "text": "mov     edi, 5"
+        },
+        {
+          "address": "0x1d3a6",
+          "bytes": "89e0",
+          "text": "mov     eax, esp"
+        },
+        {
+          "address": "0x1d3a8",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x1d3a9",
+          "bytes": "6a00",
+          "text": "push    0"
+        },
+        {
+          "address": "0x1d3ab",
+          "bytes": "57",
+          "text": "push    edi"
+        },
+        {
+          "address": "0x1d3ac",
+          "bytes": "e80542ffff",
+          "text": "call    sub_115B6"
+        },
+        {
+          "address": "0x1bde8",
+          "bytes": "6a00",
+          "text": "push    0"
+        },
+        {
+          "address": "0x1bdea",
+          "bytes": "0fb6442404",
+          "text": "movzx   eax, [esp+7Ch+var_78]"
+        },
+        {
+          "address": "0x1bdef",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x1bdf0",
+          "bytes": "6a06",
+          "text": "push    6"
+        },
+        {
+          "address": "0x1bdf2",
+          "bytes": "e8bf57ffff",
+          "text": "call    sub_115B6"
+        },
+        {
+          "address": "0x1d22e",
+          "bytes": "6a00",
+          "text": "push    0"
+        },
+        {
+          "address": "0x1d230",
+          "bytes": "0fb6442404",
+          "text": "movzx   eax, [esp+0ECh+var_E8]"
+        },
+        {
+          "address": "0x1d235",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x1d236",
+          "bytes": "6a06",
+          "text": "push    6"
+        },
+        {
+          "address": "0x1d238",
+          "bytes": "e87943ffff",
+          "text": "call    sub_115B6"
+        },
+        {
+          "address": "0x1897b",
+          "bytes": "6a00",
+          "text": "push    0"
+        },
+        {
+          "address": "0x1897d",
+          "bytes": "6a00",
+          "text": "push    0"
+        },
+        {
+          "address": "0x1897f",
+          "bytes": "6a04",
+          "text": "push    4"
+        },
+        {
+          "address": "0x18981",
+          "bytes": "e8308cffff",
+          "text": "call    sub_115B6"
+        }
+      ]
     }
   ],
   "remake_status": {
     "rust": [
       "子環、四個分支與交付旗標：native_item_subring.rs（open_native_item_subring、native_item_subring_input、native_item_action_panel_input 與各交易），環表在 fdother::native_item_action_overlay_state，互換在 battle::exchange_native_inventory_items。見 56「2026-12-08 戰場道具子環」。",
-      "未接：0x115B6 開頭聚焦第一個候選與 Z 鍵輪替（115b6-first-candidate-focus），交付選對象與其他選目標一樣從行動者格開始。"
+      "選目標開頭聚焦第一個候選與 Z／數字鍵 5 輪替（#340）：native_target_candidate_focus.rs，候選由 battle::native_field_target_candidates 照 0x14940..0x149EB 從欄位取。接在物理攻擊、道具使用、交付與指令（記錄 +3 不是 0）四個入口。"
     ],
     "go": [
       "Go：凍結，不改。"

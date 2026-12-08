@@ -944,6 +944,10 @@ impl ParityReplay {
             Ok(true) => {}
             other => panic!("item_use目標選擇：{:?}", other.map_err(|e| e.message().to_string())),
         }
+        // #340：0x115B6 開頭先聚焦第一個候選；玩家要把游標移回自己才確認。
+        self.settle_cursor_walk(&format!("item_use(seq {})", action.seq));
+        let (x, y) = (unit_at(&self.d.g, actor).x, unit_at(&self.d.g, actor).y);
+        assert!(self.d.g.position_screenshot_cursor(x, y), "item_use(seq {})：游標移不回使用者", action.seq);
         match self.d.g.apply_native_target_item(actor) {
             Ok(true) => {}
             other => panic!("item_use回復交易：{:?}", other.map_err(|e| e.message().to_string())),
@@ -1519,6 +1523,8 @@ impl ParityReplay {
         if !self.d.close_ring(Box::new(|g: &mut Game| g.begin_player_attack_targeting())) {
             panic!("attack(seq {})：指令環沒有收合", action.seq);
         }
+        // #340：0x115B6 開頭先聚焦第一個候選，走完才收鍵；之後的方向鍵從聚焦後的格出發。
+        self.settle_cursor_walk(&format!("attack(seq {})", action.seq));
         if !self.d.g.position_screenshot_cursor(action.target[0], action.target[1]) {
             panic!("attack(seq {})：游標移不到目標 ({},{})", action.seq, action.target[0], action.target[1]);
         }
@@ -1650,6 +1656,20 @@ impl ParityReplay {
             panic!("rejected attack(seq {})：正常指令環待機未完成", action.seq);
         }
         self.keys_consumed_through = last;
+    }
+
+    /// R8 新增：把正在走的 0x12CEA 逐格聚焦跑完。
+    fn settle_cursor_walk(&mut self, what: &str) {
+        let mut i = 0;
+        while i < 600 && self.d.g.native_cursor_walk.is_some() {
+            if let Err(err) = parity_update_game(&mut self.d) {
+                panic!("Update：{err}");
+            }
+            i += 1;
+        }
+        if self.d.g.native_cursor_walk.is_some() {
+            panic!("{what}：選目標開頭的聚焦沒有走完");
+        }
     }
 
     /// Go `chapter_parity_replay_test.go:2693`：`checkpointAttackResult`。

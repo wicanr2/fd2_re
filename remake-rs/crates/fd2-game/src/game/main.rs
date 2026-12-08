@@ -576,6 +576,8 @@ pub struct Game {
     pub(crate) native_death_reward_ui: Option<NativeDeathRewardUIState>,
     pub(crate) native_death_reward_then: Option<Box<dyn FnOnce(&mut Game) + Send>>,
     pub(crate) native_item_targeting: bool,
+    /// 0x115B6 的候選清單與輪替索引（#340）；選擇器開頭有候選時才有值。
+    pub(crate) native_target_candidates: Option<NativeTargetCandidates>,
     /// 道具子環（0x1BBDC）開著時的環表；None 表示目前的環不是道具子環。
     pub(crate) native_item_subring: Option<fdother::ActionOverlayState>,
     /// 原版 [0x53C53]：這次選單位之後做過交付或交換（0x188B3 歸零、0x1BFA7 設 1）。
@@ -8486,6 +8488,10 @@ impl Game {
         if (self.cast_sp.is_some() || self.native_command0_targeting) && just(Key::Escape) {
             // native target selection: ESC 回 command grid
             self.cancel_native_command_target_selection();
+            return Ok(());
+        }
+        // 0x1176B..0x11788：選目標時 Z（0x2C）或數字鍵 5（0x4C）輪替候選。空游標的 Z 在下面另行處理。
+        if (just(Key::Z) || just(Key::Numpad5)) && self.cycle_native_target_candidate() {
             return Ok(());
         }
         // 游標移動:方向鍵 / WASD(按住持續移動,keyRepeat)/ 觸控

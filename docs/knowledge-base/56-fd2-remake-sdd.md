@@ -10901,3 +10901,38 @@ HD 事件幀沿用穩定世界的幾何：
 - `native_item_panel_ui_test` 的 `item_subring_tables_follow_0x1bbdc`、`item_subring_with_empty_inventory_reopens_command_ring`、`item_subring_escape_reopens_command_ring_at_first_available`、`item_give_moves_item_to_adjacent_ally_and_sets_handoff`、`item_give_to_full_ally_opens_exchange_and_swaps`、`item_handoff_escape_ends_action_without_undoing_move`、`item_equip_requires_class_compatibility`、`item_drop_returns_to_command_ring_after_last_item`，以及 fd2-rules 的兩項互換測試。改壞環表、交付旗標、相容判定、ESC 分派、丟棄交易時，對應測試各自失敗。
 - 30 章 Rust 重播不退步。沒有原版同狀態畫面對拍。
 - 裝備後 `0x184C0` 以選取 -1 重畫，`0x1B9DE` 下一圈是否補畫選取列沒有查；Rust 重畫時保留選取列，與商店裝備相同。
+
+## 2026-12-08 選目標開頭聚焦第一個候選
+
+原版（指令 `RE-CLOSED`；[證據](../data/ida/fd2_battle_item_subring_20261208.json) 的 `115b6-first-candidate-focus` 與 `115b6-caller-arguments`，#340）：
+
+- `0x115B6(模式, 數量, buf)` 進場時，模式不是 6 且數量不是 0，就取 `buf[0]` 的單位；它的 +7 不是 0x79 時，經 `0x12D7B` → `0x12CEA` 讓游標走到它。每一步是否等 tick 照當下的 `[0x51A83]`。
+- 等鍵迴圈裡，Z（0x2C）或數字鍵 5（0x4C）先把索引加 1，等於數量時回 0，再做同樣的 +7 檢查與聚焦。+7 是 0x79 時索引照樣前進，游標不動。
+- `buf` 是同一次 `0x14818` 依記錄順序填的候選：+5 bit0 為 0、所在格的欄位位元組不是 0xFF、+6 符合代碼。
+- 五個帶數量的呼叫端，傳給 `0x115B6` 的模式都等於傳給 `0x14818` 的代碼：
+
+| 呼叫點 | 選擇器 | 模式 |
+|---|---|---|
+| `0x18F76` | 物理攻擊 | 0 |
+| `0x1BD54` | 道具使用第一段 | 道具列 +0x15 |
+| `0x1BEDB` | 交付選對象 | 3 |
+| `0x1D1DA` | 指令 23 第一段 | 指令記錄 +6 |
+| `0x1D2E3` | 其他指令（記錄 +3 不是 0） | 指令記錄 +6 |
+
+- 不聚焦的呼叫端：記錄 +3 為 0 的指令（`0x1D3AC`，數量 0）、目的地選擇 `0x1BDF2` 與 `0x1D238`（模式 6）、選單位後的等鍵迴圈 `0x18981`（數量 0）。
+
+重製端（Rust）：
+
+- `battle::native_field_target_candidates` 照 `0x14940..0x149EB`，從剛寫好的欄位（`native_tile_blit_modes`）取候選。
+- `native_target_candidate_focus(擁有者, 代碼)` 建清單，再以 `NativeCursorWalk` 聚焦第一個候選；`cycle_native_target_candidate` 處理 Z 與數字鍵 5。清單記下由哪個選擇器建立，換到別的選擇器或目的地階段時 Z 不輪替。
+- 接在 `begin_player_attack_targeting`（欄位寫成才聚焦）、`begin_native_target_item`、`begin_native_item_give_targeting` 與 `begin_native_command_target_selection`（記錄 +3 不是 0）。
+- 沒有 +7 原始值（`has_battle_fig` 為假）的單位不聚焦，失敗即關閉。
+- 30 章重播測具在攻擊與道具使用的選擇器開頭先等聚焦走完，再把游標移到目標；道具使用要移回使用者自己。Go 凍結，不改。
+
+驗收（`RUNTIME-E1`）：
+
+- fd2-rules `native_field_target_candidates_follow_record_order_and_field`：記錄順序、+5 bit0、0xFF 格與代碼過濾。
+- `native_item_panel_ui_test` 的 `give_target_focuses_first_candidate_and_z_cycles`：交付聚焦 `buf[0]`、Z 前進與回 0、+7 為 0x79 時不動、換選擇器後不輪替。`command_target_focus_follows_record_byte3`：指令 23 聚焦第一個候選，目的地階段不輪替，記錄 +3 為 0 時不聚焦。
+- 改壞交付入口、+3 判斷、0x79 檢查、擁有者檢查或回 0 時，對應測試各自失敗。
+- 指令 23 的兩項既有測試改成先等聚焦走完：要在施法者格確認時把游標移回施法者；檢查第一段確認不重評 HUD 時，先把聚焦途中評估過的 HUD 重設。
+- 30 章 Rust 重播與基準相同。沒有原版同狀態畫面對拍。

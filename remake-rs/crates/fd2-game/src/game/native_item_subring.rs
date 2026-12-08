@@ -286,6 +286,8 @@ impl Game {
         };
         self.st.as_mut().unwrap().native_tile_blit_modes.copy_from_slice(&field);
         self.native_item_give_targeting = true;
+        // 0x1BEDB：0x115B6(3, 數量, buf) 開頭聚焦第一個候選。
+        self.native_target_candidate_focus(NativeTargetOwner::Give, 3);
         let item = self.st.as_ref().unwrap().units[actor].inventory.get(give.slot as usize).copied().unwrap_or(0);
         if let (message, true) = self.locale_message("battle.item.choose_target", &[localization::FormatArg::Int(item)])
         {

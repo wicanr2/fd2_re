@@ -101,6 +101,13 @@ impl Game {
         (self.native_command_open, self.native_command0_targeting) = (false, true);
         self.native_command_target_id = id;
         self.native_command30_saved_cursor = (id == 30).then_some(battle::Cell { x: self.cur_x, y: self.cur_y });
+        // 0x1D1DA／0x1D2E3：記錄 +3 不是 0 時 0x115B6(+6, 數量, buf) 開頭聚焦第一個候選；+3 為 0 走 0x1D3AC，
+        // 數量傳 0，不聚焦。
+        if record.selection_mode != 0 {
+            self.native_target_candidate_focus(NativeTargetOwner::Command, record.target_code);
+        } else {
+            self.native_target_candidates = None;
+        }
         Ok(())
     }
 

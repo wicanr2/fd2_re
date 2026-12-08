@@ -488,6 +488,8 @@ impl Game {
         self.native_item_effect_rows = rows;
         (self.cur_x, self.cur_y) = (origin.x, origin.y);
         self.reach = Default::default();
+        // 0x1BD54：0x115B6(道具 +0x15, 數量, buf) 開頭聚焦第一個候選。
+        self.native_target_candidate_focus(NativeTargetOwner::Item, plan.target_code);
         Ok(true)
     }
 

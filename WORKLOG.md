@@ -6583,3 +6583,8 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 - #338 開單時寫「`0x1BFFE` 語意未查」，實際上 `13-battle-menu-system.md` 與商店路線早已閉合為裝備；本輪以指令重新確認。
 - Rust：新增 `native_item_subring.rs`；道具面板多用途欄，面板 ESC 改回子環。交付選對象沒有 `0x115B6` 開頭的第一候選聚焦與 Z 鍵輪替，這是 Rust 所有選目標共同的既有缺口。Go 凍結，不改。
 - 測試：8 項子環測試與 2 項互換測試；改壞環表、交付旗標、相容判定、ESC 分派、丟棄交易時，對應測試各自失敗。
+
+## 2026-12-08 選目標開頭聚焦第一個候選（#340）
+
+- 原版：`0x115B6` 進場時模式不是 6 且數量非 0，就聚焦 `buf[0]`（+7 是 0x79 時不動）；Z 與數字鍵 5 先加 1、到尾端回 0，再聚焦。九個呼叫點裡帶數量的五個，模式都等於 `0x14818` 的代碼。證據 `docs/data/ida/fd2_battle_item_subring_20261208.json` 的 `115b6-first-candidate-focus`、`115b6-caller-arguments`。
+- Rust：新增 `native_target_candidate_focus.rs` 與 `battle::native_field_target_candidates`，接在物理攻擊、道具使用、交付與指令（記錄 +3 不是 0）四個入口。30 章重播測具在攻擊與道具使用的選擇器開頭先等聚焦走完，再把游標移到目標。Go 凍結，不改。

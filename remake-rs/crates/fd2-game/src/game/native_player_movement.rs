@@ -98,9 +98,15 @@ impl Game {
             .filter(|st| st.has_native_map_view_state)
             .map(|st| battle::Cell { x: st.native_map_view_state.cursor_x, y: st.native_map_view_state.cursor_y });
         self.native_attack_saved_cursor = self.sel.zip(cursor);
-        self.mark_native_player_attack_field();
+        let marked = self.mark_native_player_attack_field();
         if let (message, true) = self.locale_message("battle.attack.choose_target", &[]) {
             self.msg = message;
+        }
+        // 0x18F76：0x115B6(0, 數量, buf) 開頭聚焦第一個候選。欄位沒寫成時不聚焦。
+        if marked {
+            self.native_target_candidate_focus(NativeTargetOwner::Attack, 0);
+        } else {
+            self.native_target_candidates = None;
         }
     }
 
@@ -231,20 +237,22 @@ impl Game {
     ///
     /// Go：`native_player_movement.go:165`，`func (g *Game) markNativePlayerAttackField()`
     /// Go 檢查接收者是否為 nil；Rust 的 `self` 不會是 null，該分支不移植。
-    pub(crate) fn mark_native_player_attack_field(&mut self) {
+    /// Rust 回傳是否寫入欄位，讓 #340 的候選聚焦只用這次寫好的欄位。
+    pub(crate) fn mark_native_player_attack_field(&mut self) -> bool {
         let Some(st) = self.st.as_ref() else {
-            return;
+            return false;
         };
         let Some(sel) = self.sel else {
-            return;
+            return false;
         };
         if st.native_tile_blit_modes.len() as i64 != st.w * st.h {
-            return;
+            return false;
         }
         let Ok(field) = st.native_player_attack_target_field(Some(sel)) else {
-            return;
+            return false;
         };
         go_copy(&mut self.st.as_mut().unwrap().native_tile_blit_modes, &field);
+        true
     }
 }
 

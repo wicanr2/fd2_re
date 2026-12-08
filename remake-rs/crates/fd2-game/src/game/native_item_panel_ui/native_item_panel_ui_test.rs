@@ -170,6 +170,10 @@ fn test_native_command23_formal_confirm_cancel_and_full_presentation() {
     child!("test_native_command23_formal_confirm_cancel_and_full_presentation");
     let Some((mut g, actor, target)) = command23_test_game() else { return };
     g.begin_native_command_target_selection(23).unwrap();
+    // #340：0x115B6 開頭的第一候選聚焦在收鍵前走完，游標停在隊友；玩家把游標移回施法者才確認。
+    finish_cursor_walk(&mut g);
+    assert_eq!((g.cur_x, g.cur_y), (unit(&g, target).x, unit(&g, target).y), "0x115B6 focused buf[0]");
+    assert!(g.position_screenshot_cursor(unit(&g, actor).x, unit(&g, actor).y), "cursor back to the caster");
     g.confirm();
     assert!(!g.native_item_relocating && unit(&g, actor).mp == 30, "spell23 accepted its caster despite inner radius1");
     (g.cur_x, g.cur_y) = (unit(&g, target).x, unit(&g, target).y);
@@ -193,6 +197,8 @@ fn test_native_command23_formal_confirm_cancel_and_full_presentation() {
     // Rust 補充：0x1D3C9 取消時聚焦回施法者，游標離開目標；Go 版沒有聚焦，原測試在這裡直接重新確認。
     assert_eq!((g.cur_x, g.cur_y), (unit(&g, actor).x, unit(&g, actor).y), "0x1D3C9 focus");
     g.begin_native_command_target_selection(23).unwrap();
+    // #340：0x115B6 開頭的第一候選聚焦在收鍵前走完。
+    finish_cursor_walk(&mut g);
     (g.cur_x, g.cur_y) = (unit(&g, target).x, unit(&g, target).y);
     g.confirm();
     (g.cur_x, g.cur_y) = (unit(&g, actor).x, unit(&g, actor).y);
@@ -275,8 +281,12 @@ fn command23_first_stage_confirm_does_not_redraw_hud() {
     g.sync_native_map_view();
     g.compose_native_map_frame().expect("compose");
     g.begin_native_command_target_selection(23).unwrap();
+    // #340：0x115B6 開頭的第一候選聚焦在收鍵前走完。
+    finish_cursor_walk(&mut g);
     let (x, y) = (unit(&g, target).x, unit(&g, target).y);
     g.st.as_mut().unwrap().materialize_native_map_view_state(view(x, y)).expect("target cursor");
+    // 聚焦途中的 0x12CEA 已評估過 HUD；重設成 anchor 1，只檢查確認這一步。
+    assert!(g.st.as_mut().unwrap().materialize_native_map_hud_state(1, 1, 1));
     g.sync_native_map_view();
     g.confirm();
     assert!(g.native_command23_relocating, "spell23 did not enter its destination stage: {}", g.msg);
@@ -292,6 +302,8 @@ fn test_native_command23_insufficient_mp_or_missing_art_is_atomic() {
     for missing in [false, true] {
         let Some((mut g, actor, target)) = command23_test_game() else { return };
         g.begin_native_command_target_selection(23).unwrap();
+        // #340：0x115B6 開頭的第一候選聚焦在收鍵前走完。
+        finish_cursor_walk(&mut g);
         (g.cur_x, g.cur_y) = (unit(&g, target).x, unit(&g, target).y);
         g.confirm();
         if missing {
@@ -367,6 +379,8 @@ fn test_native_relocation_uses_separate_destination_cursor_and_mode6_legality() 
     g.native_item_effect_rows = battle::load_native_item_effect_row_prefix(&rows).expect("item rows");
 
     assert!(matches!(g.begin_native_target_item(0, 101), Ok(true)), "targeting");
+    // #340：0x115B6 開頭的第一候選聚焦在收鍵前走完。
+    finish_cursor_walk(&mut g);
     let want_first =
         i64::from(g.native_item_effect_rows[(101 * battle::NATIVE_ITEM_EFFECT_ROW_SIZE + 0x12) as usize]) + 2;
     assert_eq!(g.st.as_ref().unwrap().native_map_range_mode, want_first, "type23 first-stage selector");
@@ -392,6 +406,8 @@ fn test_native_relocation_uses_separate_destination_cursor_and_mode6_legality() 
     let view = g.st.as_ref().unwrap().native_map_view_state;
     assert_eq!(((view.cursor_x, view.cursor_y), (g.cur_x, g.cur_y)), ((0, 0), (0, 0)), "0x1BE60 focus");
     assert!(matches!(g.begin_native_target_item(0, 101), Ok(true)), "retargeting");
+    // #340：0x115B6 開頭的第一候選聚焦在收鍵前走完。
+    finish_cursor_walk(&mut g);
     assert!(matches!(g.apply_native_target_item(target), Ok(false)) && g.native_item_relocating, "second target stage");
     let destinations = g.native_relocation_destinations();
     assert!(
@@ -655,4 +671,89 @@ fn item_drop_returns_to_command_ring_after_last_item() {
     g.apply_native_item_drop(0);
     assert!(unit(&g, actor).inventory.is_empty());
     assert!(g.native_item_subring.is_none() && g.ring, "0x1B8A6==0: command ring reopens");
+}
+
+// ---- 選目標開頭聚焦第一個候選與 Z 輪替（0x115B6，#340）----
+
+/// 把逐格聚焦跑完：每一步之後若在等 tick 就把時間推過一個 tick。
+fn finish_cursor_walk(g: &mut Game) {
+    let mut now = GameInstant(1_000_000_000);
+    for _ in 0..64 {
+        if g.native_cursor_walk.is_none() {
+            return;
+        }
+        g.step_native_cursor_walk(now);
+        now = now + NATIVE_BIOS_TICK_PERIOD;
+    }
+    panic!("cursor walk did not finish");
+}
+
+/// 道具子環測具再加一名我方在 (0,1)，讓行動者旁邊有兩個交付候選；全部單位補上 +7。
+fn focus_test_game() -> Option<(Game, UnitIdx, UnitIdx, UnitIdx)> {
+    let (mut g, actor, right) = item_subring_test_game()?;
+    let st = g.st.as_mut().unwrap();
+    let mut below = st.units[right].clone();
+    assert!(below.set_native_map_coordinates_raw(0, 1), "raw map coordinates unavailable");
+    st.units.push(below);
+    for unit in st.units.iter_mut() {
+        (unit.battle_fig, unit.has_battle_fig) = (1, true);
+    }
+    Some((g, actor, right, 2))
+}
+
+#[test]
+fn give_target_focuses_first_candidate_and_z_cycles() {
+    let Some((mut g, actor, right, below)) = focus_test_game() else { return };
+    give_items(&mut g, actor, &[0]);
+    g.native_item_give = Some(NativeItemGive { slot: 0, target: None });
+    g.begin_native_item_give_targeting();
+    let candidates = g.native_target_candidates.clone().expect("0x14818 buf");
+    assert_eq!(candidates.owner, NativeTargetOwner::Give);
+    assert_eq!(candidates.units, vec![right, below], "record order; inner radius 1 drops the actor");
+    finish_cursor_walk(&mut g);
+    assert_eq!(view_cursor(&g), (1, 0), "0x115F6..0x1161C focuses buf[0]");
+    assert!(g.cycle_native_target_candidate(), "Z consumed");
+    finish_cursor_walk(&mut g);
+    assert_eq!(view_cursor(&g), (0, 1), "0x11779: index 1");
+    assert!(g.cycle_native_target_candidate(), "Z consumed");
+    finish_cursor_walk(&mut g);
+    assert_eq!(view_cursor(&g), (1, 0), "0x1177E: wraps to 0");
+    // +7 是 0x79 的候選：索引照樣前進，游標不動。
+    unit_mut(&mut g, below).battle_fig = 0x79;
+    assert!(g.cycle_native_target_candidate());
+    assert!(g.native_cursor_walk.is_none() && view_cursor(&g) == (1, 0), "0x11612 skips 0x12D7B");
+    assert_eq!(g.native_target_candidates.as_ref().unwrap().index, 1);
+    // 選擇器已經不是交付時，Z 不輪替這份清單。
+    g.native_item_give_targeting = false;
+    g.native_item_subring = Some(fdother::native_item_action_overlay_state(false));
+    assert!(!g.cycle_native_target_candidate(), "stale list must not cycle");
+}
+
+#[test]
+fn command_target_focus_follows_record_byte3() {
+    let Some((mut g, actor, right, _)) = focus_test_game() else { return };
+    // 指令 23：+3 不是 0，0x1D1DA 以 +6（3，我方）聚焦；內圈 1 排除施法者。
+    g.begin_native_command_target_selection(23).unwrap();
+    let candidates = g.native_target_candidates.clone().expect("0x1D1DA buf");
+    assert_eq!((candidates.owner, candidates.units[0]), (NativeTargetOwner::Command, right));
+    assert!(!candidates.units.contains(&actor));
+    finish_cursor_walk(&mut g);
+    assert_eq!((g.cur_x, g.cur_y), (1, 0), "cursor follows the visible cursor");
+    // 目的地選擇（模式 6）沒有候選清單。
+    g.confirm();
+    assert!(g.native_item_relocating, "destination stage");
+    assert!(!g.cycle_native_target_candidate(), "0x1D238 mode 6 does not cycle");
+    // +3 為 0 的指令走 0x1D3AC，數量 0，不聚焦。合成一筆以施法者為中心、半徑 1、代碼 3（我方）的記錄，
+    // 讓欄位裡確實有兩名隊友：聚焦被錯接時這裡會有候選。
+    g.cancel_native_item_target_modal();
+    finish_cursor_walk(&mut g);
+    assert_eq!(view_cursor(&g), (0, 0), "0x1D3C9 focus back to the caster");
+    let record = &mut g.st.as_mut().unwrap().native_command_book[1];
+    (record.selection_mode, record.effect_mode, record.target_code) = (0, 1, 3);
+    g.begin_native_command_target_selection(1).expect("self-centred command field");
+    let st = g.st.as_ref().unwrap();
+    let field = battle::native_field_target_candidates(st.w, st.h, &st.native_tile_blit_modes, 3, &st.units).unwrap();
+    assert!(field.len() >= 2, "fixture field must contain allies: {field:?}");
+    assert!(g.native_target_candidates.is_none() && g.native_cursor_walk.is_none(), "0x1D3AC count 0");
+    assert_eq!(view_cursor(&g), (0, 0));
 }

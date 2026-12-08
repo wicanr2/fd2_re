@@ -658,6 +658,40 @@ pub fn native_command30_targets(
     Ok(targets)
 }
 
+/// 重現 `0x14818` 填候選 buf 的迴圈（`0x14940..0x149EB`）：依記錄順序取 +5 bit0 為 0、所在格的欄位位元組不是 0xFF、
+/// +6 符合目標代碼的單位。`field` 是同一次 `0x14818` 剛寫好的 `[0x53A51]+4*格+7`（Rust 的 `native_tile_blit_modes`）。
+/// 玩家選目標的五個呼叫端（`0x18F76`、`0x1BD54`、`0x1BEDB`、`0x1D1DA`、`0x1D2E3`）傳給 `0x115B6` 的模式都等於這裡的
+/// 目標代碼。證據見 `docs/data/ida/fd2_battle_item_subring_20261208.json` 的 `115b6-first-candidate-focus`。
+///
+/// R8 新增，沒有 Go 對應。
+pub fn native_field_target_candidates(
+    w: i64,
+    h: i64,
+    field: &[u8],
+    target_code: i64,
+    units: &[Unit],
+) -> Result<Vec<UnitIdx>> {
+    if w <= 0 || h <= 0 || field.len() as i64 != w * h {
+        return Err(battle_err!("native field target candidates: field size mismatch"));
+    }
+    let raw_complete = native_target_roster_raw_complete(units);
+    let mut targets = Vec::new();
+    for (index, unit) in units.iter().enumerate() {
+        if !native_target_unit_usable(Some(unit), raw_complete)
+            || unit.x < 0
+            || unit.y < 0
+            || unit.x >= w
+            || unit.y >= h
+            || field[(unit.y * w + unit.x) as usize] == 0xff
+            || !native_command_target_matches(target_code, unit.camp)
+        {
+            continue;
+        }
+        targets.push(index);
+    }
+    Ok(targets)
+}
+
 #[cfg(test)]
 mod native_attack_target_test;
 
