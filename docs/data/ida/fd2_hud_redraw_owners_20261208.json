@@ -649,7 +649,7 @@
       "升級關框：不另接。理由見 1e292-level-up-closing；玩家路徑的等價前提是 0x11951，Rust 尚未接。",
       "Go：凍結，不改。",
       "0x174DF 開環評估：begin_action_overlay_open 開頭呼叫 redraw_native_map_hud，所有開環端（外層、巢狀、設定面板、指令環、選單返回指令環）都經過。0x176B4 收環重繪：step_action_overlay_lifecycle 在收環四幀結束、執行接續之前呼叫 redraw_native_map_hud，native_system_options_open（0x1728C）時不呼叫。測試 ring_open_evaluates_hud_before_first_frame：可見游標 (1,6)、雙閘門 1 時，開環後第一張展開幀之前 anchor 已是 0xF2，設定面板亦同；拿掉開環評估時失敗。測試 ring_close_redraws_hud_before_dispatch_except_system_options：開環時游標 (5,5)、開好後把可見游標改成 (1,6)，四幀期間 anchor 停在 1，接續看到 0xF2；設定面板一路停在 1。拿掉收環重繪或拿掉設定面板的例外時各失敗一次。Rust 沒有道具子環 0x1BBDC，0x1BC77／0x1BCAB 無對應點；0x18C2C 未接。",
-      "尚未處理的差異：設定面板與巢狀系統環按 ESC 後，原版重開外層系統環（0x118CC），Rust 回到地圖；設定面板切換選項時原版收環再重開（0x1734A、0x17324），Rust 原地換圖格。"
+      "系統選單返回：設定面板與巢狀系統環的 ESC 在收環接續裡呼叫 reopen_native_system_cursor_overlay，以選擇 0 重開外層系統環（0x118CC）；設定面板 Enter 先在複本上驗證，收環四幀後才 toggle_native_system_option，再以同一個選擇 begin_action_overlay_open（0x1734A、0x17324）。測試 system_submenu_escape_reopens_outer_system_ring、system_options_toggle_closes_then_reopens_with_same_selector。"
     ]
   }
 }

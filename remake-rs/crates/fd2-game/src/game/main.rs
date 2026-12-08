@@ -5876,15 +5876,28 @@ impl Game {
             }
             self.apply_native_overlay_direction_input();
             if esc {
+                // 0x1728C 的 ESC 經 0x17285 讓 0x16F55 回傳 0，0x117E7 的 0x118CC 迴圈重開外層系統環。
                 self.begin_action_overlay_close(Some(Box::new(|g: &mut Game| {
                     g.native_system_options_open = false;
-                    g.native_system_cursor_overlay = false;
                     g.msg = String::new();
+                    g.reopen_native_system_cursor_overlay();
                 })));
                 return true;
             }
-            if enter && !self.toggle_native_system_option(self.ring_sel) {
-                self.msg = String::from("原版系統設定值無效，未變更");
+            if enter {
+                // 0x1734A 先收環，切換後 jmp 0x172C4 重建 cell、0x17324 以同一個選擇重開。
+                // 先在複本上驗證，不可行時不收環。
+                let selector = self.ring_sel;
+                if self.current_native_system_options().toggle(selector).is_err() {
+                    self.msg = String::from("原版系統設定值無效，未變更");
+                    return true;
+                }
+                self.begin_action_overlay_close(Some(Box::new(move |g: &mut Game| {
+                    if !g.toggle_native_system_option(selector) {
+                        g.msg = String::from("原版系統設定值無效，未變更");
+                    }
+                    g.begin_action_overlay_open(selector);
+                })));
             }
             return true;
         }
@@ -5899,10 +5912,11 @@ impl Game {
             }
             self.apply_native_overlay_direction_input();
             if esc {
+                // 0x19EF3 回傳 0：0x117E7 的 0x118CC 迴圈重開外層系統環。
                 self.begin_action_overlay_close(Some(Box::new(|g: &mut Game| {
                     g.native_system_nested_open = false;
-                    g.native_system_cursor_overlay = false;
                     g.msg = String::new();
+                    g.reopen_native_system_cursor_overlay();
                 })));
                 return true;
             }

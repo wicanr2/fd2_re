@@ -472,6 +472,17 @@ impl Game {
             && self.native_preparation_ui.as_ref().is_some_and(|ui| ui.portraits.len() > 3)
     }
 
+    /// 0x16F55 回傳 0（設定面板與巢狀系統環的 ESC）時，0x117E7 在 0x118CA／0x118CC 跳回 0x118C1 再呼叫
+    /// 0x16F55：0x16F83 把選擇寫成 0，0x16F97 開環。外層系統環素材不完整時回到地圖。
+    pub(crate) fn reopen_native_system_cursor_overlay(&mut self) {
+        if self.native_system_overlay_ready() {
+            self.native_system_cursor_overlay = true;
+            self.begin_action_overlay_open(0);
+        } else {
+            self.native_system_cursor_overlay = false;
+        }
+    }
+
     /// 同一方向兩層不同 owner：外層 0x16F55 selector1 是全軍移動；巢狀 0x19DF7 selector1 是存檔。
     ///
     /// Go：`action_overlay_runtime.go:552`，`func (g *Game) activateNativeSystemDirectionOne() bool`

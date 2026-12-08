@@ -6535,3 +6535,13 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 - 勘誤：56「2026-08-22 空游標系統設定選單 E1 契約」與巢狀選單前置規格寫的 ESC「返回戰場」、設定切換「留在面板」，當初只讀了 `0x1728C` 本身。`0x17285` 讓 `0x16F55` 回傳 0，`0x117E7` 在 `0x118CC` 迴圈重開外層系統環；`0x1734A` 收環後切換、`0x17324` 重開。兩處已改寫成原版行為並註明 Rust 尚未對齊，`fd2_system_overlay_options_ida.txt` 追加勘誤段。
 - 另記：`0x1BBDC` 的道具子環（`0x1BC77` 開環、`[0x53C57]` 0 使用、1 交給相鄰單位、其餘 `0x1BFBC`）在 Rust 戰場沒有實作，選物品後直接開道具清單。
 - 驗證：`cargo test -p fd2-game` 1205 項通過，fmt、clippy（`-D warnings`）乾淨。30 章 Rust 重播 `work/rust-parity-all-ringclose` 全數通過，逐章檢查點數與存檔 sha256 和 `work/rust-parity-all-reloc` 相同。沒有原版畫面對拍。
+
+## 2026-12-08 系統選單的 ESC 與設定切換
+
+- 起點：上一片查 `0x176B4` 呼叫者時，`0x1728C` 與 `0x19DF7` 的 ESC 都讓 `0x16F55` 回傳 0，`0x117E7` 在 `0x118CA`／`0x118CC` 跳回 `0x118C1` 再呼叫 `0x16F55`；設定面板 Enter 在 `0x1734A` 收環後才切換，`0x17324` 以同一個選擇重開。規格見 56 新節，舊契約的勘誤已在上一片提交。
+- Rust：
+  - 設定面板 ESC、巢狀系統環 ESC 的收環接續改呼叫新的 `reopen_native_system_cursor_overlay`，以選擇 0 重開外層系統環；外層素材不完整時才回地圖。
+  - 設定面板 Enter 先以 `current_native_system_options().toggle` 在複本上驗證，不可行時不收環；可行時收環四幀，接續才 `toggle_native_system_option`，再以同一個選擇 `begin_action_overlay_open`。開環評估讀到切換後的閘 A。
+  - 外層系統環 ESC 與其他返回維持回地圖。Go 凍結，不改。
+- 測試：新增 `system_submenu_escape_reopens_outer_system_ring`、`system_options_toggle_closes_then_reopens_with_same_selector`。反向對照：改回關掉外層旗標時 ESC 測試失敗；改回原地切換時切換測試在第一個收環幀失敗（閘 A 已是 1）。
+- 驗證：`cargo test -p fd2-game` 1207 項通過，fmt、clippy 乾淨。30 章 Rust 重播 `work/rust-parity-all-sysmenu` 全數通過，逐章檢查點數與存檔 sha256 和 `work/rust-parity-all-ringclose` 相同；重播不經設定面板與巢狀選單，這兩條路徑只由單元測試覆蓋。沒有原版畫面對拍。

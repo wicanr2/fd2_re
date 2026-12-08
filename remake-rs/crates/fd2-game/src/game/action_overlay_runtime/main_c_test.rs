@@ -990,6 +990,83 @@ fn ring_close_redraws_hud_before_dispatch_except_system_options() {
     }
 }
 
+/// 外層、巢狀與設定面板的圖格都齊、可見游標 (1,6)、雙閘門 1、anchor 1 的戰場。
+fn system_menu_test_game() -> Game {
+    let mut g = hud_ring_test_game(false, 1, 6);
+    g.m = Some(MapData { w: 30, h: 30, ..Default::default() });
+    g.native_action_cells = vec![Some(Arc::new(Picture::new_image(1, 1))); NATIVE_ACTION_OVERLAY_CELL_COUNT as usize];
+    assert!(g.native_system_overlay_ready() && g.native_system_options_ready(), "test cell bank incomplete");
+    g
+}
+
+fn settle_action_overlay(g: &mut Game) {
+    while g.action_overlay_blocks_input() {
+        g.mark_action_overlay_drawn();
+        g.step_action_overlay_lifecycle();
+    }
+}
+
+fn press_ring_key(g: &mut Game, key: Key) {
+    g.tick_input = Default::default();
+    g.tick_input.pressed.insert(key);
+    assert!(g.ring_input(), "ring input ignored {key:?}");
+    g.tick_input = Default::default();
+}
+
+/// 設定面板與巢狀系統環的 ESC 讓 0x16F55 回傳 0，0x117E7 在 0x118CC 迴圈以選擇 0 重開外層系統環；
+/// 外層系統環自己的 ESC 回傳 1，回到地圖。
+#[test]
+fn system_submenu_escape_reopens_outer_system_ring() {
+    for submenu in ["options", "nested", "outer"] {
+        let mut g = system_menu_test_game();
+        g.native_system_cursor_overlay = true;
+        g.native_system_options_open = submenu == "options";
+        g.native_system_nested_open = submenu == "nested";
+        g.begin_action_overlay_open(2);
+        settle_action_overlay(&mut g);
+        press_ring_key(&mut g, Key::Escape);
+        for present in 0..4 {
+            assert_eq!(g.action_overlay_render_state(), (present, true), "{submenu}: close present {present}");
+            g.mark_action_overlay_drawn();
+            g.step_action_overlay_lifecycle();
+        }
+        assert!(!g.native_system_options_open && !g.native_system_nested_open, "{submenu}: submenu still open");
+        if submenu == "outer" {
+            assert!(!g.ring && !g.native_system_cursor_overlay, "outer ESC must return to the field");
+        } else {
+            assert!(g.ring && g.native_system_cursor_overlay, "{submenu}: outer system ring not reopened");
+            assert_eq!((g.ring_sel, g.action_overlay_render_state()), (0, (0, false)), "{submenu}: reopen state");
+        }
+    }
+}
+
+/// 0x1734A 先收環，切換在收完之後；0x17324 以同一個選擇重開，開環評估讀到新的閘 A。
+#[test]
+fn system_options_toggle_closes_then_reopens_with_same_selector() {
+    let mut g = system_menu_test_game();
+    assert!(g.toggle_native_system_option(3), "HUD gate toggle failed");
+    let gate_a = |g: &Game| g.current_native_system_options().raw_51aab;
+    assert_eq!(gate_a(&g), 0);
+    (g.native_system_cursor_overlay, g.native_system_options_open) = (true, true);
+    g.begin_action_overlay_open(3);
+    settle_action_overlay(&mut g);
+    assert_eq!(hud_anchor(&g), 1, "gate A 0 must not move the anchor");
+    press_ring_key(&mut g, Key::Enter);
+    for present in 0..4 {
+        assert_eq!(
+            (gate_a(&g), hud_anchor(&g), g.action_overlay_render_state()),
+            (0, 1, (present, true)),
+            "toggled before close present {present}"
+        );
+        g.mark_action_overlay_drawn();
+        g.step_action_overlay_lifecycle();
+    }
+    assert!(g.ring && g.native_system_options_open && g.native_system_cursor_overlay, "options panel not reopened");
+    assert_eq!((g.ring_sel, g.action_overlay_render_state()), (3, (0, false)), "reopen state");
+    assert_eq!(gate_a(&g), 1, "toggle did not run after the close");
+    assert_eq!(hud_anchor(&g), 0xf2, "reopen did not evaluate with the new gate A");
+}
+
 /// Go：`native_system_info_ui_test.go:77` `nativeSystemInfoRuntimeTestGame`
 fn native_system_info_runtime_test_game() -> Option<Game> {
     test_support::input("FD2_ASSET_PACK", "ui")?;
