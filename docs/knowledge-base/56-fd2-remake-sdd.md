@@ -6828,8 +6828,11 @@ Escape 與缺 growth row 均保持 persistent roster 不變。既有 JSON 冷讀
 | 3 | `0x51AAB` | `0/1` | `72/75` | `0x1ACF3` 原生狀態列 gate |
 
 typed state 必須在發布第一幀前驗證四值皆為 `0/1`，並要求
-`FDOTHER #2` 至少具有76個可解碼 cell。方向鍵只改 selector；Enter 切換目前
-欄位後重建精確 cell；Escape 走四次 closing present，再回到戰場。開／關音樂
+`FDOTHER #2` 至少具有76個可解碼 cell。方向鍵只改 selector。原版 Enter 先在
+`0x1734A` 收環四幀，切換欄位後 `jmp 0x172C4` 重建 cell，再由 `0x17324` 重開；
+Escape 收環後經 `0x17285` 讓 `0x16F55` 回傳 0，`0x117E7` 的 `0x118CC` 迴圈重開
+外層系統環。重製端目前 Enter 原地換 cell、Escape 回到戰場，尚未對齊（見
+「2026-12-08 指令環開收時的 HUD 評估」）。開／關音樂
 需保留所選曲目以便重新開啟，音效欄位直接控制 PCM 發布；狀態列欄位同步正式
 HUD persistence。`0x53AF9!=0` 時，敵方物理走「2026-12-07 #335 敵方物理簡略演出」
 的簡略鏈；敵方指令 ID 0..8 改走 `funcs_1541F` 的簡略演出（「2026-12-07 敵方指令的簡略演出」），
@@ -6849,7 +6852,8 @@ byte，照常播完整演出，見「2026-12-07 系統設定 0x53AF9 的讀取�
 closing present後才開巢狀面板。第二表 index1 由 runtime raw `+5` bit組合的
 直接 writer 決定，index2 由 `FD2.SAV` 是否不存在決定；cell變體本身不再被泛化
 命名成啟用／停用語意。缺raw provenance時不可猜值。巢狀Escape經四次closing
-返回戰場，不得觸發任何交易。
+後在 `0x19EE6` 重繪，`0x19EF3` 回傳 0，`0x117E7` 的 `0x118CC` 迴圈重開外層系統環，
+不得觸發任何交易；重製端目前回到戰場，尚未對齊（見「2026-12-08 指令環開收時的 HUD 評估」）。
 
 selector0的`0x1B1E7`須一次預建320×200 indexed baseline、資訊畫面、12張展開與
 12張收合；資訊畫面消費archive entries `0x85..0x88`、FDTXT、章節、round、
@@ -8855,7 +8859,8 @@ IDA Pro 9.4 匯出；Capstone 逐指令核對 `0x12CEA..0x12D7B`、`0x11B48..0x1
 | 我方道具非傳送確認後 `0x1C4CC` 的 `0x1C517`（type 5／13、20／24、21），游標在目標上 | Rust `apply_native_target_item` 的 `redraw_native_map_hud` | 接上（Rust），同上節 |
 | 指令 23／道具傳送的 `0x1D270`／`0x1BE20`、`0x2219D`、`0x2221B` 聚焦 | Rust `apply_native_relocation_destination` 的 `focus_native_player_actor`、`begin_native_relocation_target_focus`、`stage_native_relocation_appear` 的 `ai_focus_cursor` | 接上（Rust），見[傳送的三次聚焦與道具傳送的前奏](#2026-12-08-傳送的三次聚焦與道具傳送的前奏) |
 | 物理攻擊選目標取消 `0x18FA4`（`0x12CEA` 走回選攻擊時存下的游標） | Rust `native_cursor_walk` 開頭的 `redraw_native_map_hud` 與逐步 `native_cursor_step_hud` | 接上（Rust），見[物理攻擊選目標取消的游標回位](#2026-12-08-物理攻擊選目標取消的游標回位) |
-| 玩家行動結束 `0x11951`、玩家物理 `0x18F0E`、劇情關框 `0x354FE`／`0x356B7`／`0x35C79` | 無 | **未接**：對應時機未逐點證明，不為收斂差異自行加評估點 |
+| 開環 `0x174DF`（`0x1741C` 第一張展開幀之前，五個開環端）；收環 `0x18F0E`、`0x16FCB`、`0x19EE6`（`0x176B4` 之後；設定面板 `0x1728C` 沒有） | Rust `begin_action_overlay_open` 開頭；`step_action_overlay_lifecycle` 收環結束、執行接續之前（設定面板開著時不呼叫）→ `redraw_native_map_hud` | 接上（Rust），見[指令環開收時的 HUD 評估](#2026-12-08-指令環開收時的-hud-評估)；道具子環在 Rust 沒有對應的環 |
+| 玩家行動結束 `0x11951`、移動範圍 `0x18C2C`（`0x18B84`）、劇情關框 `0x354FE`／`0x356B7`／`0x35C79` | 無 | **未接**：對應時機未逐點證明，不為收斂差異自行加評估點 |
 | 簡略攻擊前 `0x15510` | #335 `begin_native_ai_abbreviated_physical` 以 `compose_native_map_frame` 重組整幀，不另推進 HUD 錨點 | 重組已接；錨點評估時機未逐點證明。第 2 章收據第 0 段的整幀（含 HUD）逐像素一致 |
 | `0x1DB65` 的 `0x1DEAE` | `startNativeUnitDeathPresent` 最後steady候選 → `redrawNativeMapHUD` | READY實作，candidate回歸與新章前綴通過；正常物理死亡consumer仍待接 |
 | 戰場END／獎勵訊息關框 `0x19742` | 明示196CB的closing job在restore最後Draw後 → `redrawNativeMapHUD` | READY實作，Draw／gate回歸通過；升級關框見上列，劇情關框尚未覆蓋 |
@@ -10730,3 +10735,27 @@ HD 事件幀沿用穩定世界的幾何：
 
 - 單元測試：指令 23 與道具傳送各一項。消失段建立時可見游標在目標上、出現段建立時在目的地上；道具路徑沒有調色盤前奏，目標聚焦每一步等滿一個 tick；指令 23 第一段確認不評估 anchor、目的地確認後游標先回到施法者。
 - 30 章 Rust 重播全數通過。
+
+## 2026-12-08 指令環開收時的 HUD 評估
+
+原版（指令 `RE-CLOSED`，閘門不變為強推論；[證據](../data/ida/fd2_hud_redraw_owners_20261208.json) 的 `1741c-ring-open-hud`、`176b4-ring-close-redraw`）：
+
+- 開環 `0x1741C` 的直接呼叫者是外層系統環 `0x16F97`、設定面板 `0x17324`、指令環 `0x18E67`、巢狀系統環 `0x19EB6`、道具子環 `0x1BC77`。它在第一張展開幀之前依序 `0x1297D`、`0x11EEE`、`0x127A9`、`0x174DF` 呼叫 `0x1ACF3`，雙閘門非 0 時評估 anchor。
+- 環的等待迴圈 `0x17898` 每一圈都先重組視窗與單位，`0x1793F` 再呼叫 `0x1ACF3`，然後畫環、發布。環開著時 HUD 每圈依當下閘門重畫。
+- 收環 `0x176B4` 之後：指令環 `0x18F0E`、外層系統環 `0x16FCB`、巢狀系統環 `0x19EE6`、道具子環 `0x1BCAB` 緊接 `0x11CAC(0)`，之後才比較 ESC 與分派選項；設定面板 `0x1728C` 收環後直接分派，沒有 `0x11CAC`。
+- `0x1741C`、`0x177FC`、`0x176B4` 底下沒有可見游標與閘門的寫入端，兩個系統環在開環前只呼叫 CRT；`0x18890` 的後代也沒有閘門寫入端，`0x18D8C` 的間接分派都在 `0x18F0E` 之後。所以等待迴圈每圈與收環後的評估都和開環時同值，閘門等於玩家輸入迴圈當下的閘門。
+
+重製端（Rust）：
+
+- `begin_action_overlay_open` 開頭呼叫 `redraw_native_map_hud`。外層、巢狀、設定面板、移動後的指令環，以及從選目標、道具、法術清單返回的指令環都經過這裡。
+- `step_action_overlay_lifecycle` 收環四幀結束、清掉 `ring` 之後、執行接續之前呼叫 `redraw_native_map_hud`；`native_system_options_open` 為真時不呼叫。
+- Rust 每幀從狀態重組地圖與 HUD，對應等待迴圈每圈的重組；等待期間不另評估。
+- Rust 的戰場沒有道具子環，選物品後直接開道具清單，`0x1BC77`、`0x1BCAB` 沒有對應點。
+- Go 凍結，不改。
+
+驗收（`RUNTIME-E1`）：
+
+- 單元測試：可見游標 (1,6)、雙閘門 1、anchor 1 時，開環後第一張展開幀之前 anchor 已是 `0xF2`，設定面板亦同。開環時游標 (5,5)、開好後改成 (1,6)，一般環收環四幀期間 anchor 不變，接續執行時已是 `0xF2`；設定面板停在 1。拿掉開環評估、收環重繪或設定面板的例外，測試各失敗一次。
+- 30 章 Rust 重播全數通過。
+
+同一批靜態證據另外顯示兩項與既有契約不同、尚未處理的行為：設定面板與巢狀系統環按 ESC 時 `0x16F55` 回傳 0，`0x117E7` 的 `0x118CC` 迴圈再呼叫 `0x16F55`，外層系統環重開，Rust 回到地圖；設定面板切換選項時原版收環後重開（`0x1734A`、`0x17324`），Rust 原地換圖格。

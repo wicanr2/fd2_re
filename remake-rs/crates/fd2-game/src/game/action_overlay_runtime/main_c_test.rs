@@ -925,6 +925,71 @@ fn test_system_options_overlay_uses_exact_cells_and_returns_after_four_close_pre
     );
 }
 
+/// 可見游標在 `(x, y)`、雙閘門 1、anchor 1 的戰場；`options` 表示設定面板 0x1728C 開著。
+fn hud_ring_test_game(options: bool, x: i64, y: i64) -> Game {
+    let mut st = battle::State::default();
+    (st.w, st.h) = (30, 30);
+    st.materialize_native_map_view_state(battle::NativeMapViewState {
+        cursor_x: x,
+        cursor_y: y,
+        visible_cursor_x: x,
+        visible_cursor_y: y,
+        ..Default::default()
+    })
+    .expect("view");
+    assert!(st.materialize_native_map_hud_state(1, 1, 1));
+    Game {
+        st: Some(st),
+        native_system_cursor_overlay: options,
+        native_system_options_open: options,
+        ..Default::default()
+    }
+}
+
+fn hud_anchor(g: &Game) -> i64 {
+    g.st.as_ref().unwrap().native_map_hud_state.anchor_x
+}
+
+/// 0x174DF：0x1741C 在第一張展開幀之前呼叫 0x1ACF3；五個開環端（含設定面板 0x17324）都評估 anchor。
+/// Rust 補充，Go 沒有這個評估點。
+#[test]
+fn ring_open_evaluates_hud_before_first_frame() {
+    for options in [false, true] {
+        let mut g = hud_ring_test_game(options, 1, 6);
+        g.begin_action_overlay_open(0);
+        assert_eq!(hud_anchor(&g), 0xf2, "ring opened without 0x174DF (options={options})");
+        assert_eq!(g.action_overlay_render_state(), (0, false), "evaluation must precede the first opening frame");
+    }
+}
+
+/// 0x18F0E／0x16FCB／0x19EE6：0x176B4 收完四幀後、分派選項前重繪一次；設定面板 0x1728C 收環後不重繪。
+/// 正常流程裡環開著時可見游標與閘門都不變，這次評估與開環時同值；測試在開環後改可見游標，才看得出收環這一次。
+/// Rust 補充，Go 沒有這個評估點。
+#[test]
+fn ring_close_redraws_hud_before_dispatch_except_system_options() {
+    for options in [false, true] {
+        let mut g = hud_ring_test_game(options, 5, 5);
+        g.begin_action_overlay_open(0);
+        while g.action_overlay_blocks_input() {
+            g.mark_action_overlay_drawn();
+            g.step_action_overlay_lifecycle();
+        }
+        assert_eq!(hud_anchor(&g), 1, "open evaluation at (5,5) must keep the anchor");
+        let view = &mut g.st.as_mut().unwrap().native_map_view_state;
+        (view.cursor_x, view.cursor_y, view.visible_cursor_x, view.visible_cursor_y) = (1, 6, 1, 6);
+        let anchor = hud_anchor;
+        g.begin_action_overlay_close(Some(Box::new(move |g: &mut Game| g.msg = anchor(g).to_string())));
+        for present in 0..4 {
+            assert_eq!(anchor(&g), 1, "HUD redrawn before close present {present} (options={options})");
+            g.mark_action_overlay_drawn();
+            g.step_action_overlay_lifecycle();
+        }
+        let expected = if options { 1 } else { 0xf2 };
+        assert!(!g.ring, "ring still open (options={options})");
+        assert_eq!(g.msg, expected.to_string(), "anchor seen by the selected action (options={options})");
+    }
+}
+
 /// Go：`native_system_info_ui_test.go:77` `nativeSystemInfoRuntimeTestGame`
 fn native_system_info_runtime_test_game() -> Option<Game> {
     test_support::input("FD2_ASSET_PACK", "ui")?;

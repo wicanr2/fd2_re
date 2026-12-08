@@ -30,7 +30,17 @@
     {"path": "work/issue41/closure-1a30b-nostop.json", "tool": "tools/ida_export_caller_closure.py", "arguments": "barrier=1a30b watch=51aac table=1d80b:51b19:30 table=1d80b:51b91:90 1548e", "size": 79182, "sha256": "b0c2dac02571eec8b0d862f63a48815beada8ab8e3f9c4d5530dffbb4648e3da"},
     {"path": "work/issue41/closure-1e292.json", "tool": "tools/ida_export_caller_closure.py", "arguments": "barrier=1e292 watch=53ab9 watch=53abd watch=51aab watch=51aac stop=36de4 stop=3c964", "size": 24603, "sha256": "120cf9baaa402e92cd783c0b4d38698d212f95b60088353dfe0a15cd313a092e"},
     {"path": "work/issue41/closure-1e292-cut165ac.json", "tool": "tools/ida_export_caller_closure.py", "arguments": "barrier=1e292 watch=53ab9 watch=53abd watch=51aab watch=51aac stop=36de4 stop=3c964 stop=165ac", "size": 23855, "sha256": "cb7a71647f64c82d9c371ab927291124d7aff2694889ce60b5b0dae0b7403a08"},
-    {"path": "work/issue41/callsites-165ac.json", "tool": "tools/ida_export_call_sites.py", "functions": ["0x165ac"], "size": 4027, "sha256": "a357fc212663ccd7b6a152914b3091505755cc0d0ecaa4d7610c18864850ce28"}
+    {"path": "work/issue41/callsites-165ac.json", "tool": "tools/ida_export_call_sites.py", "functions": ["0x165ac"], "size": 4027, "sha256": "a357fc212663ccd7b6a152914b3091505755cc0d0ecaa4d7610c18864850ce28"},
+    {"path": "work/issue41/listing6.txt", "tool": "tools/ida_export_function_listing.py", "functions": ["0x18d8c"], "size": 28144, "sha256": "a85bbc677b7b5ec5bc4a21cd03541c212118e8636bc99baa6ace75878586b10b"},
+    {"path": "work/issue41/listing9.txt", "tool": "tools/ida_export_function_listing.py", "functions": ["0x16f55"], "size": 26514, "sha256": "5c9a02aca1cf4aaa70d66657cdee15b9f11f866decb5188b7b1fe2c1b2ab9d2d"},
+    {"path": "work/issue41/listing10.txt", "tool": "tools/ida_export_function_listing.py", "functions": ["0x1728c", "0x19df7"], "size": 54471, "sha256": "dc07c49297fdb049d0645e0b203194d8a2cb20a9fb7d0bd4a1f69870c475b09c"},
+    {"path": "work/issue337/listing.txt", "tool": "tools/ida_export_function_listing.py", "functions": ["0x1c4cc", "0x20c6f", "0x211a4", "0x2111a", "0x1bbdc"], "size": 111147, "sha256": "853e24860e1d847a83a6cb743fdd21f3f207f570265704ba83759f912ebab5b0"},
+    {"path": "work/issue41/closure-18890.json", "tool": "tools/ida_export_caller_closure.py", "arguments": "barrier=18890 watch=51aab watch=51aac stop=36de4 stop=3c964", "size": 30382, "sha256": "aa1ee5226ddc83cee92559073df99f93270f9aaa80e60974e626ced8b81a997d"},
+    {"path": "work/issue41/closure-17aed.json", "tool": "tools/ida_export_caller_closure.py", "arguments": "barrier=17aed watch=51aab watch=51aac stop=36de4 stop=3c964", "size": 18085, "sha256": "0a4d2352cdb203359a942d7dd1b386d9c4f8f4c46049243bd4edb16908a11ef7"},
+    {"path": "work/issue41/closure-1741c.json", "tool": "tools/ida_export_caller_closure.py", "arguments": "barrier=1741c watch=51aab watch=51aac stop=36de4 stop=3c964", "size": 18982, "sha256": "340fe0869d6ff94d4f34148f20350f4f67f0b3c514b1f234cc48684bd42643d5"},
+    {"path": "work/issue41/closure-177fc.json", "tool": "tools/ida_export_caller_closure.py", "arguments": "barrier=177fc watch=51aab watch=51aac stop=36de4 stop=3c964", "size": 18855, "sha256": "a9850de4170365e3c2be279159e7d13c9ab0d4a1cdab5e728bcc71b2f42f9b0e"},
+    {"path": "work/issue41/closure-176b4.json", "tool": "tools/ida_export_caller_closure.py", "arguments": "barrier=176b4 watch=51aab watch=51aac stop=36de4 stop=3c964", "size": 18559, "sha256": "083abae8891edce91d91fba1d9d1362c38cf0a566766162b386f17e678d1949c"},
+    {"path": "work/issue41/listing11.txt", "tool": "tools/ida_export_function_listing.py", "functions": ["0x1741c", "0x17898", "0x1acf3"], "size": 40208, "sha256": "c975b1b1d376c1a04e986ad76c27c051f8a1fbafdbd3229dc2af493c2ff04662"}
   ],
   "closure_tool_rules": [
     "呼叫邊只算 call 與跳到函式開頭的 jmp。0x1A7B8 jmp loc_10B46（落在 0x1088D 的 add esp／pop／retn）與 0x164E3 jmp loc_15309（落在 0x15055 的收尾）是編譯器共用的函式收尾，算成呼叫邊會讓閉包多出假路徑。",
@@ -75,11 +85,554 @@
       "semantic": "升級對話期間閘門與可見游標都不變，0x19742 關框重繪的評估結果等於前一次。敵方路徑前一次是閘 B=0 的狀態；玩家路徑前一次是 0x11951。"
     },
     {
+      "id": "1741c-ring-open-hud",
+      "level": "已證實（指令）",
+      "original": "0x174DF（0x1741C 開環，第一張展開幀之前）、0x1793F（0x17898 環等待迴圈每一圈）",
+      "evidence": "0x1741C 的直接呼叫者是 0x16F97（外層系統環）、0x17324（設定面板，含切換後重開）、0x18E67（指令環）、0x19EB6（巢狀系統環）、0x1BC77（道具子環）。0x1741C 在 0x1749D..0x174DF 依序 0x1297D、0x11EEE、0x127A9、0x1ACF3，之後 0x174E7 才進四張展開幀的迴圈（每張 0x11EB0 發布）。0x17898 每一圈先 0x1297D、0x11EEE、0x127A9、0x1793F 0x1ACF3，再 0x179D5 畫環、0x11EB0 發布，所以環開著時整個視窗與 HUD 每圈重組，HUD 依當下閘門畫或不畫。0x1ACF3 在雙閘門非 0 時進 0x1AD2A 評估 anchor（fd2_redraw_callers_hud_gates_ida.txt）。closure-1741c、closure-177fc、closure-176b4 底下沒有可見游標的寫入端（0x11B48／0x11B9B／0x11BFA／0x11C59／0x12CEA 都不在後代）也沒有閘門寫入端，所以開環之後每圈的評估與收環後的 0x11CAC 都和開環時同值。",
+      "semantic": "開環時評估一次 HUD anchor，這是環期間 anchor 會翻的唯一時機；設定面板開環也評估。0x18C2C（0x18B84，選單位後顯示移動範圍）是 0x1ACF3 的第三個選單呼叫端，本輪未接。",
+      "instructions": [
+        {
+          "address": "0x1749d",
+          "bytes": "e8dbb4ffff",
+          "text": "call    sub_1297D"
+        },
+        {
+          "address": "0x174a2",
+          "bytes": "ff35ad3a0500",
+          "text": "push    dword_53AAD"
+        },
+        {
+          "address": "0x174a8",
+          "bytes": "ff35a93a0500",
+          "text": "push    dword_53AA9"
+        },
+        {
+          "address": "0x174ae",
+          "bytes": "6a08",
+          "text": "push    8"
+        },
+        {
+          "address": "0x174b0",
+          "bytes": "6a0d",
+          "text": "push    0Dh"
+        },
+        {
+          "address": "0x174b2",
+          "bytes": "68c8010000",
+          "text": "push    1C8h"
+        },
+        {
+          "address": "0x174b7",
+          "bytes": "a1493a0500",
+          "text": "mov     eax, dword_53A49"
+        },
+        {
+          "address": "0x174bc",
+          "bytes": "0588800000",
+          "text": "add     eax, 8088h"
+        },
+        {
+          "address": "0x174c1",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x174c2",
+          "bytes": "e827aaffff",
+          "text": "call    sub_11EEE"
+        },
+        {
+          "address": "0x174c7",
+          "bytes": "83c418",
+          "text": "add     esp, 18h"
+        },
+        {
+          "address": "0x174ca",
+          "bytes": "e8dab2ffff",
+          "text": "call    sub_127A9"
+        },
+        {
+          "address": "0x174cf",
+          "bytes": "68c8010000",
+          "text": "push    1C8h"
+        },
+        {
+          "address": "0x174d4",
+          "bytes": "a1493a0500",
+          "text": "mov     eax, dword_53A49"
+        },
+        {
+          "address": "0x174d9",
+          "bytes": "0588800000",
+          "text": "add     eax, 8088h"
+        },
+        {
+          "address": "0x174de",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x174df",
+          "bytes": "e80f380000",
+          "text": "call    sub_1ACF3"
+        },
+        {
+          "address": "0x174e4",
+          "bytes": "83c408",
+          "text": "add     esp, 8"
+        },
+        {
+          "address": "0x174e7",
+          "bytes": "e8bd000000",
+          "text": "call    sub_175A9"
+        },
+        {
+          "address": "0x174ec",
+          "bytes": "c744241400000000",
+          "text": "mov     [esp+arg_10], 0"
+        },
+        {
+          "address": "0x174f4",
+          "bytes": "e983000000",
+          "text": "jmp     loc_1757C"
+        },
+        {
+          "address": "0x178fd",
+          "bytes": "e87bb0ffff",
+          "text": "call    sub_1297D"
+        },
+        {
+          "address": "0x17902",
+          "bytes": "ff35ad3a0500",
+          "text": "push    dword_53AAD"
+        },
+        {
+          "address": "0x17908",
+          "bytes": "ff35a93a0500",
+          "text": "push    dword_53AA9"
+        },
+        {
+          "address": "0x1790e",
+          "bytes": "6a08",
+          "text": "push    8"
+        },
+        {
+          "address": "0x17910",
+          "bytes": "6a0d",
+          "text": "push    0Dh"
+        },
+        {
+          "address": "0x17912",
+          "bytes": "68c8010000",
+          "text": "push    1C8h"
+        },
+        {
+          "address": "0x17917",
+          "bytes": "a1493a0500",
+          "text": "mov     eax, dword_53A49"
+        },
+        {
+          "address": "0x1791c",
+          "bytes": "0588800000",
+          "text": "add     eax, 8088h"
+        },
+        {
+          "address": "0x17921",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x17922",
+          "bytes": "e8c7a5ffff",
+          "text": "call    sub_11EEE"
+        },
+        {
+          "address": "0x17927",
+          "bytes": "83c418",
+          "text": "add     esp, 18h"
+        },
+        {
+          "address": "0x1792a",
+          "bytes": "e87aaeffff",
+          "text": "call    sub_127A9"
+        },
+        {
+          "address": "0x1792f",
+          "bytes": "68c8010000",
+          "text": "push    1C8h"
+        },
+        {
+          "address": "0x17934",
+          "bytes": "a1493a0500",
+          "text": "mov     eax, dword_53A49"
+        },
+        {
+          "address": "0x17939",
+          "bytes": "0588800000",
+          "text": "add     eax, 8088h"
+        },
+        {
+          "address": "0x1793e",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x1793f",
+          "bytes": "e8af330000",
+          "text": "call    sub_1ACF3"
+        },
+        {
+          "address": "0x17944",
+          "bytes": "83c408",
+          "text": "add     esp, 8"
+        },
+        {
+          "address": "0x17947",
+          "bytes": "56",
+          "text": "push    esi"
+        },
+        {
+          "address": "0x17948",
+          "bytes": "57",
+          "text": "push    edi"
+        },
+        {
+          "address": "0x17949",
+          "bytes": "e887000000",
+          "text": "call    sub_179D5"
+        },
+        {
+          "address": "0x1794e",
+          "bytes": "83c408",
+          "text": "add     esp, 8"
+        },
+        {
+          "address": "0x17951",
+          "bytes": "68c0000000",
+          "text": "push    0C0h"
+        },
+        {
+          "address": "0x17956",
+          "bytes": "6838010000",
+          "text": "push    138h"
+        },
+        {
+          "address": "0x1795b",
+          "bytes": "68c8010000",
+          "text": "push    1C8h"
+        },
+        {
+          "address": "0x17960",
+          "bytes": "a1493a0500",
+          "text": "mov     eax, dword_53A49"
+        },
+        {
+          "address": "0x17965",
+          "bytes": "0588800000",
+          "text": "add     eax, 8088h"
+        },
+        {
+          "address": "0x1796a",
+          "bytes": "50",
+          "text": "push    eax"
+        },
+        {
+          "address": "0x1796b",
+          "bytes": "6840010000",
+          "text": "push    140h"
+        },
+        {
+          "address": "0x17970",
+          "bytes": "6804050a00",
+          "text": "push    0A0504h"
+        },
+        {
+          "address": "0x17975",
+          "bytes": "e836a5ffff",
+          "text": "call    sub_11EB0"
+        },
+        {
+          "address": "0x1797a",
+          "bytes": "83c418",
+          "text": "add     esp, 18h"
+        },
+        {
+          "address": "0x1797d",
+          "bytes": "e92bffffff",
+          "text": "jmp     loc_178AD"
+        }
+      ]
+    },
+    {
+      "id": "176b4-ring-close-redraw",
+      "level": "已證實（指令）；閘門不變為強推論",
+      "original": "0x18F04→0x18F0E（0x18D8C 指令環）、0x16FC1→0x16FCB（0x16F55 外層系統環）、0x19EDC→0x19EE6（0x19DF7 巢狀系統環）、0x1BCA1→0x1BCAB（0x1BBDC 道具子環）；0x1734A（0x1728C 設定面板）沒有",
+      "evidence": "0x176B4 的直接呼叫者只有 0x16F55、0x1728C、0x18D8C、0x19DF7、0x1BBDC（fd2_function_inventory.json）。前四個以外的三個都在 0x176B4 返回後緊接 push 0; call 0x11CAC，再比較 ebx 與 -1、分派選項，中間沒有分支，所以 ESC 與每個選項都先重繪。0x1728C 在 0x1734A 收環後直接 cmp ebx,-1，ESC 跳 0x16FDD（與 0x16F55 同框架的共用收尾）返回，選項切換後 jmp 0x172C4 重建圖格並在 0x17324 重開，整個函式沒有 0x11CAC。閘門：closure-1741c、closure-177fc、closure-176b4 底下沒有閘 A [0x51AAB]、閘 B [0x51AAC] 的寫入端，未展開的間接呼叫只有 sprintf 的輸出回呼（0x3DDC7 call edi、0x3E2B2 call off_537F4）。外層與巢狀系統環在重繪前只呼叫這三個函式與 CRT（fopen／fclose／malloc／free／0x37072），所以重繪時的閘門等於 0x117E7 輸入迴圈當下的閘門。closure-18890 的 481 個後代也沒有閘門寫入端；未展開的間接呼叫只在 0x190AC／0x1AA1D 的 funcs_1199C、0x1CFF0 的 funcs_1541F 與 0x2A6BD／0x2BA22 的 funcs_2AC25（都在 0x18FEA 之後的分派裡），以及 sprintf 與 _matherr。0x18D8C 在 0x18F0E 之前沒有呼叫這些分派，所以指令環收環時的閘門等於進 0x18890 時的閘門。只含 IDA 直接 xref，經指標的間接寫入不在內，故為強推論。",
+      "semantic": "收起指令環、外層與巢狀系統環之後各評估一次 HUD anchor，評估時閘門與玩家輸入迴圈相同；設定面板收環不評估。正常流程裡這次評估與開環 0x174DF 同值（見 1741c-ring-open-hud）。另外，0x1728C 與 0x19DF7 的 ESC 都讓 0x16F55 回傳 0，0x117E7 在 0x118CA／0x118CC 迴圈回 0x118C1 再呼叫 0x16F55，外層系統環重開；這與 56「2026-08-22 空游標系統設定選單 E1 契約」寫的「Escape 經四幀 close 返回戰場」不同，見 remake_status。0x1BBDC 的道具子環 Rust 沒有實作。",
+      "instructions": [
+        {
+          "address": "0x18f04",
+          "bytes": "e8abe7ffff",
+          "text": "call    sub_176B4"
+        },
+        {
+          "address": "0x18f09",
+          "bytes": "83c408",
+          "text": "add     esp, 8"
+        },
+        {
+          "address": "0x18f0c",
+          "bytes": "6a00",
+          "text": "push    0"
+        },
+        {
+          "address": "0x18f0e",
+          "bytes": "e8998dffff",
+          "text": "call    sub_11CAC"
+        },
+        {
+          "address": "0x18f13",
+          "bytes": "83c404",
+          "text": "add     esp, 4"
+        },
+        {
+          "address": "0x16fc1",
+          "bytes": "e8ee060000",
+          "text": "call    sub_176B4"
+        },
+        {
+          "address": "0x16fc6",
+          "bytes": "83c408",
+          "text": "add     esp, 8"
+        },
+        {
+          "address": "0x16fc9",
+          "bytes": "6a00",
+          "text": "push    0"
+        },
+        {
+          "address": "0x16fcb",
+          "bytes": "e8dcacffff",
+          "text": "call    sub_11CAC"
+        },
+        {
+          "address": "0x16fd0",
+          "bytes": "83c404",
+          "text": "add     esp, 4"
+        },
+        {
+          "address": "0x16fd3",
+          "bytes": "83fbff",
+          "text": "cmp     ebx, 0FFFFFFFFh"
+        },
+        {
+          "address": "0x16fd6",
+          "bytes": "750c",
+          "text": "jnz     short loc_16FE4"
+        },
+        {
+          "address": "0x16fd8",
+          "bytes": "b801000000",
+          "text": "mov     eax, 1"
+        },
+        {
+          "address": "0x19edc",
+          "bytes": "e8d3d7ffff",
+          "text": "call    sub_176B4"
+        },
+        {
+          "address": "0x19ee1",
+          "bytes": "83c408",
+          "text": "add     esp, 8"
+        },
+        {
+          "address": "0x19ee4",
+          "bytes": "6a00",
+          "text": "push    0"
+        },
+        {
+          "address": "0x19ee6",
+          "bytes": "e8c17dffff",
+          "text": "call    sub_11CAC"
+        },
+        {
+          "address": "0x19eeb",
+          "bytes": "83c404",
+          "text": "add     esp, 4"
+        },
+        {
+          "address": "0x19eee",
+          "bytes": "83fbff",
+          "text": "cmp     ebx, 0FFFFFFFFh"
+        },
+        {
+          "address": "0x19ef1",
+          "bytes": "7507",
+          "text": "jnz     short loc_19EFA"
+        },
+        {
+          "address": "0x19ef3",
+          "bytes": "31c0",
+          "text": "xor     eax, eax"
+        },
+        {
+          "address": "0x19ef5",
+          "bytes": "e9e3d0ffff",
+          "text": "jmp     loc_16FDD"
+        },
+        {
+          "address": "0x1bca1",
+          "bytes": "e80ebaffff",
+          "text": "call    sub_176B4"
+        },
+        {
+          "address": "0x1bca6",
+          "bytes": "83c408",
+          "text": "add     esp, 8"
+        },
+        {
+          "address": "0x1bca9",
+          "bytes": "6a00",
+          "text": "push    0"
+        },
+        {
+          "address": "0x1bcab",
+          "bytes": "e8fc5fffff",
+          "text": "call    sub_11CAC"
+        },
+        {
+          "address": "0x1bcb0",
+          "bytes": "83c404",
+          "text": "add     esp, 4"
+        },
+        {
+          "address": "0x1734a",
+          "bytes": "e865030000",
+          "text": "call    sub_176B4"
+        },
+        {
+          "address": "0x1734f",
+          "bytes": "83c408",
+          "text": "add     esp, 8"
+        },
+        {
+          "address": "0x17352",
+          "bytes": "83fbff",
+          "text": "cmp     ebx, 0FFFFFFFFh"
+        },
+        {
+          "address": "0x17355",
+          "bytes": "0f8482fcffff",
+          "text": "jz      loc_16FDD"
+        },
+        {
+          "address": "0x1735b",
+          "bytes": "833d573c050000",
+          "text": "cmp     dword_53C57, 0"
+        },
+        {
+          "address": "0x17362",
+          "bytes": "7538",
+          "text": "jnz     short loc_1739C"
+        },
+        {
+          "address": "0x1738e",
+          "bytes": "e931ffffff",
+          "text": "jmp     loc_172C4"
+        },
+        {
+          "address": "0x17393",
+          "bytes": "68e8030000",
+          "text": "push    3E8h"
+        },
+        {
+          "address": "0x171b9",
+          "bytes": "e8ce000000",
+          "text": "call    sub_1728C"
+        },
+        {
+          "address": "0x171be",
+          "bytes": "e9c2000000",
+          "text": "jmp     loc_17285"
+        },
+        {
+          "address": "0x17285",
+          "bytes": "31c0",
+          "text": "xor     eax, eax"
+        },
+        {
+          "address": "0x17287",
+          "bytes": "e951fdffff",
+          "text": "jmp     loc_16FDD"
+        },
+        {
+          "address": "0x118c1",
+          "bytes": "e88f560000",
+          "text": "call    sub_16F55"
+        },
+        {
+          "address": "0x118c6",
+          "bytes": "89c6",
+          "text": "mov     esi, eax"
+        },
+        {
+          "address": "0x118c8",
+          "bytes": "89c3",
+          "text": "mov     ebx, eax"
+        },
+        {
+          "address": "0x118ca",
+          "bytes": "85c0",
+          "text": "test    eax, eax"
+        },
+        {
+          "address": "0x118cc",
+          "bytes": "74f3",
+          "text": "jz      short loc_118C1"
+        },
+        {
+          "address": "0x118ce",
+          "bytes": "83f801",
+          "text": "cmp     eax, 1"
+        },
+        {
+          "address": "0x118d1",
+          "bytes": "7502",
+          "text": "jnz     short loc_118D5"
+        },
+        {
+          "address": "0x118d3",
+          "bytes": "31c3",
+          "text": "xor     ebx, eax"
+        },
+        {
+          "address": "0x118d5",
+          "bytes": "89d8",
+          "text": "mov     eax, ebx"
+        },
+        {
+          "address": "0x118d7",
+          "bytes": "5e",
+          "text": "pop     esi"
+        },
+        {
+          "address": "0x118d8",
+          "bytes": "5b",
+          "text": "pop     ebx"
+        },
+        {
+          "address": "0x118d9",
+          "bytes": "c3",
+          "text": "retn"
+        }
+      ]
+    },
+    {
       "id": "11951-player-action-end",
       "level": "已證實（指令）；閘門未知",
       "original": "0x1194F..0x11956",
       "evidence": "0x117E7 在 0x18890（0x11943）或 0x17AED（0x11926）返回後無條件 push 0；call 0x11CAC。Go 與 Rust 都沒有在這裡評估 anchor。0x18A14 在移動確認後先把 [0x51A83] 寫 0 再 0x18A26 → 0x12CEA 走回單位，走行步進 0x12EAA 家族也不重繪，所以行動結束時的可見游標可能還沒被評估過。",
-      "semantic": "這是 #41 清單外的重繪點，可能改變 anchor。這一點的閘門值沒有執行期取樣，本輪不接，記為未覆蓋。0x18F0E（0x18D8C 玩家物理）同樣未覆蓋。"
+      "semantic": "這是 #41 清單外的重繪點，可能改變 anchor。closure-18890 與 closure-17aed 底下沒有閘門的直接寫入端，但 0x18890 的分派經 funcs_1199C（章節處理器）、funcs_1541F、funcs_2AC25 間接呼叫，這幾張表沒有併入閉包，行動結束時的閘門還不能下結論；本輪不接，記為未覆蓋。原列的 0x18F0E 是 0x18D8C 收起指令環後的重繪，不是物理攻擊專屬，已併入 176b4-ring-close-redraw。"
     },
     {
       "id": "story-closing",
@@ -94,7 +647,9 @@
       "0x1D3FF：main.rs Game::confirm 的指令選目標分支，native_command_target_confirmation 通過後、start_native_player_command 之前呼叫 redraw_native_map_hud。測試 player_command_confirm_evaluates_hud_anchor_before_presentation：可見游標 (0,6)、雙閘門非 0 時 anchor 由 1 變 0xF2，閘 B 為 0 時不變；拿掉這一行時 gate_b=1 的情況失敗（anchor 停在 1）。",
       "0x1563B／0x1565C：不另接。Rust 的 END 兩條路徑（begin_native_end_turn_recovery 與 main.rs 舊路徑）進敵方回合前把 display_gate_b 寫 0，restore_native_display_gate_b 到玩家回合才寫回 1，與原版同樣不會改 anchor。",
       "升級關框：不另接。理由見 1e292-level-up-closing；玩家路徑的等價前提是 0x11951，Rust 尚未接。",
-      "Go：凍結，不改。"
+      "Go：凍結，不改。",
+      "0x174DF 開環評估：begin_action_overlay_open 開頭呼叫 redraw_native_map_hud，所有開環端（外層、巢狀、設定面板、指令環、選單返回指令環）都經過。0x176B4 收環重繪：step_action_overlay_lifecycle 在收環四幀結束、執行接續之前呼叫 redraw_native_map_hud，native_system_options_open（0x1728C）時不呼叫。測試 ring_open_evaluates_hud_before_first_frame：可見游標 (1,6)、雙閘門 1 時，開環後第一張展開幀之前 anchor 已是 0xF2，設定面板亦同；拿掉開環評估時失敗。測試 ring_close_redraws_hud_before_dispatch_except_system_options：開環時游標 (5,5)、開好後把可見游標改成 (1,6)，四幀期間 anchor 停在 1，接續看到 0xF2；設定面板一路停在 1。拿掉收環重繪或拿掉設定面板的例外時各失敗一次。Rust 沒有道具子環 0x1BBDC，0x1BC77／0x1BCAB 無對應點；0x18C2C 未接。",
+      "尚未處理的差異：設定面板與巢狀系統環按 ESC 後，原版重開外層系統環（0x118CC），Rust 回到地圖；設定面板切換選項時原版收環再重開（0x1734A、0x17324），Rust 原地換圖格。"
     ]
   }
 }

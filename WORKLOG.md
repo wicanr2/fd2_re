@@ -6524,3 +6524,14 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
   - 新增 `command23_first_stage_confirm_does_not_redraw_hud`。
   - 反向對照：第一段確認放回重繪時新測試失敗；拿掉指令 23 的目標聚焦時完整演出測試失敗。
 - 驗證：`cargo test -p fd2-game` 1203 項通過，fmt、clippy（`-D warnings`）乾淨。30 章 Rust 重播 `work/rust-parity-all-reloc` 全數通過，每章檢查點數與存檔 sha256 都和 `work/rust-parity-all-focus` 相同；30 章的重播動作沒有指令 23 或傳送道具，這條路徑只由單元測試覆蓋。沒有原版畫面對拍。
+
+## 2026-12-08 指令環開收時的 HUD 評估（#41）
+
+- 原版：`0x1741C`（開環）在第一張展開幀之前於 `0x174DF` 呼叫 `0x1ACF3`，等待迴圈 `0x17898` 每圈於 `0x1793F` 再呼叫，環開著時視窗與 HUD 每圈重組。`0x176B4` 的直接呼叫者 `0x16F55`、`0x18D8C`、`0x19DF7`、`0x1BBDC` 收環後緊接 `0x11CAC(0)`（`0x16FCB`、`0x18F0E`、`0x19EE6`、`0x1BCAB`）才分派選項；`0x1728C` 沒有。IDA 匯出 `work/issue41/listing10.txt`（`0x1728C`、`0x19DF7`）、`listing11.txt`（`0x1741C`、`0x17898`、`0x1ACF3`）。56 §#40 原本把 `0x18F0E` 寫成「玩家物理」，它是指令環收環，所有選項與 ESC 都經過。
+- 閘門與游標：以 `ida_export_caller_closure.py` 對 `0x18890`、`0x17AED`、`0x1741C`、`0x177FC`、`0x176B4` 各跑一次（watch 閘 A、閘 B），直接呼叫閉包都沒有寫入端；環的三個函式底下也沒有可見游標的寫入端。`0x18890` 底下未展開的間接分派都在 `0x18F0E` 之後。等待與收環的評估都和開環同值，強推論。
+- Rust：`begin_action_overlay_open` 開頭呼叫 `redraw_native_map_hud`；`step_action_overlay_lifecycle` 收環結束、執行接續前也呼叫，設定面板開著時不呼叫。Rust 沒有道具子環，`0x1BC77`、`0x1BCAB` 無對應點。Go 凍結，不改。
+- 一開始只接了收環那一次；讀到 `0x1741C` 的閉包含 `0x1ACF3` 後才發現開環才是會翻 anchor 的時機，補上開環評估。期間在重播執行中改了 `remake-rs`，那次重播作廢、停掉並清掉遺留的章節容器後重跑。
+- 測試：新增 `ring_open_evaluates_hud_before_first_frame`、`ring_close_redraws_hud_before_dispatch_except_system_options`。反向對照：拿掉開環評估時開環測試失敗；拿掉收環重繪時一般環失敗（anchor 停在 1）；拿掉設定面板例外時設定面板失敗（anchor 變 0xF2）。
+- 勘誤：56「2026-08-22 空游標系統設定選單 E1 契約」與巢狀選單前置規格寫的 ESC「返回戰場」、設定切換「留在面板」，當初只讀了 `0x1728C` 本身。`0x17285` 讓 `0x16F55` 回傳 0，`0x117E7` 在 `0x118CC` 迴圈重開外層系統環；`0x1734A` 收環後切換、`0x17324` 重開。兩處已改寫成原版行為並註明 Rust 尚未對齊，`fd2_system_overlay_options_ida.txt` 追加勘誤段。
+- 另記：`0x1BBDC` 的道具子環（`0x1BC77` 開環、`[0x53C57]` 0 使用、1 交給相鄰單位、其餘 `0x1BFBC`）在 Rust 戰場沒有實作，選物品後直接開道具清單。
+- 驗證：`cargo test -p fd2-game` 1205 項通過，fmt、clippy（`-D warnings`）乾淨。30 章 Rust 重播 `work/rust-parity-all-ringclose` 全數通過，逐章檢查點數與存檔 sha256 和 `work/rust-parity-all-reloc` 相同。沒有原版畫面對拍。

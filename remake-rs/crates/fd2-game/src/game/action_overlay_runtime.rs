@@ -49,6 +49,10 @@ impl Game {
     ///
     /// Go：`action_overlay_runtime.go:44`，`func (g *Game) beginActionOverlayOpen(selection int)`
     pub(crate) fn begin_action_overlay_open(&mut self, selection: i64) {
+        // 0x1741C 在第一張展開幀之前（0x174DF）呼叫 0x1ACF3，五個開環端（含設定面板 0x17324）都評估
+        // HUD anchor。等待迴圈 0x17898 每圈的 0x1793F 與收環後的 0x11CAC 用的是同一個可見游標與閘門，
+        // 結果相同。
+        self.redraw_native_map_hud();
         self.ring = true;
         self.ring_sel = selection;
         self.action_overlay_phase = ACTION_OVERLAY_OPENING.to_string();
@@ -135,6 +139,11 @@ impl Game {
                 self.action_overlay_frame = 0;
                 self.action_overlay_drawn = false;
                 self.ring = false;
+                // 0x176B4 收完四幀後，指令環 0x18F0E、外層系統環 0x16FCB、巢狀系統環 0x19EE6 都先
+                // 0x11CAC(0) 才分派選項；設定面板 0x1728C 在 0x1734A 收環後直接分派，不重繪。
+                if !self.native_system_options_open {
+                    self.redraw_native_map_hud();
+                }
                 if let Some(after) = after {
                     after(self);
                 }
