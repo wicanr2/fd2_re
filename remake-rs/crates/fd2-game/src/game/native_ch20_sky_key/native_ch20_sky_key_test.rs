@@ -530,3 +530,106 @@ fn test_chapter_twenty_one_sky_key_insufficient_branch_uses_native_dialogue_and_
         g.load_err
     );
 }
+
+/// 推廣片天空之鑰幕的受控來源：只在設定 `FD2_PROMO_SKY_KEY_SOURCE_OUT` 時執行，只輸出資料。
+///
+/// 用上面兩個測試同一份第 21 戰夾具（`ch21.json` 的實際出戰順序、map20、16 人戰場），前六格放入六件材料，
+/// 只留下離我方最近、沒有死亡程式的一名敵人，HP 降到 1，並把它移到某位我方角色旁的空出擊格（出擊格必可站立），
+/// 存成戰場快照。錄影器讀這份存檔後照一般操作直接攻擊，走正式的勝負判定、戰後對白、材料配對與天空之鑰演出。
+/// 存檔是建構進度，不是一般玩家路徑；收據如實記下改了哪些狀態。夾具的我方是劇本預設等級，接敵後撐不過敵方回合，
+/// 所以目標要在第一回合就打得到。Go 的同類工具是 `native_command30_gui_source_test.go` 的 `TestPromoSpecialGUISources`。
+#[test]
+fn promo_chapter21_sky_key_source() {
+    let Some(out) = std::env::var_os("FD2_PROMO_SKY_KEY_SOURCE_OUT").map(std::path::PathBuf::from) else {
+        return;
+    };
+    if !chapter21_child("promo_chapter21_sky_key_source") {
+        return;
+    }
+    let mut g = chapter21_battle();
+    let mut clock = VirtualFrameClock::default();
+    g.advance_virtual_frame(&mut clock);
+    g.compose_native_map_frame().expect("composeNativeMapFrame");
+    for offset in 0..6 {
+        let unit = &mut g.st.as_mut().unwrap().units[offset];
+        assert!(unit.add_inventory_item(0xd1 + offset as i64, false), "第21戰 slot{offset} 無法放入材料");
+    }
+    let mut full = campaign::load(&asset_path("assets/scenarios/campaign_full.json")).expect("campaign.Load");
+    full.start = String::from("battle_ch21");
+    g.camp = Some(campaign::new_runner(&full));
+    // 先唯讀選出目標，再改狀態。
+    let (target, attacker, cell, killed) = {
+        let (sc, st) = (g.sc.as_ref().unwrap(), g.st.as_ref().unwrap());
+        let party: Vec<(i64, i64, i64)> =
+            st.units[..16].iter().filter(|u| u.on_field && u.alive()).map(|u| (u.x, u.y, u.native_identity)).collect();
+        assert_eq!(party.len(), 16, "第21戰出戰人數");
+        let mut best: Option<(i64, usize, i64)> = None;
+        let mut enemies = Vec::new();
+        for (index, u) in st.units.iter().enumerate() {
+            if u.camp.0 != 2 || !u.on_field || !u.alive() {
+                continue;
+            }
+            enemies.push(index);
+            if !sc.native_death_program(Some(u)).1.is_empty() {
+                continue;
+            }
+            let (d, who) = party.iter().map(|&(x, y, id)| ((x - u.x).abs() + (y - u.y).abs(), id)).min().unwrap();
+            if best.is_none_or(|(bd, _, _)| d < bd) {
+                best = Some((d, index, who));
+            }
+        }
+        let (_, index, _) = best.expect("第21戰沒有可選的敵人");
+        // 空出擊格：劇本列出、沒有任何在場單位。鄰接的我方角色當攻擊者；索爾（記錄 0）不選，
+        // 因為第 16 格另有一筆原生身分 0 的我方記錄，錄影器以原生身分選人時會不唯一。
+        let occupied: Vec<(i64, i64)> = st.units.iter().filter(|u| u.on_field).map(|u| (u.x, u.y)).collect();
+        let (cell, who) = sc
+            .deploy_cells
+            .iter()
+            .map(|c| (c[0], c[1]))
+            .filter(|c| !occupied.contains(c))
+            .find_map(|(x, y)| {
+                st.units[1..16]
+                    .iter()
+                    .find(|u| u.on_field && u.alive() && (u.x - x).abs() + (u.y - y).abs() == 1)
+                    .map(|u| ((x, y), u.native_identity))
+            })
+            .expect("第21戰沒有鄰接我方的空出擊格");
+        (index, who, cell, enemies.into_iter().filter(|&i| i != index).collect::<Vec<_>>())
+    };
+    let from = {
+        let st = g.st.as_mut().unwrap();
+        for &index in &killed {
+            let hp = st.units[index].hp;
+            st.units[index].apply_hp_damage(hp);
+        }
+        let unit = &mut st.units[target];
+        let from = (unit.x, unit.y);
+        if unit.hp > 1 {
+            let hp = unit.hp;
+            unit.apply_hp_damage(hp - 1);
+        }
+        (unit.x, unit.y) = cell;
+        (unit.native_map_presentation.x, unit.native_map_presentation.y) = (cell.0 as u8, cell.1 as u8);
+        // 夾具我方是劇本預設等級：命中判定 `rand%100 < 命中 − 迴避`、傷害（攻擊 − 防禦）×0.9，
+        // 對 12 級敵人可能揮空或 0 傷害。目標防禦設 0、迴避設 −100，這一擊必中且有傷害。
+        (unit.dp, unit.ev) = (0, -100);
+        from
+    };
+    g.save_game_to_slot(0).unwrap_or_else(|err| panic!("存檔失敗：{}（{}）", err.message(), g.msg));
+    let raw = std::fs::read(save_slot_path(0)).expect("讀回存檔");
+    std::fs::create_dir_all(&out).expect("建立輸出目錄");
+    std::fs::write(out.join("fd2_save.json"), &raw).expect("寫出存檔");
+    let st = g.st.as_ref().unwrap();
+    let t = &st.units[target];
+    let receipt = serde_json::json!({
+        "tool": "fd2-game native_ch20_sky_key_test::promo_chapter21_sky_key_source",
+        "node": "battle_ch21",
+        "policy": "constructed-progress: ch21 fixture, six materials in slots 0..5, all spawned enemies but one set to HP 0, last enemy HP 1, DP 0, EV -100 and moved to a free deploy cell next to the attacker",
+        "materials": [0xd1, 0xd2, 0xd3, 0xd4, 0xd5, 0xd6],
+        "target": {"slot": target, "native_identity": t.native_identity, "x": t.x, "y": t.y, "hp": t.hp, "moved_from": [from.0, from.1]},
+        "attacker_native_identity": attacker,
+        "killed_slots": killed,
+        "save_bytes": raw.len(),
+    });
+    std::fs::write(out.join("receipt.json"), serde_json::to_vec_pretty(&receipt).unwrap()).expect("寫出收據");
+}
