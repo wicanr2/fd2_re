@@ -122578,6 +122578,42 @@
       "source_refs": [
         "remake/assets/themes/modern/hd1-pixel-terrain-refresh.recipe.json"
       ]
+    },
+    {
+      "asset_id": "modern.tino-promoted.portrait.style_a.frame0",
+      "role": "story_portrait_frame",
+      "status": "runtime_candidate",
+      "file": "tino-promoted-portrait-style-a-v1-80.png",
+      "master_file": "tino-promoted-portrait-style-a-v1-master.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "9b25070740f33bdd1664c2c07222db0a9155f94102549ef2e89acfe02fa264e8",
+      "source_refs": [
+        "asset:DATO_034_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_v1",
+      "speaker_id": 34,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.tino-promoted.portrait.style_a.hd6.frame0",
+      "role": "story_portrait_hd_frame",
+      "status": "runtime_candidate",
+      "file": "tino-promoted-portrait-style-a-v1-480.png",
+      "master_file": "tino-promoted-portrait-style-a-v1-master.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "76a72fd90c2199b2c50436bd7672aba02b8f10cbad442fa1c9b185b5a6fcf3ef",
+      "source_refs": [
+        "asset:DATO_034_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_hd6_v1",
+      "speaker_id": 34,
+      "frame": 0,
+      "mouth_state": "closed"
     }
   ]
 }

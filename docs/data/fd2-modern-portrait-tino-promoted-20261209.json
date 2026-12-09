@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "status": "DATA-READY",
+  "scope": "61已核准的靜態頭像補圖；正式呈現另須正常玩家驗證。",
+  "hd": true,
+  "user_decision": "2026-10-18採用父王原型手繪風格，先完成序章頭像，再接高解析呈現；忠實模式保留。",
+  "pillow_version": "11.3.0",
+  "resize": "80x80 and 480x480 Lanczos; RGBA opaque",
+  "catalog_sha256": "3d3d1619fbcd5f361b08a1fdd53f78c51d0795229a8d19071fa87d83f8c9a2f0",
+  "assets": [
+    {
+      "speaker_id": 34,
+      "asset_id": "modern.tino-promoted.portrait.style_a.frame0",
+      "master_file": "tino-promoted-portrait-style-a-v1-master.png",
+      "master_size": [
+        1254,
+        1254
+      ],
+      "master_sha256": "e099f88c74e80c20fd9ef1c81f059ed153239ca0964f59a9cb23c86bbc0dcc8e",
+      "runtime_file": "tino-promoted-portrait-style-a-v1-80.png",
+      "runtime_sha256": "9b25070740f33bdd1664c2c07222db0a9155f94102549ef2e89acfe02fa264e8",
+      "hd_file": "tino-promoted-portrait-style-a-v1-480.png",
+      "hd_sha256": "76a72fd90c2199b2c50436bd7672aba02b8f10cbad442fa1c9b185b5a6fcf3ef"
+    }
+  ],
+  "normal_start_passed": false,
+  "private_remote_synced": true,
+  "public_art_distribution": false,
+  "issue": "https://github.com/wicanr2/fd2_re/issues/320",
+  "source_build": {
+    "program": "tools/build_fd2_tino_promoted_portrait.py",
+    "runner": "tools/build_fd2_tino_promoted_portrait.sh",
+    "method": "由既有 HD 鐵諾母稿 party-002-portrait-style-a-v2-master.png 程式改製成原版 DATO_034 的特寫構圖；不是影像生成模型輸出，也不是新繪製。重跑逐位元組相同。",
+    "candidate": "candidate-b-master.png",
+    "source_master_sha256": "f7f418806e15345da45ccb878ef5105f3cced15230e985628fe972dd019a16a3",
+    "known_differences_from_DATO_034": [
+      "一綹瀏海橫過眉眼，原版眉眼前沒有頭髮",
+      "頭帶只露下半截、橄欖色",
+      "膚色與底色沿用 HD 組"
+    ]
+  },
+  "user_decision_20261209": "使用者 2026-12-09 要求以 Fable 子代理補轉職後鐵諾的 HD 頭像，看過候選 A／B 對照後選定 B（下巴較長較方，接近 DATO_034）。",
+  "private_commit": "b40d71626f6c01cb544327efd24fefc8b3e7211a",
+  "runtime_check": {
+    "recording": "work/promo-rust-v2-20261209/tino-r12-portrait34（本機）",
+    "status": "PASS",
+    "captured": 468,
+    "previous": "tino-r11 PASS-TRUNCATED 228 格（缺 speaker 34）",
+    "level": "RUNTIME-E1；建構進度，不是一般玩家路徑，沒有原版對拍"
+  }
+}

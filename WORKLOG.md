@@ -6690,3 +6690,14 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
   - Rust `tools/rust_game_test.sh`：fmt、clippy（`-D warnings`）乾淨，fd2-game 1222 項通過。
   - Go 預設全套（`tools/remake_go_test.sh`，原版分離素材加 locales）21 個套件通過，0 項失敗，`cmd/fd2` 909.830s；log 在 `work/go-341-full.log`。
   - 30 章 Rust 重播 `work/rust-parity-all-341` 全數通過，逐章狀態、檢查點數與存檔 SHA-256 和 `work/rust-parity-all-e9` 相同（檢查點不含 `msg`）。沒有原版畫面對拍。
+
+## 2026-12-09 轉職後鐵諾的 HD 頭像（說話者 34，#320 的一部分）
+
+- 使用者要求以 Fable 子代理補圖。子代理以程式改製既有 HD 鐵諾母稿，產出 A／B 兩張候選；使用者看過對照圖後選定 B（下巴較長較方，接近 `DATO_034`）。
+- 產生程式收進 `tools/build_fd2_tino_promoted_portrait.py` 與 `.sh`，從 tools 重跑兩張候選逐位元組相同（B `e099f88c…`）。
+- 以 `register_modern_intro_portraits.py --target 34:tino-promoted --hd` 在 Docker 內登錄，清冊新增 80 與 480 兩筆，收據 `docs/data/fd2-modern-portrait-tino-promoted-20261209.json`（補記圖源與使用者決定）。
+- 私人包同步：本機 `remake/generated-assets/modern-theme-prototypes` 缺 215 個清冊檔（2026-11-11 地表等批次只在私人包），不能當同步來源。改把三張新圖放進私人包，再以私人包本身為來源與目的跑 `sync_modern_theme_private.py`，11272 個清冊檔逐一核對雜湊，差異只有三張新圖、`catalog.json` 與 manifest 的三筆。
+- 驗證：
+  - `validate_modern_theme_catalog.py` 3387 項通過（未帶 `--verify-private`：本機母稿目錄不完整）。
+  - 以推廣片同一份建構進度與同一個 `fd2_record`（`eab7c6e9…`）重錄鐵諾幕 `work/promo-rust-v2-20261209/tino-r12-portrait34`：升級對白以新頭像畫出，由 228 格截斷變成 468 格 PASS；抽格存於該目錄 `stills/levelup-portrait34-captured260.png`。建構進度不是一般玩家路徑，沒有原版對拍。
+- #320 保持開啟：77、68 與其他沒有 HD 頭像的編號仍待盤點。

@@ -7074,3 +7074,14 @@ Windows補測入口為[效能記錄啟動器](../../tools/run_fd2_windows_perfor
 混音另指定`--bed`不含舊旁白的獨立底音與`--bed-sha256`已驗雜湊。新聲線模式以48kHz整數取樣及FFmpeg的`adelay=<取樣數>S`定位，避免毫秒換算在112.75秒提早一個取樣。[獨立核對器](../../tools/verify_fd2_microsoft_voice.py)使用`--promo`、`--previous`、`--mix-work`、`--stems`、`--bed-receipt`與全新`--out`，驗36段實際PCM與整軌位置逐取樣相同，段落間均為靜音；來源、底音錯SHA與超時原文三個反例拒收。最終四段無旁白的配樂與正常底音相關係數0.987至0.999，實際快8%的底音反例拒收。只新增旁白，配樂及音效不調速。
 
 本機交付為`dist-all/v.1.1.5-20261111/promo/`，完整影片313秒、9390幀、1080p／30fps；全部視訊封包與v.1.1.4相同。音量mean -18.6／peak -1.3dB，36段時間窗、非靜音、黑幀、凍結及字幕檢查通過。另附48秒720p試看與313秒OGG旁白；試看直接重用成片AAC，避免第二次有損轉碼的峰值過衝。原始候選、精簡取代及生成服務／工具版本均保存。原版音畫、其他鏡頭美術與三平台封包範圍保持；全片人耳複核尚未記錄，沒有公開上傳影片或新Release。
+
+## 轉職後鐵諾的HD頭像（說話者34）
+
+2026-12-09狀態：DATA-READY／RUNTIME-E1。沿[#320](https://github.com/wicanr2/fd2_re/issues/320)：錄v.2.0.0推廣片時，第23戰鐵諾以熾炎刀攻擊後升級，HD美術下升級對白報`modern portrait for speaker 34 is unavailable`並停住。轉職後鐵諾的原版頭像是`DATO_034`，HD主題沒有這一號。
+
+- 圖源：使用者要求以Fable子代理補圖，看過A／B兩張候選後選定B。B由既有HD鐵諾母稿`party-002-portrait-style-a-v2-master.png`程式改製成`DATO_034`的特寫構圖：眉毛加深、眼睛壓窄、下巴拉長拉方、左下補深藍底與垂下的兜帽邊。不是影像生成模型輸出，也不是新繪製。
+- 與原版的已知差異：一綹瀏海橫過眉眼（原版眉眼前沒有頭髮）；頭帶只露下半截、沿用HD的橄欖色；膚色與底色沿用HD組。
+- 重跑入口[`build_fd2_tino_promoted_portrait.sh`](../../tools/build_fd2_tino_promoted_portrait.sh)，兩張候選逐位元組重現。登錄以[`register_modern_intro_portraits.py`](../../tools/register_modern_intro_portraits.py)`--target 34:tino-promoted --hd`衍生80與480兩角色，只有閉嘴frame0，不宣稱四嘴形。收據[`fd2-modern-portrait-tino-promoted-20261209.json`](../data/fd2-modern-portrait-tino-promoted-20261209.json)。
+- 私人包依清冊同步，11272個清冊檔逐一核對雜湊，只新增三張圖。
+
+驗收：清冊檢查3387項通過。以同一份建構進度（第23戰，SHA-256 `49260e21…`）重跑推廣片鐵諾幕的Rust錄影，升級對白以新頭像畫出，錄影由228格截斷變成468格PASS。這不是一般玩家路徑，也沒有原版對拍。#320的全面盤點仍待：77、68及其他沒有HD頭像的編號。
