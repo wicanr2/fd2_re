@@ -1,0 +1,4820 @@
+{
+ "schema_version": 1,
+ "date": "2026-12-09",
+ "authorization": "CLAUDE.md「實作與驗證」：暫存錄影完成驗證、收據與必要截圖已保存後，核對實檔雜湊再刪除。刪除的都是本輪產生的錄影。",
+ "rules": [
+  "只刪 work/promo-rust-v2-20261209 中被 r11 取代的錄影目錄（r2～r10、天空之鑰 r3～r10 試錄）",
+  "保留 v.2.0.0 推廣片剪輯表與收據引用的 r11 錄影、edit-r11 與 sky-key-source-r3",
+  "保留天空之鑰來源存檔 r1、r2，以及 reference-go、review、smoke-r1、smoke-r2 與各輪記錄檔",
+  "逐檔 SHA-256 與大小在 Docker 內唯讀計算後才刪除"
+ ],
+ "removed_dirs": [
+  "ares-r10",
+  "ares-r10-xdg",
+  "ares-r4",
+  "ares-r4-xdg",
+  "ares-r5",
+  "ares-r5-xdg",
+  "ares-r8",
+  "ares-r8-xdg",
+  "ares-r9",
+  "ares-r9-xdg",
+  "balance-r10",
+  "balance-r10-xdg",
+  "balance-r4",
+  "balance-r4-xdg",
+  "balance-r5",
+  "balance-r5-xdg",
+  "balance-r6",
+  "balance-r6-xdg",
+  "balance-r7",
+  "balance-r7-xdg",
+  "balance-r8",
+  "balance-r8-xdg",
+  "balance-r9",
+  "balance-r9-xdg",
+  "gaia-hd-r10",
+  "gaia-hd-r10-xdg",
+  "gaia-hd-r4",
+  "gaia-hd-r4-xdg",
+  "gaia-hd-r5",
+  "gaia-hd-r5-xdg",
+  "gaia-hd-r6",
+  "gaia-hd-r6-xdg",
+  "gaia-hd-r8",
+  "gaia-hd-r8-xdg",
+  "gaia-hd-r9",
+  "gaia-hd-r9-xdg",
+  "gaia-original-r10",
+  "gaia-original-r10-xdg",
+  "gaia-original-r4",
+  "gaia-original-r4-xdg",
+  "gaia-original-r5",
+  "gaia-original-r5-xdg",
+  "gaia-original-r6",
+  "gaia-original-r6-xdg",
+  "gaia-original-r8",
+  "gaia-original-r8-xdg",
+  "gaia-original-r9",
+  "gaia-original-r9-xdg",
+  "middy-r10",
+  "middy-r10-xdg",
+  "middy-r2",
+  "middy-r2-xdg",
+  "middy-r3",
+  "middy-r3-xdg",
+  "middy-r4",
+  "middy-r4-xdg",
+  "middy-r5",
+  "middy-r5-xdg",
+  "middy-r8",
+  "middy-r8-xdg",
+  "middy-r9",
+  "middy-r9-xdg",
+  "opening-r10",
+  "opening-r10-xdg",
+  "opening-r2",
+  "opening-r2-xdg",
+  "opening-r3",
+  "opening-r3-xdg",
+  "opening-r4",
+  "opening-r4-xdg",
+  "opening-r5",
+  "opening-r5-xdg",
+  "opening-r6",
+  "opening-r6-xdg",
+  "opening-r7",
+  "opening-r7-xdg",
+  "opening-r8",
+  "opening-r8-xdg",
+  "opening-r9",
+  "opening-r9-xdg",
+  "rodman-r10",
+  "rodman-r10-xdg",
+  "rodman-r2",
+  "rodman-r2-xdg",
+  "rodman-r3",
+  "rodman-r3-xdg",
+  "rodman-r4",
+  "rodman-r4-xdg",
+  "rodman-r5",
+  "rodman-r5-xdg",
+  "rodman-r8",
+  "rodman-r8-xdg",
+  "rodman-r9",
+  "rodman-r9-xdg",
+  "sky-key-r10",
+  "sky-key-r10-xdg",
+  "sky-key-r3",
+  "sky-key-r3-xdg",
+  "sky-key-r3b",
+  "sky-key-r3b-xdg",
+  "sky-key-r3c",
+  "sky-key-r3c-xdg",
+  "sky-key-r3d",
+  "sky-key-r3d-xdg",
+  "sky-key-r3e",
+  "sky-key-r3e-review",
+  "sky-key-r3e-xdg",
+  "sky-key-r4",
+  "sky-key-r4-xdg",
+  "sky-key-r5",
+  "sky-key-r5-xdg",
+  "sky-key-r8",
+  "sky-key-r8-xdg",
+  "sky-key-r9",
+  "sky-key-r9-xdg",
+  "tino-r10",
+  "tino-r10-xdg",
+  "tino-r2",
+  "tino-r2-xdg",
+  "tino-r3",
+  "tino-r3-xdg",
+  "tino-r4",
+  "tino-r4-xdg",
+  "tino-r5",
+  "tino-r5-xdg",
+  "tino-r8",
+  "tino-r8-xdg",
+  "tino-r9",
+  "tino-r9-xdg",
+  "yuni-r10",
+  "yuni-r10-xdg",
+  "yuni-r4",
+  "yuni-r4-xdg",
+  "yuni-r5",
+  "yuni-r5-xdg",
+  "yuni-r8",
+  "yuni-r8-xdg",
+  "yuni-r9",
+  "yuni-r9-xdg"
+ ],
+ "removed": [
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r10/audio/audio-events.jsonl",
+   "bytes": 5424,
+   "sha256": "53bb843eab394247c4f19b58d0e143194c648168151311b08f935c3ed4a0e706"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r10/audio/bgm.s16le",
+   "bytes": 1946280,
+   "sha256": "6bd43bd06971813c60eaea44edf0a48ef1d8f4127d72249007e34e44fee60377"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r10/audio/sfx.s16le",
+   "bytes": 1946280,
+   "sha256": "9a6e37b16b015a864feb86f134f2540cd907a7901ffaf1c3492367df7091ac90"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r10/frames.jsonl",
+   "bytes": 252873,
+   "sha256": "f1e52407c554a3c0862fa257d33fb6413d353fc55abce95444fe65d03d8c0faa"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r10/input-audit.jsonl",
+   "bytes": 11691812,
+   "sha256": "f762c1a7db8712b7158daef49e8dfe40189cdbd9d384cf2bfa6ad1d198502a34"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r10/marks.jsonl",
+   "bytes": 1032,
+   "sha256": "75be3d06fa31fb9e33a58fa9bdb07b8e57c22dd33ac7d3704b265c9795d475d0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r10/operations.jsonl",
+   "bytes": 1455,
+   "sha256": "0b2df5949ad2b62c7e116e61f733f7018f91e75820c6bcac97ab8fd8b961924a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r10/receipt.json",
+   "bytes": 1225,
+   "sha256": "d845e508d515e700c869126842c0e78d230507ca3e8353f54ece774fec8810a1"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r10/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r10/video.mkv",
+   "bytes": 17884884,
+   "sha256": "3dcb3d100a8f85d17152ae2cf7191df73d7b4bedd741e582525016c8e18fee80"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r10-xdg/fd2_re/fd2_save.json",
+   "bytes": 134783,
+   "sha256": "0165e89a637458997aa011418166b4eadd644620e482c582f3fa1b3f229b7799"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r4/audio/audio-events.jsonl",
+   "bytes": 5424,
+   "sha256": "53bb843eab394247c4f19b58d0e143194c648168151311b08f935c3ed4a0e706"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r4/audio/bgm.s16le",
+   "bytes": 1593480,
+   "sha256": "ab711ffc5e8b81014f5b234aeeeef86070a1341bbbd0bad3381c38be5ba72e16"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r4/audio/sfx.s16le",
+   "bytes": 1593480,
+   "sha256": "b27bcc7913579c498d2bf120ca6a79de327b5ab442329ffe8a29743c5bcba85a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r4/frames.jsonl",
+   "bytes": 225377,
+   "sha256": "562a423c0d5f411c02523de6de0376bc0b393b9533a5dccc4accd7e10ab944b6"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r4/input-audit.jsonl",
+   "bytes": 9504332,
+   "sha256": "ba617c67a77a9ea4f61a3fb74517d102097f31fc2e09d4ed4c30d59a9368dc80"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r4/marks.jsonl",
+   "bytes": 1031,
+   "sha256": "c155bafe06174f54c43ef6bcf789bd6f13af87cacd268bf50156f7ea194e7f61"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r4/operations.jsonl",
+   "bytes": 1455,
+   "sha256": "0b2df5949ad2b62c7e116e61f733f7018f91e75820c6bcac97ab8fd8b961924a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r4/receipt.json",
+   "bytes": 1223,
+   "sha256": "ddae3c9aabe089a0b777fbf08bda7080b0f53d187ca801020e2997c4eb2e2f4d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r4/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r4/video.mkv",
+   "bytes": 17053595,
+   "sha256": "d605f34b9b5a01779bc58f9d8ebbd364d63448553288cf51f45a6aca3064e2bd"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r4-xdg/fd2_re/fd2_save.json",
+   "bytes": 134783,
+   "sha256": "5837acf4193f227f5ef03641bb9c6a08868781162419a193c98333e2deb4354e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r5/audio/audio-events.jsonl",
+   "bytes": 5424,
+   "sha256": "53bb843eab394247c4f19b58d0e143194c648168151311b08f935c3ed4a0e706"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r5/audio/bgm.s16le",
+   "bytes": 1593480,
+   "sha256": "ab711ffc5e8b81014f5b234aeeeef86070a1341bbbd0bad3381c38be5ba72e16"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r5/audio/sfx.s16le",
+   "bytes": 1593480,
+   "sha256": "b27bcc7913579c498d2bf120ca6a79de327b5ab442329ffe8a29743c5bcba85a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r5/frames.jsonl",
+   "bytes": 225044,
+   "sha256": "651616a20d358da33a4beeb11c7055dc1543f6527a39424da0183730c9a41b94"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r5/input-audit.jsonl",
+   "bytes": 9504332,
+   "sha256": "c813e73500d7b3408f62c3a87fdf30bb237678def31fe6bd0d7a53ab3f318d6b"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r5/marks.jsonl",
+   "bytes": 1031,
+   "sha256": "c155bafe06174f54c43ef6bcf789bd6f13af87cacd268bf50156f7ea194e7f61"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r5/operations.jsonl",
+   "bytes": 1455,
+   "sha256": "0b2df5949ad2b62c7e116e61f733f7018f91e75820c6bcac97ab8fd8b961924a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r5/receipt.json",
+   "bytes": 1223,
+   "sha256": "af1963573fb61b291679b508817cf9c53d8f8562516b95ea456dc74d3f3b5a22"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r5/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r5/video.mkv",
+   "bytes": 17053595,
+   "sha256": "a48a02d47c878c522de558895fe6c9ef8d788b7dba58c41ea518a62fd5949489"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r5-xdg/fd2_re/fd2_save.json",
+   "bytes": 134783,
+   "sha256": "5837acf4193f227f5ef03641bb9c6a08868781162419a193c98333e2deb4354e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r8/audio/audio-events.jsonl",
+   "bytes": 5424,
+   "sha256": "53bb843eab394247c4f19b58d0e143194c648168151311b08f935c3ed4a0e706"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r8/audio/bgm.s16le",
+   "bytes": 1946280,
+   "sha256": "6bd43bd06971813c60eaea44edf0a48ef1d8f4127d72249007e34e44fee60377"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r8/audio/sfx.s16le",
+   "bytes": 1946280,
+   "sha256": "9a6e37b16b015a864feb86f134f2540cd907a7901ffaf1c3492367df7091ac90"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r8/frames.jsonl",
+   "bytes": 252267,
+   "sha256": "15354b345013a1a173bd7d42dbdfe5eb18c9e9bba96f0155d1c3ed89a5b97991"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r8/input-audit.jsonl",
+   "bytes": 11691812,
+   "sha256": "eceab523c6772111542ea1787d26d377112e5db3fb1113de3483a6d1298a9feb"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r8/marks.jsonl",
+   "bytes": 1032,
+   "sha256": "75be3d06fa31fb9e33a58fa9bdb07b8e57c22dd33ac7d3704b265c9795d475d0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r8/operations.jsonl",
+   "bytes": 1455,
+   "sha256": "0b2df5949ad2b62c7e116e61f733f7018f91e75820c6bcac97ab8fd8b961924a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r8/receipt.json",
+   "bytes": 1224,
+   "sha256": "38e0e41d6dda5aea1af8970bb83368ae8f91f81db24f724050ab5b87c7b52bee"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r8/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r8/video.mkv",
+   "bytes": 17892121,
+   "sha256": "a60fd2a36d6493d3248b8fc6e59a31225a2bc4293e4ec8805313b32ddc03e0dd"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r8-xdg/fd2_re/fd2_save.json",
+   "bytes": 134782,
+   "sha256": "0f45f5e519f29840488016f3c2180ac6189b9299b62c67e16f35c2bc3af503d1"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r9/audio/audio-events.jsonl",
+   "bytes": 5424,
+   "sha256": "53bb843eab394247c4f19b58d0e143194c648168151311b08f935c3ed4a0e706"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r9/audio/bgm.s16le",
+   "bytes": 1946280,
+   "sha256": "6bd43bd06971813c60eaea44edf0a48ef1d8f4127d72249007e34e44fee60377"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r9/audio/sfx.s16le",
+   "bytes": 1946280,
+   "sha256": "9a6e37b16b015a864feb86f134f2540cd907a7901ffaf1c3492367df7091ac90"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r9/frames.jsonl",
+   "bytes": 252649,
+   "sha256": "adea3c4211c4dc17fef89d57607a810e0f32255522b24ac8d2afc3e684659b8a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r9/input-audit.jsonl",
+   "bytes": 11691812,
+   "sha256": "669def322905e66e430efb9174e0bae0dd1ad79afeeda33bfff3fbd1b5353300"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r9/marks.jsonl",
+   "bytes": 1032,
+   "sha256": "75be3d06fa31fb9e33a58fa9bdb07b8e57c22dd33ac7d3704b265c9795d475d0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r9/operations.jsonl",
+   "bytes": 1455,
+   "sha256": "0b2df5949ad2b62c7e116e61f733f7018f91e75820c6bcac97ab8fd8b961924a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r9/receipt.json",
+   "bytes": 1224,
+   "sha256": "41a67ca65cf1208654a998cc72c71918331a99dab89f0553a31273969459c85b"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r9/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r9/video.mkv",
+   "bytes": 17329569,
+   "sha256": "df7bb6abfe6b528db222d57f079424c765303982dfb3cd5bd2deb41c4a019198"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/ares-r9-xdg/fd2_re/fd2_save.json",
+   "bytes": 134783,
+   "sha256": "919a6622e5380b5aeaa4abca72363fce43ec2c7f97e85f6cc05fdd3cf7333f61"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r10/audio/audio-events.jsonl",
+   "bytes": 997,
+   "sha256": "f3fbfb87b0208051bc93580f227793a4e24e7bfc9e42a9f7dd5c4e74ebbc7a96"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r10/audio/bgm.s16le",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r10/audio/sfx.s16le",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r10/frames.jsonl",
+   "bytes": 351631,
+   "sha256": "77442f2dd0402c9e7ce39dee546051ac2c195a5e62763a222bcb8b31ce224ae7"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r10/input-audit.jsonl",
+   "bytes": 5836319,
+   "sha256": "af832c7d296a32a3b3b6b3485d983cfed9025e88385f39244127097589b8d2a1"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r10/marks.jsonl",
+   "bytes": 1680,
+   "sha256": "0405d9d6ade53c81ee42728619e41845f7b6aa1a1ec49dd3cac72f8c1b37d171"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r10/operations.jsonl",
+   "bytes": 3261,
+   "sha256": "74adcd463b13d9adc80446b6604bff4222bbd80ff54da313453e3d6fc75fd805"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r10/receipt.json",
+   "bytes": 1229,
+   "sha256": "5063cd161c69eb1cab634512278a4044382c56cc2f84534f62a9da20713dc79a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r10/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r10/stills/balance-abilities.png",
+   "bytes": 691400,
+   "sha256": "bd79ee63ad8060810d538399281558b9bec6dd11b7fcca31fe6c249f415d21c0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r10/stills/balance-abilities.ppm",
+   "bytes": 6912017,
+   "sha256": "44c6a16b6ae6d57b5a32fef00d1332d3d81ca0f57c5282a4d32fb6aa04ed06f9"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r10/stills/balance-enemy-120.png",
+   "bytes": 708113,
+   "sha256": "a86f29fa4fad4108adcc33cd1675467357fe9c8fafeceb381ff0797d61e57415"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r10/stills/balance-enemy-120.ppm",
+   "bytes": 6912017,
+   "sha256": "630b3847f06d7862bfd355c50d76f6fb8678d9c3fc4739e79cfa0a450a349714"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r10/stills/balance-growth.png",
+   "bytes": 714522,
+   "sha256": "921fca997fa301aceae117e5302c383428a475faa4469af1f59ef935d7cf8d1f"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r10/stills/balance-growth.ppm",
+   "bytes": 6912017,
+   "sha256": "7ea2ee3c571548cc03e5ae20ecf67198d08f10c2d6619eec35eb373f15df4105"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r10/stills/balance-warning-0.png",
+   "bytes": 678634,
+   "sha256": "7837284dd738b69ab6f40bf0d11ff74178c68ef16f0aecc661025597d2bfb9a9"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r10/stills/balance-warning-0.ppm",
+   "bytes": 6912017,
+   "sha256": "7f6b0667888e47249f721b36a06a3bf94a0eb0ea67ca38d89e45a671aea5402d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r10/stills/balance-warning-1.png",
+   "bytes": 677932,
+   "sha256": "57b5d8379cc8f79de2ef650df9f386471e8948b14f7569bf7b4be31123377389"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r10/stills/balance-warning-1.ppm",
+   "bytes": 6912017,
+   "sha256": "ecbf7fbcb3a011681a02518dc10959156edeec01244438c51f3984063a2847d4"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r10/stills/balance-warning-2.png",
+   "bytes": 678384,
+   "sha256": "a473f3532231fee62fe9510cfde43184a5e58f0146faba59ed287d53eb2f7817"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r10/stills/balance-warning-2.ppm",
+   "bytes": 6912017,
+   "sha256": "43b7c42f9baadd30dd960710235b33933386c986f2d46591b5024a45b0a73ded"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r10/stills/balance-yuni-hit-100.png",
+   "bytes": 667782,
+   "sha256": "97a73f09c8a828a78b9405e7bb800739a39aff0eb36315544306cb50eb4a6866"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r10/stills/balance-yuni-hit-100.ppm",
+   "bytes": 6912017,
+   "sha256": "e40ba8f15a12a3de329f40dd803c8a0b2cf19a05a91e4da5fd1d86ffa8ec1d73"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r10/video.mkv",
+   "bytes": 568,
+   "sha256": "c39b971e569d10866abd904cb1f5c6c343436a802ab1880ad76b1959718e4596"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r10-xdg/fd2_re/fd2_save.json",
+   "bytes": 134783,
+   "sha256": "0165e89a637458997aa011418166b4eadd644620e482c582f3fa1b3f229b7799"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r4/audio/audio-events.jsonl",
+   "bytes": 997,
+   "sha256": "f3fbfb87b0208051bc93580f227793a4e24e7bfc9e42a9f7dd5c4e74ebbc7a96"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r4/audio/bgm.s16le",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r4/audio/sfx.s16le",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r4/frames.jsonl",
+   "bytes": 351257,
+   "sha256": "93984ab83dbe0bc7954ffab59231660275bfe9fc3a70d5c2a896d43ed5f09ad1"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r4/input-audit.jsonl",
+   "bytes": 5836319,
+   "sha256": "66147d1b4029fa30fcc6e3f922bd8cb0aae147447bb65de6f892d0416e437d91"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r4/marks.jsonl",
+   "bytes": 1680,
+   "sha256": "0405d9d6ade53c81ee42728619e41845f7b6aa1a1ec49dd3cac72f8c1b37d171"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r4/operations.jsonl",
+   "bytes": 3261,
+   "sha256": "74adcd463b13d9adc80446b6604bff4222bbd80ff54da313453e3d6fc75fd805"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r4/receipt.json",
+   "bytes": 1228,
+   "sha256": "451b0002b7325ba2484bcb9dc252c64ec52c85300491995df5a67be162a44aec"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r4/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r4/stills/balance-abilities.ppm",
+   "bytes": 6912017,
+   "sha256": "44c6a16b6ae6d57b5a32fef00d1332d3d81ca0f57c5282a4d32fb6aa04ed06f9"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r4/stills/balance-enemy-120.ppm",
+   "bytes": 6912017,
+   "sha256": "630b3847f06d7862bfd355c50d76f6fb8678d9c3fc4739e79cfa0a450a349714"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r4/stills/balance-growth.ppm",
+   "bytes": 6912017,
+   "sha256": "7ea2ee3c571548cc03e5ae20ecf67198d08f10c2d6619eec35eb373f15df4105"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r4/stills/balance-warning-0.ppm",
+   "bytes": 6912017,
+   "sha256": "7f6b0667888e47249f721b36a06a3bf94a0eb0ea67ca38d89e45a671aea5402d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r4/stills/balance-warning-1.ppm",
+   "bytes": 6912017,
+   "sha256": "ecbf7fbcb3a011681a02518dc10959156edeec01244438c51f3984063a2847d4"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r4/stills/balance-warning-2.ppm",
+   "bytes": 6912017,
+   "sha256": "43b7c42f9baadd30dd960710235b33933386c986f2d46591b5024a45b0a73ded"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r4/stills/balance-yuni-hit-100.ppm",
+   "bytes": 6912017,
+   "sha256": "e40ba8f15a12a3de329f40dd803c8a0b2cf19a05a91e4da5fd1d86ffa8ec1d73"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r4/video.mkv",
+   "bytes": 568,
+   "sha256": "debd957aa1daa469ab45fc398e4919647eb338494b17034a09a5797b5097c229"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r4-xdg/fd2_re/fd2_save.json",
+   "bytes": 134783,
+   "sha256": "5837acf4193f227f5ef03641bb9c6a08868781162419a193c98333e2deb4354e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r5/audio/audio-events.jsonl",
+   "bytes": 997,
+   "sha256": "f3fbfb87b0208051bc93580f227793a4e24e7bfc9e42a9f7dd5c4e74ebbc7a96"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r5/audio/bgm.s16le",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r5/audio/sfx.s16le",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r5/frames.jsonl",
+   "bytes": 351988,
+   "sha256": "1c8976e26073a13565ed0ea174cbceb576989b18aa06b6724dc7f6f05fe59c05"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r5/input-audit.jsonl",
+   "bytes": 5836319,
+   "sha256": "66147d1b4029fa30fcc6e3f922bd8cb0aae147447bb65de6f892d0416e437d91"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r5/marks.jsonl",
+   "bytes": 1680,
+   "sha256": "0405d9d6ade53c81ee42728619e41845f7b6aa1a1ec49dd3cac72f8c1b37d171"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r5/operations.jsonl",
+   "bytes": 3261,
+   "sha256": "74adcd463b13d9adc80446b6604bff4222bbd80ff54da313453e3d6fc75fd805"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r5/receipt.json",
+   "bytes": 1228,
+   "sha256": "6f6cdd04ea4756e8ccc7b238639804cce21aa6591c9fdd2c4566571f449e0c32"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r5/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r5/stills/balance-abilities.png",
+   "bytes": 691400,
+   "sha256": "bd79ee63ad8060810d538399281558b9bec6dd11b7fcca31fe6c249f415d21c0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r5/stills/balance-abilities.ppm",
+   "bytes": 6912017,
+   "sha256": "44c6a16b6ae6d57b5a32fef00d1332d3d81ca0f57c5282a4d32fb6aa04ed06f9"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r5/stills/balance-enemy-120.png",
+   "bytes": 708113,
+   "sha256": "a86f29fa4fad4108adcc33cd1675467357fe9c8fafeceb381ff0797d61e57415"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r5/stills/balance-enemy-120.ppm",
+   "bytes": 6912017,
+   "sha256": "630b3847f06d7862bfd355c50d76f6fb8678d9c3fc4739e79cfa0a450a349714"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r5/stills/balance-growth.png",
+   "bytes": 714522,
+   "sha256": "921fca997fa301aceae117e5302c383428a475faa4469af1f59ef935d7cf8d1f"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r5/stills/balance-growth.ppm",
+   "bytes": 6912017,
+   "sha256": "7ea2ee3c571548cc03e5ae20ecf67198d08f10c2d6619eec35eb373f15df4105"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r5/stills/balance-warning-0.png",
+   "bytes": 678634,
+   "sha256": "7837284dd738b69ab6f40bf0d11ff74178c68ef16f0aecc661025597d2bfb9a9"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r5/stills/balance-warning-0.ppm",
+   "bytes": 6912017,
+   "sha256": "7f6b0667888e47249f721b36a06a3bf94a0eb0ea67ca38d89e45a671aea5402d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r5/stills/balance-warning-1.png",
+   "bytes": 677932,
+   "sha256": "57b5d8379cc8f79de2ef650df9f386471e8948b14f7569bf7b4be31123377389"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r5/stills/balance-warning-1.ppm",
+   "bytes": 6912017,
+   "sha256": "ecbf7fbcb3a011681a02518dc10959156edeec01244438c51f3984063a2847d4"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r5/stills/balance-warning-2.png",
+   "bytes": 678384,
+   "sha256": "a473f3532231fee62fe9510cfde43184a5e58f0146faba59ed287d53eb2f7817"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r5/stills/balance-warning-2.ppm",
+   "bytes": 6912017,
+   "sha256": "43b7c42f9baadd30dd960710235b33933386c986f2d46591b5024a45b0a73ded"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r5/stills/balance-yuni-hit-100.png",
+   "bytes": 667782,
+   "sha256": "97a73f09c8a828a78b9405e7bb800739a39aff0eb36315544306cb50eb4a6866"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r5/stills/balance-yuni-hit-100.ppm",
+   "bytes": 6912017,
+   "sha256": "e40ba8f15a12a3de329f40dd803c8a0b2cf19a05a91e4da5fd1d86ffa8ec1d73"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r5/video.mkv",
+   "bytes": 568,
+   "sha256": "51d30ead1d819da7404a99b159fd305c6c338de4fe34a72b9beb4a52c5c46556"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r5-xdg/fd2_re/fd2_save.json",
+   "bytes": 134783,
+   "sha256": "5837acf4193f227f5ef03641bb9c6a08868781162419a193c98333e2deb4354e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r6/audio/audio-events.jsonl",
+   "bytes": 997,
+   "sha256": "f3fbfb87b0208051bc93580f227793a4e24e7bfc9e42a9f7dd5c4e74ebbc7a96"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r6/audio/bgm.s16le",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r6/audio/sfx.s16le",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r6/frames.jsonl",
+   "bytes": 351614,
+   "sha256": "62a583f3ad8623a69dd8a628bc434ecd100b228e464a9ccf92106a31789ba059"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r6/input-audit.jsonl",
+   "bytes": 5836319,
+   "sha256": "66147d1b4029fa30fcc6e3f922bd8cb0aae147447bb65de6f892d0416e437d91"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r6/marks.jsonl",
+   "bytes": 1680,
+   "sha256": "0405d9d6ade53c81ee42728619e41845f7b6aa1a1ec49dd3cac72f8c1b37d171"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r6/operations.jsonl",
+   "bytes": 3261,
+   "sha256": "74adcd463b13d9adc80446b6604bff4222bbd80ff54da313453e3d6fc75fd805"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r6/receipt.json",
+   "bytes": 1228,
+   "sha256": "f690f93f9af032a0922f93b9d4270d541f144b670d1877772f9cc0ca7b2b0b33"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r6/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r6/stills/balance-abilities.ppm",
+   "bytes": 6912017,
+   "sha256": "44c6a16b6ae6d57b5a32fef00d1332d3d81ca0f57c5282a4d32fb6aa04ed06f9"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r6/stills/balance-enemy-120.ppm",
+   "bytes": 6912017,
+   "sha256": "630b3847f06d7862bfd355c50d76f6fb8678d9c3fc4739e79cfa0a450a349714"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r6/stills/balance-growth.ppm",
+   "bytes": 6912017,
+   "sha256": "7ea2ee3c571548cc03e5ae20ecf67198d08f10c2d6619eec35eb373f15df4105"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r6/stills/balance-warning-0.ppm",
+   "bytes": 6912017,
+   "sha256": "7f6b0667888e47249f721b36a06a3bf94a0eb0ea67ca38d89e45a671aea5402d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r6/stills/balance-warning-1.ppm",
+   "bytes": 6912017,
+   "sha256": "ecbf7fbcb3a011681a02518dc10959156edeec01244438c51f3984063a2847d4"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r6/stills/balance-warning-2.ppm",
+   "bytes": 6912017,
+   "sha256": "43b7c42f9baadd30dd960710235b33933386c986f2d46591b5024a45b0a73ded"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r6/stills/balance-yuni-hit-100.ppm",
+   "bytes": 6912017,
+   "sha256": "e40ba8f15a12a3de329f40dd803c8a0b2cf19a05a91e4da5fd1d86ffa8ec1d73"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r6/video.mkv",
+   "bytes": 568,
+   "sha256": "d7a6534c68dfb4656fdac6efe985623faca232b183382c60b21ddb52eea60db7"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r6-xdg/fd2_re/fd2_save.json",
+   "bytes": 134783,
+   "sha256": "5837acf4193f227f5ef03641bb9c6a08868781162419a193c98333e2deb4354e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r7/audio/audio-events.jsonl",
+   "bytes": 926,
+   "sha256": "51e457ac65597b44e06d7de08f11517a88714a27982f81c6bee49ef588e41f7a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r7/audio/bgm.s16le",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r7/audio/sfx.s16le",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r7/frames.jsonl",
+   "bytes": 64855,
+   "sha256": "f4314f2b0aae4dbe77d89a2fe1d3adf733fe71a3ab2d765353c54e8d15521b50"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r7/input-audit.jsonl",
+   "bytes": 791386,
+   "sha256": "037e3eb0e79fd5e637a3cc2a084a0e15d8525d2b1cab786165fd0de05d8e1d14"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r7/marks.jsonl",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r7/operations.jsonl",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r7/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r7-xdg/fd2_re/fd2_save.json",
+   "bytes": 134782,
+   "sha256": "0f45f5e519f29840488016f3c2180ac6189b9299b62c67e16f35c2bc3af503d1"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r8/audio/audio-events.jsonl",
+   "bytes": 997,
+   "sha256": "f3fbfb87b0208051bc93580f227793a4e24e7bfc9e42a9f7dd5c4e74ebbc7a96"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r8/audio/bgm.s16le",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r8/audio/sfx.s16le",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r8/frames.jsonl",
+   "bytes": 351339,
+   "sha256": "f1a62c54caf3710bdf991f74acd0745ce3606f0dfba64d8fb49a079c5df8c61d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r8/input-audit.jsonl",
+   "bytes": 5836319,
+   "sha256": "db6349147e11a24d05cb8bad8cedf8f8803e29552a5d0ab6a88ebb285a3f2099"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r8/marks.jsonl",
+   "bytes": 1680,
+   "sha256": "0405d9d6ade53c81ee42728619e41845f7b6aa1a1ec49dd3cac72f8c1b37d171"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r8/operations.jsonl",
+   "bytes": 3261,
+   "sha256": "74adcd463b13d9adc80446b6604bff4222bbd80ff54da313453e3d6fc75fd805"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r8/receipt.json",
+   "bytes": 1228,
+   "sha256": "9569854d3f3fea93573056b9730276187791a30f5da80dddc0dd5b95dad79b4c"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r8/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r8/stills/balance-abilities.png",
+   "bytes": 691400,
+   "sha256": "bd79ee63ad8060810d538399281558b9bec6dd11b7fcca31fe6c249f415d21c0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r8/stills/balance-abilities.ppm",
+   "bytes": 6912017,
+   "sha256": "44c6a16b6ae6d57b5a32fef00d1332d3d81ca0f57c5282a4d32fb6aa04ed06f9"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r8/stills/balance-enemy-120.png",
+   "bytes": 708113,
+   "sha256": "a86f29fa4fad4108adcc33cd1675467357fe9c8fafeceb381ff0797d61e57415"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r8/stills/balance-enemy-120.ppm",
+   "bytes": 6912017,
+   "sha256": "630b3847f06d7862bfd355c50d76f6fb8678d9c3fc4739e79cfa0a450a349714"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r8/stills/balance-growth.png",
+   "bytes": 714522,
+   "sha256": "921fca997fa301aceae117e5302c383428a475faa4469af1f59ef935d7cf8d1f"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r8/stills/balance-growth.ppm",
+   "bytes": 6912017,
+   "sha256": "7ea2ee3c571548cc03e5ae20ecf67198d08f10c2d6619eec35eb373f15df4105"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r8/stills/balance-warning-0.png",
+   "bytes": 678634,
+   "sha256": "7837284dd738b69ab6f40bf0d11ff74178c68ef16f0aecc661025597d2bfb9a9"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r8/stills/balance-warning-0.ppm",
+   "bytes": 6912017,
+   "sha256": "7f6b0667888e47249f721b36a06a3bf94a0eb0ea67ca38d89e45a671aea5402d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r8/stills/balance-warning-1.png",
+   "bytes": 677932,
+   "sha256": "57b5d8379cc8f79de2ef650df9f386471e8948b14f7569bf7b4be31123377389"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r8/stills/balance-warning-1.ppm",
+   "bytes": 6912017,
+   "sha256": "ecbf7fbcb3a011681a02518dc10959156edeec01244438c51f3984063a2847d4"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r8/stills/balance-warning-2.png",
+   "bytes": 678384,
+   "sha256": "a473f3532231fee62fe9510cfde43184a5e58f0146faba59ed287d53eb2f7817"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r8/stills/balance-warning-2.ppm",
+   "bytes": 6912017,
+   "sha256": "43b7c42f9baadd30dd960710235b33933386c986f2d46591b5024a45b0a73ded"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r8/stills/balance-yuni-hit-100.png",
+   "bytes": 667782,
+   "sha256": "97a73f09c8a828a78b9405e7bb800739a39aff0eb36315544306cb50eb4a6866"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r8/stills/balance-yuni-hit-100.ppm",
+   "bytes": 6912017,
+   "sha256": "e40ba8f15a12a3de329f40dd803c8a0b2cf19a05a91e4da5fd1d86ffa8ec1d73"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r8/video.mkv",
+   "bytes": 568,
+   "sha256": "07db502e32c785c95d10189b924aba36abdf5475cf977bf7487823d25cbe0ed6"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r8-xdg/fd2_re/fd2_save.json",
+   "bytes": 134782,
+   "sha256": "0f45f5e519f29840488016f3c2180ac6189b9299b62c67e16f35c2bc3af503d1"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r9/audio/audio-events.jsonl",
+   "bytes": 997,
+   "sha256": "f3fbfb87b0208051bc93580f227793a4e24e7bfc9e42a9f7dd5c4e74ebbc7a96"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r9/audio/bgm.s16le",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r9/audio/sfx.s16le",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r9/frames.jsonl",
+   "bytes": 351800,
+   "sha256": "00dc724904948f774d3202eab41e0488d821e40b7d20827da95c7ee24fc58833"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r9/input-audit.jsonl",
+   "bytes": 5836319,
+   "sha256": "36bfeb86f61a9ec837bb8e48f9b8c645d75f033277bb84867d258d050d91858b"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r9/marks.jsonl",
+   "bytes": 1680,
+   "sha256": "0405d9d6ade53c81ee42728619e41845f7b6aa1a1ec49dd3cac72f8c1b37d171"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r9/operations.jsonl",
+   "bytes": 3261,
+   "sha256": "74adcd463b13d9adc80446b6604bff4222bbd80ff54da313453e3d6fc75fd805"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r9/receipt.json",
+   "bytes": 1228,
+   "sha256": "b5321834e656e2c4276a0e962c383c427d63992cb325a26342155f89ded44674"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r9/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r9/stills/balance-abilities.png",
+   "bytes": 691358,
+   "sha256": "7974d87e5172e0e71598281f914f93fa71c3c93d4e86643cb7dce2b2ab18fc10"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r9/stills/balance-abilities.ppm",
+   "bytes": 6912017,
+   "sha256": "110c405fee6f6b50fdc0009c9563a2f3358c202ce86b85960ad5717ac1d476b3"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r9/stills/balance-enemy-120.png",
+   "bytes": 708070,
+   "sha256": "a4eb6222ae63881e9ed9c1658cb9070b059313b5c170841d932be0fb0a41c984"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r9/stills/balance-enemy-120.ppm",
+   "bytes": 6912017,
+   "sha256": "b37ebc2af271f113386e8df549d393edeb529b138afa16d7b9bee1744c91374d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r9/stills/balance-growth.png",
+   "bytes": 714493,
+   "sha256": "27c237085f1a328cb176f0420ae4f15156170ee802f753f4ac32f80255409085"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r9/stills/balance-growth.ppm",
+   "bytes": 6912017,
+   "sha256": "28eb8df97af4b6e87586ecc620ed973d712c9c93113a47b2256a06527cbcf9c1"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r9/stills/balance-warning-0.png",
+   "bytes": 678598,
+   "sha256": "724d398abf339b6f5d007547b0ca3f609a7a2d74605fcbb60762f87112dec183"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r9/stills/balance-warning-0.ppm",
+   "bytes": 6912017,
+   "sha256": "197d0cf070909816d468a6c3eca950ec1852d17143da6d40292954cbc0a3173f"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r9/stills/balance-warning-1.png",
+   "bytes": 677896,
+   "sha256": "bf0652fc0c7006d29abbd756a97dedb0382148b64f6ed8a4f60f6eaad0e2351a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r9/stills/balance-warning-1.ppm",
+   "bytes": 6912017,
+   "sha256": "c19dbe8270c8b6a982411cacfd47656aea3983e32cc444727bc5234830b9ddd5"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r9/stills/balance-warning-2.png",
+   "bytes": 678342,
+   "sha256": "edc024f669e7c01c86da7b8801e0df049e30c7cf1d2de74d50384bf42754c9db"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r9/stills/balance-warning-2.ppm",
+   "bytes": 6912017,
+   "sha256": "e1f7f177cdf27f02c9b511cddec0e22dadb3f9f81614040b5b19a36d4f8e43d7"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r9/stills/balance-yuni-hit-100.png",
+   "bytes": 667741,
+   "sha256": "1edf1bdfe1ed88a70d0a17e33da6bc0ca068afa7fe72560f1216f01dee0dbcf8"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r9/stills/balance-yuni-hit-100.ppm",
+   "bytes": 6912017,
+   "sha256": "89a0331ea4f74a30c9857fc2973d62ac23f4df76e474377a68cd4bad48fd9af9"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r9/video.mkv",
+   "bytes": 568,
+   "sha256": "75af1119d9bc331096f35707677dee9667c9e4c1c37000dac1dbeefd31609952"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/balance-r9-xdg/fd2_re/fd2_save.json",
+   "bytes": 134783,
+   "sha256": "919a6622e5380b5aeaa4abca72363fce43ec2c7f97e85f6cc05fdd3cf7333f61"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r10/audio/audio-events.jsonl",
+   "bytes": 14453,
+   "sha256": "7c29d62cb2e66d7d6ffa50133ae96417ab0247e2e0d0ff2b403b9174184d32ec"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r10/audio/bgm.s16le",
+   "bytes": 1628760,
+   "sha256": "3828471b29e6c704fd560a39bcf555ca68d6601b784e5146109d2929eb5ed4a3"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r10/audio/sfx.s16le",
+   "bytes": 1628760,
+   "sha256": "9b40a5058d28291be5550f7a94e44e6687b539747cc6beb8c1de7d865646bb53"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r10/frames.jsonl",
+   "bytes": 526111,
+   "sha256": "0caa5c99f858c438b671b1ce56f9e3cbb2ee8250642d1ed08b601bb7be5904b0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r10/input-audit.jsonl",
+   "bytes": 27590146,
+   "sha256": "2a24f21f7c4312ad228deff3ee13c85985eed8f84f3dc8a8c6b9e31a713a4dde"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r10/marks.jsonl",
+   "bytes": 1038,
+   "sha256": "c99f100c95c9af37f46919290ab85e9489fc4be3634f40099680814a1bac58d7"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r10/operations.jsonl",
+   "bytes": 2186,
+   "sha256": "223f4c906a75d67d4cea1765c75056e7f4704aa52d787f6d0808b674b9e54d90"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r10/receipt.json",
+   "bytes": 1231,
+   "sha256": "dfde9c44dcf94f8819edc5e0328bfbe25f0e577a436f5b34c9086b14eb9eb338"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r10/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r10/video.mkv",
+   "bytes": 14552234,
+   "sha256": "c1a8596d6bb69ac6ae03b84b2da07e11cb00282da1a16af4249f641bef3312f8"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r10-xdg/fd2_re/fd2_save.json",
+   "bytes": 134783,
+   "sha256": "0165e89a637458997aa011418166b4eadd644620e482c582f3fa1b3f229b7799"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r4/audio/audio-events.jsonl",
+   "bytes": 11861,
+   "sha256": "fe1032fb730eb87f22a2833edcee636846276fa25f97490cc2ce93d4e0abb5ce"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r4/audio/bgm.s16le",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r4/audio/sfx.s16le",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r4/frames.jsonl",
+   "bytes": 455538,
+   "sha256": "aec25e52d665aac455cab1ebe0e9da1f9c8bc90a9ff63f08b8c40f48c81934b5"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r4/input-audit.jsonl",
+   "bytes": 26132220,
+   "sha256": "b3af15b53124e18fdaa841240dc89eae1fc9f27967ffe7fdf240f25aa57c9879"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r4/marks.jsonl",
+   "bytes": 152,
+   "sha256": "05e208657519931e98de85e88d70c5f33c8d159f77dda7d538cf3d17ec957cf0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r4/operations.jsonl",
+   "bytes": 4012,
+   "sha256": "f2ec2950ed595f1c3da92e420049732d7509ad60ddfe2d512210f3cd463b0d31"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r4/receipt.json",
+   "bytes": 1276,
+   "sha256": "b7b692a031bfcb4dd62dc964add759b14a6cfe06bf8d31a4fa0fb9e2e08b55d4"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r4/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r4/video.mkv",
+   "bytes": 568,
+   "sha256": "1f929dc0e32513d450cd345401b9d2d5ec6af5e97c0a782fff02ae12b8ffe2f4"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r4-xdg/fd2_re/fd2_save.json",
+   "bytes": 134783,
+   "sha256": "5837acf4193f227f5ef03641bb9c6a08868781162419a193c98333e2deb4354e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r5/audio/audio-events.jsonl",
+   "bytes": 14453,
+   "sha256": "7c29d62cb2e66d7d6ffa50133ae96417ab0247e2e0d0ff2b403b9174184d32ec"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r5/audio/bgm.s16le",
+   "bytes": 1275960,
+   "sha256": "71335b5dd48cdc53aa45920223192f79b1dbbb3480e9eec42dade86621a3f4d1"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r5/audio/sfx.s16le",
+   "bytes": 1275960,
+   "sha256": "6e27b42ab2ca5a2599c43158b58f3547d811e591ee354cd125200efecddfe12d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r5/frames.jsonl",
+   "bytes": 498831,
+   "sha256": "e3ed7e1b8d4fd5e742d82605fcfffc08e3d0a66c491521a12cc8aacaef4b364d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r5/input-audit.jsonl",
+   "bytes": 25411129,
+   "sha256": "2dd0fc11f4e66d5fa1907a030cd08add28dca2119a04e6115809b7815b9179fd"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r5/marks.jsonl",
+   "bytes": 1038,
+   "sha256": "fd792622a8b9e16321ab2822337c3cff05d7d606cbc405e4a74f118bed74ee4d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r5/operations.jsonl",
+   "bytes": 2186,
+   "sha256": "223f4c906a75d67d4cea1765c75056e7f4704aa52d787f6d0808b674b9e54d90"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r5/receipt.json",
+   "bytes": 1230,
+   "sha256": "cd1e63432a398834ed36874d152546eb1c955c108d376c05bdfc126c1bbf1486"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r5/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r5/video.mkv",
+   "bytes": 13790578,
+   "sha256": "540d42fa04a354da94b6df446c66608187f5c2cbf7271448814a5a6ba92506a2"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r5-xdg/fd2_re/fd2_save.json",
+   "bytes": 134783,
+   "sha256": "5837acf4193f227f5ef03641bb9c6a08868781162419a193c98333e2deb4354e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r6/audio/audio-events.jsonl",
+   "bytes": 14453,
+   "sha256": "7c29d62cb2e66d7d6ffa50133ae96417ab0247e2e0d0ff2b403b9174184d32ec"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r6/audio/bgm.s16le",
+   "bytes": 1275960,
+   "sha256": "71335b5dd48cdc53aa45920223192f79b1dbbb3480e9eec42dade86621a3f4d1"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r6/audio/sfx.s16le",
+   "bytes": 1275960,
+   "sha256": "6e27b42ab2ca5a2599c43158b58f3547d811e591ee354cd125200efecddfe12d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r6/frames.jsonl",
+   "bytes": 498400,
+   "sha256": "397bf01a5571dda7a9461da17593ad45aabea4b6f8c94df9fdf8a056286d2a0b"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r6/input-audit.jsonl",
+   "bytes": 25411129,
+   "sha256": "d54eb83ceaaa764ffe88d6ce5d383330efddc9a19735af9d9b0213e3859058ec"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r6/marks.jsonl",
+   "bytes": 1038,
+   "sha256": "fd792622a8b9e16321ab2822337c3cff05d7d606cbc405e4a74f118bed74ee4d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r6/operations.jsonl",
+   "bytes": 2186,
+   "sha256": "223f4c906a75d67d4cea1765c75056e7f4704aa52d787f6d0808b674b9e54d90"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r6/receipt.json",
+   "bytes": 1230,
+   "sha256": "a84292ac4a9a91a1bde7396f7dbecce42f1005549d198468e3fd49ae782472d4"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r6/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r6/video.mkv",
+   "bytes": 13790578,
+   "sha256": "6ef8567136cac2718eb76e7f4aacd2290f1c2bf44fdc863da6c0602f0a026c94"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r6-xdg/fd2_re/fd2_save.json",
+   "bytes": 134783,
+   "sha256": "5837acf4193f227f5ef03641bb9c6a08868781162419a193c98333e2deb4354e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r8/audio/audio-events.jsonl",
+   "bytes": 14453,
+   "sha256": "7c29d62cb2e66d7d6ffa50133ae96417ab0247e2e0d0ff2b403b9174184d32ec"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r8/audio/bgm.s16le",
+   "bytes": 1628760,
+   "sha256": "3828471b29e6c704fd560a39bcf555ca68d6601b784e5146109d2929eb5ed4a3"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r8/audio/sfx.s16le",
+   "bytes": 1628760,
+   "sha256": "9b40a5058d28291be5550f7a94e44e6687b539747cc6beb8c1de7d865646bb53"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r8/frames.jsonl",
+   "bytes": 526385,
+   "sha256": "c7054678b20cb468a35fdb36050318534d5c0e97011d6b087c0000a8e237618d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r8/input-audit.jsonl",
+   "bytes": 27590146,
+   "sha256": "f8d09d62018d26b7ad855c0499ad4a8bfe7655f715c0bbfd0536ba5a8137be47"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r8/marks.jsonl",
+   "bytes": 1038,
+   "sha256": "c99f100c95c9af37f46919290ab85e9489fc4be3634f40099680814a1bac58d7"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r8/operations.jsonl",
+   "bytes": 2186,
+   "sha256": "223f4c906a75d67d4cea1765c75056e7f4704aa52d787f6d0808b674b9e54d90"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r8/receipt.json",
+   "bytes": 1230,
+   "sha256": "abbf25840e0ca48a81acde625a25b6101f59a74d9ae98dbc6eb5a183b904fbdd"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r8/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r8/video.mkv",
+   "bytes": 14552234,
+   "sha256": "367bbb701a13213d73a7d11b10a1c0c4d97c31b31a2c01870adfb5a2565b7c69"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r8-xdg/fd2_re/fd2_save.json",
+   "bytes": 134782,
+   "sha256": "0f45f5e519f29840488016f3c2180ac6189b9299b62c67e16f35c2bc3af503d1"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r9/audio/audio-events.jsonl",
+   "bytes": 14453,
+   "sha256": "7c29d62cb2e66d7d6ffa50133ae96417ab0247e2e0d0ff2b403b9174184d32ec"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r9/audio/bgm.s16le",
+   "bytes": 1628760,
+   "sha256": "3828471b29e6c704fd560a39bcf555ca68d6601b784e5146109d2929eb5ed4a3"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r9/audio/sfx.s16le",
+   "bytes": 1628760,
+   "sha256": "9b40a5058d28291be5550f7a94e44e6687b539747cc6beb8c1de7d865646bb53"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r9/frames.jsonl",
+   "bytes": 526192,
+   "sha256": "68036543ddbc6b861bb7ef4f5aae225820fa11c66865d797a5c31bd3a24c54b8"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r9/input-audit.jsonl",
+   "bytes": 27590155,
+   "sha256": "487bfdfe50a8483316b7f0d4bc3e7a4a2484f55ed8e0cdcfddfd4d66df177075"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r9/marks.jsonl",
+   "bytes": 1038,
+   "sha256": "c99f100c95c9af37f46919290ab85e9489fc4be3634f40099680814a1bac58d7"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r9/operations.jsonl",
+   "bytes": 2186,
+   "sha256": "223f4c906a75d67d4cea1765c75056e7f4704aa52d787f6d0808b674b9e54d90"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r9/receipt.json",
+   "bytes": 1230,
+   "sha256": "b6f3e3fe69c72ce959a8bf15d60c2ebf7064b9d3cad9e54e30361364d672c896"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r9/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r9/video.mkv",
+   "bytes": 14559797,
+   "sha256": "374f1e8ee4a7c5de214ad19f277bde9297dbd0665566432a8b432bede037a925"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-hd-r9-xdg/fd2_re/fd2_save.json",
+   "bytes": 134783,
+   "sha256": "919a6622e5380b5aeaa4abca72363fce43ec2c7f97e85f6cc05fdd3cf7333f61"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r10/audio/audio-events.jsonl",
+   "bytes": 14456,
+   "sha256": "0a81d29e553974d7deba2879cb5e4198e31f012a5323c472b45ea42d322c99dd"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r10/audio/bgm.s16le",
+   "bytes": 1940400,
+   "sha256": "6a1603c51168ca923a07f8bd349badc67561ff3c1ae0c44649f4b8ba1c854da6"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r10/audio/sfx.s16le",
+   "bytes": 1940400,
+   "sha256": "0ea357720a202f3aedde23cf0ef04271e3408e729ddb03f0910340c7f135a5a7"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r10/frames.jsonl",
+   "bytes": 550871,
+   "sha256": "1abdf171112163897280ca73ebaca0baf0904b82c51ac41cc9792c5d3fd4f9e2"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r10/input-audit.jsonl",
+   "bytes": 24879046,
+   "sha256": "553151f03666ada82327815963bc3718038f02176b31dcb69ed3c5ad8795ac92"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r10/marks.jsonl",
+   "bytes": 1068,
+   "sha256": "5ff936c99c0bdecbc8c4356474a17ae1d5e68363e419565fc66e5e731b3ff2b9"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r10/operations.jsonl",
+   "bytes": 2392,
+   "sha256": "2d764dc6aaa06b8321838b58bf4417068c2036a3d8e0299a78b5403da9c853e8"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r10/receipt.json",
+   "bytes": 1243,
+   "sha256": "47ba4b5a7a540fa252639e130f5698ead5486bde3db11935d18c0775028d9bdf"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r10/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r10/video.mkv",
+   "bytes": 8605371,
+   "sha256": "a7fc1d4ddeeafe3539efa9fb52f627a31011c7cc95b8eb2b5a676e581a105a97"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r10-xdg/fd2_re/fd2_save.json",
+   "bytes": 134783,
+   "sha256": "0165e89a637458997aa011418166b4eadd644620e482c582f3fa1b3f229b7799"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r10-xdg/fd2_re/fd2_settings.json",
+   "bytes": 175,
+   "sha256": "a2d7c556a6598d4ce9316a390b988f5eb7259d3713126b5d5abd5564c9b3e26d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r4/audio/audio-events.jsonl",
+   "bytes": 11861,
+   "sha256": "fe1032fb730eb87f22a2833edcee636846276fa25f97490cc2ce93d4e0abb5ce"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r4/audio/bgm.s16le",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r4/audio/sfx.s16le",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r4/frames.jsonl",
+   "bytes": 456011,
+   "sha256": "93a2476614eb56386c3ff3b21319955b6c10b0724f44575d438e06d18769159a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r4/input-audit.jsonl",
+   "bytes": 26132220,
+   "sha256": "7a7ddc7fcdab92141a4558e964a57ad67803a6f1f29602f8e702c55a40e01200"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r4/marks.jsonl",
+   "bytes": 152,
+   "sha256": "05e208657519931e98de85e88d70c5f33c8d159f77dda7d538cf3d17ec957cf0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r4/operations.jsonl",
+   "bytes": 4012,
+   "sha256": "f2ec2950ed595f1c3da92e420049732d7509ad60ddfe2d512210f3cd463b0d31"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r4/receipt.json",
+   "bytes": 1288,
+   "sha256": "a9e37c3ba0b5785fcedc9613fee398f8e751bc10d293613e2bf40d068151829f"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r4/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r4/video.mkv",
+   "bytes": 568,
+   "sha256": "a46377104840f1add5beb4bb1a07995ea97d1c4d86d99428afadb7004bf1f82e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r4-xdg/fd2_re/fd2_save.json",
+   "bytes": 134783,
+   "sha256": "5837acf4193f227f5ef03641bb9c6a08868781162419a193c98333e2deb4354e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r5/audio/audio-events.jsonl",
+   "bytes": 14456,
+   "sha256": "0a81d29e553974d7deba2879cb5e4198e31f012a5323c472b45ea42d322c99dd"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r5/audio/bgm.s16le",
+   "bytes": 1587600,
+   "sha256": "f81935eae185aa87dd1b76d577f5253653f812b922c790835bbca6f773f86534"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r5/audio/sfx.s16le",
+   "bytes": 1587600,
+   "sha256": "909590421bfcef804279bec4cc9a12000891d4416c67a28bf5cebd94b0b4785c"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r5/frames.jsonl",
+   "bytes": 523418,
+   "sha256": "0e0ac3ef0c442ccf4edc511ed70af91c8db41c9cb953f52b37410f55dbcc5f01"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r5/input-audit.jsonl",
+   "bytes": 24295881,
+   "sha256": "dbfb43b33df7f22adc95b29afc1a287a03e5746751156d20224073d0d9876bca"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r5/marks.jsonl",
+   "bytes": 1068,
+   "sha256": "0f9213ea754b244aadcb777ba797b72a72e5dca110c0354381feed6086c26d24"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r5/operations.jsonl",
+   "bytes": 2392,
+   "sha256": "2d764dc6aaa06b8321838b58bf4417068c2036a3d8e0299a78b5403da9c853e8"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r5/receipt.json",
+   "bytes": 1242,
+   "sha256": "adc8cb22bcd03c6ac365e03fc9c3798f20e2bcb7ef031826e80c2757194e9316"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r5/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r5/video.mkv",
+   "bytes": 8104704,
+   "sha256": "c4287e55a54d8396179480098af4cdb6dc4d39539241fa1fc8f7852b3eff28c7"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r5-xdg/fd2_re/fd2_save.json",
+   "bytes": 134783,
+   "sha256": "5837acf4193f227f5ef03641bb9c6a08868781162419a193c98333e2deb4354e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r5-xdg/fd2_re/fd2_settings.json",
+   "bytes": 175,
+   "sha256": "a2d7c556a6598d4ce9316a390b988f5eb7259d3713126b5d5abd5564c9b3e26d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r6/audio/audio-events.jsonl",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r6/audio/bgm.s16le",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r6/audio/sfx.s16le",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r6/frames.jsonl",
+   "bytes": 96661,
+   "sha256": "81482c90cc099a4d38e6c0c4eddb802cc66ddad7a5aef997e021a28dd24d5e61"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r6/input-audit.jsonl",
+   "bytes": 3361422,
+   "sha256": "b554c4e6b98a92a2451599013c58688ec68758e9245d2fa33d301a200d1391c2"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r6/marks.jsonl",
+   "bytes": 152,
+   "sha256": "05e208657519931e98de85e88d70c5f33c8d159f77dda7d538cf3d17ec957cf0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r6/operations.jsonl",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r6/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r6-xdg/fd2_re/fd2_save.json",
+   "bytes": 134783,
+   "sha256": "5837acf4193f227f5ef03641bb9c6a08868781162419a193c98333e2deb4354e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r8/audio/audio-events.jsonl",
+   "bytes": 14456,
+   "sha256": "0a81d29e553974d7deba2879cb5e4198e31f012a5323c472b45ea42d322c99dd"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r8/audio/bgm.s16le",
+   "bytes": 1940400,
+   "sha256": "6a1603c51168ca923a07f8bd349badc67561ff3c1ae0c44649f4b8ba1c854da6"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r8/audio/sfx.s16le",
+   "bytes": 1940400,
+   "sha256": "0ea357720a202f3aedde23cf0ef04271e3408e729ddb03f0910340c7f135a5a7"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r8/frames.jsonl",
+   "bytes": 550531,
+   "sha256": "ed9f9145668767b13fcfb8ea1ce5ca3f6a672e99f7acd49539bc465e8510f640"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r8/input-audit.jsonl",
+   "bytes": 24879046,
+   "sha256": "b206e40884767aa1d674494017bd0c9d5c8e106acaf4b7bfc8259970f8d7b9e3"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r8/marks.jsonl",
+   "bytes": 1068,
+   "sha256": "5ff936c99c0bdecbc8c4356474a17ae1d5e68363e419565fc66e5e731b3ff2b9"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r8/operations.jsonl",
+   "bytes": 2392,
+   "sha256": "2d764dc6aaa06b8321838b58bf4417068c2036a3d8e0299a78b5403da9c853e8"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r8/receipt.json",
+   "bytes": 1242,
+   "sha256": "c20cc2b52b3bc6c1c79dde5731062e6c27c62dfcf6a4280d13da090aa461b4ab"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r8/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r8/video.mkv",
+   "bytes": 8605371,
+   "sha256": "6600b7a0a60a368fe7aa48276fab522cd2a0e88b0532dfdd11849d7242c092c3"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r8-xdg/fd2_re/fd2_save.json",
+   "bytes": 134782,
+   "sha256": "0f45f5e519f29840488016f3c2180ac6189b9299b62c67e16f35c2bc3af503d1"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r8-xdg/fd2_re/fd2_settings.json",
+   "bytes": 175,
+   "sha256": "a2d7c556a6598d4ce9316a390b988f5eb7259d3713126b5d5abd5564c9b3e26d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r9/audio/audio-events.jsonl",
+   "bytes": 14456,
+   "sha256": "0a81d29e553974d7deba2879cb5e4198e31f012a5323c472b45ea42d322c99dd"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r9/audio/bgm.s16le",
+   "bytes": 1940400,
+   "sha256": "6a1603c51168ca923a07f8bd349badc67561ff3c1ae0c44649f4b8ba1c854da6"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r9/audio/sfx.s16le",
+   "bytes": 1940400,
+   "sha256": "0ea357720a202f3aedde23cf0ef04271e3408e729ddb03f0910340c7f135a5a7"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r9/frames.jsonl",
+   "bytes": 551336,
+   "sha256": "3855d1bb79f8bf45124a0e4dd82c9a65df2555df21989a7f3a5ca6c09c4da70d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r9/input-audit.jsonl",
+   "bytes": 24879046,
+   "sha256": "05eb89dee6dbfa0e172f92621517b183ee2e15926c9ddb8a827ed1f60ac46668"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r9/marks.jsonl",
+   "bytes": 1068,
+   "sha256": "5ff936c99c0bdecbc8c4356474a17ae1d5e68363e419565fc66e5e731b3ff2b9"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r9/operations.jsonl",
+   "bytes": 2392,
+   "sha256": "2d764dc6aaa06b8321838b58bf4417068c2036a3d8e0299a78b5403da9c853e8"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r9/receipt.json",
+   "bytes": 1242,
+   "sha256": "f7ff2d7fdf69eebeb58aeb22e1de1d5553dd4337b0e43a9a965c7b207c77802e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r9/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r9/video.mkv",
+   "bytes": 8607436,
+   "sha256": "182a03799fc20e314e9d05947ce6e1a43a982f267924894944822bb7c9171bdd"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r9-xdg/fd2_re/fd2_save.json",
+   "bytes": 134783,
+   "sha256": "919a6622e5380b5aeaa4abca72363fce43ec2c7f97e85f6cc05fdd3cf7333f61"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/gaia-original-r9-xdg/fd2_re/fd2_settings.json",
+   "bytes": 175,
+   "sha256": "a2d7c556a6598d4ce9316a390b988f5eb7259d3713126b5d5abd5564c9b3e26d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r10/audio/audio-events.jsonl",
+   "bytes": 17863,
+   "sha256": "561d3fa3f95df5ef2e197d77c3ff53616c3ea9382fb25cfdba4c2d28bd7340aa"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r10/audio/bgm.s16le",
+   "bytes": 1211280,
+   "sha256": "4d01758d41e8bec6133e9acaa2dbb073c333cfd14b3ffbdbb48d152925938019"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r10/audio/sfx.s16le",
+   "bytes": 1211280,
+   "sha256": "94207d0b99831e36d0020c1e0e5f9b77ce9de2693da42b12fdbb0fac11d83949"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r10/frames.jsonl",
+   "bytes": 444017,
+   "sha256": "2a3ad7fe89058749d68f80e078a3c46cc8696f18f95d227827d356febad84c1e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r10/input-audit.jsonl",
+   "bytes": 44340194,
+   "sha256": "a34c61c75ca70e5f5fcbdb8714654428c924785e5db72c8a7b629ed85f240906"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r10/marks.jsonl",
+   "bytes": 1043,
+   "sha256": "6c2a4826b292af7e172afccae8c8b7f437898c913baa559d7fbacd9d82b355e6"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r10/operations.jsonl",
+   "bytes": 3816,
+   "sha256": "96c3eee61cef5bb4fd53df13cedd7c73a91d0b3ad68959d60331bec3768e7f24"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r10/receipt.json",
+   "bytes": 1227,
+   "sha256": "8d25351f872b1fdb7ea9be1b7f132158e02b6410915297988210efda9211ca2d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r10/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r10/video.mkv",
+   "bytes": 8531492,
+   "sha256": "707726be9e37103866cedb1670d244e93d66c2d777b80324cd4c9bac31334fe2"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r10-xdg/fd2_re/fd2_save.json",
+   "bytes": 88129,
+   "sha256": "1363b356a9c411e56b2aff57cd212c75243a85dd4d277eaf39388b0322b45b3e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r2/audio/audio-events.jsonl",
+   "bytes": 17863,
+   "sha256": "561d3fa3f95df5ef2e197d77c3ff53616c3ea9382fb25cfdba4c2d28bd7340aa"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r2/audio/bgm.s16le",
+   "bytes": 858480,
+   "sha256": "20502aec24880d8eebf75846581c87fb5e49366c2120ed1dca7ebd8ac0404474"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r2/audio/sfx.s16le",
+   "bytes": 858480,
+   "sha256": "d4df2358a334c547b4516b1e6ac043ff14c118aebcb0cabbda71ac4ac6bf89f8"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r2/frames.jsonl",
+   "bytes": 416901,
+   "sha256": "0a3766d2c8f4eb87d5e457a095352820b2d5866de6da58a51c88962577fe2893"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r2/input-audit.jsonl",
+   "bytes": 41266725,
+   "sha256": "9b0483c992cae644fa8ba5f81caf763dca9af9100093a8ea1269173437185e86"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r2/marks.jsonl",
+   "bytes": 1043,
+   "sha256": "cddddfb718279032a5102b0e0f5259b4238cb7bd528d3a14052d797d3ee0ca14"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r2/operations.jsonl",
+   "bytes": 3816,
+   "sha256": "96c3eee61cef5bb4fd53df13cedd7c73a91d0b3ad68959d60331bec3768e7f24"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r2/receipt.json",
+   "bytes": 1177,
+   "sha256": "094456824df8f3d324c8fe7fdf349e44160ab2f3df4f43138065b862bac70ebd"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r2/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r2/video.mkv",
+   "bytes": 7029508,
+   "sha256": "57e05fa1a8421acaff6d05eade90bb26d5e38c4728f4a2346183a7a464f5e39d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r2-xdg/fd2_re/fd2_save.json",
+   "bytes": 88129,
+   "sha256": "1363b356a9c411e56b2aff57cd212c75243a85dd4d277eaf39388b0322b45b3e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r3/audio/audio-events.jsonl",
+   "bytes": 17863,
+   "sha256": "561d3fa3f95df5ef2e197d77c3ff53616c3ea9382fb25cfdba4c2d28bd7340aa"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r3/audio/bgm.s16le",
+   "bytes": 858480,
+   "sha256": "20502aec24880d8eebf75846581c87fb5e49366c2120ed1dca7ebd8ac0404474"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r3/audio/sfx.s16le",
+   "bytes": 858480,
+   "sha256": "d4df2358a334c547b4516b1e6ac043ff14c118aebcb0cabbda71ac4ac6bf89f8"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r3/frames.jsonl",
+   "bytes": 415706,
+   "sha256": "a5e121c33567bb946e635d1649253bcfea41e0e8603c70eb33803bc6f8ca2fde"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r3/input-audit.jsonl",
+   "bytes": 41266725,
+   "sha256": "6edb40a3ee0dd3f58c5590a6520bfa4ad77bd2a472ec4fbb276795bd75b799fd"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r3/marks.jsonl",
+   "bytes": 1043,
+   "sha256": "cddddfb718279032a5102b0e0f5259b4238cb7bd528d3a14052d797d3ee0ca14"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r3/operations.jsonl",
+   "bytes": 3816,
+   "sha256": "96c3eee61cef5bb4fd53df13cedd7c73a91d0b3ad68959d60331bec3768e7f24"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r3/receipt.json",
+   "bytes": 1198,
+   "sha256": "ddb10ed06ac237a3c01f0bc4abf03343cdf010a5214ae6e56998994463c512ea"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r3/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r3/video.mkv",
+   "bytes": 7029508,
+   "sha256": "2fa786f5605e56d79249206cb5c91f9b36d42613505d2bcf24621170ec735509"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r3-xdg/fd2_re/fd2_save.json",
+   "bytes": 88129,
+   "sha256": "1363b356a9c411e56b2aff57cd212c75243a85dd4d277eaf39388b0322b45b3e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r4/audio/audio-events.jsonl",
+   "bytes": 17863,
+   "sha256": "561d3fa3f95df5ef2e197d77c3ff53616c3ea9382fb25cfdba4c2d28bd7340aa"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r4/audio/bgm.s16le",
+   "bytes": 858480,
+   "sha256": "20502aec24880d8eebf75846581c87fb5e49366c2120ed1dca7ebd8ac0404474"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r4/audio/sfx.s16le",
+   "bytes": 858480,
+   "sha256": "d4df2358a334c547b4516b1e6ac043ff14c118aebcb0cabbda71ac4ac6bf89f8"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r4/frames.jsonl",
+   "bytes": 416789,
+   "sha256": "fe0aa91a14e28e349f58f9dab09d0d1d47a20216745458ec2e25f43b7654daf3"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r4/input-audit.jsonl",
+   "bytes": 41266725,
+   "sha256": "a350f0bd03bebb2f04c0414bd86e9e14303ba1208b7b078d8573f06db9d8b1c6"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r4/marks.jsonl",
+   "bytes": 1043,
+   "sha256": "cddddfb718279032a5102b0e0f5259b4238cb7bd528d3a14052d797d3ee0ca14"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r4/operations.jsonl",
+   "bytes": 3816,
+   "sha256": "96c3eee61cef5bb4fd53df13cedd7c73a91d0b3ad68959d60331bec3768e7f24"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r4/receipt.json",
+   "bytes": 1226,
+   "sha256": "199f7d38e9acaae152d06ad586a91c7c6e35371e12e7c2b05cdea667e798f582"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r4/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r4/video.mkv",
+   "bytes": 7029508,
+   "sha256": "f10f8f4d65591dc592c621e572404c7b5ecc78a7c876f174bbf0c390527d8eb3"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r4-xdg/fd2_re/fd2_save.json",
+   "bytes": 88129,
+   "sha256": "1363b356a9c411e56b2aff57cd212c75243a85dd4d277eaf39388b0322b45b3e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r5/audio/audio-events.jsonl",
+   "bytes": 17863,
+   "sha256": "561d3fa3f95df5ef2e197d77c3ff53616c3ea9382fb25cfdba4c2d28bd7340aa"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r5/audio/bgm.s16le",
+   "bytes": 858480,
+   "sha256": "20502aec24880d8eebf75846581c87fb5e49366c2120ed1dca7ebd8ac0404474"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r5/audio/sfx.s16le",
+   "bytes": 858480,
+   "sha256": "d4df2358a334c547b4516b1e6ac043ff14c118aebcb0cabbda71ac4ac6bf89f8"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r5/frames.jsonl",
+   "bytes": 415695,
+   "sha256": "e0b9dded59d548811d8040f775818d2f7c9eb10d4342cba732ddf962c995b30b"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r5/input-audit.jsonl",
+   "bytes": 41266725,
+   "sha256": "35e0c2a594ebc156636da80c00b6840d398e0f001594418c41e7005f56183407"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r5/marks.jsonl",
+   "bytes": 1043,
+   "sha256": "cddddfb718279032a5102b0e0f5259b4238cb7bd528d3a14052d797d3ee0ca14"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r5/operations.jsonl",
+   "bytes": 3816,
+   "sha256": "96c3eee61cef5bb4fd53df13cedd7c73a91d0b3ad68959d60331bec3768e7f24"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r5/receipt.json",
+   "bytes": 1226,
+   "sha256": "572c98a0556cadeb4d7947d3f3fd77606d19793aea830202a639c1cfeb7bc907"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r5/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r5/video.mkv",
+   "bytes": 7029508,
+   "sha256": "d324fdb0924b72f697e6d409b785a97a437f188282d7315037172cbb751c0e0e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r5-xdg/fd2_re/fd2_save.json",
+   "bytes": 88129,
+   "sha256": "1363b356a9c411e56b2aff57cd212c75243a85dd4d277eaf39388b0322b45b3e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r8/audio/audio-events.jsonl",
+   "bytes": 17863,
+   "sha256": "561d3fa3f95df5ef2e197d77c3ff53616c3ea9382fb25cfdba4c2d28bd7340aa"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r8/audio/bgm.s16le",
+   "bytes": 1211280,
+   "sha256": "4d01758d41e8bec6133e9acaa2dbb073c333cfd14b3ffbdbb48d152925938019"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r8/audio/sfx.s16le",
+   "bytes": 1211280,
+   "sha256": "94207d0b99831e36d0020c1e0e5f9b77ce9de2693da42b12fdbb0fac11d83949"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r8/frames.jsonl",
+   "bytes": 443246,
+   "sha256": "2e1ebc74d6710da11d98a70be5bf419a3a24faaa7e257b20636919409c062e16"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r8/input-audit.jsonl",
+   "bytes": 44340194,
+   "sha256": "530c8bb7a531d7139093555042ee61e0546ec1a99cd02f7be6fd943cd3be714e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r8/marks.jsonl",
+   "bytes": 1043,
+   "sha256": "6c2a4826b292af7e172afccae8c8b7f437898c913baa559d7fbacd9d82b355e6"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r8/operations.jsonl",
+   "bytes": 3816,
+   "sha256": "96c3eee61cef5bb4fd53df13cedd7c73a91d0b3ad68959d60331bec3768e7f24"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r8/receipt.json",
+   "bytes": 1226,
+   "sha256": "d557823a1b0ebecf67f82197e66db9923b168d901cfd48cf0475abf04bfea731"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r8/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r8/video.mkv",
+   "bytes": 8531492,
+   "sha256": "ec6a327c5e70acdefad04f55a5186beb2bbaf1e0e81b575116dbc9ee62cf3b69"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r8-xdg/fd2_re/fd2_save.json",
+   "bytes": 88129,
+   "sha256": "1363b356a9c411e56b2aff57cd212c75243a85dd4d277eaf39388b0322b45b3e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r9/audio/audio-events.jsonl",
+   "bytes": 17863,
+   "sha256": "561d3fa3f95df5ef2e197d77c3ff53616c3ea9382fb25cfdba4c2d28bd7340aa"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r9/audio/bgm.s16le",
+   "bytes": 1211280,
+   "sha256": "4d01758d41e8bec6133e9acaa2dbb073c333cfd14b3ffbdbb48d152925938019"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r9/audio/sfx.s16le",
+   "bytes": 1211280,
+   "sha256": "94207d0b99831e36d0020c1e0e5f9b77ce9de2693da42b12fdbb0fac11d83949"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r9/frames.jsonl",
+   "bytes": 443459,
+   "sha256": "658494145b11c5a3ec6a287b45dcbf6c9f06f6ff671f995291489b050913485f"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r9/input-audit.jsonl",
+   "bytes": 44340194,
+   "sha256": "fbdeb731465c37c06ae8447f3ab3f9f36b6e0b589eaf9c903251792a3615fd4e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r9/marks.jsonl",
+   "bytes": 1043,
+   "sha256": "6c2a4826b292af7e172afccae8c8b7f437898c913baa559d7fbacd9d82b355e6"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r9/operations.jsonl",
+   "bytes": 3816,
+   "sha256": "96c3eee61cef5bb4fd53df13cedd7c73a91d0b3ad68959d60331bec3768e7f24"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r9/receipt.json",
+   "bytes": 1226,
+   "sha256": "e007123e94630e9d8c719251c8b262494eee92f0a14d10e1ba347893eb0a4a74"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r9/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r9/video.mkv",
+   "bytes": 8531492,
+   "sha256": "f698aed71485ba6e162eec013181efaff9141429c0a75d1fe0b801871e829cf0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/middy-r9-xdg/fd2_re/fd2_save.json",
+   "bytes": 88129,
+   "sha256": "1363b356a9c411e56b2aff57cd212c75243a85dd4d277eaf39388b0322b45b3e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r10/audio/audio-events.jsonl",
+   "bytes": 76010,
+   "sha256": "fb97c37046ad346303809f0e9323f8a07c08330c6e1fc51aa9e8177504c502f8"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r10/audio/bgm.s16le",
+   "bytes": 14426580,
+   "sha256": "9f4fc47ceaff2ad3c0d3f3207cd6d22c2fda22883a0098984e852a9c42c52f57"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r10/audio/sfx.s16le",
+   "bytes": 14426580,
+   "sha256": "5fcd26981432b825aa8e790e0727ac5adafcd5d17b3a24d28a3ec540f7d57a24"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r10/frames.jsonl",
+   "bytes": 4626275,
+   "sha256": "6d4066ff07e02e61da698fe13cc7099c762d6dc00d2250b81c70a29965d5c0b5"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r10/input-audit.jsonl",
+   "bytes": 266212414,
+   "sha256": "499c4f057c1d9bc7f0dd35ff8e373f6f03842f08655d8131ead67fdc9ed67943"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r10/marks.jsonl",
+   "bytes": 5012,
+   "sha256": "d3033d88b1846cc25f3f8cb3b9e7c2f04b37bc2833b6e57c45c2cf519ae8baca"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r10/operations.jsonl",
+   "bytes": 9807,
+   "sha256": "e171b213c9daa89e9e47fde0716d95ddaeae19d53269e9753d3241f67451772d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r10/receipt.json",
+   "bytes": 1154,
+   "sha256": "8e401241b8224fb5b4a4246fa05414fc82287c198e65943047b8f9752151091d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r10/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r10/stills/first-battle-deployed.png",
+   "bytes": 2420416,
+   "sha256": "219ebd02ba595cf959da0e6f6f83db778b23f9c316f774ba4a83d31adb897230"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r10/stills/first-battle-deployed.ppm",
+   "bytes": 6912017,
+   "sha256": "17e545e1c758889155de68daefbf4249db7294a3d05b3f91123c68e45c6a0850"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r10/stills/royal-hd-hd-restored.png",
+   "bytes": 802626,
+   "sha256": "6a484c3d952bd9e4b22f88025cc6ee08fa1d1fe2b309cccc501d249a99cedf08"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r10/stills/royal-hd-hd-restored.ppm",
+   "bytes": 6912017,
+   "sha256": "b83ff1ec1ff1f2d4368a5d6da319aac8283a6db2926f1750c4c8c153f7b7dee0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r10/stills/royal-hd-hd.png",
+   "bytes": 802626,
+   "sha256": "6a484c3d952bd9e4b22f88025cc6ee08fa1d1fe2b309cccc501d249a99cedf08"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r10/stills/royal-hd-hd.ppm",
+   "bytes": 6912017,
+   "sha256": "b83ff1ec1ff1f2d4368a5d6da319aac8283a6db2926f1750c4c8c153f7b7dee0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r10/stills/royal-hd-original.png",
+   "bytes": 756226,
+   "sha256": "7f9f625d9e12d7b25d7c66fd3a175dcf2e82862321978c8a0cbb1c4ba9fa836a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r10/stills/royal-hd-original.ppm",
+   "bytes": 6912017,
+   "sha256": "02884d6f9c94272ddaf00dfa249fed5fa69cfcdc436eec97900d8af70e035171"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r10/stills/royal-original-hd.png",
+   "bytes": 73179,
+   "sha256": "f45cb83baeb8acd029d3e85118b2375faeab4f9a367f675dfaa88f2abcd50ea5"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r10/stills/royal-original-hd.ppm",
+   "bytes": 6912017,
+   "sha256": "da3fc52b42d4475990ba3f67a1e2d1ea814d41435a7075f32c370ed6e6800462"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r10/stills/royal-original-original.png",
+   "bytes": 17657,
+   "sha256": "548ef6779d04027c1947034d4efe8cd6b5ba5125bd676b4f6637950382d4c35a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r10/stills/royal-original-original.ppm",
+   "bytes": 6912017,
+   "sha256": "3968a4394caa8633cb37ba0d6e612e4e66d868f154d703fbd29740384b5d6981"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r10/stills/start-menu.png",
+   "bytes": 2248674,
+   "sha256": "da43253925f5f4e6e5eca21c6dad2a49a2f184c6ba5e24396a493ce1f0126c45"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r10/stills/start-menu.ppm",
+   "bytes": 6912017,
+   "sha256": "721a66558dc12fe0402e8d2ff327ffbaf47707840d68375087299f7927760389"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r10/video.mkv",
+   "bytes": 46957409,
+   "sha256": "7165d586964b9970fbed9a2299dc0be0e89989c28135d5b21bc1641200701a70"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r10-xdg/fd2_re/fd2_save.json",
+   "bytes": 134783,
+   "sha256": "0165e89a637458997aa011418166b4eadd644620e482c582f3fa1b3f229b7799"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r10-xdg/fd2_re/fd2_settings.json",
+   "bytes": 181,
+   "sha256": "a171535e1465913f765df17fccf8f3830d205f5af9feaf8577736c62a9170df6"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r2/audio/audio-events.jsonl",
+   "bytes": 4610,
+   "sha256": "8557393df1cdd874410a48e4a0bea977fef511ca15140a3ab5e07b63283d8002"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r2/audio/bgm.s16le",
+   "bytes": 9452100,
+   "sha256": "3002b75788f4d078d2e4d8212b79e714d353784233e7e5642560e84e975d6dcb"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r2/audio/sfx.s16le",
+   "bytes": 9452100,
+   "sha256": "15dc5df44ab3b9948902b4fe89192fffcdfe731aa0101cf98aa37fb2415d71d7"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r2/frames.jsonl",
+   "bytes": 876448,
+   "sha256": "afe96ee8c8d6bd06204d9501773cb82084d5224c201c48a3ae837d66b21f8478"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r2/input-audit.jsonl",
+   "bytes": 22167200,
+   "sha256": "ea016c3f996e00890671bdd177325524d662b1a4092f7dc193de96a8ed9a4b07"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r2/marks.jsonl",
+   "bytes": 1233,
+   "sha256": "82ec4b94f8128cd632c29c63604ee0c61ceda9ef67c8890dff7db4ea84efe4bc"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r2/operations.jsonl",
+   "bytes": 180,
+   "sha256": "ca9601ec5b56dd9488b9a2d7a7b678ef34bbfb534b62f2d9a69d4fb0e249f7b2"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r2/receipt.json",
+   "bytes": 2684,
+   "sha256": "b268252e69d651853101a1f34ed2d36b7b02d99dc950bc722cfa8179fb62ce90"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r2/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r2/stills/royal-hd-hd.ppm",
+   "bytes": 6912017,
+   "sha256": "b83ff1ec1ff1f2d4368a5d6da319aac8283a6db2926f1750c4c8c153f7b7dee0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r2/stills/start-menu.ppm",
+   "bytes": 6912017,
+   "sha256": "721a66558dc12fe0402e8d2ff327ffbaf47707840d68375087299f7927760389"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r2/video.mkv",
+   "bytes": 29702228,
+   "sha256": "4afb5e6f5ce8de7d47502ebca1b198145ad13be65f19ed1db91385efc7e0d508"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r3/audio/audio-events.jsonl",
+   "bytes": 72116,
+   "sha256": "5a174763a862d62eba28b9310ee2c491f922f8d78b880a08b72f5fa9a9fb2d2a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r3/audio/bgm.s16le",
+   "bytes": 12921300,
+   "sha256": "83ea5ce82675aee70a322b4d938677576d1f93737ed54ef6789514b0302ac002"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r3/audio/sfx.s16le",
+   "bytes": 12921300,
+   "sha256": "3b6c97c22bd915b073dcb3a8d5f1efa782e1b6bd5647ec5902c36ebfdba771a4"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r3/frames.jsonl",
+   "bytes": 4505202,
+   "sha256": "1fc4ca086415262aa5627488c71377f3dd00dc3d35b1fd32e099ac3e6d6fd76b"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r3/input-audit.jsonl",
+   "bytes": 259078721,
+   "sha256": "6eaff31f4ec4a917e5a095874cc746d523a9df8e70845b6c8a7084e9270047ee"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r3/marks.jsonl",
+   "bytes": 3409,
+   "sha256": "ed088d4c4b2f9dd690fa8cb207dc88563a8f79659e1852bf4d038284c07274b8"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r3/operations.jsonl",
+   "bytes": 8536,
+   "sha256": "7888c77a7f8bfac88704ff0a01249e3ac97505960327d0b532090be0a214ebcc"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r3/receipt.json",
+   "bytes": 2848,
+   "sha256": "27f4526c308006984ceaa52ed51478dfea2b139ad588269d1e9e4a07f1b764c0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r3/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r3/stills/first-battle-deployed.ppm",
+   "bytes": 6912017,
+   "sha256": "07d34417176f11384693b337f0e3d77683449b1795592117c08c28e98be80f23"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r3/stills/royal-hd-hd-restored.ppm",
+   "bytes": 6912017,
+   "sha256": "b83ff1ec1ff1f2d4368a5d6da319aac8283a6db2926f1750c4c8c153f7b7dee0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r3/stills/royal-hd-hd.ppm",
+   "bytes": 6912017,
+   "sha256": "b83ff1ec1ff1f2d4368a5d6da319aac8283a6db2926f1750c4c8c153f7b7dee0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r3/stills/royal-hd-original.ppm",
+   "bytes": 6912017,
+   "sha256": "02884d6f9c94272ddaf00dfa249fed5fa69cfcdc436eec97900d8af70e035171"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r3/stills/royal-original-hd.ppm",
+   "bytes": 6912017,
+   "sha256": "da3fc52b42d4475990ba3f67a1e2d1ea814d41435a7075f32c370ed6e6800462"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r3/stills/royal-original-original.ppm",
+   "bytes": 6912017,
+   "sha256": "3968a4394caa8633cb37ba0d6e612e4e66d868f154d703fbd29740384b5d6981"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r3/stills/start-menu.ppm",
+   "bytes": 6912017,
+   "sha256": "721a66558dc12fe0402e8d2ff327ffbaf47707840d68375087299f7927760389"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r3/video.mkv",
+   "bytes": 44111439,
+   "sha256": "e18ae71ce28a9eab6b20afc993d18bddc6a522ec6898c7499b5899ffb5880fe5"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r3-xdg/fd2_re/fd2_settings.json",
+   "bytes": 181,
+   "sha256": "a171535e1465913f765df17fccf8f3830d205f5af9feaf8577736c62a9170df6"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r4/audio/audio-events.jsonl",
+   "bytes": 72116,
+   "sha256": "5a174763a862d62eba28b9310ee2c491f922f8d78b880a08b72f5fa9a9fb2d2a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r4/audio/bgm.s16le",
+   "bytes": 14385420,
+   "sha256": "cf7111f271bff24f2d8ab7f39517fb080e891871bbaba035050582db48d17e4b"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r4/audio/sfx.s16le",
+   "bytes": 14385420,
+   "sha256": "1f77944e201ad93ec3909d4c0378d375c55c7c08a69d93ca4571e2011a07beac"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r4/frames.jsonl",
+   "bytes": 4618922,
+   "sha256": "e045d1a16a826cb34e7713cdbbb1e9d58a9edb2408bb2312162653d9d2c7f295"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r4/input-audit.jsonl",
+   "bytes": 265820149,
+   "sha256": "146b7c921b82216f221a936734978ff8f10d3fba9eef115071d985fe7d16bbc1"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r4/marks.jsonl",
+   "bytes": 3999,
+   "sha256": "22c42897f702c69dce55a5cadfd4f8f651b2dda7281467cfd4e416bfa42644b2"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r4/operations.jsonl",
+   "bytes": 9017,
+   "sha256": "ff5b80a73c70eec958e52cb13dbc123c02492f92e27e54e28907b2ab2ca101cc"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r4/receipt.json",
+   "bytes": 1153,
+   "sha256": "e9c8a4535f4eec7a74a24ad1c627d8c342d46c3e1863b0ac629a2e0a7cd6c371"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r4/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r4/stills/first-battle-deployed.ppm",
+   "bytes": 6912017,
+   "sha256": "17e545e1c758889155de68daefbf4249db7294a3d05b3f91123c68e45c6a0850"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r4/stills/royal-hd-hd-restored.ppm",
+   "bytes": 6912017,
+   "sha256": "b83ff1ec1ff1f2d4368a5d6da319aac8283a6db2926f1750c4c8c153f7b7dee0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r4/stills/royal-hd-hd.ppm",
+   "bytes": 6912017,
+   "sha256": "b83ff1ec1ff1f2d4368a5d6da319aac8283a6db2926f1750c4c8c153f7b7dee0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r4/stills/royal-hd-original.ppm",
+   "bytes": 6912017,
+   "sha256": "02884d6f9c94272ddaf00dfa249fed5fa69cfcdc436eec97900d8af70e035171"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r4/stills/royal-original-hd.ppm",
+   "bytes": 6912017,
+   "sha256": "da3fc52b42d4475990ba3f67a1e2d1ea814d41435a7075f32c370ed6e6800462"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r4/stills/royal-original-original.ppm",
+   "bytes": 6912017,
+   "sha256": "3968a4394caa8633cb37ba0d6e612e4e66d868f154d703fbd29740384b5d6981"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r4/stills/start-menu.ppm",
+   "bytes": 6912017,
+   "sha256": "721a66558dc12fe0402e8d2ff327ffbaf47707840d68375087299f7927760389"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r4/video.mkv",
+   "bytes": 42219291,
+   "sha256": "ed86ba00c86c761affecd603e8cf3a374a603f4ab2c59575aabe23003382a0d6"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r4-xdg/fd2_re/fd2_save.json",
+   "bytes": 134783,
+   "sha256": "5837acf4193f227f5ef03641bb9c6a08868781162419a193c98333e2deb4354e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r4-xdg/fd2_re/fd2_settings.json",
+   "bytes": 181,
+   "sha256": "a171535e1465913f765df17fccf8f3830d205f5af9feaf8577736c62a9170df6"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r5/audio/audio-events.jsonl",
+   "bytes": 72116,
+   "sha256": "5a174763a862d62eba28b9310ee2c491f922f8d78b880a08b72f5fa9a9fb2d2a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r5/audio/bgm.s16le",
+   "bytes": 14385420,
+   "sha256": "cf7111f271bff24f2d8ab7f39517fb080e891871bbaba035050582db48d17e4b"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r5/audio/sfx.s16le",
+   "bytes": 14385420,
+   "sha256": "1f77944e201ad93ec3909d4c0378d375c55c7c08a69d93ca4571e2011a07beac"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r5/frames.jsonl",
+   "bytes": 4622764,
+   "sha256": "22485c64438a8e8b9443a713e2078b95931d4267052d68b504d90aa7a5e20bd4"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r5/input-audit.jsonl",
+   "bytes": 265820149,
+   "sha256": "146b7c921b82216f221a936734978ff8f10d3fba9eef115071d985fe7d16bbc1"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r5/marks.jsonl",
+   "bytes": 3999,
+   "sha256": "22c42897f702c69dce55a5cadfd4f8f651b2dda7281467cfd4e416bfa42644b2"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r5/operations.jsonl",
+   "bytes": 9017,
+   "sha256": "ff5b80a73c70eec958e52cb13dbc123c02492f92e27e54e28907b2ab2ca101cc"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r5/receipt.json",
+   "bytes": 1153,
+   "sha256": "de47e9ddaf9d7dcb457e3b907f1e4dbe50e2b44c11abe5e9c4b20c9d903a4af5"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r5/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r5/stills/first-battle-deployed.png",
+   "bytes": 2420416,
+   "sha256": "219ebd02ba595cf959da0e6f6f83db778b23f9c316f774ba4a83d31adb897230"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r5/stills/first-battle-deployed.ppm",
+   "bytes": 6912017,
+   "sha256": "17e545e1c758889155de68daefbf4249db7294a3d05b3f91123c68e45c6a0850"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r5/stills/royal-hd-hd-restored.png",
+   "bytes": 802626,
+   "sha256": "6a484c3d952bd9e4b22f88025cc6ee08fa1d1fe2b309cccc501d249a99cedf08"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r5/stills/royal-hd-hd-restored.ppm",
+   "bytes": 6912017,
+   "sha256": "b83ff1ec1ff1f2d4368a5d6da319aac8283a6db2926f1750c4c8c153f7b7dee0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r5/stills/royal-hd-hd.png",
+   "bytes": 802626,
+   "sha256": "6a484c3d952bd9e4b22f88025cc6ee08fa1d1fe2b309cccc501d249a99cedf08"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r5/stills/royal-hd-hd.ppm",
+   "bytes": 6912017,
+   "sha256": "b83ff1ec1ff1f2d4368a5d6da319aac8283a6db2926f1750c4c8c153f7b7dee0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r5/stills/royal-hd-original.png",
+   "bytes": 756226,
+   "sha256": "7f9f625d9e12d7b25d7c66fd3a175dcf2e82862321978c8a0cbb1c4ba9fa836a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r5/stills/royal-hd-original.ppm",
+   "bytes": 6912017,
+   "sha256": "02884d6f9c94272ddaf00dfa249fed5fa69cfcdc436eec97900d8af70e035171"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r5/stills/royal-original-hd.png",
+   "bytes": 73179,
+   "sha256": "f45cb83baeb8acd029d3e85118b2375faeab4f9a367f675dfaa88f2abcd50ea5"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r5/stills/royal-original-hd.ppm",
+   "bytes": 6912017,
+   "sha256": "da3fc52b42d4475990ba3f67a1e2d1ea814d41435a7075f32c370ed6e6800462"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r5/stills/royal-original-original.png",
+   "bytes": 17657,
+   "sha256": "548ef6779d04027c1947034d4efe8cd6b5ba5125bd676b4f6637950382d4c35a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r5/stills/royal-original-original.ppm",
+   "bytes": 6912017,
+   "sha256": "3968a4394caa8633cb37ba0d6e612e4e66d868f154d703fbd29740384b5d6981"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r5/stills/start-menu.png",
+   "bytes": 2248674,
+   "sha256": "da43253925f5f4e6e5eca21c6dad2a49a2f184c6ba5e24396a493ce1f0126c45"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r5/stills/start-menu.ppm",
+   "bytes": 6912017,
+   "sha256": "721a66558dc12fe0402e8d2ff327ffbaf47707840d68375087299f7927760389"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r5/video.mkv",
+   "bytes": 42219291,
+   "sha256": "66d24a9599fef8e34232ee77252fe37973dbca5963a09b20376d50d16325cb3c"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r5-xdg/fd2_re/fd2_save.json",
+   "bytes": 134783,
+   "sha256": "5837acf4193f227f5ef03641bb9c6a08868781162419a193c98333e2deb4354e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r5-xdg/fd2_re/fd2_settings.json",
+   "bytes": 181,
+   "sha256": "a171535e1465913f765df17fccf8f3830d205f5af9feaf8577736c62a9170df6"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r6/audio/audio-events.jsonl",
+   "bytes": 72116,
+   "sha256": "5a174763a862d62eba28b9310ee2c491f922f8d78b880a08b72f5fa9a9fb2d2a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r6/audio/bgm.s16le",
+   "bytes": 14385420,
+   "sha256": "cf7111f271bff24f2d8ab7f39517fb080e891871bbaba035050582db48d17e4b"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r6/audio/sfx.s16le",
+   "bytes": 14385420,
+   "sha256": "1f77944e201ad93ec3909d4c0378d375c55c7c08a69d93ca4571e2011a07beac"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r6/frames.jsonl",
+   "bytes": 4621532,
+   "sha256": "1e79b17433a7bf6bd581b74b2c9b029f5a7f9a78f2ae1489a477f00cbf5448e1"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r6/input-audit.jsonl",
+   "bytes": 265820149,
+   "sha256": "146b7c921b82216f221a936734978ff8f10d3fba9eef115071d985fe7d16bbc1"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r6/marks.jsonl",
+   "bytes": 3999,
+   "sha256": "22c42897f702c69dce55a5cadfd4f8f651b2dda7281467cfd4e416bfa42644b2"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r6/operations.jsonl",
+   "bytes": 9017,
+   "sha256": "ff5b80a73c70eec958e52cb13dbc123c02492f92e27e54e28907b2ab2ca101cc"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r6/receipt.json",
+   "bytes": 1153,
+   "sha256": "4c81acbb3399200f7efb4b877ef9ae2390228837fcaaecf464a7cebfccb4f426"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r6/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r6/stills/first-battle-deployed.ppm",
+   "bytes": 6912017,
+   "sha256": "17e545e1c758889155de68daefbf4249db7294a3d05b3f91123c68e45c6a0850"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r6/stills/royal-hd-hd-restored.ppm",
+   "bytes": 6912017,
+   "sha256": "b83ff1ec1ff1f2d4368a5d6da319aac8283a6db2926f1750c4c8c153f7b7dee0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r6/stills/royal-hd-hd.ppm",
+   "bytes": 6912017,
+   "sha256": "b83ff1ec1ff1f2d4368a5d6da319aac8283a6db2926f1750c4c8c153f7b7dee0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r6/stills/royal-hd-original.ppm",
+   "bytes": 6912017,
+   "sha256": "02884d6f9c94272ddaf00dfa249fed5fa69cfcdc436eec97900d8af70e035171"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r6/stills/royal-original-hd.ppm",
+   "bytes": 6912017,
+   "sha256": "da3fc52b42d4475990ba3f67a1e2d1ea814d41435a7075f32c370ed6e6800462"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r6/stills/royal-original-original.ppm",
+   "bytes": 6912017,
+   "sha256": "3968a4394caa8633cb37ba0d6e612e4e66d868f154d703fbd29740384b5d6981"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r6/stills/start-menu.ppm",
+   "bytes": 6912017,
+   "sha256": "721a66558dc12fe0402e8d2ff327ffbaf47707840d68375087299f7927760389"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r6/video.mkv",
+   "bytes": 42219291,
+   "sha256": "e23e1c7ff22c4e13b7862a7ed42ddeeb899492c24ff8cc423a9758e3b2212bc5"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r6-xdg/fd2_re/fd2_save.json",
+   "bytes": 134783,
+   "sha256": "5837acf4193f227f5ef03641bb9c6a08868781162419a193c98333e2deb4354e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r6-xdg/fd2_re/fd2_settings.json",
+   "bytes": 181,
+   "sha256": "a171535e1465913f765df17fccf8f3830d205f5af9feaf8577736c62a9170df6"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r7/audio/audio-events.jsonl",
+   "bytes": 75302,
+   "sha256": "bae812d8b9b5b3d4d1439af3ce5d66e6b7dc5e0e2aa2ae47db64e04a762baa76"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r7/audio/bgm.s16le",
+   "bytes": 14179620,
+   "sha256": "8d850691629ecf90696168222d7755a1ea46d5030715b4522dc5ba1566114aac"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r7/audio/sfx.s16le",
+   "bytes": 14179620,
+   "sha256": "9007c26796ee9d9f68f28e06c75d55e30e312b605a97fa74965684ed72aea271"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r7/frames.jsonl",
+   "bytes": 4601472,
+   "sha256": "38be83f7444003da38c0dea2f782dc15c4c6c9e4d6047482d6b726232323df5d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r7/input-audit.jsonl",
+   "bytes": 264545939,
+   "sha256": "d3451a4d97c9f66b10a6ba23d50f75e8ac74ed857386d65c2ed7802471bd3949"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r7/marks.jsonl",
+   "bytes": 4809,
+   "sha256": "e5b7d4d49dc20c878d8979cec98a3f252ccc2cc6d3eb246684426a0daf545a00"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r7/operations.jsonl",
+   "bytes": 9307,
+   "sha256": "3c186a4edc9117c878832aef5ed515fef7696a409a6fa6c3af69ed1319fc9cbc"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r7/receipt.json",
+   "bytes": 1153,
+   "sha256": "2966106d2ec0f7920183a1ab54c8972ec2371763a46b5429b01897378115cd35"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r7/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r7/stills/first-battle-deployed.ppm",
+   "bytes": 6912017,
+   "sha256": "17e545e1c758889155de68daefbf4249db7294a3d05b3f91123c68e45c6a0850"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r7/stills/royal-hd-hd-restored.ppm",
+   "bytes": 6912017,
+   "sha256": "b83ff1ec1ff1f2d4368a5d6da319aac8283a6db2926f1750c4c8c153f7b7dee0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r7/stills/royal-hd-hd.ppm",
+   "bytes": 6912017,
+   "sha256": "b83ff1ec1ff1f2d4368a5d6da319aac8283a6db2926f1750c4c8c153f7b7dee0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r7/stills/royal-hd-original.ppm",
+   "bytes": 6912017,
+   "sha256": "02884d6f9c94272ddaf00dfa249fed5fa69cfcdc436eec97900d8af70e035171"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r7/stills/royal-original-hd.ppm",
+   "bytes": 6912017,
+   "sha256": "da3fc52b42d4475990ba3f67a1e2d1ea814d41435a7075f32c370ed6e6800462"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r7/stills/royal-original-original.ppm",
+   "bytes": 6912017,
+   "sha256": "3968a4394caa8633cb37ba0d6e612e4e66d868f154d703fbd29740384b5d6981"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r7/stills/start-menu.ppm",
+   "bytes": 6912017,
+   "sha256": "721a66558dc12fe0402e8d2ff327ffbaf47707840d68375087299f7927760389"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r7/video.mkv",
+   "bytes": 42201368,
+   "sha256": "f947ec5f3911ddadabb104273993acecced478a92402e538b7f0e169221f12bc"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r7-xdg/fd2_re/fd2_save.json",
+   "bytes": 134782,
+   "sha256": "0f45f5e519f29840488016f3c2180ac6189b9299b62c67e16f35c2bc3af503d1"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r7-xdg/fd2_re/fd2_settings.json",
+   "bytes": 181,
+   "sha256": "a171535e1465913f765df17fccf8f3830d205f5af9feaf8577736c62a9170df6"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r8/audio/audio-events.jsonl",
+   "bytes": 75302,
+   "sha256": "bae812d8b9b5b3d4d1439af3ce5d66e6b7dc5e0e2aa2ae47db64e04a762baa76"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r8/audio/bgm.s16le",
+   "bytes": 14179620,
+   "sha256": "8d850691629ecf90696168222d7755a1ea46d5030715b4522dc5ba1566114aac"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r8/audio/sfx.s16le",
+   "bytes": 14179620,
+   "sha256": "9007c26796ee9d9f68f28e06c75d55e30e312b605a97fa74965684ed72aea271"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r8/frames.jsonl",
+   "bytes": 4600659,
+   "sha256": "f8b1ef0e4fc55f2366b0336355b48f4ab21603731a9aa4421908f3e11188eb26"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r8/input-audit.jsonl",
+   "bytes": 264545939,
+   "sha256": "d3451a4d97c9f66b10a6ba23d50f75e8ac74ed857386d65c2ed7802471bd3949"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r8/marks.jsonl",
+   "bytes": 4809,
+   "sha256": "e5b7d4d49dc20c878d8979cec98a3f252ccc2cc6d3eb246684426a0daf545a00"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r8/operations.jsonl",
+   "bytes": 9307,
+   "sha256": "3c186a4edc9117c878832aef5ed515fef7696a409a6fa6c3af69ed1319fc9cbc"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r8/receipt.json",
+   "bytes": 1153,
+   "sha256": "dd8f2b8013c900dc720738e8da85e15a590e54ec15fdb63b65803d814d5c8fad"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r8/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r8/stills/first-battle-deployed.png",
+   "bytes": 2420416,
+   "sha256": "219ebd02ba595cf959da0e6f6f83db778b23f9c316f774ba4a83d31adb897230"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r8/stills/first-battle-deployed.ppm",
+   "bytes": 6912017,
+   "sha256": "17e545e1c758889155de68daefbf4249db7294a3d05b3f91123c68e45c6a0850"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r8/stills/royal-hd-hd-restored.png",
+   "bytes": 802626,
+   "sha256": "6a484c3d952bd9e4b22f88025cc6ee08fa1d1fe2b309cccc501d249a99cedf08"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r8/stills/royal-hd-hd-restored.ppm",
+   "bytes": 6912017,
+   "sha256": "b83ff1ec1ff1f2d4368a5d6da319aac8283a6db2926f1750c4c8c153f7b7dee0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r8/stills/royal-hd-hd.png",
+   "bytes": 802626,
+   "sha256": "6a484c3d952bd9e4b22f88025cc6ee08fa1d1fe2b309cccc501d249a99cedf08"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r8/stills/royal-hd-hd.ppm",
+   "bytes": 6912017,
+   "sha256": "b83ff1ec1ff1f2d4368a5d6da319aac8283a6db2926f1750c4c8c153f7b7dee0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r8/stills/royal-hd-original.png",
+   "bytes": 756226,
+   "sha256": "7f9f625d9e12d7b25d7c66fd3a175dcf2e82862321978c8a0cbb1c4ba9fa836a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r8/stills/royal-hd-original.ppm",
+   "bytes": 6912017,
+   "sha256": "02884d6f9c94272ddaf00dfa249fed5fa69cfcdc436eec97900d8af70e035171"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r8/stills/royal-original-hd.png",
+   "bytes": 73179,
+   "sha256": "f45cb83baeb8acd029d3e85118b2375faeab4f9a367f675dfaa88f2abcd50ea5"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r8/stills/royal-original-hd.ppm",
+   "bytes": 6912017,
+   "sha256": "da3fc52b42d4475990ba3f67a1e2d1ea814d41435a7075f32c370ed6e6800462"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r8/stills/royal-original-original.png",
+   "bytes": 17657,
+   "sha256": "548ef6779d04027c1947034d4efe8cd6b5ba5125bd676b4f6637950382d4c35a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r8/stills/royal-original-original.ppm",
+   "bytes": 6912017,
+   "sha256": "3968a4394caa8633cb37ba0d6e612e4e66d868f154d703fbd29740384b5d6981"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r8/stills/start-menu.png",
+   "bytes": 2248674,
+   "sha256": "da43253925f5f4e6e5eca21c6dad2a49a2f184c6ba5e24396a493ce1f0126c45"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r8/stills/start-menu.ppm",
+   "bytes": 6912017,
+   "sha256": "721a66558dc12fe0402e8d2ff327ffbaf47707840d68375087299f7927760389"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r8/video.mkv",
+   "bytes": 42201368,
+   "sha256": "72964c57ef076c21ddd81662f6dae26050e8a7ab87494e8c4c0868a8b3c462dc"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r8-xdg/fd2_re/fd2_save.json",
+   "bytes": 134782,
+   "sha256": "0f45f5e519f29840488016f3c2180ac6189b9299b62c67e16f35c2bc3af503d1"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r8-xdg/fd2_re/fd2_settings.json",
+   "bytes": 181,
+   "sha256": "a171535e1465913f765df17fccf8f3830d205f5af9feaf8577736c62a9170df6"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r9/audio/audio-events.jsonl",
+   "bytes": 75302,
+   "sha256": "c11493346490251c0c798ad7d0c73e101b355035a7a2c1357f8047f3ad5767e4"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r9/audio/bgm.s16le",
+   "bytes": 14297220,
+   "sha256": "9a30a23b50c1e03328a4025929252e9b9e8dd12c582d291a53c103f70e8dc3ec"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r9/audio/sfx.s16le",
+   "bytes": 14297220,
+   "sha256": "1524b78e296935eca3e99e0c560781aa3adb26f019605455b0efce041654c675"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r9/frames.jsonl",
+   "bytes": 4612835,
+   "sha256": "7ce4a58c7b076fedd05e0f42dbe01a5fa010ad720bfc755851e72aacca2069f6"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r9/input-audit.jsonl",
+   "bytes": 265274659,
+   "sha256": "1c678d4c381a4dfe0856bd9a47d62be016102b6257e2f1b31faf3831807204ca"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r9/marks.jsonl",
+   "bytes": 4809,
+   "sha256": "0d45236fc500403e61016d599b27cf8e296050fcdc4c3c8703ab867c28300d36"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r9/operations.jsonl",
+   "bytes": 9307,
+   "sha256": "711618635b57f330d021dbdfe6b7c683c23e847460854bcb4f7835c114cdc3fe"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r9/receipt.json",
+   "bytes": 1153,
+   "sha256": "13d9aa595abdfbf70f9fb45969fb39f808e1f7b6db8fcc57c04c47c70b4db712"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r9/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r9/stills/first-battle-deployed.png",
+   "bytes": 2420416,
+   "sha256": "219ebd02ba595cf959da0e6f6f83db778b23f9c316f774ba4a83d31adb897230"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r9/stills/first-battle-deployed.ppm",
+   "bytes": 6912017,
+   "sha256": "17e545e1c758889155de68daefbf4249db7294a3d05b3f91123c68e45c6a0850"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r9/stills/royal-hd-hd-restored.png",
+   "bytes": 802626,
+   "sha256": "6a484c3d952bd9e4b22f88025cc6ee08fa1d1fe2b309cccc501d249a99cedf08"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r9/stills/royal-hd-hd-restored.ppm",
+   "bytes": 6912017,
+   "sha256": "b83ff1ec1ff1f2d4368a5d6da319aac8283a6db2926f1750c4c8c153f7b7dee0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r9/stills/royal-hd-hd.png",
+   "bytes": 802626,
+   "sha256": "6a484c3d952bd9e4b22f88025cc6ee08fa1d1fe2b309cccc501d249a99cedf08"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r9/stills/royal-hd-hd.ppm",
+   "bytes": 6912017,
+   "sha256": "b83ff1ec1ff1f2d4368a5d6da319aac8283a6db2926f1750c4c8c153f7b7dee0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r9/stills/royal-hd-original.png",
+   "bytes": 756226,
+   "sha256": "7f9f625d9e12d7b25d7c66fd3a175dcf2e82862321978c8a0cbb1c4ba9fa836a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r9/stills/royal-hd-original.ppm",
+   "bytes": 6912017,
+   "sha256": "02884d6f9c94272ddaf00dfa249fed5fa69cfcdc436eec97900d8af70e035171"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r9/stills/royal-original-hd.png",
+   "bytes": 73179,
+   "sha256": "f45cb83baeb8acd029d3e85118b2375faeab4f9a367f675dfaa88f2abcd50ea5"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r9/stills/royal-original-hd.ppm",
+   "bytes": 6912017,
+   "sha256": "da3fc52b42d4475990ba3f67a1e2d1ea814d41435a7075f32c370ed6e6800462"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r9/stills/royal-original-original.png",
+   "bytes": 17657,
+   "sha256": "548ef6779d04027c1947034d4efe8cd6b5ba5125bd676b4f6637950382d4c35a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r9/stills/royal-original-original.ppm",
+   "bytes": 6912017,
+   "sha256": "3968a4394caa8633cb37ba0d6e612e4e66d868f154d703fbd29740384b5d6981"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r9/stills/start-menu.png",
+   "bytes": 2248674,
+   "sha256": "da43253925f5f4e6e5eca21c6dad2a49a2f184c6ba5e24396a493ce1f0126c45"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r9/stills/start-menu.ppm",
+   "bytes": 6912017,
+   "sha256": "721a66558dc12fe0402e8d2ff327ffbaf47707840d68375087299f7927760389"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r9/video.mkv",
+   "bytes": 42356747,
+   "sha256": "5afa2f8093ef0e68623dab98be190d83aa062b539341cf1f8eb461d996bca42f"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r9-xdg/fd2_re/fd2_save.json",
+   "bytes": 134783,
+   "sha256": "919a6622e5380b5aeaa4abca72363fce43ec2c7f97e85f6cc05fdd3cf7333f61"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/opening-r9-xdg/fd2_re/fd2_settings.json",
+   "bytes": 181,
+   "sha256": "a171535e1465913f765df17fccf8f3830d205f5af9feaf8577736c62a9170df6"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r10/audio/audio-events.jsonl",
+   "bytes": 25525,
+   "sha256": "9b4291f14316cf4b499e1a3f8afb886658ee66f79f45676763a3afea6a97f1bb"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r10/audio/bgm.s16le",
+   "bytes": 1181880,
+   "sha256": "a4d35df9ae02b27207277672e6839b2bde6892d30bbc9a7b0713d4094825bb26"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r10/audio/sfx.s16le",
+   "bytes": 1181880,
+   "sha256": "9b974f995fbcff3c1fff74f54b7fbd39928725f834573b798d362a6ca8e2ad15"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r10/frames.jsonl",
+   "bytes": 456406,
+   "sha256": "53379ed1e7da67ebd5b18dcd6e7959ee425632db3df36c131217b017bae45711"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r10/input-audit.jsonl",
+   "bytes": 45916319,
+   "sha256": "c079aac7ac7ff069ccf10772df0c7cf0cc53584cd428e22d9a42c1f2be906e67"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r10/marks.jsonl",
+   "bytes": 1043,
+   "sha256": "0baad320830a1b24b39f006419eebde4de06143502ee81d7159c197047df5c47"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r10/operations.jsonl",
+   "bytes": 4267,
+   "sha256": "f0b214f6c70d27583a5819c3977c735bbecc8dd45a8344cada49b8791f5ccc63"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r10/receipt.json",
+   "bytes": 1229,
+   "sha256": "062e849d00485e478c429d2377e8185a6d180dc35fcf4b16e9ef942c787810eb"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r10/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r10/video.mkv",
+   "bytes": 8482258,
+   "sha256": "c239f06cb8c467ccc53611a503f24975bf853c7e0c6d3874179d1e345be5f857"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r10-xdg/fd2_re/fd2_save.json",
+   "bytes": 91529,
+   "sha256": "2f1e6bf47ddbcb192a70e621c7488636a474509aebfecc0f4ce7f4bcbab6ca89"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r2/audio/audio-events.jsonl",
+   "bytes": 25525,
+   "sha256": "9b4291f14316cf4b499e1a3f8afb886658ee66f79f45676763a3afea6a97f1bb"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r2/audio/bgm.s16le",
+   "bytes": 829080,
+   "sha256": "28d983fe544c31388c92bb543c1d7b47ec567bbf8f620ac847389fe4f6aa1ab3"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r2/audio/sfx.s16le",
+   "bytes": 829080,
+   "sha256": "bbe90e9be922a4ff6a24b494d542f0cb20ca7aeb02b795e7462e8674cf7d1bd8"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r2/frames.jsonl",
+   "bytes": 429406,
+   "sha256": "4627e8b39476ba0b12f36c8a76da6e5b3f25c9f47d87f13b8b466d4f09db34ef"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r2/input-audit.jsonl",
+   "bytes": 42817799,
+   "sha256": "663ec07ab3b9d71454db8761cef06c9e9ba92c3b0256e6b26ba1110e166f1638"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r2/marks.jsonl",
+   "bytes": 1043,
+   "sha256": "9dd5e773fdc78e58e91cc16a2807b4d527e2e4345bc6d68ed189cca2a8164229"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r2/operations.jsonl",
+   "bytes": 4267,
+   "sha256": "f0b214f6c70d27583a5819c3977c735bbecc8dd45a8344cada49b8791f5ccc63"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r2/receipt.json",
+   "bytes": 1179,
+   "sha256": "240b52144dda82c909e0005226381d6300d067791f0c9c56183f2e3c95ed6037"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r2/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r2/video.mkv",
+   "bytes": 8279562,
+   "sha256": "43ac71802e9d99a4d1b9cd4b023f6b201e053ce681e3f16709436e34f7db23f1"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r2-xdg/fd2_re/fd2_save.json",
+   "bytes": 91529,
+   "sha256": "2f1e6bf47ddbcb192a70e621c7488636a474509aebfecc0f4ce7f4bcbab6ca89"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r3/audio/audio-events.jsonl",
+   "bytes": 25525,
+   "sha256": "9b4291f14316cf4b499e1a3f8afb886658ee66f79f45676763a3afea6a97f1bb"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r3/audio/bgm.s16le",
+   "bytes": 829080,
+   "sha256": "28d983fe544c31388c92bb543c1d7b47ec567bbf8f620ac847389fe4f6aa1ab3"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r3/audio/sfx.s16le",
+   "bytes": 829080,
+   "sha256": "bbe90e9be922a4ff6a24b494d542f0cb20ca7aeb02b795e7462e8674cf7d1bd8"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r3/frames.jsonl",
+   "bytes": 430142,
+   "sha256": "18f1b07870b0e26348812e0c74b4d2c027ece6bee3a3f99869b8f80fb3904e4c"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r3/input-audit.jsonl",
+   "bytes": 42817799,
+   "sha256": "eadc1c23bc5b7b1853a4bafebe9c23a2e5637bf01090eebe1d42173343f50994"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r3/marks.jsonl",
+   "bytes": 1043,
+   "sha256": "9dd5e773fdc78e58e91cc16a2807b4d527e2e4345bc6d68ed189cca2a8164229"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r3/operations.jsonl",
+   "bytes": 4267,
+   "sha256": "f0b214f6c70d27583a5819c3977c735bbecc8dd45a8344cada49b8791f5ccc63"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r3/receipt.json",
+   "bytes": 1200,
+   "sha256": "e7a3153c3c13da52a6532aad78ed743f834509034ef4fbbb568abd2a8651255a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r3/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r3/video.mkv",
+   "bytes": 8279562,
+   "sha256": "cfdfa3f759167f29e24f38deca89cf5868772a19dc111215202164f837ee1296"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r3-xdg/fd2_re/fd2_save.json",
+   "bytes": 91529,
+   "sha256": "2f1e6bf47ddbcb192a70e621c7488636a474509aebfecc0f4ce7f4bcbab6ca89"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r4/audio/audio-events.jsonl",
+   "bytes": 25525,
+   "sha256": "9b4291f14316cf4b499e1a3f8afb886658ee66f79f45676763a3afea6a97f1bb"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r4/audio/bgm.s16le",
+   "bytes": 829080,
+   "sha256": "28d983fe544c31388c92bb543c1d7b47ec567bbf8f620ac847389fe4f6aa1ab3"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r4/audio/sfx.s16le",
+   "bytes": 829080,
+   "sha256": "bbe90e9be922a4ff6a24b494d542f0cb20ca7aeb02b795e7462e8674cf7d1bd8"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r4/frames.jsonl",
+   "bytes": 429014,
+   "sha256": "07641a54f72330594c9729253963a5f153289bf5b16696253a4a3be2702054e8"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r4/input-audit.jsonl",
+   "bytes": 42817799,
+   "sha256": "64ae945a63f8c66b17cf77c5c834b8716a1205ca0f6f50028bbd00900898fd48"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r4/marks.jsonl",
+   "bytes": 1043,
+   "sha256": "9dd5e773fdc78e58e91cc16a2807b4d527e2e4345bc6d68ed189cca2a8164229"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r4/operations.jsonl",
+   "bytes": 4267,
+   "sha256": "f0b214f6c70d27583a5819c3977c735bbecc8dd45a8344cada49b8791f5ccc63"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r4/receipt.json",
+   "bytes": 1228,
+   "sha256": "8e5a424f6c6a05fd08630bfc70424672b245ebc42509327978c5a7f4d1925b9b"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r4/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r4/video.mkv",
+   "bytes": 8279562,
+   "sha256": "4afb2a6c578ff4c67757bc8b11740f4ce0f9b796735c81ecfd3b517c6cd26014"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r4-xdg/fd2_re/fd2_save.json",
+   "bytes": 91529,
+   "sha256": "2f1e6bf47ddbcb192a70e621c7488636a474509aebfecc0f4ce7f4bcbab6ca89"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r5/audio/audio-events.jsonl",
+   "bytes": 25525,
+   "sha256": "9b4291f14316cf4b499e1a3f8afb886658ee66f79f45676763a3afea6a97f1bb"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r5/audio/bgm.s16le",
+   "bytes": 829080,
+   "sha256": "28d983fe544c31388c92bb543c1d7b47ec567bbf8f620ac847389fe4f6aa1ab3"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r5/audio/sfx.s16le",
+   "bytes": 829080,
+   "sha256": "bbe90e9be922a4ff6a24b494d542f0cb20ca7aeb02b795e7462e8674cf7d1bd8"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r5/frames.jsonl",
+   "bytes": 428417,
+   "sha256": "746e28b5ed66a9b515237debbff282853d3bdef542e1099adbe6c66c2d15bd99"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r5/input-audit.jsonl",
+   "bytes": 42817799,
+   "sha256": "639b0141d00e0e96aa11ab9d73a9eae35bcb8ea0838933a865267a290d815111"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r5/marks.jsonl",
+   "bytes": 1043,
+   "sha256": "9dd5e773fdc78e58e91cc16a2807b4d527e2e4345bc6d68ed189cca2a8164229"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r5/operations.jsonl",
+   "bytes": 4267,
+   "sha256": "f0b214f6c70d27583a5819c3977c735bbecc8dd45a8344cada49b8791f5ccc63"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r5/receipt.json",
+   "bytes": 1228,
+   "sha256": "51ccf85495203b6a3efbc1834e24cad7088bcbdcee41af70b27028947ecc6a07"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r5/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r5/video.mkv",
+   "bytes": 8279562,
+   "sha256": "43c2f6e3252c028ebbbe271846ae4cc014732639267adf77d4fd9bd39377f862"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r5-xdg/fd2_re/fd2_save.json",
+   "bytes": 91529,
+   "sha256": "2f1e6bf47ddbcb192a70e621c7488636a474509aebfecc0f4ce7f4bcbab6ca89"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r8/audio/audio-events.jsonl",
+   "bytes": 25525,
+   "sha256": "9b4291f14316cf4b499e1a3f8afb886658ee66f79f45676763a3afea6a97f1bb"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r8/audio/bgm.s16le",
+   "bytes": 1181880,
+   "sha256": "a4d35df9ae02b27207277672e6839b2bde6892d30bbc9a7b0713d4094825bb26"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r8/audio/sfx.s16le",
+   "bytes": 1181880,
+   "sha256": "9b974f995fbcff3c1fff74f54b7fbd39928725f834573b798d362a6ca8e2ad15"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r8/frames.jsonl",
+   "bytes": 456509,
+   "sha256": "a895a849f864b0de23d24629f9e239fc65a3fa0ac09264c3cd2e6a5986370d1b"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r8/input-audit.jsonl",
+   "bytes": 45916319,
+   "sha256": "d415972ed1a253b0bf27b3be074c0d6b20d4c0277535dac2359e10667f14dd37"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r8/marks.jsonl",
+   "bytes": 1043,
+   "sha256": "0baad320830a1b24b39f006419eebde4de06143502ee81d7159c197047df5c47"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r8/operations.jsonl",
+   "bytes": 4267,
+   "sha256": "f0b214f6c70d27583a5819c3977c735bbecc8dd45a8344cada49b8791f5ccc63"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r8/receipt.json",
+   "bytes": 1228,
+   "sha256": "13bc8e2e3ae01f4c9886a8efc5a37ebfa8db751e50111d92f57e671a548d8861"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r8/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r8/video.mkv",
+   "bytes": 8482258,
+   "sha256": "44849583a00426cd8ff24bce6cb96aab0885f3346ce1c5381ae0f9e3b538438f"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r8-xdg/fd2_re/fd2_save.json",
+   "bytes": 91529,
+   "sha256": "2f1e6bf47ddbcb192a70e621c7488636a474509aebfecc0f4ce7f4bcbab6ca89"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r9/audio/audio-events.jsonl",
+   "bytes": 25525,
+   "sha256": "9b4291f14316cf4b499e1a3f8afb886658ee66f79f45676763a3afea6a97f1bb"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r9/audio/bgm.s16le",
+   "bytes": 1181880,
+   "sha256": "a4d35df9ae02b27207277672e6839b2bde6892d30bbc9a7b0713d4094825bb26"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r9/audio/sfx.s16le",
+   "bytes": 1181880,
+   "sha256": "9b974f995fbcff3c1fff74f54b7fbd39928725f834573b798d362a6ca8e2ad15"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r9/frames.jsonl",
+   "bytes": 456527,
+   "sha256": "defc6d0961e729904ce7bd916f98ca7cebaf8975ae27470d01d6641d24e0fb72"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r9/input-audit.jsonl",
+   "bytes": 45916319,
+   "sha256": "d1de81203e88ffacd5c482b1ac93a896894aeb964581b86182d4a157a9acc565"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r9/marks.jsonl",
+   "bytes": 1043,
+   "sha256": "0baad320830a1b24b39f006419eebde4de06143502ee81d7159c197047df5c47"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r9/operations.jsonl",
+   "bytes": 4267,
+   "sha256": "f0b214f6c70d27583a5819c3977c735bbecc8dd45a8344cada49b8791f5ccc63"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r9/receipt.json",
+   "bytes": 1228,
+   "sha256": "92dac4d91958e763b695a097287c75862852fed9da7479556fef9ef687135fd9"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r9/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r9/video.mkv",
+   "bytes": 8482258,
+   "sha256": "f1220dc19df0fd009f6d0eeea5bc5b142b5671520ff34e97278e3d5f353d3a4e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/rodman-r9-xdg/fd2_re/fd2_save.json",
+   "bytes": 91529,
+   "sha256": "2f1e6bf47ddbcb192a70e621c7488636a474509aebfecc0f4ce7f4bcbab6ca89"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r10/audio/audio-events.jsonl",
+   "bytes": 36747,
+   "sha256": "7dd03d6fb06a1840058962b075817293ca3c637b96d38d5b71f6b9ee2b1ba08f"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r10/audio/bgm.s16le",
+   "bytes": 19792080,
+   "sha256": "f41c101a24efbef4bd2924a984e6bf54b28fbffa0ecb43d04ac5a51a9c034f1f"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r10/audio/sfx.s16le",
+   "bytes": 19792080,
+   "sha256": "235f039f3826bb570abc598c1fee2833f3a65d798006a7f7312b97d5a332bbb8"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r10/frames.jsonl",
+   "bytes": 1807116,
+   "sha256": "6bf2cc9fa86d2a52552945b21c6bb8f17202d7814701b22db1ce547e4de19c8e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r10/input-audit.jsonl",
+   "bytes": 159953966,
+   "sha256": "b93116ca404231f2dc33db2a5b44c1c9d3e0e97c74030bdffa28dc269ae8ffc6"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r10/marks.jsonl",
+   "bytes": 2089,
+   "sha256": "7f8275ab6159afd96f81317d6f3d56739e2f3b37823fead6ee8c97ad8d59ac4c"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r10/operations.jsonl",
+   "bytes": 4448,
+   "sha256": "528e053be0b3fd92b2090b1e89474c76063bd7c69d72977618304d9cabf89a95"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r10/receipt.json",
+   "bytes": 2374,
+   "sha256": "3a99f7b3578c541be5c8e5b046b6ae980e183124e88b05627c7d844b699b32c7"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r10/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r10/video.mkv",
+   "bytes": 57966381,
+   "sha256": "9a22ad8823c58f485ae38d0f90d253823258bc76a48ecc5d214fec37954eebaf"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r10-xdg/fd2_re/fd2_save.json",
+   "bytes": 398393,
+   "sha256": "769c3c6faa8dc64101ace1d10273e2ae4c994126ed2043eee4003a56899797f1"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3/audio/audio-events.jsonl",
+   "bytes": 93,
+   "sha256": "4d39e6484922186cb409f4469455a1017d0045962f0ffb3a91274f95d08f710f"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3/audio/bgm.s16le",
+   "bytes": 2940,
+   "sha256": "41c3d9c4303767eabb2d81a074700fa2a110487f56d66960ef7f8d1fb678f15c"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3/audio/sfx.s16le",
+   "bytes": 2940,
+   "sha256": "db9953b30bc06e83036ee350e1777e3e9ee5ec10fbada49cec55c9dcfd55ed54"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3/frames.jsonl",
+   "bytes": 245,
+   "sha256": "b50f52f72d2fcee2bfe2293bb90b1760b7533cd82d392d0696a3d63e2d4f750f"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3/input-audit.jsonl",
+   "bytes": 4917,
+   "sha256": "87410a016cdcaaad02bf889011db272485f3509f62f55344e4a7e3240c9a7f22"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3/marks.jsonl",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3/operations.jsonl",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3/receipt.json",
+   "bytes": 1281,
+   "sha256": "b19b5b6d07aa39ae9ea6076b9a04f71bf0cd4fcbcd2cb33df6443f47f771d3ae"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3/recorder.log",
+   "bytes": 72,
+   "sha256": "3fef8f89d9cf46f70bd6eb28105bc882cf02cfe4112a7f42dd13e7f8da57e7c4"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3/video.mkv",
+   "bytes": 568910,
+   "sha256": "2fb58e76e1f60feb43ba99df805e55bc923362e612e8d9164c509cce1c5d5d60"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3b/audio/audio-events.jsonl",
+   "bytes": 93,
+   "sha256": "4d39e6484922186cb409f4469455a1017d0045962f0ffb3a91274f95d08f710f"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3b/audio/bgm.s16le",
+   "bytes": 2940,
+   "sha256": "41c3d9c4303767eabb2d81a074700fa2a110487f56d66960ef7f8d1fb678f15c"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3b/audio/sfx.s16le",
+   "bytes": 2940,
+   "sha256": "db9953b30bc06e83036ee350e1777e3e9ee5ec10fbada49cec55c9dcfd55ed54"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3b/frames.jsonl",
+   "bytes": 233,
+   "sha256": "e4b25fa85f201f22a615c464b9b6bb6d460ab103d784c6bede5cc7bf421a042e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3b/input-audit.jsonl",
+   "bytes": 20966,
+   "sha256": "5e2b8a7c84cb9054966f78cfbc8807fd6de16c36976c3b36a61e814d69f5eae6"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3b/marks.jsonl",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3b/operations.jsonl",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3b/receipt.json",
+   "bytes": 1325,
+   "sha256": "364450727e95f28ad8188e968309523e3aed359eae67a2bdb43318c98685a8c2"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3b/recorder.log",
+   "bytes": 72,
+   "sha256": "3fef8f89d9cf46f70bd6eb28105bc882cf02cfe4112a7f42dd13e7f8da57e7c4"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3b/video.mkv",
+   "bytes": 544535,
+   "sha256": "b286436f509a819d6a9dbdcf0dae6c420805e24f6d61e9e76be360833f1e1ed5"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3c/audio/audio-events.jsonl",
+   "bytes": 30654,
+   "sha256": "2a8ea9c4ddb6eead619f42b7f9a008d464bddf9b9b1114479d9a7b90277ec86d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3c/audio/bgm.s16le",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3c/audio/sfx.s16le",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3c/frames.jsonl",
+   "bytes": 281896,
+   "sha256": "bd5153ee0be28c68f14de2a9bbfb9433785039ccee343a1089c3a5ff8fde4351"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3c/input-audit.jsonl",
+   "bytes": 31689245,
+   "sha256": "f408b6b292fc6a208883569c36c37fcd01ba9c9577672f61fa003f987f396e14"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3c/marks.jsonl",
+   "bytes": 152,
+   "sha256": "3d7a9b04c5dd060f082c77fcb889a12ec9db15cba2748d0d5c2475e2f6a73204"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3c/operations.jsonl",
+   "bytes": 1571,
+   "sha256": "b471c18e77ecc635db90b2bf5146b3328ffb2effef4c82c680d819836ec69034"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3c/receipt.json",
+   "bytes": 2329,
+   "sha256": "32805a9cdaa01e90b27df6224cb19d883e8e87d878bc691cb993bb3414a97eea"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3c/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3c/video.mkv",
+   "bytes": 568,
+   "sha256": "b841f640aeb89bd8b4f189660119ca68e6feb0d8538d8f267d3a34f981d879df"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3c-xdg/fd2_re/fd2_save.json",
+   "bytes": 398391,
+   "sha256": "4715a7646557978730c05323566f201a8d2a449f8c540d6b9907970db25d162d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3d/audio/audio-events.jsonl",
+   "bytes": 27158,
+   "sha256": "62752cd1799f30b682b8f3d384cf6c57502ad223c1e883c6cad24a07b28aa055"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3d/audio/bgm.s16le",
+   "bytes": 1919820,
+   "sha256": "7f6f1d8e7c6a0b94f66bd9fac8a9ba5f7668c6c5183c6deb4b5c2cb94807f57b"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3d/audio/sfx.s16le",
+   "bytes": 1919820,
+   "sha256": "92f664dd88116e091d7696c83cf8eb6b25a5644c08c65893238abdbd2e0d3133"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3d/frames.jsonl",
+   "bytes": 282688,
+   "sha256": "8d39a19b775e7e3ae850d5c0565a1c2dde1faf48ed7e7892c0de1bba31415a87"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3d/input-audit.jsonl",
+   "bytes": 25066582,
+   "sha256": "dab36342a02fb09548b406c714d8fd21e1f3bf2bf95dedbc9881ec75b739b266"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3d/marks.jsonl",
+   "bytes": 1033,
+   "sha256": "cdd04b6d90beec8f1a4ba0ffe010ea1de1891b3d2dcf01e1d5d694c9a2ad5b62"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3d/operations.jsonl",
+   "bytes": 1462,
+   "sha256": "6d40b7bca281e7ee8a50283b073b147211a6057ecea7225202638aea69a86f10"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3d/receipt.json",
+   "bytes": 2678,
+   "sha256": "1d6628721d92f2a095d266a8215febfe08482d666ba263e22952c77375a6cea4"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3d/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3d/video.mkv",
+   "bytes": 16248989,
+   "sha256": "c242d8ce79445cbc199999740efb53c17d49f3953c656549fe80851d33c848f9"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3d-xdg/fd2_re/fd2_save.json",
+   "bytes": 398393,
+   "sha256": "20513008c37643aafa400c80196d214df4be1360a9d2dc5a5ced298ecdd6a207"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3e/audio/audio-events.jsonl",
+   "bytes": 36747,
+   "sha256": "a59365d2df4ab918bd01750a36ac07c001f3d3d688a76e30ec806353b6f4fc6b"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3e/audio/bgm.s16le",
+   "bytes": 19439280,
+   "sha256": "4e8465474baafb62d94415200cc89a062a167cbb893998d2ace909120614fc19"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3e/audio/sfx.s16le",
+   "bytes": 19439280,
+   "sha256": "8650ff93f1381a9e494ee761cd3281b9165552e46f5c3e53560e5f669505c9ae"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3e/frames.jsonl",
+   "bytes": 1779321,
+   "sha256": "927905f27dfe572a49cfd713394b7a125ff5e7a8af651aa78bfc1ab70899698e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3e/input-audit.jsonl",
+   "bytes": 156034166,
+   "sha256": "ba820cfdfe000810c8525955580cba631342163ecc57565760c04bd858814037"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3e/marks.jsonl",
+   "bytes": 2089,
+   "sha256": "a6bb7662044adef43991216ada5fa0a3016c2dc0a5104b5b11d075d3e7d583c9"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3e/operations.jsonl",
+   "bytes": 4447,
+   "sha256": "d4e4b81584f716be0d8001a3e04f2607e413679ca5113549762451b6f4e37b51"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3e/receipt.json",
+   "bytes": 2374,
+   "sha256": "389bea8470a2e33f1a4e74bf788f81610f0982c516aad2bf804c74716fba033a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3e/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3e/video.mkv",
+   "bytes": 57957567,
+   "sha256": "140a521ed161957c6ab7288eeddaf120eadb004ebdf9d7914557725b1509f7df"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3e-review/contact.png",
+   "bytes": 1405254,
+   "sha256": "146e60e40c8a844af50cf8c3f2d873dc3d5cf344ac9bcf7098c5bb4b1ed9d733"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3e-review/contact2.png",
+   "bytes": 568952,
+   "sha256": "a07a50351cec7aef2d67453f9ecbfed70a8e98521a89f3fa470bc08e54e9f087"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3e-review/t73.png",
+   "bytes": 117739,
+   "sha256": "6a3364325deaf143d728d58f76d25348f30ac9d683b20f44ede7c1d952022990"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3e-review/t74.png",
+   "bytes": 118096,
+   "sha256": "47af9a7dafb3e58c74ac2018d83a5f1d3053f13eadd204742d52b56c7c3f2261"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3e-review/t75.png",
+   "bytes": 118597,
+   "sha256": "5142ba946649a67d02fca6e7575b0f5fa27a98b344adcb020d45211eadf779da"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3e-review/t76.png",
+   "bytes": 118647,
+   "sha256": "a186f2997d98d8c72ac6bd55ff6079d6c335a712d33f84737c92b5d61ae8c559"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3e-review/t77.png",
+   "bytes": 90586,
+   "sha256": "35edf896ad078c04a701766c6c8a76c5b6dba0123d98e3c59937b14523ccab39"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3e-review/t78.png",
+   "bytes": 33764,
+   "sha256": "46d453fb3d719bddf82cb1b4082e6c0526bb6a41c2fb39da6d08e79d98c30d7a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3e-review/t79.png",
+   "bytes": 115707,
+   "sha256": "b84bde1536d8e841aba2a87e29c8090854545f18c97971a550a00fa6024e8ea7"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3e-review/t80.png",
+   "bytes": 116695,
+   "sha256": "8a37cfe83304e111ae0e7231e68649976cb65f9b11e34f008fd95a046c759c58"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3e-review/t81.png",
+   "bytes": 117406,
+   "sha256": "d3d155612dfb127e6e736c467a10177972393421077badcbc1a6c72d963fe803"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3e-review/t82.png",
+   "bytes": 116626,
+   "sha256": "dbb7b750101fcc52a6a8a19fb03e728d9077634ef924c7b9340d15234d863d97"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3e-review/t83.png",
+   "bytes": 114220,
+   "sha256": "4b7c1539f82a72676b47d0c34a15a1e1481c520c10309d7ac6f2c7f15900f815"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3e-review/t84.png",
+   "bytes": 48876,
+   "sha256": "315bc686647620733033aa0095f4979fb44b15ef3d15a096284791bfe85e308b"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r3e-xdg/fd2_re/fd2_save.json",
+   "bytes": 398393,
+   "sha256": "769c3c6faa8dc64101ace1d10273e2ae4c994126ed2043eee4003a56899797f1"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r4/audio/audio-events.jsonl",
+   "bytes": 27158,
+   "sha256": "62752cd1799f30b682b8f3d384cf6c57502ad223c1e883c6cad24a07b28aa055"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r4/audio/bgm.s16le",
+   "bytes": 1919820,
+   "sha256": "7f6f1d8e7c6a0b94f66bd9fac8a9ba5f7668c6c5183c6deb4b5c2cb94807f57b"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r4/audio/sfx.s16le",
+   "bytes": 1919820,
+   "sha256": "92f664dd88116e091d7696c83cf8eb6b25a5644c08c65893238abdbd2e0d3133"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r4/frames.jsonl",
+   "bytes": 282664,
+   "sha256": "b3acf3fbd4991d25dd29c711c9d040ee26014fa387d003616d23ddc20d8bb323"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r4/input-audit.jsonl",
+   "bytes": 25066582,
+   "sha256": "526bbe71e8c9c8ed307275ccda7b68fc042abf0f07d53fbba46451d8b80f9947"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r4/marks.jsonl",
+   "bytes": 1033,
+   "sha256": "cdd04b6d90beec8f1a4ba0ffe010ea1de1891b3d2dcf01e1d5d694c9a2ad5b62"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r4/operations.jsonl",
+   "bytes": 1462,
+   "sha256": "6d40b7bca281e7ee8a50283b073b147211a6057ecea7225202638aea69a86f10"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r4/receipt.json",
+   "bytes": 2677,
+   "sha256": "e12c224969dfdce1514de61c3f6cbbd5de35fcb5db044eec2522d5a513e105b1"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r4/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r4/video.mkv",
+   "bytes": 16248989,
+   "sha256": "3aa91093e51c47b5fcb06a7a3ae96a5038131f49c53c3aa077a8c03e7daf883f"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r4-xdg/fd2_re/fd2_save.json",
+   "bytes": 398393,
+   "sha256": "20513008c37643aafa400c80196d214df4be1360a9d2dc5a5ced298ecdd6a207"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r5/audio/audio-events.jsonl",
+   "bytes": 36747,
+   "sha256": "a59365d2df4ab918bd01750a36ac07c001f3d3d688a76e30ec806353b6f4fc6b"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r5/audio/bgm.s16le",
+   "bytes": 19439280,
+   "sha256": "4e8465474baafb62d94415200cc89a062a167cbb893998d2ace909120614fc19"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r5/audio/sfx.s16le",
+   "bytes": 19439280,
+   "sha256": "8650ff93f1381a9e494ee761cd3281b9165552e46f5c3e53560e5f669505c9ae"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r5/frames.jsonl",
+   "bytes": 1780122,
+   "sha256": "465000501153a0cdd47d6622005667d158e9f5492f33913579272782ba76674f"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r5/input-audit.jsonl",
+   "bytes": 156034166,
+   "sha256": "1fb5faa46e29495593324330a652b359f00cad6790177bbb0650e1273e24fd1b"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r5/marks.jsonl",
+   "bytes": 2089,
+   "sha256": "a6bb7662044adef43991216ada5fa0a3016c2dc0a5104b5b11d075d3e7d583c9"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r5/operations.jsonl",
+   "bytes": 4447,
+   "sha256": "d4e4b81584f716be0d8001a3e04f2607e413679ca5113549762451b6f4e37b51"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r5/receipt.json",
+   "bytes": 2373,
+   "sha256": "7c33fb1b6b2089b887c24056f5a0536a007d8e1cdb3054d914564138ef1e70df"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r5/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r5/video.mkv",
+   "bytes": 57957567,
+   "sha256": "5f3db2f71bdbb8ac9c4077914703254cc5f03285275b64a695df3de69a0e27d2"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r5-xdg/fd2_re/fd2_save.json",
+   "bytes": 398393,
+   "sha256": "769c3c6faa8dc64101ace1d10273e2ae4c994126ed2043eee4003a56899797f1"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r8/audio/audio-events.jsonl",
+   "bytes": 36747,
+   "sha256": "7dd03d6fb06a1840058962b075817293ca3c637b96d38d5b71f6b9ee2b1ba08f"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r8/audio/bgm.s16le",
+   "bytes": 19792080,
+   "sha256": "f41c101a24efbef4bd2924a984e6bf54b28fbffa0ecb43d04ac5a51a9c034f1f"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r8/audio/sfx.s16le",
+   "bytes": 19792080,
+   "sha256": "235f039f3826bb570abc598c1fee2833f3a65d798006a7f7312b97d5a332bbb8"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r8/frames.jsonl",
+   "bytes": 1806819,
+   "sha256": "5478f2e42ce976ea5365f613c068fe71caaf1fbbdbdbf077dfa43f92a293f7ba"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r8/input-audit.jsonl",
+   "bytes": 159953966,
+   "sha256": "0f189137b55b547b6ff7b709aef4941679535877962f5c35971b82ddf9e82b9b"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r8/marks.jsonl",
+   "bytes": 2089,
+   "sha256": "7f8275ab6159afd96f81317d6f3d56739e2f3b37823fead6ee8c97ad8d59ac4c"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r8/operations.jsonl",
+   "bytes": 4448,
+   "sha256": "528e053be0b3fd92b2090b1e89474c76063bd7c69d72977618304d9cabf89a95"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r8/receipt.json",
+   "bytes": 2373,
+   "sha256": "5511bc6a5ff58dda6ad0341e051fa9962e2ab651069926299bd001652646eefb"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r8/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r8/video.mkv",
+   "bytes": 57966381,
+   "sha256": "dacc878f42cf98db6e3e719be43b460aaf6342005ebae63cd356530af839236c"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r8-xdg/fd2_re/fd2_save.json",
+   "bytes": 398393,
+   "sha256": "769c3c6faa8dc64101ace1d10273e2ae4c994126ed2043eee4003a56899797f1"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r9/audio/audio-events.jsonl",
+   "bytes": 36747,
+   "sha256": "7dd03d6fb06a1840058962b075817293ca3c637b96d38d5b71f6b9ee2b1ba08f"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r9/audio/bgm.s16le",
+   "bytes": 19792080,
+   "sha256": "f41c101a24efbef4bd2924a984e6bf54b28fbffa0ecb43d04ac5a51a9c034f1f"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r9/audio/sfx.s16le",
+   "bytes": 19792080,
+   "sha256": "235f039f3826bb570abc598c1fee2833f3a65d798006a7f7312b97d5a332bbb8"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r9/frames.jsonl",
+   "bytes": 1807384,
+   "sha256": "e2d2e22841b1ab612c4e9ac9dcb63f5d8225bda9379c6e2057607262fecb21e6"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r9/input-audit.jsonl",
+   "bytes": 159953966,
+   "sha256": "1dee3dc0581d3d255ea3584257ff456129d24c80824c6dc72493b8cc9688a8c7"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r9/marks.jsonl",
+   "bytes": 2089,
+   "sha256": "7f8275ab6159afd96f81317d6f3d56739e2f3b37823fead6ee8c97ad8d59ac4c"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r9/operations.jsonl",
+   "bytes": 4448,
+   "sha256": "528e053be0b3fd92b2090b1e89474c76063bd7c69d72977618304d9cabf89a95"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r9/receipt.json",
+   "bytes": 2373,
+   "sha256": "c866110676322f37f1034440ebd9449978177f5669ced6ed5a4aba3b7e919dbe"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r9/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r9/video.mkv",
+   "bytes": 57966381,
+   "sha256": "9bf4aeb8cef675d56eb6ead278387aeb4aba0d57c4bd83a20b9e8e885ed6b578"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/sky-key-r9-xdg/fd2_re/fd2_save.json",
+   "bytes": 398393,
+   "sha256": "769c3c6faa8dc64101ace1d10273e2ae4c994126ed2043eee4003a56899797f1"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r10/audio/audio-events.jsonl",
+   "bytes": 17639,
+   "sha256": "6cdcb187d3d460e0f4da02ebb84b99fa9d22517380470696ecb0323011284bfb"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r10/audio/bgm.s16le",
+   "bytes": 670320,
+   "sha256": "9e7dd345c43c16a6c09bd0269c5c9f2942e888bdb2453760df31b19a7bbb864a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r10/audio/sfx.s16le",
+   "bytes": 670320,
+   "sha256": "59000661c31ebd205963a8d6052a3f85f5fbbb8601a208864d11a9dd4423e95c"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r10/frames.jsonl",
+   "bytes": 506182,
+   "sha256": "9d7dbe026695e25acd39bee657408770e34b113e0eaf17f771ae982ec4e75c89"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r10/input-audit.jsonl",
+   "bytes": 52156473,
+   "sha256": "ae96c2cf198f4f2573cb9f1c729a8921ed874c35d2e1f27ae913fe4552b2c485"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r10/marks.jsonl",
+   "bytes": 1002,
+   "sha256": "5f96f292e4ddae8e1e1e6a34c64ac8673bccd56cdb379775e6a7ecc1857f514d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r10/operations.jsonl",
+   "bytes": 4439,
+   "sha256": "17b6e4401977f3348398f03bbfce435136c60eada34075a48e89611211eb03fa"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r10/receipt.json",
+   "bytes": 1382,
+   "sha256": "1f14117b0e789c4ea21b2ab0974f088636a0d958ae5ab7c6b481a7abf37eb15c"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r10/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r10/video.mkv",
+   "bytes": 5690836,
+   "sha256": "6d0af63c5033753bbb32a12c12c677b05642ba460ed188220f3ebe10176a51bb"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r10-xdg/fd2_re/fd2_save.json",
+   "bytes": 88299,
+   "sha256": "49260e21b1d0385f7b3ee392f63a7c17dc4135c6b62c98b794ad66a65155946e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r2/audio/audio-events.jsonl",
+   "bytes": 17639,
+   "sha256": "f14ff6c277abaa456bd54aa5733722700b7763bdc71032f32016f521762b48c0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r2/audio/bgm.s16le",
+   "bytes": 582120,
+   "sha256": "168b92adb405c96673932397933692cdd8a46aaadb1a5753c722ec29b743a6b1"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r2/audio/sfx.s16le",
+   "bytes": 582120,
+   "sha256": "58b8a7019eb333740509ba0d53c288c10d7bafb9dd4ebd4c6be0f2451f15f464"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r2/frames.jsonl",
+   "bytes": 497865,
+   "sha256": "86582c4408787b0c60db61ac0b51c06c056b5cfefc50962bcb4cbe39b5833051"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r2/input-audit.jsonl",
+   "bytes": 51375003,
+   "sha256": "0809815be58e6c7a538d18f73d05ada9a7e520cea637b2ddcc55834b03ffe366"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r2/marks.jsonl",
+   "bytes": 697,
+   "sha256": "132a45ed27989ed570b0d94b0df390655a528b33888d6bfd7d35d2c4ad56c596"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r2/operations.jsonl",
+   "bytes": 4439,
+   "sha256": "a2e16b98c42c8b26f81d7534b714ac494974068cc2346ed839bc9b8f0643b3da"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r2/receipt.json",
+   "bytes": 1298,
+   "sha256": "7d09437434175a3ddc1eba4cde4b118347c56d6741c74ef2f2e3732618edfa6d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r2/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r2/video.mkv",
+   "bytes": 5500221,
+   "sha256": "871bebe32246fcfc5c3fb3edf565b91dc704b42863332cc58627258738bea457"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r2-xdg/fd2_re/fd2_save.json",
+   "bytes": 88299,
+   "sha256": "49260e21b1d0385f7b3ee392f63a7c17dc4135c6b62c98b794ad66a65155946e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r3/audio/audio-events.jsonl",
+   "bytes": 17639,
+   "sha256": "6cdcb187d3d460e0f4da02ebb84b99fa9d22517380470696ecb0323011284bfb"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r3/audio/bgm.s16le",
+   "bytes": 670320,
+   "sha256": "9e7dd345c43c16a6c09bd0269c5c9f2942e888bdb2453760df31b19a7bbb864a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r3/audio/sfx.s16le",
+   "bytes": 670320,
+   "sha256": "59000661c31ebd205963a8d6052a3f85f5fbbb8601a208864d11a9dd4423e95c"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r3/frames.jsonl",
+   "bytes": 504954,
+   "sha256": "58b0cd65b5404150c9e3b1ce2e8523d620393fd0212b9ebb74fa9bf5fd6d4b11"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r3/input-audit.jsonl",
+   "bytes": 52156473,
+   "sha256": "d12aab3e218bf36962e7a794d04f125d02afc8d8ae968656329fd58943cc4310"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r3/marks.jsonl",
+   "bytes": 1002,
+   "sha256": "5f96f292e4ddae8e1e1e6a34c64ac8673bccd56cdb379775e6a7ecc1857f514d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r3/operations.jsonl",
+   "bytes": 4439,
+   "sha256": "17b6e4401977f3348398f03bbfce435136c60eada34075a48e89611211eb03fa"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r3/receipt.json",
+   "bytes": 1353,
+   "sha256": "0b1765fcb6067d07316fdc87c412b60d4f49a76742106b1591c9b67d64ab8810"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r3/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r3/video.mkv",
+   "bytes": 5690836,
+   "sha256": "99d77cf25876c6b8d3fd1737ef12dc6b6d8a88095b910a3bc72dbe52dc63e240"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r3-xdg/fd2_re/fd2_save.json",
+   "bytes": 88299,
+   "sha256": "49260e21b1d0385f7b3ee392f63a7c17dc4135c6b62c98b794ad66a65155946e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r4/audio/audio-events.jsonl",
+   "bytes": 17639,
+   "sha256": "6cdcb187d3d460e0f4da02ebb84b99fa9d22517380470696ecb0323011284bfb"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r4/audio/bgm.s16le",
+   "bytes": 670320,
+   "sha256": "9e7dd345c43c16a6c09bd0269c5c9f2942e888bdb2453760df31b19a7bbb864a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r4/audio/sfx.s16le",
+   "bytes": 670320,
+   "sha256": "59000661c31ebd205963a8d6052a3f85f5fbbb8601a208864d11a9dd4423e95c"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r4/frames.jsonl",
+   "bytes": 506550,
+   "sha256": "6175e6018a1b9584f4ad8e6ca12e49804fb331ea628937045f9a8185cfa43d0d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r4/input-audit.jsonl",
+   "bytes": 52156473,
+   "sha256": "bfe9946b40684def0185dd53c856770fb25cb471ea48df3e0a294714a3b09762"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r4/marks.jsonl",
+   "bytes": 1002,
+   "sha256": "5f96f292e4ddae8e1e1e6a34c64ac8673bccd56cdb379775e6a7ecc1857f514d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r4/operations.jsonl",
+   "bytes": 4439,
+   "sha256": "17b6e4401977f3348398f03bbfce435136c60eada34075a48e89611211eb03fa"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r4/receipt.json",
+   "bytes": 1381,
+   "sha256": "8819a27d2c9569fd9f5afcddfc4105c692d81c2c96480b0ad7c9a9a145c0c4b0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r4/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r4/video.mkv",
+   "bytes": 5690836,
+   "sha256": "8c439f58f98bf1a5aa8e0a755dbce686f8876adfa5a8339a28b757a8c00f9413"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r4-xdg/fd2_re/fd2_save.json",
+   "bytes": 88299,
+   "sha256": "49260e21b1d0385f7b3ee392f63a7c17dc4135c6b62c98b794ad66a65155946e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r5/audio/audio-events.jsonl",
+   "bytes": 17639,
+   "sha256": "6cdcb187d3d460e0f4da02ebb84b99fa9d22517380470696ecb0323011284bfb"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r5/audio/bgm.s16le",
+   "bytes": 670320,
+   "sha256": "9e7dd345c43c16a6c09bd0269c5c9f2942e888bdb2453760df31b19a7bbb864a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r5/audio/sfx.s16le",
+   "bytes": 670320,
+   "sha256": "59000661c31ebd205963a8d6052a3f85f5fbbb8601a208864d11a9dd4423e95c"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r5/frames.jsonl",
+   "bytes": 504818,
+   "sha256": "27fffd0cb780c509821b0772bd63e79308a88d9f248313784e9f1e7b3eb0014a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r5/input-audit.jsonl",
+   "bytes": 52156473,
+   "sha256": "e8887da6a49fb0beb4656369dffde868d4a06f5172f4067e931a9e21bdf90707"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r5/marks.jsonl",
+   "bytes": 1002,
+   "sha256": "5f96f292e4ddae8e1e1e6a34c64ac8673bccd56cdb379775e6a7ecc1857f514d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r5/operations.jsonl",
+   "bytes": 4439,
+   "sha256": "17b6e4401977f3348398f03bbfce435136c60eada34075a48e89611211eb03fa"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r5/receipt.json",
+   "bytes": 1381,
+   "sha256": "26e103127254b095f866fe20d83d31be54a921dddf1b452ea38c6177650502a9"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r5/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r5/video.mkv",
+   "bytes": 5690836,
+   "sha256": "a858c921eaba427d22fa235da24410121cabefbb16dacbff3f5fc47ba4a42176"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r5-xdg/fd2_re/fd2_save.json",
+   "bytes": 88299,
+   "sha256": "49260e21b1d0385f7b3ee392f63a7c17dc4135c6b62c98b794ad66a65155946e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r8/audio/audio-events.jsonl",
+   "bytes": 17639,
+   "sha256": "6cdcb187d3d460e0f4da02ebb84b99fa9d22517380470696ecb0323011284bfb"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r8/audio/bgm.s16le",
+   "bytes": 670320,
+   "sha256": "9e7dd345c43c16a6c09bd0269c5c9f2942e888bdb2453760df31b19a7bbb864a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r8/audio/sfx.s16le",
+   "bytes": 670320,
+   "sha256": "59000661c31ebd205963a8d6052a3f85f5fbbb8601a208864d11a9dd4423e95c"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r8/frames.jsonl",
+   "bytes": 505138,
+   "sha256": "638ad9406ed6b31afaed5536168dd6e689989e5bf9ad91b92a47bd84303a53a3"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r8/input-audit.jsonl",
+   "bytes": 52156473,
+   "sha256": "5bf5ae8dc5024a3cbaa52937645021381d39a1be8d209ffe89cf0d73bd1d440a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r8/marks.jsonl",
+   "bytes": 1002,
+   "sha256": "5f96f292e4ddae8e1e1e6a34c64ac8673bccd56cdb379775e6a7ecc1857f514d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r8/operations.jsonl",
+   "bytes": 4439,
+   "sha256": "17b6e4401977f3348398f03bbfce435136c60eada34075a48e89611211eb03fa"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r8/receipt.json",
+   "bytes": 1381,
+   "sha256": "7a1fee60a12ad7c0d8354d8a71f04c4e30446c9bc616d1a4a3af788bbffd369f"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r8/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r8/video.mkv",
+   "bytes": 5690836,
+   "sha256": "0fefc2eeda8eeef924065a9c07d511379cb9b92c77d9c64ab1f99c22f006428f"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r8-xdg/fd2_re/fd2_save.json",
+   "bytes": 88299,
+   "sha256": "49260e21b1d0385f7b3ee392f63a7c17dc4135c6b62c98b794ad66a65155946e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r9/audio/audio-events.jsonl",
+   "bytes": 17639,
+   "sha256": "6cdcb187d3d460e0f4da02ebb84b99fa9d22517380470696ecb0323011284bfb"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r9/audio/bgm.s16le",
+   "bytes": 670320,
+   "sha256": "9e7dd345c43c16a6c09bd0269c5c9f2942e888bdb2453760df31b19a7bbb864a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r9/audio/sfx.s16le",
+   "bytes": 670320,
+   "sha256": "59000661c31ebd205963a8d6052a3f85f5fbbb8601a208864d11a9dd4423e95c"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r9/frames.jsonl",
+   "bytes": 505026,
+   "sha256": "8ef9641f1509e85c87caf01f23684669ebefd076c290c14c5181ac9f033f15df"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r9/input-audit.jsonl",
+   "bytes": 52156473,
+   "sha256": "f3db066752ee3182eab20d4fd0be30f6030315f20032d6ad19724eea32385451"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r9/marks.jsonl",
+   "bytes": 1002,
+   "sha256": "5f96f292e4ddae8e1e1e6a34c64ac8673bccd56cdb379775e6a7ecc1857f514d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r9/operations.jsonl",
+   "bytes": 4439,
+   "sha256": "17b6e4401977f3348398f03bbfce435136c60eada34075a48e89611211eb03fa"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r9/receipt.json",
+   "bytes": 1381,
+   "sha256": "1df9646bad159f23b3f7bf5575354c3082bf0d1c3bd7981805c2937b23582a78"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r9/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r9/video.mkv",
+   "bytes": 5690836,
+   "sha256": "953c8b102e9ce31fc0bbd5504e9770eac0f2c84928863d2292292c2932a86cb1"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/tino-r9-xdg/fd2_re/fd2_save.json",
+   "bytes": 88299,
+   "sha256": "49260e21b1d0385f7b3ee392f63a7c17dc4135c6b62c98b794ad66a65155946e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r10/audio/audio-events.jsonl",
+   "bytes": 12303,
+   "sha256": "26f6477db5343d23afe900b4264f8bc8eee111719bb747b8daa7f78c156a642c"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r10/audio/bgm.s16le",
+   "bytes": 1240680,
+   "sha256": "ec5af0b9acaeecdc271c06a07a4bef3f549cd31b92fe35b7684c3cf60a7baac2"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r10/audio/sfx.s16le",
+   "bytes": 1240680,
+   "sha256": "f7535749d997034ee77508190046d7799c94dfcc2f0b9cba6115ef2bc5a28f2c"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r10/frames.jsonl",
+   "bytes": 414912,
+   "sha256": "38fb41095bd6dcc8f7ecd1f458fa01cd9393b3e62b431df08b46f8c0043c2af0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r10/input-audit.jsonl",
+   "bytes": 24920828,
+   "sha256": "f115f5ebc2f65412ed5671b6a358a9258bbfde7d844d9ea66ff8db98a8f676a3"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r10/marks.jsonl",
+   "bytes": 1042,
+   "sha256": "5d8f2b1cd0b597dd35af1bc60480cdaa8229c9c345297edb07a5bf72ca6ec45c"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r10/operations.jsonl",
+   "bytes": 2095,
+   "sha256": "bd3b845fed338e4693f07d49c06eaaef560a6a4d144d06575c9dfedf1d660c18"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r10/receipt.json",
+   "bytes": 1225,
+   "sha256": "1c2d002b5f70132d8ce1dd39c3e00c5388110b30e751cec3e592fa23d2977b57"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r10/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r10/video.mkv",
+   "bytes": 12489414,
+   "sha256": "84a887475e592f87b7d1ab813013261164dbb5bcaa8eca1c3224650cb1b2c4dd"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r10-xdg/fd2_re/fd2_save.json",
+   "bytes": 134783,
+   "sha256": "0165e89a637458997aa011418166b4eadd644620e482c582f3fa1b3f229b7799"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r4/audio/audio-events.jsonl",
+   "bytes": 9744,
+   "sha256": "06c1639ec09595baff48c39ec47c4e0f546433150e7e0cc37d025b61e17c3e28"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r4/audio/bgm.s16le",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r4/audio/sfx.s16le",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r4/frames.jsonl",
+   "bytes": 378402,
+   "sha256": "7c9780bd7b96569aacb4fdbdd744ad4719ad31b133fdae67590f1a630f2d8bd3"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r4/input-audit.jsonl",
+   "bytes": 23344886,
+   "sha256": "906cf47b29794a095c013201894d8e3eb9ee3aec33dc4fbde10149eac989e04f"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r4/marks.jsonl",
+   "bytes": 152,
+   "sha256": "05e208657519931e98de85e88d70c5f33c8d159f77dda7d538cf3d17ec957cf0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r4/operations.jsonl",
+   "bytes": 3848,
+   "sha256": "90cc71f901deffce7d0b5fd57f4fa39f0032a111bb07bb626bb1afe3fda10210"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r4/receipt.json",
+   "bytes": 1270,
+   "sha256": "4666b71551b8ae4df90e5e21064869abb310d798a41ab7f624384e9ac0df5b84"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r4/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r4/video.mkv",
+   "bytes": 568,
+   "sha256": "bab48766c0fab80bc470655a969e07768f5702aea9a4875b4ece0e59a1c64f3e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r4-xdg/fd2_re/fd2_save.json",
+   "bytes": 134783,
+   "sha256": "5837acf4193f227f5ef03641bb9c6a08868781162419a193c98333e2deb4354e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r5/audio/audio-events.jsonl",
+   "bytes": 12303,
+   "sha256": "26f6477db5343d23afe900b4264f8bc8eee111719bb747b8daa7f78c156a642c"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r5/audio/bgm.s16le",
+   "bytes": 887880,
+   "sha256": "f57153d47dd13af25cbf00017c9687082cbca32239c23792065e88960b70a275"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r5/audio/sfx.s16le",
+   "bytes": 887880,
+   "sha256": "e2f898aff2fa72e7f3c5d51d0fb1d6818537fddbaf9ba02319ad383cf7ad88ce"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r5/frames.jsonl",
+   "bytes": 387756,
+   "sha256": "1b1500d0acb51773e880cecbe09988de7a3044007569c928510a88d298524f44"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r5/input-audit.jsonl",
+   "bytes": 22736247,
+   "sha256": "f484296801aa26dce3b7c1364df5be80e898075b468537566f93e25d20dbec9d"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r5/marks.jsonl",
+   "bytes": 1042,
+   "sha256": "8091493e78bb42249dacfd8a5121733e5ff89c28295599273d4878de5b27fca6"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r5/operations.jsonl",
+   "bytes": 2095,
+   "sha256": "bd3b845fed338e4693f07d49c06eaaef560a6a4d144d06575c9dfedf1d660c18"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r5/receipt.json",
+   "bytes": 1224,
+   "sha256": "52efa242f8832ea723a0ed826c05be4b91f9ca48091d95dc902d9b625fe56329"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r5/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r5/video.mkv",
+   "bytes": 11287596,
+   "sha256": "c3a670fb70d3c8007fb885fbf0aed7b7225d1f23b8a74ea0082b58a1e9a3722e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r5-xdg/fd2_re/fd2_save.json",
+   "bytes": 134783,
+   "sha256": "5837acf4193f227f5ef03641bb9c6a08868781162419a193c98333e2deb4354e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r8/audio/audio-events.jsonl",
+   "bytes": 12303,
+   "sha256": "26f6477db5343d23afe900b4264f8bc8eee111719bb747b8daa7f78c156a642c"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r8/audio/bgm.s16le",
+   "bytes": 1240680,
+   "sha256": "ec5af0b9acaeecdc271c06a07a4bef3f549cd31b92fe35b7684c3cf60a7baac2"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r8/audio/sfx.s16le",
+   "bytes": 1240680,
+   "sha256": "f7535749d997034ee77508190046d7799c94dfcc2f0b9cba6115ef2bc5a28f2c"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r8/frames.jsonl",
+   "bytes": 414853,
+   "sha256": "3d9f49b6b7a43f2ad2510fd08a1791df3ea2dde3f107b21a741199e8fdf9e81a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r8/input-audit.jsonl",
+   "bytes": 24920828,
+   "sha256": "6c592679601451a64542969ceb0b52daa98eb130eb2a67f5631c5bc16c891e3e"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r8/marks.jsonl",
+   "bytes": 1042,
+   "sha256": "5d8f2b1cd0b597dd35af1bc60480cdaa8229c9c345297edb07a5bf72ca6ec45c"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r8/operations.jsonl",
+   "bytes": 2095,
+   "sha256": "bd3b845fed338e4693f07d49c06eaaef560a6a4d144d06575c9dfedf1d660c18"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r8/receipt.json",
+   "bytes": 1224,
+   "sha256": "98d187350879e7484e9bb0767f038fc8174a0704beebd424a151dd4dff04103a"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r8/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r8/video.mkv",
+   "bytes": 12982631,
+   "sha256": "fa037e904274467f8586ec36fd345549e19ee4edd0f41751e04ac18c6d496cbb"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r8-xdg/fd2_re/fd2_save.json",
+   "bytes": 134782,
+   "sha256": "0f45f5e519f29840488016f3c2180ac6189b9299b62c67e16f35c2bc3af503d1"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r9/audio/audio-events.jsonl",
+   "bytes": 12303,
+   "sha256": "26f6477db5343d23afe900b4264f8bc8eee111719bb747b8daa7f78c156a642c"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r9/audio/bgm.s16le",
+   "bytes": 1240680,
+   "sha256": "ec5af0b9acaeecdc271c06a07a4bef3f549cd31b92fe35b7684c3cf60a7baac2"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r9/audio/sfx.s16le",
+   "bytes": 1240680,
+   "sha256": "f7535749d997034ee77508190046d7799c94dfcc2f0b9cba6115ef2bc5a28f2c"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r9/frames.jsonl",
+   "bytes": 414946,
+   "sha256": "6d9e617a6d1c7879ad9323d10ec73bcc26e58fdf4d754e69e8135973cb8b7f54"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r9/input-audit.jsonl",
+   "bytes": 24920828,
+   "sha256": "7a9191d853dc9c514c629129c1fd48a5c41008c9c44a829193f80afbf0050bf0"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r9/marks.jsonl",
+   "bytes": 1042,
+   "sha256": "5d8f2b1cd0b597dd35af1bc60480cdaa8229c9c345297edb07a5bf72ca6ec45c"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r9/operations.jsonl",
+   "bytes": 2095,
+   "sha256": "bd3b845fed338e4693f07d49c06eaaef560a6a4d144d06575c9dfedf1d660c18"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r9/receipt.json",
+   "bytes": 1224,
+   "sha256": "36900d83289e56e5e84d3c2e6c80ba784e53d405c6ff5d910987405b6e156e69"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r9/recorder.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r9/video.mkv",
+   "bytes": 11968158,
+   "sha256": "6cd60f3f787fc3d900ce53ad81a1f45f20c728172b838ea965212341685db5db"
+  },
+  {
+   "path": "work/promo-rust-v2-20261209/yuni-r9-xdg/fd2_re/fd2_save.json",
+   "bytes": 134783,
+   "sha256": "919a6622e5380b5aeaa4abca72363fce43ec2c7f97e85f6cc05fdd3cf7333f61"
+  }
+ ],
+ "removed_bytes": 6939827719
+}

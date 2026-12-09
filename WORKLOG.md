@@ -6622,3 +6622,58 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
   - Rust 四個 crate 全套 2883 項通過、0 項失敗；`cargo fmt --check` 與 fd2-rules clippy `-D warnings` 通過。新測試在資產根換回舊第 3 章劇本時失敗。
   - 30 章重播 `work/rust-parity-all-e9` 結果欄與 `work/rust-parity-all-e47` 相同；第 3 章 checkpoints.jsonl 逐位元組相同，第 3 回合由 12 名變 24 名。
   - Go 預設全套 20 個套件通過；`cmd/fd2-string-inventory` 因改過被盤點的測試檔而失敗，以 `tools/rebind_string_review.sh` 重綁後（205 個 id，處置條目數不變）單獨重跑通過。log 在 `work/go-issue33-full.log`。
+
+## 2026-12-09 v.2.0.0 Rust 本機完整版與推廣片重錄
+
+使用者 2026-12-09 要求「確認 Rust 改寫完成後重新打包完整版加推廣影片」，並選定：人工驗收用預先發行、版號 `v.2.0.0-20261209`、Rust 版照 v.1.1.10 分鏡重錄全片。發行說明見 `docs/releases/v.2.0.0-20261209.md`，進度見 119「人工驗收用預先發行 v.2.0.0-20261209」。
+
+**引擎包與完整版**
+
+- 三平台引擎由 `d290a04a` 以 `remake-rs/packaging/build-local-release.sh` 在本機 Docker 建置。以 `gh run list` 查過，這個提交沒有跑原生 CI。
+- 完整版以 `tools/build_fd2_full_local.py stage --engine rust` 與 `package` 在 `fd2-rust-appimage:1.99.1-r2` 內組裝，三平台各 54588 份素材。
+- 獨立核對器結果 `STATIC-CONTENT-PASSED`，三平台引擎與引擎包相同。
+- Linux 完整包在 Xvfb 下自檢通過，`smoke-title.sh` 播完開場到標題選單。
+- Windows 完整包在 Wine 下自檢通過；開窗截圖結束碼 101，wgpu 拿不到裝置（`Device(Lost)`）。
+- 勘誤：
+  - 第一次組裝沿用舊限制文字「同來源引擎已通過原生 CI 自檢」，與事實不符。改成只寫本機實際做過的檢查，刪除本輪產生的第一次成品後重組；舊紀錄留在 `work/full-local-build-v.2.0.0-20261209/stage-package-r1-superseded.log`。
+  - 發行說明初稿的完整版雜湊不是從成品讀出，與重組後的成品不符。已改用 `full-local/VALIDATION.json` 的值，並以 `finalize` 逐檔核對。
+- 核對器會寫 `smoke/full-local-content.json`，交付目錄唯讀掛載時要另外把 `smoke/` 掛成可寫。
+- `finalize` 需要的 `smoke/linux-full-local-selfcheck.json` 由本輪自檢與標題抽測寫成，記錄映像、命令、記錄檔與截圖的雜湊。
+
+**推廣片**
+
+- 錄影程式 `remake-rs/crates/fd2-app/src/bin/fd2_record.rs` 不開視窗，以固定 60 格每秒推進遊戲，在 CPU 上照外殼的圖層合成畫面並寫出音效音軌。驅動 `tools/fd2_rust_promo_recorder.py` 照一般玩家操作送出輸入，美術與介面一律點工具列。
+- 天空之鑰幕的進場：
+  - 直接跳戰後節點（`FD2_CAMP_NODE`），或加上 `FD2_CAMP_PREP_BATTLE`，都停在「focus view is unavailable」。
+  - 改用受控戰場快照存檔：`native_ch20_sky_key_test.rs` 的 `promo_chapter21_sky_key_source` 建第 21 戰存檔，政策值寫在 `receipt.json`。錄影器照一般操作打倒最後一名敵人，之後的勝負、對白與演出走正式流程。
+  - 存檔第一版（r1）亞雷斯接敵不到，第二版（r2）一擊揮空；第三版（r3）把目標移到我方旁的空出擊格，並把防禦設 0、迴避設 −100。
+- 錄影器修正：
+  - 按 Enter 前先確認對白還在。
+  - 選人前先收掉移動範圍。
+  - 讀檔後先選取角色再按 Escape 取消，清掉「已讀檔」提示才開始擷取（Rust 版的狀態訊息不會隨時間消失）。
+  - 第一關站位幕照一般操作逐人顯示移動範圍：先看起始角色，再按 Z 依序選取伙伴一輪、各看一次。以游標是否移動判斷換人。
+  - F5 存檔排在工具列示範之後，存檔提示不進任何剪輯窗口。
+  - 攻擊幕收尾 4 秒。
+- 剪輯窗口（`tools/plan_fd2_rust_promo.py` 的 `CUTS`）依兩項實測選定：凍結偵測與底部字幕帶逐格差分。
+  - 天空之鑰從序列起點後 6.7 秒起算。
+  - 悠妮從演出前 1.15 秒、羅德曼從演出前 0.85 秒起算，窗口結束在經驗值對白關閉、「原始指令 N：傷害」訊息出現之前（分別差 3 格與 3 格）。
+  - 鐵諾的錄影因 #320 截斷，窗口從截斷點往前取。
+- 成片的凍結檢查可以先在錄影上模擬：照成片排版放大成 1536×960、置於 (192,20)，轉 30 格每秒與 yuv420p 後跑 `freezedetect`。在錄影原始解析度量不到的靜止，這樣量得到。
+- 剪輯表沿用 `work/hd1-promo-gold-buttons-20261112-r99/promo-video-base-r1/EDIT-MANIFEST.json`（同目錄有 v.1.1.10 影片）。`dist-all/` 已沒有 v.1.1.10 的推廣片目錄。
+- 試跑：
+  - r5 錄影的成品在第一關站位幕（地圖待機整段靜止）與天空之鑰幕（動作太小）被凍結檢查擋下。
+  - r8 錄影在站位幕開頭仍有 3.6 秒靜止：第一次 Z 選到游標下的同一人。
+  - r9 錄影改成 Z 換人一輪，成片仍在 68.0～71.6 秒判為靜止：只換游標框與左下頭像，放大加框與壓縮後低於門檻。
+  - r10 錄影通過技術驗證，但視覺抽查看到鐵諾幕開頭約 1 秒、悠妮幕約 0.4 秒、羅德曼幕約 0.1 秒的讀檔或傷害訊息，能力設定的七張擷圖也帶到讀檔提示。
+  - 以上試跑的成品都已刪除。
+- `cargo fmt --check` 與 fd2-game、fd2-app 的 clippy `-D warnings` 通過（新測試與錄影程式；錄影程式先修 `needless_range_loop` 與 `chunks_exact_to_as_chunks`）。
+
+- 成片 `dist-all/v.2.0.0-20261209/promo/FD2-v.2.0.0-20261209-hd1-promo.mp4`：293.9 秒、53633872 位元組，SHA-256 `9a8984a5dfad0a44c0a0ef2b5c3046d492f0a5d2b34bda37b9789b0432c0d3b0`。來源是 r11 錄影，剪輯中間檔在 `work/promo-rust-v2-20261209/edit-r11/`。
+  - 技術驗證 `PASS-TECHNICAL`：平均 −18.7 dB、峰值 −1.2 dB，沒有無聲或黑畫面，靜止段都在分鏡標為刻意靜止的段落。
+  - 視覺抽查 `PASS-SAMPLED`：52 張抽格；另把成片遊戲區底部裁成條帶，52～93 秒每 0.5 秒、93～106 秒每 0.2 秒取樣，沒有讀檔或傷害訊息。地圖切換幕的「介面：原版」「主題：忠實原版」是切換示範本身的提示。
+  - `promo/RIGHTS.json` 記錄 LOCAL-ONLY、58 個來源雜湊、旁白決定與字型授權。全片人耳複核尚未記錄。
+- `tools/build_fd2_full_local.py finalize` 在 Docker 內逐檔核對三個引擎包、三個完整包與推廣片，結果 `PASS-SCOPED`，寫入 `SHA256SUMS.json`。
+- 錄影工具提交為 `64106471`（`fd2_record.rs`、`fd2_rust_promo_recorder.py`、`plan_fd2_rust_promo.py`、`build_fd2_rust_promo.sh`、`build_fd2_rust_promo_audio.py`、`record_fd2_rust_promo.sh`，以及天空之鑰來源存檔的測試）。
+
+- 暫存錄影：139 個目錄、933 個檔、6.94 GB，逐檔 SHA-256 與大小記在 `docs/data/fd2-workspace-cleanup-20261209.json`。只刪 `work/promo-rust-v2-20261209` 中被 r11 取代的錄影（r2～r10、天空之鑰 r3～r10 試錄）。剪輯表與收據引用的 r11 錄影、`edit-r11`、天空之鑰來源存檔 r1～r3、`reference-go`、`review`、`smoke-r1`／`smoke-r2` 與各輪記錄檔保留。
+- 錄影工具的 worktree 已併入 main 並移除。

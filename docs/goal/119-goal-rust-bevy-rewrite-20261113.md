@@ -129,6 +129,15 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 
 ## 進度
 
+### 人工驗收用預先發行 v.2.0.0-20261209（2026-12-09）
+
+使用者 2026-12-09 決定：Rust 版重新打包本機完整版，定位是人工驗收用的預先發行，版號 `v.2.0.0-20261209`；推廣片照 v.1.1.10 的分鏡以 Rust 版重錄全片。R8 仍等人工驗收後才切換。發行說明見 [`docs/releases/v.2.0.0-20261209.md`](../releases/v.2.0.0-20261209.md)。
+
+- 三平台引擎由 `d290a04a` 以 `remake-rs/packaging/build-local-release.sh` 在本機 Docker 建置；完整版以 `tools/build_fd2_full_local.py --engine rust` 組裝，含 HD1 私人主題包。這個提交沒有跑原生 CI。
+- 推廣片錄影程式 `remake-rs/crates/fd2-app/src/bin/fd2_record.rs` 不開視窗，以固定 60 格每秒推進遊戲，在 CPU 上照外殼的圖層合成畫面並寫出音效音軌，輸入由 `tools/fd2_rust_promo_recorder.py` 照一般玩家操作送出；切換美術與介面一律點工具列。
+- 天空之鑰幕的來源是 `native_ch20_sky_key_test.rs` 的 `promo_chapter21_sky_key_source`（只在設定 `FD2_PROMO_SKY_KEY_SOURCE_OUT` 時執行）建出的第 21 戰快照存檔，是建構進度：前六格放入六件材料，敵軍只留一名，HP 1、防禦 0、迴避 −100，並移到我方旁的空出擊格。錄影器照一般操作打倒它，之後的勝負判定、戰後對白、材料配對與演出都走正式流程。
+- 鐵諾的特技幕在演出結束後停在 #320（轉職後的鐵諾是說話者 34，沒有 HD 頭像），錄影只取停住之前的畫面，收據記為 `PASS-TRUNCATED`。
+
 ### R7 CI 改建 Rust 版與 Linux glibc 2.35（2026-12-06）
 
 依本檔「定案（使用者 2026-12-06）」。各流程的步驟見 `docs/knowledge-base/41-packaging.md`「Rust 版 CI 與 Linux glibc 下限」。

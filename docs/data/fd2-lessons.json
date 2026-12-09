@@ -6442,6 +6442,78 @@
       "rule": "劇本動作帶 `native_when` 的事件，規則層測試要照遊戲端逐個動作先判斷條件再執行；`Scenario::fire()`／`Fire` 是同步相容路徑，不看 `native_when`。要讓單位死亡時走扣血路徑（`apply_hp_damage`／`ApplyHPDamage`），直接把 HP 設 0 不會寫記錄 +5 bit0，原版條件讀的是這個位元。",
       "why": "第 3 章事件 9 改成每個動作帶 `any_active=[6,6]` 後，舊測試用 `fire()` 並直接把鐵諾 HP 設 0，兩個問題疊在一起，死亡情境照樣增援。",
       "evidence": "docs/data/ida/fd2_turn_events_ch01_ch03_20261209.json"
+    },
+    {
+      "id": "rust-settings-only-via-toolbar",
+      "area": "錄影",
+      "date": "2026-12-09",
+      "rule": "Rust 版的美術、介面、音訊、語言等設定只能從工具列切換，F2／F11 不是快捷鍵（使用者 2026-11-22 定案）。自動化與錄影要點工具列：游標先停在畫面頂端 y=2 讓工具列展開，再點 y=12 的按鈕；按鈕 x 範圍以 `player_toolbar.rs` 的 `BUTTONS` 為準。",
+      "why": "推廣片錄影照 Go 版按 F2 切美術，皇城五種組合等到逾時。",
+      "evidence": "tools/fd2_rust_promo_recorder.py 的 toolbar_click；remake-rs/crates/fd2-game/src/game/player_toolbar.rs"
+    },
+    {
+      "id": "rust-recorder-one-update-per-draw",
+      "area": "錄影",
+      "date": "2026-12-09",
+      "rule": "Rust 錄影器每格做一次更新與一次繪製，演出長度就是 60Hz 螢幕上的實際速度；原生演出每畫一格推進一步。Go 舊錄影在軟體 GPU 下每畫一格約兩次更新，戰鬥演出看起來較長。比較兩版演出長度要先換算成更新次數，不要把差異當成 Rust 的時序錯誤。",
+      "why": "重錄推廣片時 Rust 的普通攻擊與特技演出比 Go 舊片短約三分之一，追查後是錄影方式不同。",
+      "evidence": "remake-rs/crates/fd2-app/src/bin/fd2_record.rs"
+    },
+    {
+      "id": "post-battle-story-needs-battle-view",
+      "area": "錄影",
+      "date": "2026-12-09",
+      "rule": "戰後故事對白的說話者聚焦要讀戰場留下的原生地圖視圖。`FD2_CAMP_NODE` 直接跳戰後節點、加上 `FD2_CAMP_PREP_BATTLE` 都不會產生這個視圖，遊戲停在「focus view is unavailable」。要錄戰後演出，從戰場快照存檔照一般操作打完那一戰；存檔可由受環境變數開關的測試建出，收據寫明改了哪些狀態。",
+      "why": "推廣片的天空之鑰幕先後用直接進場與前置戰場都失敗，改成第 21 戰受控存檔加一般攻擊才錄到。",
+      "evidence": "remake-rs/crates/fd2-game/src/game/native_story_dialogue.rs 的 focus view 檢查；native_ch20_sky_key_test.rs 的 promo_chapter21_sky_key_source"
+    },
+    {
+      "id": "automation-enter-only-while-dialogue-open",
+      "area": "錄影",
+      "date": "2026-12-09",
+      "rule": "自動推進對白時，等文字停下後、按 Enter 之前再確認對白還在。對白自己收掉後多按的 Enter 會落在下一回合自動聚焦的角色上，開出移動範圍；之後按 Z 換人都沒有作用。選人前若移動範圍開著，先按 Escape 收掉。",
+      "why": "敵方回合結束時的一句對白自己收掉，錄影器多按的 Enter 在第 2 回合開了自動聚焦角色的移動範圍，蓋亞與悠妮兩幕都選不到人。",
+      "evidence": "tools/fd2_rust_promo_recorder.py 的 end_turn 與 focus_own"
+    },
+    {
+      "id": "battle-f5-needs-idle-map",
+      "area": "錄影",
+      "date": "2026-12-09",
+      "rule": "戰鬥中 F5 只在我方待機的地圖上存快照：移動範圍、指令環、選單、對白或演出開著時都被擋（`battle_snapshot_blocker_for`）。自動化存檔前先 Escape 收掉移動範圍，等畫面靜止再按 F5，並核對存檔檔案真的更新。",
+      "why": "序章最後一次 Enter 開了移動範圍，開場錄影的 F5 沒有存檔，後續五幕沒有第一關存檔可讀。",
+      "evidence": "remake-rs/crates/fd2-game/src/game/battle_snapshot.rs"
+    },
+    {
+      "id": "release-limits-only-checks-actually-run",
+      "area": "發行",
+      "date": "2026-12-09",
+      "rule": "完整版收據、說明與發行文件只寫本機這次實際做過的檢查。要寫「通過原生 CI 自檢」先用 `gh run list --commit <來源提交>` 確認那個提交真的跑過；沒有就寫本機 Docker 建置、Windows 只在 Wine 自檢、macOS 只做靜態檢查。",
+      "why": "v.2.0.0 第一次組裝沿用舊限制文字「同來源引擎已通過原生 CI 自檢」，來源提交 d290a04a 其實沒有跑 CI，刪掉重組。",
+      "evidence": "tools/build_fd2_full_local.py 的 Rust 分支 limits"
+    },
+    {
+      "id": "promo-window-avoid-status-messages",
+      "area": "錄影",
+      "date": "2026-12-09",
+      "rule": "Rust 版底部的狀態訊息（`msg`：讀檔提示、「原始指令 N：傷害」等）不會隨時間消失；地圖上選取我方角色後按 Escape 取消（`main.rs` 的取消分支）會清掉它。錄影讀檔後先選取再取消，才開始擷取；剪輯窗口以底部字幕帶逐格差分（`crop` 加 `tblend=difference` 加 `signalstats`）找出訊息出現的格數再選；會產生提示的 F5 存檔排在所有剪輯段之後。",
+      "why": "推廣片 Rust 重錄時，悠妮、鐵諾、羅德曼三幕的窗口與能力設定的七張擷圖帶到讀檔提示或傷害訊息，第一關站位幕結尾帶到 F5 的存檔提示。",
+      "evidence": "tools/plan_fd2_rust_promo.py 的 CUTS 註解；remake-rs/crates/fd2-game/src/game/native_command_target_ui.rs 的 msg"
+    },
+    {
+      "id": "z-cycle-starts-at-first-unit",
+      "area": "錄影",
+      "date": "2026-12-09",
+      "rule": "Z 換人從我方名單第一位開始選；游標已經停在第一位時，第一次按 Z 畫面不變。自動化以游標是否移動判斷換了人，沒動就立即再按，不要以按鍵次數計算。只換游標框與左下頭像的變化太小，放大加框與壓縮後低於推廣片的凍結門檻；要讓畫面有明顯變化，選取後顯示移動範圍再取消。",
+      "why": "第一關部署後游標就停在名單第一位（原生身分 0）上，錄影器第一次按 Z 沒有變化，站位幕開頭 3.6 秒靜止，被凍結檢查擋下。",
+      "evidence": "tools/fd2_rust_promo_recorder.py 的 scene_opening 部署段"
+    },
+    {
+      "id": "freeze-check-sees-small-sprites-as-static",
+      "area": "推廣影片",
+      "date": "2026-12-09",
+      "rule": "推廣片驗證的凍結偵測（`freezedetect=n=-50dB:d=3`）會把小精靈移動、游標閃爍判成靜止。非刻意靜止的幕先把來源錄影照成片排版處理（放大成 1536×960、置於 (192,20)、30 格每秒、yuv420p）再跑同樣的凍結偵測，依實測靜止區間選窗口；在錄影原始解析度量到的靜止會偏短，讓窗口內每段都短於 3 秒，並留意跨幕接縫也會串成一段。",
+      "why": "天空之鑰序列的寶石繞圈與鑰匙落下在偵測下多半判成靜止；第一關站位幕的地圖待機整段靜止。",
+      "evidence": "tools/validate_fd2_hd1_promo.py 的 freezedetect；tools/plan_fd2_rust_promo.py 的 sky-key 註解"
     }
   ]
 }

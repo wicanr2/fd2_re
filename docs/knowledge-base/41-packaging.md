@@ -515,3 +515,13 @@ Linux靜態執行期沿官方type2-runtime 20251108的[MIT授權全文](../../re
 - `fd2-rust-appimage:1.99.1-r2` 多一個 Debian 12 階段：把 `libudev1` 252.39-1~deb12u2 的 `libudev.so.1`（需要 2.34，不連結 libcap）連同授權檔與 `manifest.json`（套件、版本、SHA-256）放進 `/opt/fd2-oldlibs`。
 - `inner-appimage.sh` 以 `LD_LIBRARY_PATH` 讓 linuxdeploy 帶這一份。linuxdeploy 會把它的 RUNPATH 改成 `$ORIGIN`，檔案雜湊因此改變。`release.py system-licenses` 先核對映像內原檔的 SHA-256 等於 manifest，再核對 AppDir 那一份的 GNU build ID 與原檔相同，任一段不符就建置失敗；授權文字取這個套件版本的，記在 `third-party/system/system-libraries.json` 的 `pinned`。
 - 封包 README 寫需要 glibc 2.35 以上（Ubuntu 22.04、Debian 12 或更新版本）。`inner-appimage.sh` 以 `readelf -V` 算出執行檔加內附共享庫的非弱需求，高於 README 的數字就建置失敗。
+
+## Rust 版本機完整版（v.2.0.0-20261209）
+
+使用者 2026-12-09 決定以 Rust 版重新打包本機完整版，定位是人工驗收用的預先發行。發行說明見 [`v.2.0.0-20261209`](../releases/v.2.0.0-20261209.md)。
+
+- 引擎包由 [build-local-release.sh](../../remake-rs/packaging/build-local-release.sh) 在本機 Docker 建置（§4.4），放在 `dist-all/<版號>/patch/`。
+- [組裝器](../../tools/build_fd2_full_local.py) 的 `stage --engine rust` 改用 Rust 引擎包，說明文字改寫成工具列操作（F2／F11 不是快捷鍵），限制欄依本機實際做過的檢查填寫。組裝在 `fd2-rust-appimage:1.99.1-r2` 內執行，三份 Noto CJK 字型與授權由 `--cjk-font` 等參數指定的掛載路徑讀入。
+- [獨立核對器](../../tools/verify_fd2_full_local.py) 會寫 `dist-all/<版號>/smoke/full-local-content.json`：交付目錄掛唯讀時，`smoke/` 要另外掛成可寫。
+- 開窗抽測：Linux 完整包以 [smoke-title.sh](../../remake-rs/packaging/smoke-title.sh) 在 Xvfb 下播完開場到標題選單；Windows 完整包在 Wine 只能自檢，開窗時 wgpu 拿不到裝置（`Device(Lost)`）。
+- 推廣片以 Rust 版重錄：錄影程式 `remake-rs/crates/fd2-app/src/bin/fd2_record.rs`、驅動 [fd2_rust_promo_recorder.py](../../tools/fd2_rust_promo_recorder.py)、批次 [record_fd2_rust_promo.sh](../../tools/record_fd2_rust_promo.sh)，剪輯與驗證由 [build_fd2_rust_promo.sh](../../tools/build_fd2_rust_promo.sh) 串起。分鏡沿用 v.1.1.10 的剪輯表，窗口位移由 [plan_fd2_rust_promo.py](../../tools/plan_fd2_rust_promo.py) 的 `CUTS` 決定。

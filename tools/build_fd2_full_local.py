@@ -279,7 +279,8 @@ def main():
             # R8 切換要等 GPU／音訊、HD 畫面與 Windows 實機人工驗收（docs/goal/119）。
             metadata.update(engine='rust-bevy', release_stage='prerelease-human-acceptance', limits=[
                 'Rust／Bevy 改寫版的人工驗收用預先發行；GPU／音訊、HD 畫面與 Windows 實機人工驗收完成前不宣稱可玩，R8 尚未切換。',
-                'Windows／macOS完整包尚未實機驗收，同來源引擎已通過原生CI自檢。',
+                # 本機建置的來源提交不一定跑過原生 CI；只寫本機實際做過的檢查。
+                'Windows／macOS完整包尚未實機驗收。引擎在本機Docker建置：Windows只在Wine下自檢，macOS只做靜態檢查。',
                 'Windows／macOS未簽署，macOS未公證。',
                 '30章為受控流程重播（Rust 版對原版章收據），並非所有分支或自然難度驗收。',
                 'HD貼圖品質設定可切換與保存，但Rust版目前一律以完整品質繪製（PORTING.md battle-quality-fixed）。'])
@@ -289,6 +290,9 @@ def main():
                                 '的人工驗收完成後才會成為正式版。發現問題請附存檔資料夾內的 fd2-run.log。\n')
             text = text.replace('\nHD貼圖預設均衡，可在完整／均衡／輕量之間切換。\n',
                                 '\nHD貼圖品質設定可在工具列切換並保存；本版一律以完整品質繪製。\n')
+            # Rust 版把美術、介面等設定移到工具列（使用者 2026-11-22 定案），F2／F11 不再是快捷鍵。
+            text = text.replace('F2切換原版／HD美術，F11獨立切換介面。滑鼠移至頂端可開啟工具列。',
+                                '滑鼠移至畫面頂端開啟工具列，切換原版／HD美術與介面；本版的F2／F11不再是快捷鍵。')
         for target in [linux, engine, mac_resources]:
             dump(target / 'FD2-LOCAL-FULL.json', metadata)
             (target / '完整包說明.txt').write_bytes(('\ufeff' + text.replace('\n', '\r\n')).encode('utf-8'))
