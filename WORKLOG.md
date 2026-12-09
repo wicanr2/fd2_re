@@ -6597,3 +6597,13 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 - 同步：`sync_native_turn_events.py` 找群組來源時補上 `$round_counter_div2[0x53bef]` 鍵，否則事件 47／49 降階失敗並維持原樣。維持 spawn 版本的回合事件 12 → 5 筆。
 - 驗證：轉寫 `--check` 61 個事件一致，三種改壞方式各自報錯。Rust 四個 crate 2881 項通過；新增規則層測試及兩個負控制。30 章重播與基準相同，第 22 章 T3 實際執行事件 49；第 21 章兩個事件與第 22 章 T7 重播沒走到。
 - Go（凍結，只記錄）：`cmd/fd2`、`internal/battle`、`internal/campaign`、`internal/editorcanonical` 只有 `TestBattleSnapshotQuickSaveRestoresSameTurn` 失敗，讀檔後五個 `nativeDialogue*` 欄位不同。這項測試只用第 1 章；把本次改的六個資料檔以唯讀掛載換回 HEAD 版重跑，失敗相同，與本次資料無關。`27d279c4`（2026-11-27 Go 失敗清零）之後 `remake/` 只有 #336 與 CI 兩次提交，沒有追查是哪一次。
+
+## 2026-12-09 Go 快照測試在主機忙時失敗
+
+- 使用者 2026-12-09 要求修正 Go 的失敗（Go 凍結例外，記入 AGENTS.md，未發版）。
+- 現象：`TestBattleSnapshotQuickSaveRestoresSameTurn` 讀檔後五個 `nativeDialogue*` 欄位（Frames、Progressive、MouthOpen、Opening、Closing）與存檔前不同。2026-12-08 兩次失敗時主機負載約 30，單項耗時 26.9 與 39.6 秒；負載下降後單獨重跑兩次都通過（約 10 秒）。
+- 真因：五個欄位是最近一次原生對白的預建整格畫面，內含當時的地圖動畫相位，而 `advanceNativeMapClock` 取主機時間。兩局各自進場推過開場對白，經過的實際時間不同，緩衝就不同；遊玩、存檔與讀檔都不改這五個欄位。以 `docker run --cpus 0.3` 重現：慢跑時開場對白緩衝的雜湊與快跑不同，測試失敗。
+- 讀取端都要求有進行中的原生對白，`prepareNativeDialogueFrames` 在每次對白開始前清空重建，所以它們與已放行的 `nativeMapVGA` 同類。Rust 版同樣在下一次對白開始時重建，且沒有移植這項測試（Rust 沒有反射）。
+- 修正：只把五個欄位加進測試的放行清單並寫明理由，產品碼不動。
+- 驗證：`--cpus 0.3` 下暫時印出差異欄位跑兩次，兩次都出現這五個欄位且測試通過；印出用的那行已移除。
+- Go 預設全套（`tools/remake_go_test.sh`，原版分離素材加 locales）21 個套件全過，0 項失敗，`cmd/fd2` 635.897s；log 在 `work/go-snapshot-fix-full.log`。產品碼沒改，Rust 不受影響。

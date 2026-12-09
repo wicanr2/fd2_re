@@ -171,7 +171,13 @@ func TestBattleSnapshotQuickSaveRestoresSameTurn(t *testing.T) {
 	// Game 層只允許下列已核對的殘值或呈現暫態不同：城鎮／商店選單索引在讀檔時重設；
 	// ringSel、selOrigX/Y、nativeMovePanelX 在下次開環、選取、移動時重寫；DAC／VGA／
 	// work 由下一次 Draw 重組；調色盤相位、frame 由主機時間與程序生命週期驅動。
+	// 五個 nativeDialogue 整格緩衝是最近一次原生對白的預建畫面，內含當時的地圖動畫相位
+	// （advanceNativeMapClock 取主機時間）；讀取端都要求有進行中的原生對白，
+	// prepareNativeDialogueFrames 在每次對白開始前清空重建。兩局各自進場時經過的實際
+	// 時間不同（主機忙時最明顯），開場對白的緩衝就不同。
 	allowed := map[string]bool{"banner": true, "frame": true, "msg": true,
+		"nativeDialogueFrames": true, "nativeDialogueProgressive": true, "nativeDialogueMouthOpen": true,
+		"nativeDialogueOpening": true, "nativeDialogueClosing": true,
 		"churchClassID": true, "churchReviveID": true, "churchStatusID": true,
 		"churchTransferDest": true, "churchTransferItem": true, "churchTransferSource": true,
 		"nativeShopTransferDest": true, "nativeShopTransferItem": true, "nativeShopTransferSource": true,
