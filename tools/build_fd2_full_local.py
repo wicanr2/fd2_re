@@ -182,6 +182,8 @@ def main():
     parser.add_argument('--hd-heavy-font', type=Path, default=Path('/usr/share/fonts/opentype/noto/NotoSerifCJK-Black.ttc'))
     parser.add_argument('--cjk-license', type=Path, default=Path('/usr/share/doc/fonts-noto-cjk/copyright'))
     parser.add_argument('--promo-version', help='finalize：沿用較早交付版本的推廣片（本版未重錄時）')
+    parser.add_argument('--engine', choices=['go', 'rust'], default='go',
+                        help='stage：引擎包來源。rust 為 Rust／Bevy 改寫版（v.2 起），說明文字與限制依該版現況')
     args = parser.parse_args()
     assert Path('/.dockerenv').exists(), '只在 Docker 內執行'
     repo = Path(__file__).resolve().parents[1]
@@ -272,6 +274,21 @@ def main():
             text = text.replace('使用全新設定時是原版忠實主題；沿用舊設定請確認沒有選擇現代主題。',
                                 'F2切換原版／HD美術，F11獨立切換介面。滑鼠移至頂端可開啟工具列。\n兩套音源、四語與中文字型已隨包附上，不需開發機系統字型。\n能力設定每次須三次確認，可逐人調整能力、升級成長與有命中骰的特技，並調整敵軍五項強度。\n自訂規則隨進度保存；移動原生FD2.SAV時請一併保留相鄰的.fd2-options.json附檔。\n全新設定維持原版預設；既有美術與介面偏好繼續保存。')
             text += '\nHD貼圖預設均衡，可在完整／均衡／輕量之間切換。\n點工具列速度格，分別設定遊戲速度與戰鬥動畫速度。戰鬥可跟隨或獨立指定1～4倍，音樂與音效維持原速。\n遊戲結束後再開啟，畫質與速度偏好會保留。\nWindows實機60fps與各平台人工試玩依實際驗收紀錄，不以設定倍率代替幀率。\n'
+        if args.engine == 'rust':
+            # v.2.0.0-20261209 起：Rust／Bevy 改寫版。使用者 2026-12-09 定為人工驗收用的預先發行，
+            # R8 切換要等 GPU／音訊、HD 畫面與 Windows 實機人工驗收（docs/goal/119）。
+            metadata.update(engine='rust-bevy', release_stage='prerelease-human-acceptance', limits=[
+                'Rust／Bevy 改寫版的人工驗收用預先發行；GPU／音訊、HD 畫面與 Windows 實機人工驗收完成前不宣稱可玩，R8 尚未切換。',
+                'Windows／macOS完整包尚未實機驗收，同來源引擎已通過原生CI自檢。',
+                'Windows／macOS未簽署，macOS未公證。',
+                '30章為受控流程重播（Rust 版對原版章收據），並非所有分支或自然難度驗收。',
+                'HD貼圖品質設定可切換與保存，但Rust版目前一律以完整品質繪製（PORTING.md battle-quality-fixed）。'])
+            text = text.replace(f'炎龍騎士團 2 重製 {version} 本機完整版\n',
+                                f'炎龍騎士團 2 重製 {version} 本機完整版（Rust／Bevy 改寫版，人工驗收用預先發行）\n\n'
+                                '本版是新引擎的驗收版：自動化測試與 30 章受控重播已通過，GPU／音訊、HD 畫面與 Windows 實機\n'
+                                '的人工驗收完成後才會成為正式版。發現問題請附存檔資料夾內的 fd2-run.log。\n')
+            text = text.replace('\nHD貼圖預設均衡，可在完整／均衡／輕量之間切換。\n',
+                                '\nHD貼圖品質設定可在工具列切換並保存；本版一律以完整品質繪製。\n')
         for target in [linux, engine, mac_resources]:
             dump(target / 'FD2-LOCAL-FULL.json', metadata)
             (target / '完整包說明.txt').write_bytes(('\ufeff' + text.replace('\n', '\r\n')).encode('utf-8'))

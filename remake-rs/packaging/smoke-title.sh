@@ -4,15 +4,26 @@
 # 軟體繪製（Mesa lavapipe）很慢，幀間隔可到數秒，所以以記錄檔的 "[cutscene] title menu ready" 判斷抵達，不用固定秒數。
 # 這只證明封包能開窗並載入素材；不等於實體桌面輸入、音訊或 GPU 驗收。
 # 用法：smoke-title.sh <LOCAL_FULL_DIR> <輸出目錄>      輸出目錄必須是尚未存在的新目錄
+#       smoke-title.sh <完整版.AppImage> <輸出目錄>   交付用的單檔完整包（tools/build_fd2_full_local.py 的輸出）
 # 輸出：title-first-frame.png（第一個非單色畫面）、title-menu.png（標題選單）、fd2.log、xvfb.log
 # 環境變數：FD2_TTF_FONT 指定 CJK 字型（預設 /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc，唯讀掛進容器）
 #           FD2_SMOKE_TIMEOUT 整體逾時秒數，預設 1500
 # 容器名稱都以 fd2-r7-smoke- 開頭；結束時只停自己建立的那一個。
 set -euo pipefail
 source "$(dirname "$0")/lib.sh"
-full="$(readlink -f "${1:?需要本機完整版目錄}")"
+full="$(readlink -f "${1:?需要本機完整版目錄或完整版 AppImage}")"
 out="${2:?需要輸出目錄}"
-test -x "$full/run-fd2-local-full.sh" || { echo "$full 不是本機完整版" >&2; exit 2; }
+if [[ -f "$full" && "$full" == *.AppImage ]]; then
+  # 單檔完整包：AppRun 自己設 FD2_ASSET_PACK／FD2_MODERN_THEME_PACK，使用者資料放輸出目錄。
+  test -x "$full" || { echo "$full 不可執行" >&2; exit 2; }
+  launch="/full/$(basename "$full") --appimage-extract-and-run"
+  full="$(dirname "$full")"
+  data_env=(-e XDG_DATA_HOME=/out/xdg)
+else
+  test -x "$full/run-fd2-local-full.sh" || { echo "$full 不是本機完整版" >&2; exit 2; }
+  launch="/full/run-fd2-local-full.sh --appimage-extract-and-run"
+  data_env=()
+fi
 test ! -e "$out" || { echo "$out 已存在，不覆寫" >&2; exit 2; }
 mkdir -p "$out/socket"
 out="$(readlink -f "$out")"
@@ -30,7 +41,7 @@ docker run -d "${common[@]}" --init --name "$name-app" --memory 6g --cpus 4 --pi
   --mount "type=bind,source=$out/socket,target=/tmp/.X11-unix" "${fonts[@]}" \
   -e DISPLAY=:96 -e HOME=/tmp/fd2-home -e FD2_LOCAL_FULL_DATA=/out/xdg -e XDG_CACHE_HOME=/tmp/fd2-cache \
   -e FD2_CAMPAIGN=canonical -e FD2_REQUIRE_ORIGINAL=1 -e FD2_MUTE=1 -e FD2_SEED=4 -e FD2_CUTSCENE_LOG=1 \
-  -e WGPU_BACKEND=vulkan -e LIBGL_ALWAYS_SOFTWARE=1 -e LP_NUM_THREADS=2 -e RUST_LOG=warn \
+  -e WGPU_BACKEND=vulkan -e LIBGL_ALWAYS_SOFTWARE=1 -e LP_NUM_THREADS=2 -e RUST_LOG=warn "${data_env[@]}" \
   "$image_appimage" bash -euc '
     mkdir -p "$HOME" "$XDG_CACHE_HOME"
     rm -f /tmp/.X11-unix/X96
@@ -40,7 +51,8 @@ docker run -d "${common[@]}" --init --name "$name-app" --memory 6g --cpus 4 --pi
     trap "kill $xvfb 2>/dev/null || true" EXIT
     for _ in $(seq 1 100); do test ! -S /tmp/.X11-unix/X96 || break; sleep 0.1; done
     test -S /tmp/.X11-unix/X96
-    timeout '"${FD2_SMOKE_TIMEOUT:-1500}"'s /full/run-fd2-local-full.sh --appimage-extract-and-run >/out/fd2.log 2>&1
+    mkdir -p /out/xdg
+    timeout '"${FD2_SMOKE_TIMEOUT:-1500}"'s '"$launch"' >/out/fd2.log 2>&1
   ' >/dev/null
 
 timeout "$(( ${FD2_SMOKE_TIMEOUT:-1500} + 60 ))s" docker run "${common[@]}" --name "$name-driver" --memory 512m --cpus 1 --pids-limit 128 \
