@@ -1,0 +1,249 @@
+{
+  "schema_version": 1,
+  "kind": "fd2-turn-event-contract",
+  "date": "2026-12-09",
+  "issues": [
+    33
+  ],
+  "status": "READY",
+  "input": {
+    "file": "FD2.EXE",
+    "size": 357074,
+    "md5": "b97caf2239a27a896069d03549d96e1e",
+    "sha256": "222b7d067ad4450eb9c5f6e6bce1797d54bb050417ba39ced6067f8039f28c4f"
+  },
+  "tool": {
+    "name": "IDA Pro",
+    "version": "9.4",
+    "address_space": "IDA LE loader linear；extract_native_death_events.py 以 Capstone 5.0.3（fd2-cap-local）逐條重核同一線性位址"
+  },
+  "source_export": {
+    "path": "work/issue33/listing_ev9.txt",
+    "function": "0x344c2",
+    "original_name": "sub_344C2（匯出未給名稱，IDA 自動名）",
+    "size": 5479,
+    "sha256": "90e30f5cc7e6db99a5ab66c9bfc7836ca2199e1cf915dfb38b2d3d88429882fe"
+  },
+  "dispatch": "0x51B91 表項 9 指向 0x344C2（event_id_groups.json 已記）。第 3 章 FDFIELD 回合事件列 [turn 3, event 9, phase 2]：0x1A813 在 [0x53BEF] 加一之後、下一回合玩家輸入之前分派（turn_events.json 的 camp special）。",
+  "claims": [
+    {
+      "id": "event9-0x344c2",
+      "level": "已證實（指令）",
+      "summary": "0x344CC push 6; call 0x3453E; test eax,eax; jnz 0x3453D：記錄 6 的 +5 bit0 已設就直接返回。否則 0x10B4E(2)（gate 0）→ 0x135DD(3,0) → delay(0x320=800) → 0x135DD(3,0x11) → delay(0xC8=200) → 0x15F84(FDTXT, 4, 0xA0000, 0x140, 0xCD, 0x4C, 0x4A, 0x13, 1)。0x3453E 是已閉合的 +5 bit0 讀取（extract_native_death_events.py 的 guard_active，事件 21／22 同一形式）。",
+      "instructions": [
+        {
+          "address": "0x344c2",
+          "bytes": "6828000000",
+          "text": "push    28h ; '('"
+        },
+        {
+          "address": "0x344c7",
+          "bytes": "e80b280000",
+          "text": "call    sub_36CD7"
+        },
+        {
+          "address": "0x344cc",
+          "bytes": "6a06",
+          "text": "push    6"
+        },
+        {
+          "address": "0x344ce",
+          "bytes": "e86b000000",
+          "text": "call    sub_3453E"
+        },
+        {
+          "address": "0x344d3",
+          "bytes": "83c404",
+          "text": "add     esp, 4"
+        },
+        {
+          "address": "0x344d6",
+          "bytes": "85c0",
+          "text": "test    eax, eax"
+        },
+        {
+          "address": "0x344d8",
+          "bytes": "7563",
+          "text": "jnz     short locret_3453D"
+        },
+        {
+          "address": "0x344da",
+          "bytes": "6a02",
+          "text": "push    2"
+        },
+        {
+          "address": "0x344dc",
+          "bytes": "e86dc6fdff",
+          "text": "call    sub_10B4E"
+        },
+        {
+          "address": "0x344e1",
+          "bytes": "83c404",
+          "text": "add     esp, 4"
+        },
+        {
+          "address": "0x344e4",
+          "bytes": "6a00",
+          "text": "push    0"
+        },
+        {
+          "address": "0x344e6",
+          "bytes": "6a03",
+          "text": "push    3"
+        },
+        {
+          "address": "0x344e8",
+          "bytes": "e8f0f0fdff",
+          "text": "call    sub_135DD"
+        },
+        {
+          "address": "0x344ed",
+          "bytes": "83c408",
+          "text": "add     esp, 8"
+        },
+        {
+          "address": "0x344f0",
+          "bytes": "6820030000",
+          "text": "push    320h"
+        },
+        {
+          "address": "0x344f5",
+          "bytes": "e8b8300000",
+          "text": "call    j___delay"
+        },
+        {
+          "address": "0x344fa",
+          "bytes": "83c404",
+          "text": "add     esp, 4"
+        },
+        {
+          "address": "0x344fd",
+          "bytes": "6a11",
+          "text": "push    11h"
+        },
+        {
+          "address": "0x344ff",
+          "bytes": "6a03",
+          "text": "push    3"
+        },
+        {
+          "address": "0x34501",
+          "bytes": "e8d7f0fdff",
+          "text": "call    sub_135DD"
+        },
+        {
+          "address": "0x34506",
+          "bytes": "83c408",
+          "text": "add     esp, 8"
+        },
+        {
+          "address": "0x34509",
+          "bytes": "68c8000000",
+          "text": "push    0C8h"
+        },
+        {
+          "address": "0x3450e",
+          "bytes": "e89f300000",
+          "text": "call    j___delay"
+        },
+        {
+          "address": "0x34513",
+          "bytes": "83c404",
+          "text": "add     esp, 4"
+        },
+        {
+          "address": "0x34516",
+          "bytes": "6a01",
+          "text": "push    1"
+        },
+        {
+          "address": "0x34518",
+          "bytes": "6a13",
+          "text": "push    13h"
+        },
+        {
+          "address": "0x3451a",
+          "bytes": "6a4a",
+          "text": "push    4Ah ; 'J'"
+        },
+        {
+          "address": "0x3451c",
+          "bytes": "6a4c",
+          "text": "push    4Ch ; 'L'"
+        },
+        {
+          "address": "0x3451e",
+          "bytes": "68cd000000",
+          "text": "push    0CDh"
+        },
+        {
+          "address": "0x34523",
+          "bytes": "6840010000",
+          "text": "push    140h"
+        },
+        {
+          "address": "0x34528",
+          "bytes": "6800000a00",
+          "text": "push    0A0000h"
+        },
+        {
+          "address": "0x3452d",
+          "bytes": "6a04",
+          "text": "push    4"
+        },
+        {
+          "address": "0x3452f",
+          "bytes": "ff35793a0500",
+          "text": "push    dword_53A79"
+        },
+        {
+          "address": "0x34535",
+          "bytes": "e84a1afeff",
+          "text": "call    sub_15F84"
+        },
+        {
+          "address": "0x3453a",
+          "bytes": "83c424",
+          "text": "add     esp, 24h"
+        },
+        {
+          "address": "0x3453d",
+          "bytes": "c3",
+          "text": "retn"
+        }
+      ]
+    }
+  ],
+  "spec": {
+    "transcription": "tools/extract_native_death_events.py 的 EVENTS 新增事件 9：守衛 guard_active(6)，六個動作 spawn_group(2)、pan(3,0)、delay(800)、pan(3,17)、delay(200)、dialogue(4) 各帶 when.any_active=[6,6]。--check 逐條比對指令並檢查覆蓋。",
+    "lowering": "sync_native_turn_events.py --chapters 3 以同一 id reinforce_ch03_e9_t3 取代舊事件。舊事件（2026-07 手寫）以事件層 unit_slot_active=6（在場且活著）判斷，對白是純文字加說話者編號，鏡頭與延遲沒有來源位址；新版每個動作的 native_when.any_active 讀記錄 +5 bit0，與 0x3453E 相同；對白改為文字庫第 4 句的七個原生參照，走原生對白框。",
+    "fail_closed": "FDTXT 第 4 句的句數與劇本對白索引對不上時同步工具報錯，不補字串。",
+    "ch01": "見 ch01_external_verification。"
+  },
+  "validation": [
+    "extract_native_death_events.py --check（fd2-cap-local，Capstone）：66 個事件逐條指令與覆蓋一致，含事件 0～3 與 9。",
+    "sync_native_turn_events.py --check（全域）：未轉寫 0 筆；外部產生的回合事件與轉寫一致 4 筆（ch01 hano_hawat_join、enemy_reinforce、pirate_boss、coast_guard）。",
+    "外部核對負控制：enemy_reinforce 鏡頭改 (12,16) → 動作序列不同；hano_hawat_join 第一句對白來源改 0x34250 → 不在 0x34229..0x34250；pirate_boss 刪一句對白 → 文字 5 有 10 句，文字庫是 11 句。三者都以結束碼 1 失敗。",
+    "無法降階負控制：event_id_groups.json 拿掉事件 47 的群組來源 → 第 21 章 4 筆無法降階，結束碼 1。",
+    "事件 9 同步結果：七句原生對白來自文字庫第 4 句，控制碼運算元 77、2、77、8、2、8、77，與舊手寫劇本的說話者一致。",
+    "fd2-rules chapter3_turn_event9_follows_native_handler：動作序列與記錄 6 +5 bit0 設／不設的條件結果；資產根換回舊劇本時失敗（取不到動作）。",
+    "fd2-rules chapter3_turn3_reinforcement_requires_living_tino_in_runtime_slot6 與 Go TestChapter3Turn3ReinforcementRequiresLivingTinoInRuntimeSlot6：照遊戲端逐個動作判斷 native_when，扣血路徑讓鐵諾死亡時不增援、不播對白；在場時增援 12 名並播七句。",
+    "30 章重播（tools/rust_parity_all.sh work/rust-parity-all-e9）：30 章結果欄與前一輪 work/rust-parity-all-e47 相同；第 3 章 checkpoints.jsonl 逐位元組相同。該章檢查點在 round 3 的 after_enemy_phase 由 12 名變 24 名，並有 mark:reinforcements_arrived，即事件 9 在新劇本下觸發增援，事件結束後交回操作並進入清敵。原版側同章收據（fd2_ch03_flow_20261017.json 的 original_full）記 event9_entries=1。"
+  ],
+  "remake_status": {
+    "rust": [
+      "遊戲端 advance_battle_event 逐個動作判斷 native_when（main.rs），原生對白走 start_native_event_dialogue。"
+    ],
+    "go": [
+      "Go 凍結，產品碼不動；遊戲端同樣逐個動作判斷 NativeWhen（main.go）。兩項舊測試隨共用劇本更新（使用者 2026-12-09 Go 例外，記入 AGENTS.md）。"
+    ]
+  },
+  "ch01_external_verification": {
+    "status": "READY",
+    "source_evidence": "docs/data/ida/fd2_ch01_turn_events_20260908.json（IDA 9.4 匯出 0x341DB、0x342B5、0x3431D、0x34377 的完整指令）",
+    "transcription": "tools/extract_native_death_events.py 的 EVENTS 新增事件 0～3，新動作種類 redraw（push 1; call 0x11CAC）、kbd_flush（call 0x4E031，只清鍵盤緩衝，58 的 #41 段）、spawn_intro（push N; call 0x32999）。--check 逐條比對指令並檢查覆蓋，事件 2／3 的對白含 0x3430D 共用尾段。",
+    "producer": "第 1 章劇本的四個事件（hano_hawat_join、enemy_reinforce、pirate_boss、coast_guard）由 tools/generate_ch01_turn_event_dialogue.py 產生，保留手寫 id、父親群組 7 的 own 陣營與以 call 位址當對白來源的慣例；同步工具不重寫它們。",
+    "verification": "sync_native_turn_events.py 的 verify_external_turn_event：觸發條件是該列回合的一次性回合事件；每個動作的 native_event_id 等於列的事件；比對形式的動作序列與參數相同（0x4E031 不產生動作；0x32999 與其後的 0x4E031、0x11CAC(1)、0x1366A(r) 合成一個帶 following_acting 的 spawn_group_with_intro；連續同一文字索引的對白併成一筆）；每個來源位址落在對應轉寫動作的指令區間；對白句數等於文字庫該句的句數。任一不符即報錯並整批失敗。",
+    "fail_closed": "sync_native_turn_events.py 遇到無法降階或核對失敗時整批停下、不寫檔、結束碼非零（原本只印「維持原樣」而 --check 照樣通過）。lower() 對 spawn_intro 沒有通用降階，直接報錯。"
+  }
+}

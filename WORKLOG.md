@@ -6607,3 +6607,18 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 - 修正：只把五個欄位加進測試的放行清單並寫明理由，產品碼不動。
 - 驗證：`--cpus 0.3` 下暫時印出差異欄位跑兩次，兩次都出現這五個欄位且測試通過；印出用的那行已移除。
 - Go 預設全套（`tools/remake_go_test.sh`，原版分離素材加 locales）21 個套件全過，0 項失敗，`cmd/fd2` 635.897s；log 在 `work/go-snapshot-fix-full.log`。產品碼沒改，Rust 不受影響。
+
+## 2026-12-09 第一章事件 0～3 核對與第三章事件 9（#33）
+
+- 範圍：#33 剩下的 5 列未轉寫回合事件。第 3 章事件 9 改成轉寫版本；第 1 章事件 0～3 維持專用生成器的產物，改由同步工具逐項核對。規格見 56「2026-12-09 第一章事件 0～3 的轉寫核對與第三章事件 9」，主契約 `docs/data/ida/fd2_turn_events_ch01_ch03_20261209.json`。
+- 事件 9：IDA 9.4 匯出 `0x344C2` 共 36 條指令（`work/issue33/listing_ev9.txt`），轉寫為 `guard_active(6)` 加六個帶 `any_active=[6,6]` 的動作。同步後七句原生對白的控制碼運算元依序為 77、2、77、8、2、8、77，與舊手寫劇本的說話者相同。
+- 同步工具改為遇到無法降階或核對失敗就整批停下、結束碼非零。2026-12-08 的教訓 `turn-event-sync-problems-are-not-failures` 已改寫成這個現況。
+- `fd2-rust:1.99.1-r3` 映像在這輪開始前已不在本機（本工作階段沒有執行 rmi 或 prune），用 `tools/docker/fd2-rust.Dockerfile` 重建，rustc 1.99.1（58cf8f9c3 2026-10-13）與原映像相同。重建紀錄在 `work/fd2-rust-rebuild-20261209.log`。
+- 兩項舊測試隨共用劇本更新（Rust 與 Go 都改，Go 為使用者 2026-12-09「go 的失敗也修正」例外，只改測試，記入 AGENTS.md）：
+  - `chapter3_turn3_reinforcement_requires_living_tino_in_runtime_slot6`／`TestChapter3Turn3ReinforcementRequiresLivingTinoInRuntimeSlot6`：原本用 `fire()`，同步相容路徑不看 `native_when`；原本直接把 HP 設 0，不會寫記錄 +5。改成照遊戲端逐個動作判斷條件，並以扣血路徑讓鐵諾死亡。說話者斷言改為完整七人序列。
+  - `TestChapter3Turn3BattleEventBlocksTurnUntilOriginalSequenceCompletes`（只有 Go 有）：對白走 `native_dialogue_ref`，掛正式語言包；說話者與第一句文字的斷言不變。
+- 驗證：
+  - 轉寫 `--check` 66 個事件一致；全域同步 `--check` 未轉寫 0 筆，外部核對 4 筆一致；三個外部核對負控制與一個無法降階負控制都以結束碼 1 失敗。
+  - Rust 四個 crate 全套 2883 項通過、0 項失敗；`cargo fmt --check` 與 fd2-rules clippy `-D warnings` 通過。新測試在資產根換回舊第 3 章劇本時失敗。
+  - 30 章重播 `work/rust-parity-all-e9` 結果欄與 `work/rust-parity-all-e47` 相同；第 3 章 checkpoints.jsonl 逐位元組相同，第 3 回合由 12 名變 24 名。
+  - Go 預設全套 20 個套件通過；`cmd/fd2-string-inventory` 因改過被盤點的測試檔而失敗，以 `tools/rebind_string_review.sh` 重綁後（205 個 id，處置條目數不變）單獨重跑通過。log 在 `work/go-issue33-full.log`。

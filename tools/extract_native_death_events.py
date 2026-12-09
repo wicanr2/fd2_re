@@ -60,6 +60,54 @@ def op(kind, ranges, **args):
 
 
 EVENTS = [
+    # 第一章 T3／4／5／6 的四個回合事件。劇本由 tools/generate_ch01_turn_event_dialogue.py
+    # 產生並保留手寫 id；sync_native_turn_events.py 以這裡的轉寫逐項核對，不重寫。
+    # 原始指令：docs/data/ida/fd2_ch01_turn_events_20260908.json。
+    {"id": 0, "handler": 0x341DB, "ops": [
+        op("join_party", [(0x341E6, 0x341F0)], char_id=1),
+        op("spawn_group", [(0x341F0, 0x341FA)], group=3, gate=0),
+        op("pan", [(0x341FA, 0x34206)], x=5, y=8),
+        op("redraw", [(0x34206, 0x34210)]),
+        op("delay", [(0x34210, 0x3421A)], ms=100),
+        op("acting", [(0x3421A, 0x34224)], resource=7),
+        op("kbd_flush", [(0x34224, 0x34229)]),
+        op("dialogue", [(0x34229, 0x34250)], text=11),
+        op("range_zero", [(0x34250, 0x3425A)]),
+        op("spawn_group", [(0x3425A, 0x34264)], group=7, gate=0),
+        op("redraw", [(0x34264, 0x3426E)]),
+        op("delay", [(0x3426E, 0x34278)], ms=100),
+        op("acting", [(0x34278, 0x34282)], resource=8),
+        op("kbd_flush", [(0x34282, 0x34287)]),
+        op("dialogue", [(0x34287, 0x342AE)], text=3),
+        op("reset_pose", [(0x342AE, 0x342B3)]),
+    ]},
+    {"id": 1, "handler": 0x342B5, "ops": [
+        op("pan", [(0x342C0, 0x342CC)], x=0xB, y=0x10),
+        op("spawn_intro", [(0x342CC, 0x342D6)], group=4),
+        op("kbd_flush", [(0x342D6, 0x342DB)]),
+        op("redraw", [(0x342DB, 0x342E5)]),
+        op("acting", [(0x342E5, 0x342EF)], resource=3),
+        op("reset_pose", [(0x342EF, 0x342F4)]),
+        op("dialogue", [(0x342F4, 0x3431B)], text=4),
+    ]},
+    {"id": 2, "handler": 0x3431D, "ops": [
+        op("pan", [(0x34328, 0x34334)], x=0, y=0x10),
+        op("spawn_intro", [(0x34334, 0x3433E)], group=5),
+        op("kbd_flush", [(0x3433E, 0x34343)]),
+        op("redraw", [(0x34343, 0x3434D)]),
+        op("acting", [(0x3434D, 0x34357)], resource=4),
+        op("reset_pose", [(0x34357, 0x3435C)]),
+        op("dialogue", [(0x3435C, 0x34375), (0x3430D, 0x3431B)], text=5),
+    ]},
+    {"id": 3, "handler": 0x34377, "ops": [
+        op("pan", [(0x34382, 0x3438E)], x=0xB, y=0xB),
+        op("spawn_group", [(0x3438E, 0x343A6)], group=6, gate=1),
+        op("redraw", [(0x343A6, 0x343B0)]),
+        op("acting", [(0x343B0, 0x343BA)], resource=6),
+        op("reset_pose", [(0x343BA, 0x343BF)]),
+        op("kbd_flush", [(0x343BF, 0x343C4)]),
+        op("dialogue", [(0x343C4, 0x343DD), (0x3430D, 0x3431B)], text=6),
+    ]},
     {"id": 4, "handler": 0x343E2, "ops": [
         op("record_bytes", [(0x343EC, 0x343FA)], unit=13, writes=[[6, 1, 1]]),
         op("dialogue", [(0x343FA, 0x34421)], text=7),
@@ -157,6 +205,18 @@ EVENTS = [
     ]},
     # 20–22 是第六章（map 5）第 5／10／15 回合的回合事件（selector 2，玩家輸入前）。
     # 21／22 先查記錄 8（0x3453e，+5 bit0）：那一筆不在場就整個處理器跳過。
+    # 第三章 T3 鐵諾在場才觸發的援軍；原始指令與 READY 見
+    # docs/data/ida/fd2_turn_events_ch01_ch03_20261209.json。
+    {"id": 9, "handler": 0x344C2, "guards": [
+        op("guard_active", [(0x344CC, 0x344DA)], unit=6),
+    ], "ops": [
+        op("spawn_group", [(0x344DA, 0x344E4)], group=2, gate=0, when={"any_active": [6, 6]}),
+        op("pan", [(0x344E4, 0x344F0)], x=3, y=0, when={"any_active": [6, 6]}),
+        op("delay", [(0x344F0, 0x344FD)], ms=800, when={"any_active": [6, 6]}),
+        op("pan", [(0x344FD, 0x34509)], x=3, y=0x11, when={"any_active": [6, 6]}),
+        op("delay", [(0x34509, 0x34516)], ms=200, when={"any_active": [6, 6]}),
+        op("dialogue", [(0x34516, 0x3453D)], text=4, when={"any_active": [6, 6]}),
+    ]},
     {"id": 20, "handler": 0x347B1, "ops": [
         op("dialogue", [(0x347BB, 0x347D9), (0x3452F, 0x3453D)], text=1),
     ]},
@@ -621,6 +681,16 @@ def check_op(image, event_id, o):
     elif kind == "reset_pose":
         expect_seq(insns, ["jmp 0x134e4" if o.get("tail") else "call 0x134e4"],
                    where, include_jumps=bool(o.get("tail")))
+    elif kind == "redraw":
+        # 0x11CAC(1)：重畫地圖（#41 已閉合的重繪入口）。
+        expect_seq(insns, ["push 1", "call 0x11cac", "add esp, 4"], where)
+    elif kind == "kbd_flush":
+        # 0x4E031 只清鍵盤緩衝（58 的 #41 段）；重製端沒有對應狀態。
+        expect_seq(insns, ["call 0x4e031"], where)
+    elif kind == "spawn_intro":
+        # 0x32999(group)：帶登場演出的增援；第一章事件 1／2 的劇本把它與其後的
+        # 0x4E031、0x11CAC(1)、0x1366A(r) 合成一個 spawn_group_with_intro。
+        expect_seq(insns, [f"push {imm(o['group'])}", "call 0x32999", "add esp, 4"], where)
     elif kind == "range_one":
         expect_seq(insns, [("mov dword ptr [0x1a83], 1", RANGE)], where)
     elif kind == "range_zero":

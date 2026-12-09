@@ -837,6 +837,11 @@ fn chapter3_runtime_append_order_matches_pre_handler_slots() {
 }
 
 /// Go：`TestChapter3Turn3ReinforcementRequiresLivingTinoInRuntimeSlot6`
+///
+/// 事件 9（`0x344C2`）的每個動作都帶 `native_when.any_active=[6,6]`（`0x3453E` 讀記錄 6 的
+/// +5 bit0）。這裡照遊戲端 `advance_battle_event` 的順序：先判斷條件，條件不成立就跳過，
+/// 成立才執行；`fire()` 是同步相容路徑，不看 `native_when`。原版死亡由扣血寫入端把 +5 寫成 1，
+/// 直接改 HP 不會碰 +5，所以走 `apply_hp_damage`。
 #[test]
 fn chapter3_turn3_reinforcement_requires_living_tino_in_runtime_slot6() {
     let load_ch3 = || -> Option<(State, Scenario)> {
@@ -846,26 +851,42 @@ fn chapter3_turn3_reinforcement_requires_living_tino_in_runtime_slot6() {
         st.turn = 3;
         Some((st, sc))
     };
+    // 回傳執行過的原生對白（運算元、整句文字）。
+    let run = |st: &mut State, sc: &mut Scenario| -> Vec<(i64, String)> {
+        let actions = sc.trigger_actions(Some(st), "on_turn_end", "");
+        assert!(!actions.is_empty(), "第3章T3回合事件沒有觸發");
+        let mut lines = Vec::new();
+        for a in &actions {
+            if let Some(when) = a.native_when.as_ref()
+                && !when.r#match(Some(st)).unwrap()
+            {
+                continue;
+            }
+            if let Some(r) = a.native_dialogue_ref.as_ref() {
+                lines.push((r.operand, r.pages.concat().concat()));
+                continue;
+            }
+            sc.execute_action_checked(Some(st), a).unwrap();
+        }
+        lines
+    };
 
     let Some((mut dead, mut dead_scenario)) = load_ch3() else { return };
-    dead.units[6].hp = 0;
-    let dead_dialogues = dead_scenario.fire(Some(&mut dead), "on_turn_end", "");
+    assert!(dead.units[6].has_native_record_byte5, "記錄 6 缺原版 +5");
+    let hp = dead.units[6].hp;
+    dead.units[6].apply_hp_damage(hp);
+    let dead_dialogues = run(&mut dead, &mut dead_scenario);
     assert_eq!(dead.units.len(), 15, "dead Tino spawned group2: runtime units, want 15");
     assert!(dead_dialogues.is_empty(), "dead Tino played living-only #4 dialogue: {dead_dialogues:?}");
 
     let Some((mut alive, mut alive_scenario)) = load_ch3() else { return };
-    let alive_dialogues = alive_scenario.fire(Some(&mut alive), "on_turn_end", "");
+    let alive_dialogues = run(&mut alive, &mut alive_scenario);
     assert_eq!(alive.units.len(), 27, "living Tino runtime units, want 15+12 group2");
-    assert!(
-        alive_dialogues.len() == 7
-            && alive_dialogues[0].speaker == 77
-            && alive_dialogues[1].speaker == 2
-            && alive_dialogues[6].speaker == 77,
-        "turn3 FDTXT_003 #4 dialogues = {alive_dialogues:?}"
-    );
+    let speakers: Vec<i64> = alive_dialogues.iter().map(|(s, _)| *s).collect();
+    assert_eq!(speakers, [77, 2, 77, 8, 2, 8, 77], "turn3 FDTXT_003 #4 說話者");
     assert_eq!(
-        alive_dialogues[1].text,
-        "如果不是這些年輕人幫忙的話,我早就沒命了!不過既然我還活著,我還是要問你一個問題:到底是誰命令你來殺我?",
+        alive_dialogues[1].1,
+        "『如果不是這些年輕人幫忙的　話，我早就沒命了！不過既　然我還活著，我還是要問你　一個問題：到底是誰命令你　來殺我？』",
         "turn3 Tino line drifted"
     );
 }

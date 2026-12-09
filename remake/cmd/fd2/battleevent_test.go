@@ -476,6 +476,8 @@ func TestChapter3Turn3BattleEventBlocksTurnUntilOriginalSequenceCompletes(t *tes
 	if err := g.bindNativeFutureItemRows(st); err != nil {
 		t.Fatal(err)
 	}
+	// 2026-12-09 #33：事件 9 的對白改走 native_dialogue_ref（文字庫第 4 句），要有正式語言包。
+	attachOfficialTestLocale(t, g, "zh-Hant")
 	g.finishTurn()
 	if len(st.Units) != 27 || g.battleEvent == nil || g.camPan == nil {
 		t.Fatalf("event did not execute SPAWN then block on first PAN: units=%d run=%#v pan=%#v", len(st.Units), g.battleEvent, g.camPan)

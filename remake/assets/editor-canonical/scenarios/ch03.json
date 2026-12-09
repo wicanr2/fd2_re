@@ -36,7 +36,13 @@
                   "source": "0x344dc",
                   "via": "spawn_group"
                 }
-              ]
+              ],
+              "native_when": {
+                "any_active": [
+                  6,
+                  6
+                ]
+              }
             }
           },
           "type": "spawn_group"
@@ -45,10 +51,19 @@
           "action_id": "legacy/action/829350ab70eb/events/1/1",
           "extensions": {
             "legacy": {
+              "camp": "special",
               "grid": [
                 3,
                 0
-              ]
+              ],
+              "native_event_id": 9,
+              "native_source": "0x344e4",
+              "native_when": {
+                "any_active": [
+                  6,
+                  6
+                ]
+              }
             }
           },
           "type": "pan"
@@ -57,7 +72,16 @@
           "action_id": "legacy/action/829350ab70eb/events/1/2",
           "extensions": {
             "legacy": {
-              "ms": 800
+              "camp": "special",
+              "ms": 800,
+              "native_event_id": 9,
+              "native_source": "0x344f0",
+              "native_when": {
+                "any_active": [
+                  6,
+                  6
+                ]
+              }
             }
           },
           "type": "delay"
@@ -66,10 +90,19 @@
           "action_id": "legacy/action/829350ab70eb/events/1/3",
           "extensions": {
             "legacy": {
+              "camp": "special",
               "grid": [
                 3,
                 17
-              ]
+              ],
+              "native_event_id": 9,
+              "native_source": "0x344fd",
+              "native_when": {
+                "any_active": [
+                  6,
+                  6
+                ]
+              }
             }
           },
           "type": "pan"
@@ -78,7 +111,16 @@
           "action_id": "legacy/action/829350ab70eb/events/1/4",
           "extensions": {
             "legacy": {
-              "ms": 200
+              "camp": "special",
+              "ms": 200,
+              "native_event_id": 9,
+              "native_source": "0x34509",
+              "native_when": {
+                "any_active": [
+                  6,
+                  6
+                ]
+              }
             }
           },
           "type": "delay"
@@ -87,8 +129,95 @@
           "action_id": "legacy/action/829350ab70eb/events/1/5",
           "extensions": {
             "legacy": {
-              "speaker": 77,
-              "text": "鐵諾,你果然很耐命!怪不得頭子一定要我親自來看看....不過,你的好運也到此為止了!"
+              "camp": "special",
+              "native_dialogue_ref": {
+                "control": "FFEF",
+                "glyph_ids": [
+                  [
+                    [
+                      557,
+                      40,
+                      39,
+                      370,
+                      605,
+                      437,
+                      654,
+                      738,
+                      317,
+                      259,
+                      342,
+                      155,
+                      346
+                    ],
+                    [
+                      181,
+                      386,
+                      129,
+                      291,
+                      486,
+                      360,
+                      334,
+                      568,
+                      911,
+                      906,
+                      579,
+                      658,
+                      658
+                    ],
+                    [
+                      181,
+                      584,
+                      584,
+                      346,
+                      563,
+                      370,
+                      605,
+                      367,
+                      369,
+                      531,
+                      693,
+                      387,
+                      570
+                    ]
+                  ],
+                  [
+                    [
+                      181,
+                      629,
+                      622,
+                      341,
+                      342,
+                      560
+                    ]
+                  ]
+                ],
+                "line": 14,
+                "operand": 77,
+                "pages": [
+                  [
+                    "『鐵諾，你果然很耐命！怪不",
+                    "　得頭子一定要我親自來看看",
+                    "　．．不過，你的好運也到此"
+                  ],
+                  [
+                    "　為止了！』"
+                  ]
+                ],
+                "scene_index": 0,
+                "script": "assets/story/ch03.json",
+                "source_dat": "FDTXT_003",
+                "string_index": 4,
+                "utterance": 0
+              },
+              "native_event_id": 9,
+              "native_source": "0x34516",
+              "native_text_index": 4,
+              "native_when": {
+                "any_active": [
+                  6,
+                  6
+                ]
+              }
             }
           },
           "type": "dialogue"
@@ -97,8 +226,37 @@
           "action_id": "legacy/action/829350ab70eb/events/1/6",
           "extensions": {
             "legacy": {
-              "speaker": 2,
-              "text": "如果不是這些年輕人幫忙的話,我早就沒命了!不過既然我還活著,我還是要問你一個問題:到底是誰命令你來殺我?"
+              "camp": "special",
+              "native_dialogue_ref": {
+                "control": "FFEE",
+                "line": 15,
+                "operand": 2,
+                "pages": [
+                  [
+                    "『如果不是這些年輕人幫忙的",
+                    "　話，我早就沒命了！不過既",
+                    "　然我還活著，我還是要問你"
+                  ],
+                  [
+                    "　一個問題：到底是誰命令你",
+                    "　來殺我？』"
+                  ]
+                ],
+                "scene_index": 0,
+                "script": "assets/story/ch03.json",
+                "source_dat": "FDTXT_003",
+                "string_index": 4,
+                "utterance": 1
+              },
+              "native_event_id": 9,
+              "native_source": "0x34516",
+              "native_text_index": 4,
+              "native_when": {
+                "any_active": [
+                  6,
+                  6
+                ]
+              }
             }
           },
           "type": "dialogue"
@@ -107,8 +265,32 @@
           "action_id": "legacy/action/829350ab70eb/events/1/7",
           "extensions": {
             "legacy": {
-              "speaker": 77,
-              "text": "告訴你也不要緊,是葛雷大人命令我們來除掉你的!"
+              "camp": "special",
+              "native_dialogue_ref": {
+                "control": "FFEF",
+                "line": 16,
+                "operand": 77,
+                "pages": [
+                  [
+                    "『告訴你也不要緊，是葛雷大",
+                    "　人命令我們來除掉你的！』"
+                  ]
+                ],
+                "scene_index": 0,
+                "script": "assets/story/ch03.json",
+                "source_dat": "FDTXT_003",
+                "string_index": 4,
+                "utterance": 2
+              },
+              "native_event_id": 9,
+              "native_source": "0x34516",
+              "native_text_index": 4,
+              "native_when": {
+                "any_active": [
+                  6,
+                  6
+                ]
+              }
             }
           },
           "type": "dialogue"
@@ -117,8 +299,33 @@
           "action_id": "legacy/action/829350ab70eb/events/1/8",
           "extensions": {
             "legacy": {
-              "speaker": 8,
-              "text": "葛雷?那個心胸狹窄的禁衛軍統領?是為了三年前爭奪卡蘿那女孩的事吧!"
+              "camp": "special",
+              "native_dialogue_ref": {
+                "control": "FFEE",
+                "line": 17,
+                "operand": 8,
+                "pages": [
+                  [
+                    "『葛雷？那個心胸狹窄的禁衛",
+                    "　軍統領？是為了三年前爭奪",
+                    "　卡蘿那女孩的事吧！』"
+                  ]
+                ],
+                "scene_index": 0,
+                "script": "assets/story/ch03.json",
+                "source_dat": "FDTXT_003",
+                "string_index": 4,
+                "utterance": 3
+              },
+              "native_event_id": 9,
+              "native_source": "0x34516",
+              "native_text_index": 4,
+              "native_when": {
+                "any_active": [
+                  6,
+                  6
+                ]
+              }
             }
           },
           "type": "dialogue"
@@ -127,8 +334,55 @@
           "action_id": "legacy/action/829350ab70eb/events/1/9",
           "extensions": {
             "legacy": {
-              "speaker": 2,
-              "text": "妳..妳怎麼會知道這件事?"
+              "camp": "special",
+              "native_dialogue_ref": {
+                "control": "FFEE",
+                "glyph_ids": [
+                  [
+                    [
+                      557,
+                      583,
+                      584,
+                      583,
+                      672,
+                      344,
+                      458,
+                      529,
+                      300,
+                      462,
+                      272,
+                      536,
+                      180
+                    ],
+                    [
+                      181,
+                      560
+                    ]
+                  ]
+                ],
+                "line": 18,
+                "operand": 2,
+                "pages": [
+                  [
+                    "『妳．妳怎麼會知道這件事？",
+                    "　』"
+                  ]
+                ],
+                "scene_index": 0,
+                "script": "assets/story/ch03.json",
+                "source_dat": "FDTXT_003",
+                "string_index": 4,
+                "utterance": 4
+              },
+              "native_event_id": 9,
+              "native_source": "0x34516",
+              "native_text_index": 4,
+              "native_when": {
+                "any_active": [
+                  6,
+                  6
+                ]
+              }
             }
           },
           "type": "dialogue"
@@ -137,8 +391,32 @@
           "action_id": "legacy/action/829350ab70eb/events/1/10",
           "extensions": {
             "legacy": {
-              "speaker": 8,
-              "text": "秘密!不過你可以放心,我們都會幫你的。"
+              "camp": "special",
+              "native_dialogue_ref": {
+                "control": "FFEE",
+                "line": 19,
+                "operand": 8,
+                "pages": [
+                  [
+                    "『秘密！不過你可以放心，我",
+                    "　們都會幫你的。』"
+                  ]
+                ],
+                "scene_index": 0,
+                "script": "assets/story/ch03.json",
+                "source_dat": "FDTXT_003",
+                "string_index": 4,
+                "utterance": 5
+              },
+              "native_event_id": 9,
+              "native_source": "0x34516",
+              "native_text_index": 4,
+              "native_when": {
+                "any_active": [
+                  6,
+                  6
+                ]
+              }
             }
           },
           "type": "dialogue"
@@ -147,8 +425,34 @@
           "action_id": "legacy/action/829350ab70eb/events/1/11",
           "extensions": {
             "legacy": {
-              "speaker": 77,
-              "text": "可惡!幫他的都得死,何況你們已經知道了這個秘密,那就別怪我不留情!給我殺!"
+              "camp": "special",
+              "native_dialogue_ref": {
+                "control": "FFEF",
+                "line": 20,
+                "operand": 77,
+                "pages": [
+                  [
+                    "『可惡！幫他的都得死，何況",
+                    "　你們已經知道了這個秘密，",
+                    "　那就別怪我不留情！給我殺",
+                    "　！』"
+                  ]
+                ],
+                "scene_index": 0,
+                "script": "assets/story/ch03.json",
+                "source_dat": "FDTXT_003",
+                "string_index": 4,
+                "utterance": 6
+              },
+              "native_event_id": 9,
+              "native_source": "0x34516",
+              "native_text_index": 4,
+              "native_when": {
+                "any_active": [
+                  6,
+                  6
+                ]
+              }
             }
           },
           "type": "dialogue"
@@ -163,8 +467,7 @@
       },
       "trigger": "on_turn_end",
       "when": {
-        "turn": 3,
-        "unit_slot_active": 6
+        "turn": 3
       }
     }
   ],

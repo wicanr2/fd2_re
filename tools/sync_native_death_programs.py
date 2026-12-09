@@ -116,6 +116,15 @@ def lower(chapter: Chapter, event, event_id):
                         "ms": round(o["ticks"] * 65536 * 1000 / 1193182)}]
         elif kind == "reset_pose":
             lowered = [{"type": "reset_pose", "native_source": source}]
+        elif kind == "redraw":
+            lowered = [{"type": "redraw", "native_source": source}]
+        elif kind == "kbd_flush":
+            # 0x4E031 只清鍵盤緩衝；重製端沒有對應狀態，不產生動作。
+            lowered = []
+        elif kind == "spawn_intro":
+            # 0x32999 要與其後的演出合成 spawn_group_with_intro；目前只有第一章事件 1／2，
+            # 由 generate_ch01_turn_event_dialogue.py 產生、sync_native_turn_events 核對。
+            raise ValueError(f"事件 {event_id} 的 spawn_intro 沒有通用降階")
         elif kind == "spawn_group" and o.get("group_from") == "state":
             # group 在執行當下讀戰場狀態表；劇本裡只記索引，不預先解出值。
             lowered = [{"type": "spawn_group", "groups": [], "act_immediately": True,

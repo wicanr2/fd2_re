@@ -215,3 +215,38 @@ fn chapter21_22_turn_events_47_48_49_follow_native_handlers() {
     let t7: Vec<String> = std::iter::once("spawn [3]").chain(pans).map(String::from).collect();
     assert_eq!(turn_actions_at(&mut sc, 7), t7, "第22章T7");
 }
+
+/// Rust 新增（#33，2026-12-09，Go 凍結不補）：正式第 3 章劇本的事件 9 照 0x344C2 交出動作，
+/// 每個動作都以 0x3453E 的記錄 6 +5 bit0 為條件。證據：docs/data/ida/fd2_turn_events_ch01_ch03_20261209.json。
+#[test]
+fn chapter3_turn_event9_follows_native_handler() {
+    let Some(path) = remake_asset("scenarios/ch03.json") else { return };
+    let mut sc = load_scenario(&path).unwrap();
+    let mut want: Vec<String> =
+        ["spawn [2]", "pan [3, 0]", "delay 800", "pan [3, 17]", "delay 200"].into_iter().map(String::from).collect();
+    want.extend(std::iter::repeat_n("dialogue 4 0x34516".to_string(), 7));
+    let st = State { turn: 3, ..Default::default() };
+    let actions = sc.trigger_actions_where(Some(&st), "on_turn_end", "", None);
+    let got: Vec<String> = actions
+        .iter()
+        .map(|a| match a.r#type.as_str() {
+            "spawn_group" => format!("spawn {:?}", a.groups),
+            "delay" => format!("delay {}", a.ms),
+            "pan" => format!("pan {:?}", a.grid.unwrap()),
+            "dialogue" => format!("dialogue {} {}", a.native_text_index.unwrap(), a.native_source),
+            other => other.to_string(),
+        })
+        .collect();
+    assert_eq!(got, want, "第3章T3");
+    let mut units: Vec<Unit> = (0..7).map(|_| Unit { has_native_record_byte5: true, ..Default::default() }).collect();
+    for a in &actions {
+        let when = a.native_when.as_ref().unwrap_or_else(|| panic!("{} 缺少記錄 6 條件", a.r#type));
+        assert_eq!(when.any_active, Some([6, 6]), "{} 的條件", a.r#type);
+        units[6].native_record_byte5 = 0;
+        let active = State { units: units.clone(), ..Default::default() };
+        assert!(when.r#match(Some(&active)).unwrap(), "鐵諾在場時 {} 應執行", a.r#type);
+        units[6].native_record_byte5 = 1;
+        let inactive = State { units: units.clone(), ..Default::default() };
+        assert!(!when.r#match(Some(&inactive)).unwrap(), "記錄 6 +5 bit0 已設時 {} 不該執行", a.r#type);
+    }
+}

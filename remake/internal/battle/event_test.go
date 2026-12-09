@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"sort"
+	"strings"
 	"testing"
 )
 
@@ -778,6 +779,10 @@ func TestChapter3RuntimeAppendOrderMatchesPreHandlerSlots(t *testing.T) {
 	}
 }
 
+// 事件 9（0x344C2）的每個動作都帶 native_when.any_active=[6,6]（0x3453E 讀記錄 6 的 +5 bit0）。
+// 這裡照遊戲端推進回合事件的順序：先判斷條件，條件不成立就跳過，成立才執行；Fire 是同步
+// 相容路徑，不看 NativeWhen。原版死亡由扣血寫入端把 +5 寫成 1，直接改 HP 不會碰 +5，
+// 所以走 ApplyHPDamage。2026-12-09 #33 隨共用劇本更新（Go 凍結例外，只改測試）。
 func TestChapter3Turn3ReinforcementRequiresLivingTinoInRuntimeSlot6(t *testing.T) {
 	load := func(t *testing.T) (*State, *Scenario) {
 		t.Helper()
@@ -794,10 +799,48 @@ func TestChapter3Turn3ReinforcementRequiresLivingTinoInRuntimeSlot6(t *testing.T
 		st.Turn = 3
 		return st, sc
 	}
+	type line struct {
+		speaker int
+		text    string
+	}
+	run := func(t *testing.T, st *State, sc *Scenario) []line {
+		t.Helper()
+		actions := sc.TriggerActions(st, "on_turn_end", "")
+		if len(actions) == 0 {
+			t.Fatal("第3章T3回合事件沒有觸發")
+		}
+		var lines []line
+		for _, a := range actions {
+			if a.NativeWhen != nil {
+				ok, err := a.NativeWhen.Match(st)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !ok {
+					continue
+				}
+			}
+			if r := a.NativeDialogueRef; r != nil {
+				text := ""
+				for _, page := range r.Pages {
+					text += strings.Join(page, "")
+				}
+				lines = append(lines, line{r.Operand, text})
+				continue
+			}
+			if _, _, err := sc.ExecuteActionChecked(st, a); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return lines
+	}
 
 	dead, deadScenario := load(t)
-	dead.Units[6].HP = 0
-	deadDialogues := deadScenario.Fire(dead, "on_turn_end", "")
+	if !dead.Units[6].HasNativeRecordByte5 {
+		t.Fatal("記錄 6 缺原版 +5")
+	}
+	dead.Units[6].ApplyHPDamage(dead.Units[6].HP)
+	deadDialogues := run(t, dead, deadScenario)
 	if len(dead.Units) != 15 {
 		t.Fatalf("dead Tino spawned group2: runtime units=%d, want 15", len(dead.Units))
 	}
@@ -806,15 +849,21 @@ func TestChapter3Turn3ReinforcementRequiresLivingTinoInRuntimeSlot6(t *testing.T
 	}
 
 	alive, aliveScenario := load(t)
-	aliveDialogues := aliveScenario.Fire(alive, "on_turn_end", "")
+	aliveDialogues := run(t, alive, aliveScenario)
 	if len(alive.Units) != 27 {
 		t.Fatalf("living Tino runtime units=%d, want 15+12 group2", len(alive.Units))
 	}
-	if len(aliveDialogues) != 7 || aliveDialogues[0].Speaker != 77 || aliveDialogues[1].Speaker != 2 || aliveDialogues[6].Speaker != 77 {
+	want := []int{77, 2, 77, 8, 2, 8, 77}
+	if len(aliveDialogues) != len(want) {
 		t.Fatalf("turn3 FDTXT_003 #4 dialogues = %#v", aliveDialogues)
 	}
-	if aliveDialogues[1].Text != "如果不是這些年輕人幫忙的話,我早就沒命了!不過既然我還活著,我還是要問你一個問題:到底是誰命令你來殺我?" {
-		t.Fatalf("turn3 Tino line drifted: %q", aliveDialogues[1].Text)
+	for i, s := range want {
+		if aliveDialogues[i].speaker != s {
+			t.Fatalf("turn3 FDTXT_003 #4 說話者 = %#v", aliveDialogues)
+		}
+	}
+	if aliveDialogues[1].text != "『如果不是這些年輕人幫忙的　話，我早就沒命了！不過既　然我還活著，我還是要問你　一個問題：到底是誰命令你　來殺我？』" {
+		t.Fatalf("turn3 Tino line drifted: %q", aliveDialogues[1].text)
 	}
 }
 

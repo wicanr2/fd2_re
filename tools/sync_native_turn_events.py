@@ -37,6 +37,10 @@ GLYPHS = ROOT / "docs/data/glyph_map.json"
 SCENARIOS = ROOT / "remake/assets/scenarios"
 CONTROLS = ROOT / "remake/assets/maps/native_turn_event_controls.json"
 CANONICAL = ROOT / "remake/assets/editor-canonical"
+# 第一章四列由 tools/generate_ch01_turn_event_dialogue.py 產生（保留手寫 id、父親群組 own 陣營
+# 與 call 位址當對白來源的慣例）。這裡不重寫，改以轉寫逐項核對；不一致就報錯。
+EXTERNAL_TURN_EVENTS = {(1, 0): "hano_hawat_join", (1, 1): "enemy_reinforce",
+                        (1, 2): "pirate_boss", (1, 3): "coast_guard"}
 
 
 def bind_round(event, row):
@@ -74,6 +78,96 @@ def bind_round(event, row):
         o["group"] = group
         ops.append(o)
     return {**event, "ops": ops}
+
+
+def _projected_transcription(event):
+    """轉寫動作的比對形式：(比對鍵, [來源區間起點])。0x4E031 只清鍵盤緩衝，劇本沒有對應動作；
+    0x32999 與其後的 0x4E031、0x11CAC(1)、0x1366A(r) 合成一個帶 following_acting 的登場。"""
+    ops, out, i = event["ops"], [], 0
+    starts = [int(o["source"], 16) for o in ops]
+    def bound(j):
+        return (starts[j], starts[j + 1] if j + 1 < len(ops) else None)
+    while i < len(ops):
+        o, kind = ops[i], ops[i]["op"]
+        if kind == "kbd_flush":
+            i += 1
+            continue
+        if kind == "spawn_intro":
+            if [x["op"] for x in ops[i + 1:i + 4]] != ["kbd_flush", "redraw", "acting"]:
+                raise ValueError(f"事件 {event['id']} 的 0x32999 之後不是清緩衝、重畫、演出")
+            out.append((("spawn_intro", o["group"], ops[i + 3]["resource"]), [bound(i), bound(i + 3)]))
+            i += 4
+            continue
+        key = {"join_party": lambda: ("join_party", o["char_id"]),
+               "spawn_group": lambda: ("spawn", o["group"], o["gate"]),
+               "pan": lambda: ("pan", o["x"], o["y"]),
+               "redraw": lambda: ("redraw",),
+               "delay": lambda: ("delay", o["ms"]),
+               "acting": lambda: ("acting", o["resource"]),
+               "dialogue": lambda: ("dialogue", o["text"]),
+               "range_zero": lambda: ("range_zero",),
+               "reset_pose": lambda: ("reset_pose",)}.get(kind)
+        if key is None or o.get("when") or "group_from" in o:
+            raise ValueError(f"事件 {event['id']} 的 {kind} 沒有外部劇本的比對規則")
+        out.append((key(), [bound(i)]))
+        i += 1
+    return out
+
+
+def _projected_scenario(actions):
+    """劇本動作的比對形式：(比對鍵, [來源位址])；連續同一文字索引的對白併成一筆。"""
+    out = []
+    for a in actions:
+        kind, source = a["type"], a.get("native_source")
+        if kind == "dialogue":
+            if out and out[-1][0] == ("dialogue", a["native_text_index"]):
+                out[-1][2] += 1
+                continue
+            out.append([("dialogue", a["native_text_index"]), [source], 1])
+            continue
+        if kind == "spawn_group":
+            for call in a["native_spawns"]:
+                if call["via"] == "spawn_group_with_intro":
+                    acting = call["following_acting"]
+                    out.append([("spawn_intro", call["group"], acting["resource"]),
+                                [call["source"], acting["source"]], 1])
+                else:
+                    out.append([("spawn", call["group"], call["raw_placement_gate"]), [call["source"]], 1])
+            continue
+        key = {"join_party": lambda: ("join_party", a["char_id"]),
+               "pan": lambda: ("pan", *a["grid"]),
+               "redraw": lambda: ("redraw",),
+               "delay": lambda: ("delay", a["ms"]),
+               "native_acting": lambda: ("acting", a["native_acting"]["resource"]),
+               "native_range_zero": lambda: ("range_zero",),
+               "reset_pose": lambda: ("reset_pose",)}.get(kind)
+        out.append([key() if key else ("unknown", kind), [source], 1])
+    return out
+
+
+def verify_external_turn_event(chapter: Chapter, event, row, scenario_event):
+    """逐項核對外部產生的回合事件與轉寫一致：動作順序與參數相同、每個來源位址落在對應轉寫動作
+    的指令區間內、對白句數等於文字庫該句的句數。回傳問題清單。"""
+    where = f'{scenario_event["id"]}（event {row["event_id"]}）'
+    if scenario_event.get("trigger") != "on_turn_end" or scenario_event.get("when") != {"turn": row["turn"]} \
+            or not scenario_event.get("once"):
+        return [f"{where} 觸發條件不是第 {row['turn']} 回合一次性的回合事件"]
+    if any(a.get("native_event_id") != row["event_id"] for a in scenario_event["do"]):
+        return [f"{where} 有動作的 native_event_id 不是 {row['event_id']}"]
+    want, have = _projected_transcription(event), _projected_scenario(scenario_event["do"])
+    if [k for k, _ in want] != [h[0] for h in have]:
+        return [f"{where} 動作序列不同：轉寫 {[k for k, _ in want]}，劇本 {[h[0] for h in have]}"]
+    problems = []
+    for (key, bounds), (_, sources, count) in zip(want, have):
+        for (low, high), source in zip(bounds, sources):
+            value = int(source, 16) if source else -1
+            if value < low or (high is not None and value >= high):
+                problems.append(f"{where} {key} 的來源 {source} 不在 0x{low:x}..{'' if high is None else f'0x{high:x}'}")
+        if key[0] == "dialogue":
+            expected = len(chapter.dialogue(key[1], sources[0], row["event_id"]))
+            if count != expected:
+                problems.append(f"{where} 文字 {key[1]} 有 {count} 句，文字庫是 {expected} 句")
+    return problems
 
 
 def lowered_turn_event(chapter: Chapter, event, row, cid: str, group_sources):
@@ -134,7 +228,7 @@ def sync(write: bool, chapters=None):
     glyphs = {int(k): v for k, v in json.loads(GLYPHS.read_text(encoding="utf-8")).items()
               if k != "_comment"}
 
-    report, changed, problems, pending = [], [], [], []
+    report, changed, problems, pending, verified = [], [], [], [], []
     for path in sorted(SCENARIOS.glob("ch[0-9][0-9].json")):
         chapter = Chapter(path, mapping, glyphs)
         if chapters and chapter.scenario["chapter"] not in chapters:
@@ -148,6 +242,17 @@ def sync(write: bool, chapters=None):
             event = events.get(row["event_id"])
             if event is None:
                 pending.append(f'{path.name} event {row["event_id"]}@T{row["turn"]}')
+                continue
+            external = EXTERNAL_TURN_EVENTS.get((scenario["chapter"], row["event_id"]))
+            if external:
+                matches = [e for e in scenario["events"] if e.get("id") == external]
+                if len(matches) != 1:
+                    problems.append(f"{path.name} event {row['event_id']}：找不到唯一的 {external}")
+                    continue
+                found = verify_external_turn_event(chapter, event, row, matches[0])
+                problems.extend(f"{path.name} {line}" for line in found)
+                if not found:
+                    verified.append(f"{path.name} {external}")
                 continue
             try:
                 new_event = lowered_turn_event(chapter, event, row, cid, group_sources)
@@ -213,12 +318,17 @@ def sync(write: bool, chapters=None):
 
     for line in report:
         print(line)
-    if pending:
-        print(f"尚未轉寫的回合事件（維持 gen_campaign 的 spawn 版本）：{len(pending)} 筆")
+    print(f"尚未轉寫的回合事件（維持 gen_campaign 的 spawn 版本）：{len(pending)} 筆"
+          + (f"（{', '.join(pending)}）" if pending else ""))
+    if verified:
+        print(f"外部產生的回合事件與轉寫一致：{len(verified)} 筆（{', '.join(verified)}）")
     if problems:
-        print("無法降階（該事件維持原樣）：")
+        # 降階或核對失敗就整批停下、不寫檔：先前只印「維持原樣」仍照寫其他檔，
+        # --check 也照樣通過，事件 47／49 曾因此差點沒換成轉寫版本（fd2-lessons）。
+        print("無法降階或核對失敗：")
         for line in problems:
             print("  " + line)
+        raise SystemExit(f"{len(problems)} 筆回合事件無法降階或核對失敗")
     if not write:
         if changed:
             raise SystemExit(f"{len(changed)} 份劇本與回合事件轉寫不一致；重跑 --write")

@@ -6423,8 +6423,8 @@
       "id": "turn-event-sync-problems-are-not-failures",
       "area": "工具鏈",
       "date": "2026-12-08",
-      "rule": "`sync_native_turn_events.py --write` 印出「無法降階（該事件維持原樣）」時，那個事件沒有被替換，但工具仍寫檔、`--check` 仍通過。每次 --write 後讀這一段，必須是空的；接著打開劇本確認目標事件的動作真的換成轉寫版本。",
-      "why": "事件 47／49 的群組在 event_id_groups.json 記成 `$round_counter_div2[0x53bef]`，同步工具只認 `$turn_counter[0x53bef]`，第一次 --write 只換了事件 48，其餘六列維持 spawn 版本，輸出仍寫「已更新 1 份劇本」。",
+      "rule": "`sync_native_turn_events.py` 遇到無法降階或外部事件核對失敗時整批停下、不寫檔、結束碼非零。新增群組公式、動作種類或外部產生的回合事件時，要同時補上 event_id_groups.json 的群組鍵、lower() 的降階或 EXTERNAL_TURN_EVENTS 的核對規則；不要把失敗的列改回「維持原樣」來讓工具通過。",
+      "why": "事件 47／49 的群組在 event_id_groups.json 記成 `$round_counter_div2[0x53bef]`，同步工具只認 `$turn_counter[0x53bef]`，第一次 --write 只換了事件 48，其餘六列維持 spawn 版本，輸出仍寫「已更新 1 份劇本」。2026-12-09 起工具改成遇到這種情況就失敗（#33）。",
       "evidence": "docs/data/ida/fd2_turn_events47_49_20261208.json"
     },
     {
@@ -6434,6 +6434,14 @@
       "rule": "Go 或 Rust 測試只在主機忙時失敗，先用同一映像加 `docker run --cpus 0.3` 重現，再判斷真因；不要歸到最近的提交。逐欄比對兩局 Game 時，內容取自主機時間的預建畫面（地圖動畫相位進了緩衝）屬呈現快取，確認讀取端都要求進行中的狀態、使用前會重建，才加進放行清單並寫明理由。",
       "why": "TestBattleSnapshotQuickSaveRestoresSameTurn 在負載約 30 時兩次失敗，負載下降後通過；五個 nativeDialogue 整格緩衝含 advanceNativeMapClock 的主機時間相位，兩局進場經過的時間不同就不同。",
       "evidence": "WORKLOG.md 2026-12-09 Go 快照測試在主機忙時失敗"
+    },
+    {
+      "id": "rules-test-fire-ignores-native-when",
+      "area": "回歸",
+      "date": "2026-12-09",
+      "rule": "劇本動作帶 `native_when` 的事件，規則層測試要照遊戲端逐個動作先判斷條件再執行；`Scenario::fire()`／`Fire` 是同步相容路徑，不看 `native_when`。要讓單位死亡時走扣血路徑（`apply_hp_damage`／`ApplyHPDamage`），直接把 HP 設 0 不會寫記錄 +5 bit0，原版條件讀的是這個位元。",
+      "why": "第 3 章事件 9 改成每個動作帶 `any_active=[6,6]` 後，舊測試用 `fire()` 並直接把鐵諾 HP 設 0，兩個問題疊在一起，死亡情境照樣增援。",
+      "evidence": "docs/data/ida/fd2_turn_events_ch01_ch03_20261209.json"
     }
   ]
 }

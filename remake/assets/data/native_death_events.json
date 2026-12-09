@@ -24,6 +24,217 @@
   },
   "events": [
     {
+      "id": 0,
+      "handler": "0x341db",
+      "battle_units": [],
+      "ops": [
+        {
+          "op": "join_party",
+          "char_id": 1,
+          "source": "0x341e6"
+        },
+        {
+          "op": "spawn_group",
+          "group": 3,
+          "gate": 0,
+          "source": "0x341f0"
+        },
+        {
+          "op": "pan",
+          "x": 5,
+          "y": 8,
+          "source": "0x341fa"
+        },
+        {
+          "op": "redraw",
+          "source": "0x34206"
+        },
+        {
+          "op": "delay",
+          "ms": 100,
+          "source": "0x34210"
+        },
+        {
+          "op": "acting",
+          "resource": 7,
+          "source": "0x3421a"
+        },
+        {
+          "op": "kbd_flush",
+          "source": "0x34224"
+        },
+        {
+          "op": "dialogue",
+          "text": 11,
+          "source": "0x34229"
+        },
+        {
+          "op": "range_zero",
+          "source": "0x34250"
+        },
+        {
+          "op": "spawn_group",
+          "group": 7,
+          "gate": 0,
+          "source": "0x3425a"
+        },
+        {
+          "op": "redraw",
+          "source": "0x34264"
+        },
+        {
+          "op": "delay",
+          "ms": 100,
+          "source": "0x3426e"
+        },
+        {
+          "op": "acting",
+          "resource": 8,
+          "source": "0x34278"
+        },
+        {
+          "op": "kbd_flush",
+          "source": "0x34282"
+        },
+        {
+          "op": "dialogue",
+          "text": 3,
+          "source": "0x34287"
+        },
+        {
+          "op": "reset_pose",
+          "source": "0x342ae"
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "handler": "0x342b5",
+      "battle_units": [],
+      "ops": [
+        {
+          "op": "pan",
+          "x": 11,
+          "y": 16,
+          "source": "0x342c0"
+        },
+        {
+          "op": "spawn_intro",
+          "group": 4,
+          "source": "0x342cc"
+        },
+        {
+          "op": "kbd_flush",
+          "source": "0x342d6"
+        },
+        {
+          "op": "redraw",
+          "source": "0x342db"
+        },
+        {
+          "op": "acting",
+          "resource": 3,
+          "source": "0x342e5"
+        },
+        {
+          "op": "reset_pose",
+          "source": "0x342ef"
+        },
+        {
+          "op": "dialogue",
+          "text": 4,
+          "source": "0x342f4"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "handler": "0x3431d",
+      "battle_units": [],
+      "ops": [
+        {
+          "op": "pan",
+          "x": 0,
+          "y": 16,
+          "source": "0x34328"
+        },
+        {
+          "op": "spawn_intro",
+          "group": 5,
+          "source": "0x34334"
+        },
+        {
+          "op": "kbd_flush",
+          "source": "0x3433e"
+        },
+        {
+          "op": "redraw",
+          "source": "0x34343"
+        },
+        {
+          "op": "acting",
+          "resource": 4,
+          "source": "0x3434d"
+        },
+        {
+          "op": "reset_pose",
+          "source": "0x34357"
+        },
+        {
+          "op": "dialogue",
+          "text": 5,
+          "source": "0x3435c",
+          "tail_sources": [
+            "0x3430d"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "handler": "0x34377",
+      "battle_units": [],
+      "ops": [
+        {
+          "op": "pan",
+          "x": 11,
+          "y": 11,
+          "source": "0x34382"
+        },
+        {
+          "op": "spawn_group",
+          "group": 6,
+          "gate": 1,
+          "source": "0x3438e"
+        },
+        {
+          "op": "redraw",
+          "source": "0x343a6"
+        },
+        {
+          "op": "acting",
+          "resource": 6,
+          "source": "0x343b0"
+        },
+        {
+          "op": "reset_pose",
+          "source": "0x343ba"
+        },
+        {
+          "op": "kbd_flush",
+          "source": "0x343bf"
+        },
+        {
+          "op": "dialogue",
+          "text": 6,
+          "source": "0x343c4",
+          "tail_sources": [
+            "0x3430d"
+          ]
+        }
+      ]
+    },
+    {
       "id": 4,
       "handler": "0x343e2",
       "battle_units": [
@@ -584,6 +795,82 @@
             ]
           },
           "source": "0x34786"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "handler": "0x344c2",
+      "battle_units": [],
+      "ops": [
+        {
+          "op": "spawn_group",
+          "group": 2,
+          "gate": 0,
+          "when": {
+            "any_active": [
+              6,
+              6
+            ]
+          },
+          "source": "0x344da"
+        },
+        {
+          "op": "pan",
+          "x": 3,
+          "y": 0,
+          "when": {
+            "any_active": [
+              6,
+              6
+            ]
+          },
+          "source": "0x344e4"
+        },
+        {
+          "op": "delay",
+          "ms": 800,
+          "when": {
+            "any_active": [
+              6,
+              6
+            ]
+          },
+          "source": "0x344f0"
+        },
+        {
+          "op": "pan",
+          "x": 3,
+          "y": 17,
+          "when": {
+            "any_active": [
+              6,
+              6
+            ]
+          },
+          "source": "0x344fd"
+        },
+        {
+          "op": "delay",
+          "ms": 200,
+          "when": {
+            "any_active": [
+              6,
+              6
+            ]
+          },
+          "source": "0x34509"
+        },
+        {
+          "op": "dialogue",
+          "text": 4,
+          "when": {
+            "any_active": [
+              6,
+              6
+            ]
+          },
+          "source": "0x34516"
         }
       ]
     },
