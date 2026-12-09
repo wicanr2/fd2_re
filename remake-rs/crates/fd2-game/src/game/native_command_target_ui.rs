@@ -187,7 +187,7 @@ impl Game {
                     self.msg = format!("原始指令 {id}：target grid 無法 materialize");
                     return true;
                 }
-                self.msg = format!("原始指令 {id}：選擇目標");
+                self.publish_action_result_message(format!("原始指令 {id}：選擇目標"));
                 return true;
             }
         }
@@ -301,7 +301,7 @@ impl Game {
                 let then = Box::new(move |g: &mut Game, results: Vec<battle::NativeCommandHealResult>| {
                     let total: i64 = results.iter().map(|result| result.restore.actual).sum();
                     g.face_native_player_command_actor(actor, cursor);
-                    g.msg = format!("原始指令 {id}：回復 {total}");
+                    g.publish_action_result_message(format!("原始指令 {id}：回復 {total}"));
                     g.award_native_command_heal_experience(ActionExperienceSource::Player, actor, &results);
                     g.finish_successful_unit_action(Some(actor), Some(native_player_command_after()));
                     g.check_result();
@@ -325,11 +325,12 @@ impl Game {
                         }
                     }
                     let count = plan.results.len();
-                    g.msg = if id <= 22 {
+                    let message = if id <= 22 {
                         format!("原始指令 {id}：完成palette與indexed尾段 ({count} targets)")
                     } else {
                         format!("原始指令 {id}：完成 palette 與 indexed 尾段 ({count} targets)")
                     };
+                    g.publish_action_result_message(message);
                     g.face_native_player_command_actor(actor, cursor);
                     g.award_native_command2022_experience(ActionExperienceSource::Player, actor, plan);
                     g.finish_successful_unit_action(Some(actor), Some(native_player_command_after()));
@@ -342,7 +343,7 @@ impl Game {
             }
             23 => {
                 match self.begin_native_command23_destination(target) {
-                    Ok(()) => self.msg = String::from("傳送術：選擇目的地"),
+                    Ok(()) => self.publish_action_result_message(String::from("傳送術：選擇目的地")),
                     Err(err) => self.msg = format!("傳送術：{}", err.message()),
                 }
                 true
@@ -357,7 +358,7 @@ impl Game {
                         }
                     }
                     g.face_native_player_command_actor(actor, cursor);
-                    g.msg = format!("原始指令 24：傷害 {total}");
+                    g.publish_action_result_message(format!("原始指令 24：傷害 {total}"));
                     g.award_native_command_derived_strike_experience(ActionExperienceSource::Player, actor, &results);
                     g.finish_successful_unit_action(Some(actor), Some(native_player_command_after()));
                     g.check_result();
@@ -377,7 +378,7 @@ impl Game {
                         }
                     }
                     g.face_native_player_command_actor(actor, cursor);
-                    g.msg = format!("原始指令 {id}：傷害 {total}");
+                    g.publish_action_result_message(format!("原始指令 {id}：傷害 {total}"));
                     g.award_native_command_derived_strike_experience(ActionExperienceSource::Player, actor, &results);
                     g.finish_successful_unit_action(
                         Some(actor),
@@ -409,13 +410,13 @@ impl Game {
                 let then = Box::new(move |g: &mut Game, result: battle::NativeCompoundCommand32Result| {
                     g.native_rng_state = result.rng_state;
                     g.face_native_player_command_actor(actor, cursor);
-                    g.msg = String::from("原始指令 32：完成 indexed command damage");
+                    g.publish_action_result_message(String::from("原始指令 32：完成 indexed command damage"));
                     g.award_native_compound_command32_experience(ActionExperienceSource::Player, actor, &result);
                     g.finish_successful_unit_action(Some(actor), Some(native_player_command_after()));
                     g.check_result();
                 });
                 match self.start_native_command32_presentation(actor, target, then) {
-                    Ok(()) => self.msg = String::from("原始指令 32：indexed 演出進行中"),
+                    Ok(()) => self.publish_action_result_message(String::from("原始指令 32：indexed 演出進行中")),
                     Err(err) => self.msg = format!("原始指令 32：請選擇有效目標 ({err})"),
                 }
                 true
@@ -424,13 +425,13 @@ impl Game {
                 let then = Box::new(move |g: &mut Game, result: battle::NativeCompoundCommand33Result| {
                     g.native_rng_state = result.restore.rng_state;
                     g.face_native_player_command_actor(actor, cursor);
-                    g.msg = String::from("原始指令 33：完成 indexed 清除與回復");
+                    g.publish_action_result_message(String::from("原始指令 33：完成 indexed 清除與回復"));
                     g.award_native_compound_command33_experience(ActionExperienceSource::Player, actor, &result);
                     g.finish_successful_unit_action(Some(actor), Some(native_player_command_after()));
                     g.check_result();
                 });
                 match self.start_native_command33_presentation(actor, target, then) {
-                    Ok(()) => self.msg = String::from("原始指令 33：indexed 演出進行中"),
+                    Ok(()) => self.publish_action_result_message(String::from("原始指令 33：indexed 演出進行中")),
                     Err(err) => self.msg = format!("原始指令 33：請選擇有效目標 ({err})"),
                 }
                 true
@@ -439,13 +440,13 @@ impl Game {
                 let then = Box::new(move |g: &mut Game, result: battle::NativeCompoundCommand34Result| {
                     g.native_rng_state = result.rng_state;
                     g.face_native_player_command_actor(actor, cursor);
-                    g.msg = String::from("原始指令 34：完成三段 indexed modifier");
+                    g.publish_action_result_message(String::from("原始指令 34：完成三段 indexed modifier"));
                     g.award_native_compound_command34_experience(ActionExperienceSource::Player, actor, &result);
                     g.finish_successful_unit_action(Some(actor), Some(native_player_command_after()));
                     g.check_result();
                 });
                 match self.start_native_command34_presentation(actor, target, then) {
-                    Ok(()) => self.msg = String::from("原始指令 34：indexed 演出進行中"),
+                    Ok(()) => self.publish_action_result_message(String::from("原始指令 34：indexed 演出進行中")),
                     Err(err) => self.msg = format!("原始指令 34：請選擇有效目標 ({err})"),
                 }
                 true
@@ -454,13 +455,13 @@ impl Game {
                 let then = Box::new(move |g: &mut Game, result: battle::NativeCompoundCommand35Result| {
                     g.native_rng_state = result.rng_state;
                     g.face_native_player_command_actor(actor, cursor);
-                    g.msg = String::from("原始指令 35：完成三段 indexed application");
+                    g.publish_action_result_message(String::from("原始指令 35：完成三段 indexed application"));
                     g.award_native_compound_command35_experience(ActionExperienceSource::Player, actor, &result);
                     g.finish_successful_unit_action(Some(actor), Some(native_player_command_after()));
                     g.check_result();
                 });
                 match self.start_native_command35_presentation(actor, target, then) {
-                    Ok(()) => self.msg = String::from("原始指令 35：indexed 演出進行中"),
+                    Ok(()) => self.publish_action_result_message(String::from("原始指令 35：indexed 演出進行中")),
                     Err(err) => self.msg = format!("原始指令 35：請選擇有效目標 ({err})"),
                 }
                 true
@@ -480,7 +481,7 @@ impl Game {
                     self.award_death_reward(result.target, Some(actor));
                 }
                 self.face_native_player_command_actor(actor, cursor);
-                self.msg = format!("原始指令 {id}：傷害 {total}");
+                self.publish_action_result_message(format!("原始指令 {id}：傷害 {total}"));
                 self.award_native_command_derived_strike_experience(ActionExperienceSource::Player, actor, &results);
                 self.finish_successful_unit_action(Some(actor), Some(native_player_command_after()));
                 self.check_result();
@@ -524,7 +525,7 @@ impl Game {
             let Some(outcome) = result.lock().unwrap().take() else { return };
             let count = if id == 19 { outcome.pair_steps.len() } else { outcome.word_steps.len() };
             g.face_native_player_command_actor(actor, cursor);
-            g.msg = format!("原始指令 {id}：完成 raw modifier ({count} targets)");
+            g.publish_action_result_message(format!("原始指令 {id}：完成 raw modifier ({count} targets)"));
             g.award_native_command_modifier_experience(ActionExperienceSource::Player, actor, &outcome, &targets);
             g.finish_successful_unit_action(Some(actor), Some(native_player_command_after()));
             g.check_result();
@@ -588,7 +589,7 @@ pub(crate) fn native_ai_damage_command_then(id: i64, actor: UnitIdx, target: Uni
         let (a, t) = (&units[actor], &units[target]);
         let pose = dir_toward(a.x, a.y, t.x, t.y);
         units[actor].set_map_pose(pose);
-        g.msg = format!("原始指令 {id}：命中 {hit}，傷害 {damage}");
+        g.publish_action_result_message(format!("原始指令 {id}：命中 {hit}，傷害 {damage}"));
         // 原版 0x1546A 丟棄；只有「敵方施法／道具得經驗」打開時才發（#315）。
         g.award_native_command_damage_experience(ActionExperienceSource::Ai, actor, &results);
         let after = g.native_ai_action_after.take();
@@ -610,7 +611,7 @@ fn native_player_damage_command_then(id: i64, actor: UnitIdx, cursor: (i64, i64)
             }
         }
         g.face_native_player_command_actor(actor, cursor);
-        g.msg = format!("原始指令 {id}：命中 {hit}，傷害 {total}");
+        g.publish_action_result_message(format!("原始指令 {id}：命中 {hit}，傷害 {total}"));
         g.award_native_command_damage_experience(ActionExperienceSource::Player, actor, &results);
         g.finish_successful_unit_action(Some(actor), Some(native_player_command_after()));
         g.check_result();

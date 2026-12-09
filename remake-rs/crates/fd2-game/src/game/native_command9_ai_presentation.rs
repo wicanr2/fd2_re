@@ -320,7 +320,7 @@ impl Game {
             let (a, t) = (&units[actor_index], &units[confirmed]);
             let pose = dir_toward(a.x, a.y, t.x, t.y);
             units[actor_index].set_map_pose(pose);
-            g.msg = format!("原始指令 9：命中 {hit}，傷害 {damage}");
+            g.publish_action_result_message(format!("原始指令 9：命中 {hit}，傷害 {damage}"));
             g.award_native_command_damage_experience(ActionExperienceSource::Ai, actor_index, &results);
             let after = g.native_ai_action_after.take();
             g.finish_successful_unit_action(Some(actor_index), after);

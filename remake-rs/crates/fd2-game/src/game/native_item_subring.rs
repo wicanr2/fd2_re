@@ -291,7 +291,7 @@ impl Game {
         let item = self.st.as_ref().unwrap().units[actor].inventory.get(give.slot as usize).copied().unwrap_or(0);
         if let (message, true) = self.locale_message("battle.item.choose_target", &[localization::FormatArg::Int(item)])
         {
-            self.msg = message;
+            self.publish_action_result_message(message);
         }
     }
 

@@ -68,7 +68,7 @@ impl Game {
         if let (message, true) =
             self.localized_spell_result(&actor_name, &name, hit_n, total, spell.target == 1, miss_n)
         {
-            self.msg = message;
+            self.publish_action_result_message(message);
         }
         let unit = &mut self.st.as_mut().unwrap().units[actor];
         let (ux, uy) = (unit.x, unit.y);

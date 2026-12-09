@@ -611,7 +611,7 @@ func (g *Game) applyNativeTargetItem(confirmed *battle.Unit) (bool, error) {
 		started, err := g.startNativeTargetItemPresentation(presentationPlan, func() {
 			actor.NativeRecordByte5 |= 0x80
 			actor.HasNativeRecordByte5 = true
-			g.msg = fmt.Sprintf("物品 %02Xh：原始傷害演出完成", g.nativeItemTargetID)
+			g.publishActionResultMessage(fmt.Sprintf("物品 %02Xh：原始傷害演出完成", g.nativeItemTargetID))
 			g.finishSuccessfulUnitAction(actor, func() {
 				g.nativeItemTargeting = false
 				g.nativeItemEffectRows = nil
@@ -910,9 +910,9 @@ func (g *Game) applyNativeRelocationDestination(x, y int) (bool, error) {
 			g.sel, g.reach, g.moved = nil, nil, false
 		})
 		if command23 {
-			g.msg = "傳送術：完成"
+			g.publishActionResultMessage("傳送術：完成")
 		} else {
-			g.msg = fmt.Sprintf("物品 %02Xh：原始移位效果完成", g.nativeItemTargetID)
+			g.publishActionResultMessage(fmt.Sprintf("物品 %02Xh：原始移位效果完成", g.nativeItemTargetID))
 		}
 	}
 	disappearJob.then = func() {

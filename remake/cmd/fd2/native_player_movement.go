@@ -122,7 +122,7 @@ func (g *Game) drawNativeMovementPanel(screen *ebiten.Image) {
 func (g *Game) beginPlayerAttackTargeting() {
 	g.markNativePlayerAttackField()
 	if message, ok := g.localeMessage("battle.attack.choose_target"); ok {
-		g.msg = message
+		g.publishActionResultMessage(message)
 	}
 }
 

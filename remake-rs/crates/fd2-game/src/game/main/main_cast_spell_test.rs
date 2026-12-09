@@ -67,7 +67,8 @@ fn cast_confirm_rejects_out_of_range_and_wrong_camp_then_heals_ally() {
         g.load_err
     );
     assert!(g.cast_sp.is_none() && g.sel.is_none() && !g.moved && g.atk.is_none());
-    assert!(g.msg.contains("索爾") && g.msg.contains("回復"), "msg={:?}", g.msg);
+    // 法術結果字串只在 F3 診斷模式畫在戰場上（#341）。
+    assert!(g.msg.is_empty(), "msg={:?}", g.msg);
 }
 
 #[test]

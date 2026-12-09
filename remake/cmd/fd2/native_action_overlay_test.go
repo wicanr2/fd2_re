@@ -747,8 +747,8 @@ func TestPlayerNativeCommand0RunsIndexedPresentationThroughCursorConfirm(t *test
 			t.Fatalf("command0 target field[%d]=%#x want 0xff", index, value)
 		}
 	}
-	if g.msg == "" {
-		t.Fatal("command0 numeric result did not publish its result message")
+	if g.msg != "" {
+		t.Fatalf("command0 結果訊息不應畫在戰場上（#341）：%q", g.msg)
 	}
 }
 
@@ -819,8 +819,23 @@ func TestPlayerNativeCommand13RunsCursorTransactionThroughConfirm(t *testing.T) 
 		t.Fatalf("player command13 cleanup targeting=%v sel=%#v range=%d",
 			g.nativeCommand0Targeting, g.sel, state.NativeMapRangeMode)
 	}
+	if g.msg != "" {
+		t.Fatalf("command13 結果訊息不應畫在戰場上（#341）：%q", g.msg)
+	}
+}
+
+// TestActionResultMessageOnlyShownInDiagnosticMode 守 #341：指令與道具的結果訊息平常不畫，
+// 並清掉先前的短訊；只有 F3 診斷模式照舊顯示。
+func TestActionResultMessageOnlyShownInDiagnosticMode(t *testing.T) {
+	g := &Game{msg: "已讀檔（槽位1：battle_ch01）"}
+	g.publishActionResultMessage("原始指令 13：回復 60")
+	if g.msg != "" || g.shouldDrawTransientBattleMessage() {
+		t.Fatalf("一般模式 msg=%q", g.msg)
+	}
+	g.debug = true
+	g.publishActionResultMessage("原始指令 13：回復 60")
 	if g.msg != "原始指令 13：回復 60" {
-		t.Fatalf("player command13 message=%q", g.msg)
+		t.Fatalf("診斷模式 msg=%q", g.msg)
 	}
 }
 

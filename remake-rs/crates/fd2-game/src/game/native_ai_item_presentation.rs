@@ -41,7 +41,7 @@ impl Game {
             damage: transaction.damage.clone(),
         };
         let after = Box::new(move |game: &mut Game| {
-            game.msg = format!("使用道具 {item:02X}h");
+            game.publish_action_result_message(format!("使用道具 {item:02X}h"));
             game.award_native_enemy_item_experience(actor, &exp);
             let after = game.native_ai_action_after.take();
             game.finish_successful_unit_action(Some(actor), after);

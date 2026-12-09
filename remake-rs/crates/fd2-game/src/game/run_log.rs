@@ -113,6 +113,21 @@ impl Game {
         }
     }
 
+    /// 不顯示在畫面上的行動結果寫進執行紀錄（#341）；每次都寫，不去重。
+    ///
+    /// Go：`run_log.go`，`func (g *Game) logRunNote(message string)`
+    pub(crate) fn log_run_note(&self, message: &str) {
+        if RUN_LOG_FILE.read().unwrap().is_none() || message.is_empty() {
+            return;
+        }
+        run_log_printf(&format!(
+            "frame={} node={} note={}",
+            self.frame,
+            self.run_log_node(),
+            battle::go_quote(message)
+        ));
+    }
+
     /// Go：`run_log.go:69`，`func (g *Game) runLogNode() string`（`r8`：只有寫檔分支用到，
     /// 第一章的重播沒有開 run log；這裡隨 `traceRunLog` 一起移植，簽名不在骨架）。
     fn run_log_node(&self) -> String {

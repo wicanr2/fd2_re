@@ -80,7 +80,7 @@ impl Game {
             let units = &mut g.st.as_mut().expect("指令 10～12 結算保留戰場").units;
             let pose = dir_toward(units[actor].x, units[actor].y, units[target].x, units[target].y);
             units[actor].set_map_pose(pose);
-            g.msg = format!("原始指令 {id}：完成敵方 indexed 演出");
+            g.publish_action_result_message(format!("原始指令 {id}：完成敵方 indexed 演出"));
             g.award_native_command_damage_experience(ActionExperienceSource::Ai, actor, &results);
             let after = g.native_ai_action_after.take();
             g.finish_successful_unit_action(Some(actor), after);

@@ -211,7 +211,7 @@ impl Game {
             state.units[actor].set_map_pose(pose);
             let hit = results.iter().any(|result| result.native_command_damage.hit);
             let damage: i64 = results.iter().map(|result| result.native_command_damage.damage).sum();
-            g.msg = format!("原始指令 0：命中 {}，傷害 {damage}", i64::from(hit));
+            g.publish_action_result_message(format!("原始指令 0：命中 {}，傷害 {damage}", i64::from(hit)));
             g.award_native_command_damage_experience(ActionExperienceSource::Ai, actor, &results);
             let after = g.native_ai_action_after.take();
             g.finish_successful_unit_action(Some(actor), after);

@@ -364,6 +364,19 @@ fn test_physical_attack_message_stays_out_of_the_player_path() {
     assert!(!g.msg.is_empty(), "F3 診斷模式應保留字串");
 }
 
+/// #341：指令與道具的結果訊息平常不畫，並清掉先前的短訊；只有 F3 診斷模式照舊顯示。
+///
+/// Go：`native_action_overlay_test.go` `TestActionResultMessageOnlyShownInDiagnosticMode`
+#[test]
+fn test_action_result_message_only_shown_in_diagnostic_mode() {
+    let mut g = Game { msg: String::from("已讀檔（槽位1：battle_ch01）"), ..Default::default() };
+    g.publish_action_result_message(String::from("原始指令 13：回復 60"));
+    assert!(g.msg.is_empty() && !g.should_draw_transient_battle_message(), "一般模式 msg={:?}", g.msg);
+    g.debug = true;
+    g.publish_action_result_message(String::from("原始指令 13：回復 60"));
+    assert_eq!(g.msg, "原始指令 13：回復 60");
+}
+
 fn treasure_state(cell: battle::Cell, treasure: battle::Treasure) -> battle::State {
     let mut st = battle::State::default();
     st.treasures = Some(BTreeMap::from([(cell, treasure)]));
@@ -1300,5 +1313,5 @@ fn test_player_native_command0_runs_indexed_presentation_through_cursor_confirm(
     let st = g.st.as_ref().unwrap();
     assert!(!g.native_command0_targeting && g.sel.is_none() && st.native_map_range_mode == 1, "command0 cleanup");
     assert!(st.native_tile_blit_modes.iter().all(|&value| value == 0xff), "target field not reset");
-    assert!(!g.msg.is_empty(), "command0 numeric result did not publish its result message");
+    assert!(g.msg.is_empty(), "command0 結果訊息不應畫在戰場上（#341）：{:?}", g.msg);
 }

@@ -534,7 +534,7 @@ impl Game {
                 let unit = &mut g.st.as_mut().expect("已驗證戰場").units[actor];
                 unit.native_record_byte5 |= 0x80;
                 unit.has_native_record_byte5 = true;
-                g.msg = format!("物品 {item:02X}h：原始傷害演出完成");
+                g.publish_action_result_message(format!("物品 {item:02X}h：原始傷害演出完成"));
                 g.finish_successful_unit_action(
                     Some(actor),
                     Some(Box::new(|g: &mut Game| {
@@ -1139,6 +1139,12 @@ impl Game {
                 g.msg = message;
             }
         };
+        // 成功與選目標提示不畫在戰場上（#341）。
+        let result_message = |g: &mut Game, key: &str| {
+            if let (message, true) = g.locale_message(key, &[localization::FormatArg::Int(item_id)]) {
+                g.publish_action_result_message(message);
+            }
+        };
         if !occupied {
             message(self, "battle.item.empty_slot");
             return true;
@@ -1161,7 +1167,7 @@ impl Game {
                 return true;
             }
             Ok(true) => {
-                message(self, "battle.item.effect_complete");
+                result_message(self, "battle.item.effect_complete");
                 return true;
             }
             Ok(false) => {}
@@ -1172,7 +1178,7 @@ impl Game {
                 return true;
             }
             Ok(true) => {
-                message(self, "battle.item.choose_target");
+                result_message(self, "battle.item.choose_target");
                 return true;
             }
             Ok(false) => {}

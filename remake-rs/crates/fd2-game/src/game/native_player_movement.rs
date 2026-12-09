@@ -100,7 +100,7 @@ impl Game {
         self.native_attack_saved_cursor = self.sel.zip(cursor);
         let marked = self.mark_native_player_attack_field();
         if let (message, true) = self.locale_message("battle.attack.choose_target", &[]) {
-            self.msg = message;
+            self.publish_action_result_message(message);
         }
         // 0x18F76：0x115B6(0, 數量, buf) 開頭聚焦第一個候選。欄位沒寫成時不聚焦。
         if marked {

@@ -237,7 +237,7 @@ fn test_player_native_command24_settles_through_presentation() {
     }
     let (mp, acted, hp) = snapshot(&g, actor, target);
     assert!(g.native_cmd24_presentation.is_none() && acted && mp == 8 && hp < 200, "mp={mp} hp={hp}");
-    assert_eq!(g.msg, format!("原始指令 24：傷害 {}", 200 - hp));
+    assert!(g.msg.is_empty(), "command24 結果訊息不應畫在戰場上（#341）：{:?}", g.msg);
     assert!(g.sel.is_none());
 }
 

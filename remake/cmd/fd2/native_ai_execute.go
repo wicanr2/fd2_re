@@ -70,7 +70,7 @@ func (g *Game) executeNativeAIActionWithContinuation(plan *battle.AIPlan, after 
 					g.awardDeathReward(result.Target, actor)
 				}
 				actor.SetMapPose(dirToward(actor.X, actor.Y, target.X, target.Y))
-				g.msg = fmt.Sprintf("原始指令 0：命中 %d，傷害 %d", hit, total)
+				g.publishActionResultMessage(fmt.Sprintf("原始指令 0：命中 %d，傷害 %d", hit, total))
 				g.finishSuccessfulUnitAction(actor, after)
 				g.checkResult()
 			})
@@ -85,7 +85,7 @@ func (g *Game) executeNativeAIActionWithContinuation(plan *battle.AIPlan, after 
 					g.awardDeathReward(result.Target, actor)
 				}
 				actor.SetMapPose(dirToward(actor.X, actor.Y, target.X, target.Y))
-				g.msg = fmt.Sprintf("原始指令 1：命中 %d，傷害 %d", hit, total)
+				g.publishActionResultMessage(fmt.Sprintf("原始指令 1：命中 %d，傷害 %d", hit, total))
 				g.finishSuccessfulUnitAction(actor, after)
 				g.checkResult()
 			})
@@ -100,7 +100,7 @@ func (g *Game) executeNativeAIActionWithContinuation(plan *battle.AIPlan, after 
 					g.awardDeathReward(result.Target, actor)
 				}
 				actor.SetMapPose(dirToward(actor.X, actor.Y, target.X, target.Y))
-				g.msg = fmt.Sprintf("原始指令 2：命中 %d，傷害 %d", hit, total)
+				g.publishActionResultMessage(fmt.Sprintf("原始指令 2：命中 %d，傷害 %d", hit, total))
 				g.finishSuccessfulUnitAction(actor, after)
 				g.checkResult()
 			})
@@ -115,7 +115,7 @@ func (g *Game) executeNativeAIActionWithContinuation(plan *battle.AIPlan, after 
 					g.awardDeathReward(result.Target, actor)
 				}
 				actor.SetMapPose(dirToward(actor.X, actor.Y, target.X, target.Y))
-				g.msg = fmt.Sprintf("原始指令 3：命中 %d，傷害 %d", hit, total)
+				g.publishActionResultMessage(fmt.Sprintf("原始指令 3：命中 %d，傷害 %d", hit, total))
 				g.finishSuccessfulUnitAction(actor, after)
 				g.checkResult()
 			})
@@ -130,7 +130,7 @@ func (g *Game) executeNativeAIActionWithContinuation(plan *battle.AIPlan, after 
 					g.awardDeathReward(result.Target, actor)
 				}
 				actor.SetMapPose(dirToward(actor.X, actor.Y, target.X, target.Y))
-				g.msg = fmt.Sprintf("原始指令 4：命中 %d，傷害 %d", hit, total)
+				g.publishActionResultMessage(fmt.Sprintf("原始指令 4：命中 %d，傷害 %d", hit, total))
 				g.finishSuccessfulUnitAction(actor, after)
 				g.checkResult()
 			})
@@ -145,7 +145,7 @@ func (g *Game) executeNativeAIActionWithContinuation(plan *battle.AIPlan, after 
 					g.awardDeathReward(result.Target, actor)
 				}
 				actor.SetMapPose(dirToward(actor.X, actor.Y, target.X, target.Y))
-				g.msg = fmt.Sprintf("原始指令 5：命中 %d，傷害 %d", hit, total)
+				g.publishActionResultMessage(fmt.Sprintf("原始指令 5：命中 %d，傷害 %d", hit, total))
 				g.finishSuccessfulUnitAction(actor, after)
 				g.checkResult()
 			})
@@ -160,7 +160,7 @@ func (g *Game) executeNativeAIActionWithContinuation(plan *battle.AIPlan, after 
 					g.awardDeathReward(result.Target, actor)
 				}
 				actor.SetMapPose(dirToward(actor.X, actor.Y, target.X, target.Y))
-				g.msg = fmt.Sprintf("原始指令 7：命中 %d，傷害 %d", hit, total)
+				g.publishActionResultMessage(fmt.Sprintf("原始指令 7：命中 %d，傷害 %d", hit, total))
 				g.finishSuccessfulUnitAction(actor, after)
 				g.checkResult()
 			})
@@ -175,7 +175,7 @@ func (g *Game) executeNativeAIActionWithContinuation(plan *battle.AIPlan, after 
 					g.awardDeathReward(result.Target, actor)
 				}
 				actor.SetMapPose(dirToward(actor.X, actor.Y, target.X, target.Y))
-				g.msg = fmt.Sprintf("原始指令 8：命中 %d，傷害 %d", hit, total)
+				g.publishActionResultMessage(fmt.Sprintf("原始指令 8：命中 %d，傷害 %d", hit, total))
 				g.finishSuccessfulUnitAction(actor, after)
 				g.checkResult()
 			})
@@ -190,7 +190,7 @@ func (g *Game) executeNativeAIActionWithContinuation(plan *battle.AIPlan, after 
 					g.awardDeathReward(result.Target, actor)
 				}
 				actor.SetMapPose(dirToward(actor.X, actor.Y, target.X, target.Y))
-				g.msg = fmt.Sprintf("原始指令 9：命中 %d，傷害 %d", hit, total)
+				g.publishActionResultMessage(fmt.Sprintf("原始指令 9：命中 %d，傷害 %d", hit, total))
 				g.finishSuccessfulUnitAction(actor, after)
 				g.checkResult()
 			})
@@ -200,7 +200,7 @@ func (g *Game) executeNativeAIActionWithContinuation(plan *battle.AIPlan, after 
 					g.awardDeathReward(result.Target, actor)
 				}
 				actor.SetMapPose(dirToward(actor.X, actor.Y, target.X, target.Y))
-				g.msg = fmt.Sprintf("原始指令 %d：完成敵方 indexed 演出", id)
+				g.publishActionResultMessage(fmt.Sprintf("原始指令 %d：完成敵方 indexed 演出", id))
 				g.finishSuccessfulUnitAction(actor, after)
 				g.checkResult()
 			})
@@ -215,7 +215,7 @@ func (g *Game) executeNativeAIActionWithContinuation(plan *battle.AIPlan, after 
 					g.awardDeathReward(result.Target, actor)
 				}
 				actor.SetMapPose(dirToward(actor.X, actor.Y, target.X, target.Y))
-				g.msg = fmt.Sprintf("原始指令 6：命中 %d，傷害 %d", hit, total)
+				g.publishActionResultMessage(fmt.Sprintf("原始指令 6：命中 %d，傷害 %d", hit, total))
 				g.finishSuccessfulUnitAction(actor, after)
 				g.checkResult()
 			})
@@ -241,7 +241,7 @@ func (g *Game) executeNativeAIActionWithContinuation(plan *battle.AIPlan, after 
 					total += result.Restore.Actual
 				}
 				actor.SetMapPose(dirToward(actor.X, actor.Y, target.X, target.Y))
-				g.msg = fmt.Sprintf("原始指令 %d：回復 %d", id, total)
+				g.publishActionResultMessage(fmt.Sprintf("原始指令 %d：回復 %d", id, total))
 				g.finishSuccessfulUnitAction(actor, after)
 				g.checkResult()
 			})
@@ -252,14 +252,14 @@ func (g *Game) executeNativeAIActionWithContinuation(plan *battle.AIPlan, after 
 					count = len(result.PairSteps)
 				}
 				actor.SetMapPose(dirToward(actor.X, actor.Y, target.X, target.Y))
-				g.msg = fmt.Sprintf("原始指令 %d：完成敵方 indexed modifier (%d targets)", id, count)
+				g.publishActionResultMessage(fmt.Sprintf("原始指令 %d：完成敵方 indexed modifier (%d targets)", id, count))
 				g.finishSuccessfulUnitAction(actor, after)
 				g.checkResult()
 			})
 		case id == 20 || id == 21:
 			return g.startNativeAICommand2022Presentation(actor, id, func(result *battle.NativeAICommand2022Plan) {
 				actor.SetMapPose(dirToward(actor.X, actor.Y, target.X, target.Y))
-				g.msg = fmt.Sprintf("原始指令 %d：完成敵方 indexed 尾段 (%d targets)", id, len(result.Results))
+				g.publishActionResultMessage(fmt.Sprintf("原始指令 %d：完成敵方 indexed 尾段 (%d targets)", id, len(result.Results)))
 				g.finishSuccessfulUnitAction(actor, after)
 				g.checkResult()
 			})
@@ -271,7 +271,7 @@ func (g *Game) executeNativeAIActionWithContinuation(plan *battle.AIPlan, after 
 					}
 				}
 				actor.SetMapPose(dirToward(actor.X, actor.Y, target.X, target.Y))
-				g.msg = fmt.Sprintf("原始指令 22：完成敵方 indexed 尾段 (%d targets)", len(result.Results))
+				g.publishActionResultMessage(fmt.Sprintf("原始指令 22：完成敵方 indexed 尾段 (%d targets)", len(result.Results)))
 				g.finishSuccessfulUnitAction(actor, after)
 				g.checkResult()
 			})
@@ -283,7 +283,7 @@ func (g *Game) executeNativeAIActionWithContinuation(plan *battle.AIPlan, after 
 					}
 				}
 				actor.SetMapPose(dirToward(actor.X, actor.Y, target.X, target.Y))
-				g.msg = fmt.Sprintf("原始指令 %d：完成敵方 indexed 尾段 (%d targets)", id, len(result.Results))
+				g.publishActionResultMessage(fmt.Sprintf("原始指令 %d：完成敵方 indexed 尾段 (%d targets)", id, len(result.Results)))
 				g.finishSuccessfulUnitAction(actor, after)
 				g.checkResult()
 			})
@@ -303,7 +303,7 @@ func (g *Game) executeNativeAIActionWithContinuation(plan *battle.AIPlan, after 
 			g.nativeItemEffectRows = rows
 		}
 		started, err := g.startNativeTargetItemPresentation(plan, func() {
-			g.msg = fmt.Sprintf("原始物品 %02Xh：完成完整目標清單效果", plan.NativeItemID)
+			g.publishActionResultMessage(fmt.Sprintf("原始物品 %02Xh：完成完整目標清單效果", plan.NativeItemID))
 			g.finishSuccessfulUnitAction(actor, after)
 			g.checkResult()
 		})
@@ -316,7 +316,7 @@ func (g *Game) executeNativeAIActionWithContinuation(plan *battle.AIPlan, after 
 		if err := g.applyNativeAITargetItem(plan); err != nil {
 			return err
 		}
-		g.msg = fmt.Sprintf("原始物品 %02Xh：完成完整目標清單效果", plan.NativeItemID)
+		g.publishActionResultMessage(fmt.Sprintf("原始物品 %02Xh：完成完整目標清單效果", plan.NativeItemID))
 		g.finishSuccessfulUnitAction(actor, after)
 		g.checkResult()
 		return nil

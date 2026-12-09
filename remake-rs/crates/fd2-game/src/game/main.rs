@@ -6053,7 +6053,7 @@ impl Game {
                     if let (message, true) =
                         self.locale_message("battle.spell.target_prompt", &[name.into(), dist.into()])
                     {
-                        self.msg = message;
+                        self.publish_action_result_message(message);
                     }
                 }
             }
@@ -7511,6 +7511,20 @@ impl Game {
         }
         self.msg = message.to_string();
     }
+
+    /// 指令與道具的成功、演出進行中與選目標訊息（#341）。這些是重製端的診斷字串（帶原始指令或物品編號），
+    /// 原版這時畫面上沒有文字。與 [`Game::publish_physical_attack_message`] 相同，只在 F3 診斷模式顯示；
+    /// 平常清掉戰場短訊，只寫進執行紀錄。失敗訊息不走這裡，照舊顯示。使用者 2026-12-09 決定，Go 與 Rust 一起修。
+    ///
+    /// Go：`main.go`，`func (g *Game) publishActionResultMessage(message string)`
+    pub(crate) fn publish_action_result_message(&mut self, message: String) {
+        if self.debug {
+            self.msg = message;
+            return;
+        }
+        self.msg.clear();
+        self.log_run_note(&message);
+    }
 }
 
 /// Go：`main.go:7367`，`func playerPhysicalAttackMessage(catalog *localization.Catalog, actor, target *battle.Unit, result battle.AttackResult) (string, error)`
@@ -7664,7 +7678,7 @@ impl Game {
                     && let (message, true) =
                         self.locale_message("battle.item.choose_destination", &[localization::FormatArg::Int(item_id)])
                 {
-                    self.msg = message;
+                    self.publish_action_result_message(message);
                 }
                 return;
             }
@@ -7674,7 +7688,7 @@ impl Game {
                 "battle.item.recovery_complete"
             };
             if let (message, true) = self.locale_message(key, &[localization::FormatArg::Int(item_id)]) {
-                self.msg = message;
+                self.publish_action_result_message(message);
             }
             return;
         }
@@ -7683,7 +7697,9 @@ impl Game {
             match self.apply_native_relocation_destination(self.cur_x, self.cur_y) {
                 Err(err) if self.native_command23_relocating => self.msg = format!("傳送術：{}", err.message()),
                 Err(err) => self.msg = format!("物品 {item_id:02X}h：{}", err.message()),
-                Ok(true) if self.native_command23_relocating => self.msg = String::from("傳送術：演出進行中"),
+                Ok(true) if self.native_command23_relocating => {
+                    self.publish_action_result_message(String::from("傳送術：演出進行中"))
+                }
                 Ok(true) => {
                     let key = if self.native_modifier_presentation.is_some()
                         || self.native_unit_present.is_some()
@@ -7694,7 +7710,7 @@ impl Game {
                         "battle.item.relocation_complete"
                     };
                     if let (message, true) = self.locale_message(key, &[localization::FormatArg::Int(item_id)]) {
-                        self.msg = message;
+                        self.publish_action_result_message(message);
                     }
                 }
                 Ok(false) => {}
@@ -7955,7 +7971,7 @@ impl Game {
         if let (message, true) =
             self.localized_spell_result(&actor_name, &sp.name, hit_n, total, sp.target == 1, miss_n)
         {
-            self.msg = message;
+            self.publish_action_result_message(message);
         }
         if sp.target == 0
             && let Some((Some(tgt), amount)) = first

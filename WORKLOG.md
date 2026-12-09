@@ -6677,3 +6677,16 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 
 - 暫存錄影：139 個目錄、933 個檔、6.94 GB，逐檔 SHA-256 與大小記在 `docs/data/fd2-workspace-cleanup-20261209.json`。只刪 `work/promo-rust-v2-20261209` 中被 r11 取代的錄影（r2～r10、天空之鑰 r3～r10 試錄）。剪輯表與收據引用的 r11 錄影、`edit-r11`、天空之鑰來源存檔 r1～r3、`reference-go`、`review`、`smoke-r1`／`smoke-r2` 與各輪記錄檔保留。
 - 錄影工具的 worktree 已併入 main 並移除。
+
+## 2026-12-09 戰場底部的指令與道具結果訊息（#341）
+
+- 錄 v.2.0.0 推廣片時發現：一般遊玩中用特技、魔法、道具後，戰場底部出現「原始指令 28：傷害 680」「原始指令 13：回復 60」「物品 0Ah：原始傷害演出完成」等重製端診斷字串，選目標時也有「原始指令 N：選擇目標」。原版這時畫面上沒有文字。訊息寫進 `msg`，要等下一個玩家動作才清掉。Go 與 Rust 相同。
+- 使用者 2026-12-09 決定兩版一起修（Go 凍結例外，記入 AGENTS.md，未發版）：成功、演出進行中、選目標與選目的地的訊息不畫，失敗訊息照舊顯示。
+- 修正：新增 Go `publishActionResultMessage`、Rust `publish_action_result_message`，行為與物理攻擊結果的 `publishPhysicalAttackMessage` 相同，只在 F3 診斷模式寫進 `msg`；平常清掉 `msg`，以 `note=` 寫進 `fd2-run.log`。Go 63 處、Rust 37 處成功寫入點改走它，涵蓋玩家與敵方原生指令、道具、法術結果與選目標提示。失敗訊息、取得金幣與物品的訊息不動。契約見 [102](docs/knowledge-base/102-battle-result-message-20260909.md#指令與道具的結果訊息3412026-12-09)。
+- 第一次逐行替換漏了 Go 指令 31：它先把訊息存進區域變數 `message`，最後才 `g.msg = message`。Rust 同一路徑是直接寫字面，已改到。之後以「`msg = 變數`」反查兩版所有寫入點，其餘都是語系鍵的失敗或商店、存檔、設定訊息。
+- 字串審查：盤點把指派給 `msg` 的字面判為 `runtime_ui`，改走函式後 49 筆轉成 `go_review` 候選，`tools/rebind_string_review.sh` 停在「同簽名條目由 1 個變成 2 個」。改用一次性遷移：照 `migrate_string_review.py` 搬座標，把同簽名的 `l8169-c26`（指令 31 的 `message = fmt.Sprintf(...)`）釘到同一陳述式的 `l8187-c26`，並從 `unknown` 改歸 `development`；49 筆新候選逐筆確認舊盤點同文字同函式是 `runtime_ui` 後歸入 `development`。處置數 player_visible 125、internal_diagnostic 65、development 61、unknown 3。教訓記為 `string-review-role-change-on-msg-sink`。
+- 測試：Go 指令 0、13 的演出測試與 Rust 指令 0、13、24、31 的演出測試、Rust 法術回復測試改驗結算後 `msg` 為空；兩版各新增一項，驗平常不畫並清掉舊短訊、F3 診斷模式照舊顯示。
+- 驗證：
+  - Rust `tools/rust_game_test.sh`：fmt、clippy（`-D warnings`）乾淨，fd2-game 1222 項通過。
+  - Go 預設全套（`tools/remake_go_test.sh`，原版分離素材加 locales）21 個套件通過，0 項失敗，`cmd/fd2` 909.830s；log 在 `work/go-341-full.log`。
+  - 30 章 Rust 重播 `work/rust-parity-all-341` 全數通過，逐章狀態、檢查點數與存檔 SHA-256 和 `work/rust-parity-all-e9` 相同（檢查點不含 `msg`）。沒有原版畫面對拍。

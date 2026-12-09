@@ -378,7 +378,7 @@ impl Game {
             self.reset_action_overlay_lifecycle();
             let (message, ok) = self.locale_message("battle.attack.choose_target", &[]);
             if ok {
-                self.msg = message;
+                self.publish_action_result_message(message);
             }
             let v = shot_env("FD2_SHOT_CUR2");
             if !v.is_empty() {

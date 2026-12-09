@@ -5874,7 +5874,7 @@ func (g *Game) ringInput() bool {
 					return true
 				} else if applied {
 					if message, ok := g.localeMessage("battle.item.effect_complete", itemID); ok {
-						g.msg = message
+						g.publishActionResultMessage(message)
 					}
 					return true
 				}
@@ -5883,7 +5883,7 @@ func (g *Game) ringInput() bool {
 					return true
 				} else if targeting {
 					if message, ok := g.localeMessage("battle.item.choose_target", itemID); ok {
-						g.msg = message
+						g.publishActionResultMessage(message)
 					}
 					return true
 				}
@@ -5958,7 +5958,7 @@ func (g *Game) ringInput() bool {
 						g.msg = fmt.Sprintf("原始指令 %d：target grid 無法 materialize", id)
 						return true
 					}
-					g.msg = fmt.Sprintf("原始指令 %d：選擇目標", id)
+					g.publishActionResultMessage(fmt.Sprintf("原始指令 %d：選擇目標", id))
 					return true
 				}
 			}
@@ -6001,7 +6001,7 @@ func (g *Game) ringInput() bool {
 					g.castSp = &g.spells[i]
 					g.spellOpen = false
 					if message, ok := g.localeMessage("battle.spell.target_prompt", g.spells[i].Name, g.spells[i].Dist); ok {
-						g.msg = message
+						g.publishActionResultMessage(message)
 					}
 					break
 				}
@@ -6089,7 +6089,7 @@ func (g *Game) ringInput() bool {
 				g.itemAnimStep, g.itemClosing = 0, false
 				g.prepareNativeItemPanel(g.sel)
 				if message, ok := g.localeMessage("battle.item.choose_slot"); ok {
-					g.msg = message
+					g.publishActionResultMessage(message)
 				}
 			})
 		case 3: // 休息回復／格子互動(原版 0x13fd4→0x190ac)
@@ -7373,6 +7373,24 @@ func (g *Game) publishPhysicalAttackMessage(message string) {
 	g.msg = message
 }
 
+// publishActionResultMessage 處理指令與道具的成功、演出進行中與選目標訊息（#341）。
+//
+// 這些是重製端的診斷字串（帶原始指令或物品編號），原版這時畫面上沒有文字。
+// 與 publishPhysicalAttackMessage 相同，只在 F3 診斷模式顯示；平常清掉戰場短訊，
+// 只寫進執行紀錄。失敗訊息（演出不可用、請選擇有效目標等）不走這裡，照舊顯示。
+// 使用者 2026-12-09 決定，Go 與 Rust 一起修。
+func (g *Game) publishActionResultMessage(message string) {
+	if g == nil {
+		return
+	}
+	if g.debug {
+		g.msg = message
+		return
+	}
+	g.msg = ""
+	g.logRunNote(message)
+}
+
 func playerPhysicalAttackMessage(catalog *localization.Catalog, actor, target *battle.Unit, result battle.AttackResult) (string, error) {
 	if catalog == nil || actor == nil || target == nil {
 		return "", errors.New("physical attack message context unavailable")
@@ -7518,7 +7536,7 @@ func (g *Game) confirm() {
 			g.awardDeathReward(results[i].Target, g.sel)
 		}
 		if message, ok := g.localizedSpellResult(g.sel.Name, sp.Name, hitN, total, sp.Target == 1, missN); ok {
-			g.msg = message
+			g.publishActionResultMessage(message)
 		}
 		if sp.Target == 0 && first != nil && first.Amount > 0 { // 攻擊法術演出(首目標)
 			tgt := first.Target
@@ -7552,18 +7570,18 @@ func (g *Game) confirm() {
 		if !applied {
 			if g.nativeItemRelocating {
 				if message, ok := g.localeMessage("battle.item.choose_destination", g.nativeItemTargetID); ok {
-					g.msg = message
+					g.publishActionResultMessage(message)
 				}
 			}
 			return
 		}
 		if g.nativeAIItemPresentation != nil {
 			if message, ok := g.localeMessage("battle.item.damage_presenting", g.nativeItemTargetID); ok {
-				g.msg = message
+				g.publishActionResultMessage(message)
 			}
 		} else {
 			if message, ok := g.localeMessage("battle.item.recovery_complete", g.nativeItemTargetID); ok {
-				g.msg = message
+				g.publishActionResultMessage(message)
 			}
 		}
 		return
@@ -7580,16 +7598,16 @@ func (g *Game) confirm() {
 		}
 		if applied {
 			if g.nativeCommand23Relocating {
-				g.msg = "傳送術：演出進行中"
+				g.publishActionResultMessage("傳送術：演出進行中")
 				return
 			}
 			if g.nativeModifierPresentation != nil || g.nativeUnitPresent != nil {
 				if message, ok := g.localeMessage("battle.item.relocation_presenting", g.nativeItemTargetID); ok {
-					g.msg = message
+					g.publishActionResultMessage(message)
 				}
 			} else {
 				if message, ok := g.localeMessage("battle.item.relocation_complete", g.nativeItemTargetID); ok {
-					g.msg = message
+					g.publishActionResultMessage(message)
 				}
 			}
 		}
@@ -7631,7 +7649,7 @@ func (g *Game) confirm() {
 			if err := g.beginNativeCommand23Destination(tgt); err != nil {
 				g.msg = fmt.Sprintf("傳送術：%v", err)
 			} else {
-				g.msg = "傳送術：選擇目的地"
+				g.publishActionResultMessage("傳送術：選擇目的地")
 			}
 			return
 		}
@@ -7640,7 +7658,7 @@ func (g *Game) confirm() {
 			err := g.startNativeCommand32Presentation(actor, tgt, func(result battle.NativeCompoundCommand32Result) {
 				g.nativeRNGState = result.RNGState
 				actor.SetMapPose(dirToward(actor.X, actor.Y, g.curX, g.curY))
-				g.msg = "原始指令 32：完成 indexed command damage"
+				g.publishActionResultMessage("原始指令 32：完成 indexed command damage")
 				g.awardNativeCompoundCommand32Experience(actor, result)
 				g.finishSuccessfulUnitAction(actor, func() {
 					g.resetNativeTargetField()
@@ -7653,7 +7671,7 @@ func (g *Game) confirm() {
 				g.msg = fmt.Sprintf("原始指令 32：請選擇有效目標 (%v)", err)
 				return
 			}
-			g.msg = "原始指令 32：indexed 演出進行中"
+			g.publishActionResultMessage("原始指令 32：indexed 演出進行中")
 			return
 		}
 		if id == 33 {
@@ -7661,7 +7679,7 @@ func (g *Game) confirm() {
 			err := g.startNativeCommand33Presentation(actor, tgt, func(result battle.NativeCompoundCommand33Result) {
 				g.nativeRNGState = result.Restore.RNGState
 				actor.SetMapPose(dirToward(actor.X, actor.Y, g.curX, g.curY))
-				g.msg = "原始指令 33：完成 indexed 清除與回復"
+				g.publishActionResultMessage("原始指令 33：完成 indexed 清除與回復")
 				g.awardNativeCompoundCommand33Experience(actor, result)
 				g.finishSuccessfulUnitAction(actor, func() {
 					g.resetNativeTargetField()
@@ -7674,7 +7692,7 @@ func (g *Game) confirm() {
 				g.msg = fmt.Sprintf("原始指令 33：請選擇有效目標 (%v)", err)
 				return
 			}
-			g.msg = "原始指令 33：indexed 演出進行中"
+			g.publishActionResultMessage("原始指令 33：indexed 演出進行中")
 			return
 		}
 		if id == 34 {
@@ -7682,7 +7700,7 @@ func (g *Game) confirm() {
 			err := g.startNativeCommand34Presentation(actor, tgt, func(result battle.NativeCompoundCommand34Result) {
 				g.nativeRNGState = result.RNGState
 				actor.SetMapPose(dirToward(actor.X, actor.Y, g.curX, g.curY))
-				g.msg = "原始指令 34：完成三段 indexed modifier"
+				g.publishActionResultMessage("原始指令 34：完成三段 indexed modifier")
 				g.awardNativeCompoundCommand34Experience(actor, result)
 				g.finishSuccessfulUnitAction(actor, func() {
 					g.resetNativeTargetField()
@@ -7695,7 +7713,7 @@ func (g *Game) confirm() {
 				g.msg = fmt.Sprintf("原始指令 34：請選擇有效目標 (%v)", err)
 				return
 			}
-			g.msg = "原始指令 34：indexed 演出進行中"
+			g.publishActionResultMessage("原始指令 34：indexed 演出進行中")
 			return
 		}
 		if id == 35 {
@@ -7703,7 +7721,7 @@ func (g *Game) confirm() {
 			err := g.startNativeCommand35Presentation(actor, tgt, func(result battle.NativeCompoundCommand35Result) {
 				g.nativeRNGState = result.RNGState
 				actor.SetMapPose(dirToward(actor.X, actor.Y, g.curX, g.curY))
-				g.msg = "原始指令 35：完成三段 indexed application"
+				g.publishActionResultMessage("原始指令 35：完成三段 indexed application")
 				g.awardNativeCompoundCommand35Experience(actor, result)
 				g.finishSuccessfulUnitAction(actor, func() {
 					g.resetNativeTargetField()
@@ -7716,7 +7734,7 @@ func (g *Game) confirm() {
 				g.msg = fmt.Sprintf("原始指令 35：請選擇有效目標 (%v)", err)
 				return
 			}
-			g.msg = "原始指令 35：indexed 演出進行中"
+			g.publishActionResultMessage("原始指令 35：indexed 演出進行中")
 			return
 		}
 		if id >= 13 && id <= 16 {
@@ -7739,7 +7757,7 @@ func (g *Game) confirm() {
 					total += result.Restore.Actual
 				}
 				actor.SetMapPose(dirToward(actor.X, actor.Y, g.curX, g.curY))
-				g.msg = fmt.Sprintf("原始指令 %d：回復 %d", id, total)
+				g.publishActionResultMessage(fmt.Sprintf("原始指令 %d：回復 %d", id, total))
 				g.awardNativeCommandHealExperience(actor, results)
 				g.finishSuccessfulUnitAction(actor, func() {
 					g.resetNativeTargetField()
@@ -7776,7 +7794,7 @@ func (g *Game) confirm() {
 					count = len(result.PairSteps)
 				}
 				actor.SetMapPose(dirToward(actor.X, actor.Y, g.curX, g.curY))
-				g.msg = fmt.Sprintf("原始指令 %d：完成 raw modifier (%d targets)", id, count)
+				g.publishActionResultMessage(fmt.Sprintf("原始指令 %d：完成 raw modifier (%d targets)", id, count))
 				g.awardNativeCommandModifierExperience(actor, result, targets)
 				g.finishSuccessfulUnitAction(actor, func() {
 					g.resetNativeTargetField()
@@ -7798,7 +7816,7 @@ func (g *Game) confirm() {
 						g.awardDeathReward(result.Target, actor)
 					}
 				}
-				g.msg = fmt.Sprintf("原始指令 %d：完成palette與indexed尾段 (%d targets)", id, len(plan.Results))
+				g.publishActionResultMessage(fmt.Sprintf("原始指令 %d：完成palette與indexed尾段 (%d targets)", id, len(plan.Results)))
 				actor.SetMapPose(dirToward(actor.X, actor.Y, g.curX, g.curY))
 				g.awardNativeCommand2022Experience(actor, plan)
 				g.finishSuccessfulUnitAction(actor, func() {
@@ -7817,14 +7835,14 @@ func (g *Game) confirm() {
 			actor := g.sel
 			err := g.startNativeCommand2022Presentation(actor, tgt, id, true, func(plan *battle.NativeAICommand2022Plan) {
 				if id == 25 {
-					g.msg = fmt.Sprintf("原始指令 25：完成 palette 與 indexed 尾段 (%d targets)", len(plan.Results))
+					g.publishActionResultMessage(fmt.Sprintf("原始指令 25：完成 palette 與 indexed 尾段 (%d targets)", len(plan.Results)))
 				} else {
 					for _, result := range plan.Results {
 						if result.Apply != nil && result.Apply.Damage.Actual > 0 {
 							g.awardDeathReward(result.Target, actor)
 						}
 					}
-					g.msg = fmt.Sprintf("原始指令 %d：完成 palette 與 indexed 尾段 (%d targets)", id, len(plan.Results))
+					g.publishActionResultMessage(fmt.Sprintf("原始指令 %d：完成 palette 與 indexed 尾段 (%d targets)", id, len(plan.Results)))
 				}
 				actor.SetMapPose(dirToward(actor.X, actor.Y, g.curX, g.curY))
 				g.awardNativeCommand2022Experience(actor, plan)
@@ -7851,7 +7869,7 @@ func (g *Game) confirm() {
 					}
 				}
 				actor.SetMapPose(dirToward(actor.X, actor.Y, g.curX, g.curY))
-				g.msg = fmt.Sprintf("原始指令 24：傷害 %d", total)
+				g.publishActionResultMessage(fmt.Sprintf("原始指令 24：傷害 %d", total))
 				g.awardNativeCommandDerivedStrikeExperience(actor, results)
 				g.finishSuccessfulUnitAction(actor, func() {
 					g.resetNativeTargetField()
@@ -7882,7 +7900,7 @@ func (g *Game) confirm() {
 					}
 				}
 				actor.SetMapPose(dirToward(actor.X, actor.Y, g.curX, g.curY))
-				g.msg = fmt.Sprintf("原始指令 0：命中 %d，傷害 %d", hit, total)
+				g.publishActionResultMessage(fmt.Sprintf("原始指令 0：命中 %d，傷害 %d", hit, total))
 				g.awardNativeCommandDamageExperience(actor, results)
 				g.finishSuccessfulUnitAction(actor, func() {
 					g.resetNativeTargetField()
@@ -7907,7 +7925,7 @@ func (g *Game) confirm() {
 					}
 				}
 				actor.SetMapPose(dirToward(actor.X, actor.Y, g.curX, g.curY))
-				g.msg = fmt.Sprintf("原始指令 1：命中 %d，傷害 %d", hit, total)
+				g.publishActionResultMessage(fmt.Sprintf("原始指令 1：命中 %d，傷害 %d", hit, total))
 				g.awardNativeCommandDamageExperience(actor, results)
 				g.finishSuccessfulUnitAction(actor, func() {
 					g.resetNativeTargetField()
@@ -7932,7 +7950,7 @@ func (g *Game) confirm() {
 					}
 				}
 				actor.SetMapPose(dirToward(actor.X, actor.Y, g.curX, g.curY))
-				g.msg = fmt.Sprintf("原始指令 2：命中 %d，傷害 %d", hit, total)
+				g.publishActionResultMessage(fmt.Sprintf("原始指令 2：命中 %d，傷害 %d", hit, total))
 				g.awardNativeCommandDamageExperience(actor, results)
 				g.finishSuccessfulUnitAction(actor, func() {
 					g.resetNativeTargetField()
@@ -7957,7 +7975,7 @@ func (g *Game) confirm() {
 					}
 				}
 				actor.SetMapPose(dirToward(actor.X, actor.Y, g.curX, g.curY))
-				g.msg = fmt.Sprintf("原始指令 3：命中 %d，傷害 %d", hit, total)
+				g.publishActionResultMessage(fmt.Sprintf("原始指令 3：命中 %d，傷害 %d", hit, total))
 				g.awardNativeCommandDamageExperience(actor, results)
 				g.finishSuccessfulUnitAction(actor, func() {
 					g.resetNativeTargetField()
@@ -7982,7 +8000,7 @@ func (g *Game) confirm() {
 					}
 				}
 				actor.SetMapPose(dirToward(actor.X, actor.Y, g.curX, g.curY))
-				g.msg = fmt.Sprintf("原始指令 %d：命中 %d，傷害 %d", id, hit, total)
+				g.publishActionResultMessage(fmt.Sprintf("原始指令 %d：命中 %d，傷害 %d", id, hit, total))
 				g.awardNativeCommandDamageExperience(actor, results)
 				g.finishSuccessfulUnitAction(actor, func() {
 					g.resetNativeTargetField()
@@ -8007,7 +8025,7 @@ func (g *Game) confirm() {
 					}
 				}
 				actor.SetMapPose(dirToward(actor.X, actor.Y, g.curX, g.curY))
-				g.msg = fmt.Sprintf("原始指令 7：命中 %d，傷害 %d", hit, total)
+				g.publishActionResultMessage(fmt.Sprintf("原始指令 7：命中 %d，傷害 %d", hit, total))
 				g.awardNativeCommandDamageExperience(actor, results)
 				g.finishSuccessfulUnitAction(actor, func() {
 					g.resetNativeTargetField()
@@ -8032,7 +8050,7 @@ func (g *Game) confirm() {
 					}
 				}
 				actor.SetMapPose(dirToward(actor.X, actor.Y, g.curX, g.curY))
-				g.msg = fmt.Sprintf("原始指令 8：命中 %d，傷害 %d", hit, total)
+				g.publishActionResultMessage(fmt.Sprintf("原始指令 8：命中 %d，傷害 %d", hit, total))
 				g.awardNativeCommandDamageExperience(actor, results)
 				g.finishSuccessfulUnitAction(actor, func() {
 					g.resetNativeTargetField()
@@ -8057,7 +8075,7 @@ func (g *Game) confirm() {
 					}
 				}
 				actor.SetMapPose(dirToward(actor.X, actor.Y, g.curX, g.curY))
-				g.msg = fmt.Sprintf("原始指令 9：命中 %d，傷害 %d", hit, total)
+				g.publishActionResultMessage(fmt.Sprintf("原始指令 9：命中 %d，傷害 %d", hit, total))
 				g.awardNativeCommandDamageExperience(actor, results)
 				g.finishSuccessfulUnitAction(actor, func() {
 					g.resetNativeTargetField()
@@ -8082,7 +8100,7 @@ func (g *Game) confirm() {
 					}
 				}
 				actor.SetMapPose(dirToward(actor.X, actor.Y, g.curX, g.curY))
-				g.msg = fmt.Sprintf("原始指令 %d：命中 %d，傷害 %d", id, hit, total)
+				g.publishActionResultMessage(fmt.Sprintf("原始指令 %d：命中 %d，傷害 %d", id, hit, total))
 				g.awardNativeCommandDamageExperience(actor, results)
 				g.finishSuccessfulUnitAction(actor, func() {
 					g.resetNativeTargetField()
@@ -8107,7 +8125,7 @@ func (g *Game) confirm() {
 					}
 				}
 				actor.SetMapPose(dirToward(actor.X, actor.Y, g.curX, g.curY))
-				g.msg = fmt.Sprintf("原始指令 6：命中 %d，傷害 %d", hit, total)
+				g.publishActionResultMessage(fmt.Sprintf("原始指令 6：命中 %d，傷害 %d", hit, total))
 				g.awardNativeCommandDamageExperience(actor, results)
 				g.finishSuccessfulUnitAction(actor, func() {
 					g.resetNativeTargetField()
@@ -8131,7 +8149,7 @@ func (g *Game) confirm() {
 					}
 				}
 				actor.SetMapPose(dirToward(actor.X, actor.Y, g.curX, g.curY))
-				g.msg = fmt.Sprintf("原始指令 %d：傷害 %d", id, total)
+				g.publishActionResultMessage(fmt.Sprintf("原始指令 %d：傷害 %d", id, total))
 				g.awardNativeCommandDerivedStrikeExperience(actor, results)
 				g.finishSuccessfulUnitAction(actor, func() {
 					g.resetNativeTargetField()
@@ -8179,7 +8197,7 @@ func (g *Game) confirm() {
 		}
 		actor := g.sel
 		actor.SetMapPose(dirToward(actor.X, actor.Y, g.curX, g.curY))
-		g.msg = message
+		g.publishActionResultMessage(message)
 		if derivedStrikeResults != nil {
 			g.awardNativeCommandDerivedStrikeExperience(actor, derivedStrikeResults)
 		}
@@ -8908,7 +8926,7 @@ func (g *Game) Update() error {
 				g.confirm() // 原地(游標未動)→ 開指令環(moved=true, ring=true, ringSel=1)
 				g.resetActionOverlayLifecycle()
 				if message, ok := g.localeMessage("battle.attack.choose_target"); ok {
-					g.msg = message
+					g.publishActionResultMessage(message)
 				}
 				if v := os.Getenv("FD2_SHOT_CUR2"); v != "" { // 進攻擊階段後把游標挪開(驗證高亮不被HUD面板擋住)
 					fmt.Sscanf(v, "%d,%d", &g.curX, &g.curY)

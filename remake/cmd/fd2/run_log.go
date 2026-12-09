@@ -66,6 +66,14 @@ func (g *Game) traceRunLog() {
 	}
 }
 
+// logRunNote 把不顯示在畫面上的行動結果寫進執行紀錄（#341）；每次都寫，不去重。
+func (g *Game) logRunNote(message string) {
+	if runLogFile == nil || g == nil || message == "" {
+		return
+	}
+	log.Printf("frame=%d node=%s note=%q", g.frame, g.runLogNode(), message)
+}
+
 func (g *Game) runLogNode() string {
 	if g.camp == nil {
 		return "-"

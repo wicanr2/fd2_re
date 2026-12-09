@@ -6514,6 +6514,14 @@
       "rule": "推廣片驗證的凍結偵測（`freezedetect=n=-50dB:d=3`）會把小精靈移動、游標閃爍判成靜止。非刻意靜止的幕先把來源錄影照成片排版處理（放大成 1536×960、置於 (192,20)、30 格每秒、yuv420p）再跑同樣的凍結偵測，依實測靜止區間選窗口；在錄影原始解析度量到的靜止會偏短，讓窗口內每段都短於 3 秒，並留意跨幕接縫也會串成一段。",
       "why": "天空之鑰序列的寶石繞圈與鑰匙落下在偵測下多半判成靜止；第一關站位幕的地圖待機整段靜止。",
       "evidence": "tools/validate_fd2_hd1_promo.py 的 freezedetect；tools/plan_fd2_rust_promo.py 的 sky-key 註解"
+    },
+    {
+      "id": "string-review-role-change-on-msg-sink",
+      "area": "回歸",
+      "date": "2026-12-09",
+      "rule": "字串盤點以「指派給 `msg`／`banner`／`endingNotice`」判定 `runtime_ui`。把 `g.msg = 字面` 改成經函式呼叫輸出時，那些字面會轉成 `go_review` 候選，`tools/rebind_string_review.sh` 會報「同簽名條目由 N 個變成 M 個」或候選不符而停下。先比對新舊盤點中角色變動的條目，逐筆確認來源，再把新候選歸入適當處置；同簽名的舊條目以原始碼的同一個陳述式釘住配對，不用順序配對。",
+      "why": "#341 把成功訊息改走 publishActionResultMessage，49 筆由 runtime_ui 轉成 go_review；其中一筆與既有 unknown 條目同簽名，順序配對會配錯。",
+      "evidence": "remake/cmd/fd2-string-inventory/main.go 的 goRole；tools/migrate_string_review.py"
     }
   ]
 }

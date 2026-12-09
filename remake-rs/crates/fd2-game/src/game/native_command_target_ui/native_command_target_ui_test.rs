@@ -348,7 +348,7 @@ fn test_player_native_command13_runs_cursor_transaction_through_confirm() {
     assert_eq!(actor(&g), (2, 100, true), "player command13 transaction");
     let st = g.st.as_ref().unwrap();
     assert!(!g.native_command0_targeting && g.sel.is_none() && st.native_map_range_mode == 1, "cleanup");
-    assert_eq!(g.msg, "原始指令 13：回復 60");
+    assert!(g.msg.is_empty(), "command13 結果訊息不應畫在戰場上（#341）：{:?}", g.msg);
 }
 
 /// #41：`0x1CFF0` 確認通過後先 `0x1D3F3 [0x51A83]=0`、`0x1D3FF 0x11CAC(0)`，這次重繪經 `0x1ACF3` 依當下可見游標
@@ -711,7 +711,7 @@ fn test_player_native_command31_settles_on_cursor_confirm() {
     let units = &g.st.as_ref().unwrap().units;
     let damage = 300 - units[1].hp;
     assert!(units[0].mp == 14 && units[0].acted && damage > 0, "command31 settle mp={} msg={}", units[0].mp, g.msg);
-    assert_eq!(g.msg, format!("原始指令 31：傷害 {damage}"));
+    assert!(g.msg.is_empty(), "command31 結果訊息不應畫在戰場上（#341）：{:?}", g.msg);
     let st = g.st.as_ref().unwrap();
     assert!(!g.native_command0_targeting && g.sel.is_none() && st.native_map_range_mode == 1, "command31 cleanup");
     assert_eq!(st.native_tile_blit_modes, vec![0xff, 0xff]);

@@ -80,7 +80,7 @@ func (g *Game) executeAISpell(plan *battle.AIPlan) error {
 		name = fmt.Sprintf("法術 %d", spell.ID)
 	}
 	if message, ok := g.localizedSpellResult(actorDisplayName(actor), name, hitN, total, spell.Target == 1, missN); ok {
-		g.msg = message
+		g.publishActionResultMessage(message)
 	}
 	actor.SetMapPose(dirToward(actor.X, actor.Y, target.X, target.Y))
 

@@ -35,6 +35,29 @@
 
 回歸 `TestPhysicalAttackMessageStaysOutOfThePlayerPath`。
 
+## 指令與道具的結果訊息（#341，2026-12-09）
+
+物理攻擊之外，特技、魔法與道具也有同類的重製端字串，例如「原始指令 28：傷害 680」
+「原始指令 0：命中 1，傷害 46」「原始指令 13：回復 60」「物品 0Ah：原始傷害演出完成」
+「原始指令 N：選擇目標」「傳送術：選擇目的地」。它們帶原始指令或物品編號，是接線時的
+診斷字串；原版這時畫面上沒有文字。錄 v.2.0.0 推廣片時在 Rust 版看到，Go 版相同。
+
+使用者 2026-12-09 決定兩版一起修（Go 凍結例外，不發版）：
+
+- 成功、演出進行中與選目標、選目的地的訊息改走 Go `publishActionResultMessage`、
+  Rust `publish_action_result_message`。平常清掉戰場短訊 `msg`，以
+  `frame=… node=… note="…"` 寫進執行紀錄 `fd2-run.log`；F3 診斷模式照舊顯示，
+  與 `publishPhysicalAttackMessage` 相同。
+- 涵蓋玩家與敵方的原生指令結果（傷害、命中、回復、修飾、傳送、indexed 演出完成與
+  進行中）、敵方道具、玩家道具欄與道具子環、法術結果與法術選目標、物理攻擊選目標。
+- 失敗訊息不改，照舊顯示，例如「indexed 演出不可用」「請選擇有效目標」
+  「目標／效果尚未驗證」「傳送術：」加錯誤原因，讓玩家知道流程停住。
+- 取得金幣與物品的訊息不在這次範圍。
+
+回歸：Go `TestActionResultMessageOnlyShownInDiagnosticMode`、Rust
+`test_action_result_message_only_shown_in_diagnostic_mode`；指令 0、13、24、31
+的演出測試與 Rust 的法術回復測試改驗結算後 `msg` 為空。
+
 ## 前半的「戰鬥動畫退化」
 
 具體症狀是**我方被攻擊時腳步被台座遮住**，成因與修正見
