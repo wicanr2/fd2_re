@@ -16,7 +16,11 @@
 #   FD2_PARITY_TRACE_KEYS  非空時重播端把每個游標鍵之後的游標／鏡頭寫進 replay.log（找鏡頭分歧用）
 #   FD2_PARITY_CPUS        重播與判定容器的 --cpus（預設 4；原版側 oracle 同時在跑時調小）
 #   FD2_PARITY_FRAME_POLICY strict（預設）或 advisory（2026-10-15流程驗收）
-#   FD2_PARITY_CAPTURE_FRAMES 0可省略測試圖片輸出；正常Game.Draw完成閘門仍執行
+#   FD2_PARITY_CAPTURE_FRAMES 0可省略測試圖片輸出；正常Game.Draw完成閘門仍執行。2026-12-10 實測：
+#                          設 0 時第一次 END 回復就以 source frame/assets unavailable 失敗，章重播保留預設 1
+#   FD2_PARITY_THEME_PACK  HD 素材包目錄；設定時唯讀掛進容器，以 HD 美術（modern-handpainted-a）重播，
+#                          驗證 HD 下的演出不報錯（#342）。行為、節點與交易 gate 照原版判定；畫面 gate
+#                          比的是原版像素，HD 下必然不過，不列入判斷。
 set -euo pipefail
 
 repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
@@ -51,6 +55,15 @@ for e in "$repo_root"/remake/generated-assets/fd2-original-b97caf22/*; do
 done
 ln -s /src/remake/assets/locales "$pack/locales"
 
+theme_args=()
+if [ -n "${FD2_PARITY_THEME_PACK:-}" ]; then
+  theme=$(cd -- "$FD2_PARITY_THEME_PACK" && pwd -P)
+  test -f "$theme/$(python3 -c 'import json,sys; print(next(a["master_file"] for a in json.load(open(sys.argv[1]))["assets"] if a.get("role") == "story_portrait_hd_frame"))' "$repo_root/remake/assets/themes/modern/catalog.json")" \
+    || { echo "HD 素材包缺少頭像母稿：$theme" >&2; exit 2; }
+  theme_args=(-e FD2_THEME=modern-handpainted-a -e FD2_MODERN_THEME_PACK=/theme -v "$theme:/theme:ro")
+  echo "HD 美術重播：$theme"
+fi
+
 echo "== 重製側重播（第 $chapter 章）"
 docker run --rm --network none --memory 8g --cpus "$cpus" --pids-limit 512 \
   --log-opt max-size=10m --log-opt max-file=3 -u "$(id -u):$(id -g)" \
@@ -59,6 +72,7 @@ docker run --rm --network none --memory 8g --cpus "$cpus" --pids-limit 512 \
   -e FD2_PARITY_ORACLE_RUN=/oracle -e FD2_PARITY_OUT=/parity-out \
   -e FD2_PARITY_CAPTURE_FRAMES="$capture_frames" \
   -e FD2_PARITY_TRACE_KEYS="${FD2_PARITY_TRACE_KEYS:-}" -e FD2_FOCUS_TRACE_OUT="${FD2_FOCUS_TRACE_OUT:-}" \
+  "${theme_args[@]}" \
   -v "$repo_root:/src" -v "$pack:/pack:ro" -v "$cache:/gocache" \
   -v "$slot_dir:/slot:ro" -v "$oracle_run:/oracle:ro" -v "$out_dir:/parity-out" \
   -w /src/remake "$go_image" \

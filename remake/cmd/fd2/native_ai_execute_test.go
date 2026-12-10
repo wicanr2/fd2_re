@@ -3,7 +3,6 @@ package main
 import (
 	"math/rand"
 	"testing"
-	"time"
 
 	"github.com/wicanr2/fd2_re/remake/internal/battle"
 )
@@ -108,15 +107,8 @@ func TestExecuteNativeAICommand13WaitsForIndexedPresentation(t *testing.T) {
 		U: actor, Target: actor, NativeActionKind: battle.NativeAIActionCommand,
 		NativeCommandID: 13,
 	}
-	if err := g.executeNativeAIAction(plan); err == nil {
-		t.Fatal("AI command13 accepted a missing indexed baseline")
-	}
-	if actor.MP != 5 || actor.HP != 40 || actor.Acted {
-		t.Fatalf("failed AI presentation mutated actor=%#v", actor)
-	}
-	if err := g.composeNativeMapFrameAt(time.Unix(0, 0)); err != nil {
-		t.Fatal(err)
-	}
+	// 基準畫格不必事先合成：0x12CEA 開頭的 0x11CAC(0) 讓敵方聚焦自己畫好（#342），地圖素材齊全時
+	// 不會再有「沒有基準畫格」的狀態。下面成功的那次呼叫依賴這個重繪。
 	effect := assets.FDOTHER6
 	assets.FDOTHER6 = nil
 	if err := g.executeNativeAIAction(plan); err == nil {

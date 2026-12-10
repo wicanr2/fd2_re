@@ -9283,6 +9283,11 @@ func (g *Game) focusNativeMapCursorOnUnit(u *battle.Unit) {
 // 攻擊前 0x1548E 再聚焦自己（0x154AD）與目標（0x154DE）；指令／物品路徑聚焦自己後
 // 把游標移到目標格（0x153C2／0x1515B）。原版每一步有沒有等 tick 只影響時間，
 // 不影響最後的視圖狀態。
+//
+// 0x11CAC 是一般地圖重繪（docs/knowledge-base/104、105）：原版聚焦結束時離屏地圖緩衝已是
+// 最後鏡頭的畫面。重製端平常把像素合成延到 Draw，但敵方指令、道具與攻擊演出在同一次 Update
+// 裡、聚焦之後立刻拿 nativeMapWork／nativeMapVGA 當底圖，所以聚焦結束補一次同一合成器的合成
+// （#342）。不補時底圖停在聚焦前的鏡頭，HD 複合演出以凍結輸入重建也對不上。
 func (g *Game) aiFocusCursor(x, y int) {
 	if g == nil || g.st == nil || !g.st.HasNativeMapViewState {
 		return
@@ -9295,6 +9300,11 @@ func (g *Game) aiFocusCursor(x, y int) {
 		return
 	}
 	g.syncNativeMapView()
+	if !g.hasStoryNativeMapView && g.m != nil && nativeMapAssetsAvailable(g.nativeMapAssets) {
+		if err := g.composeNativeMapFrame(); err != nil {
+			g.loadErr = "敵方聚焦重繪：" + err.Error()
+		}
+	}
 }
 
 // followNativeMapCursorStep 讓視圖跟著走行的單位走一格。判準是單位自己的

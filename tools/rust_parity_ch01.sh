@@ -14,6 +14,8 @@
 #   FD2_WORK        work/ 目錄（預設本工作區的 work；在工作樹副本中執行時指向主工作區的）
 #   FD2_ASSET_PACK／FD2_REMAKE_ASSETS／FD2_RUST_BUILD／FD2_RUST_TARGET 同 tools/rust_game_test.sh
 #   FD2_PYTHON_IMAGE 判定與比對用的映像檔（預設 python:3.13-slim；verify_chapter_parity.py 的 PIL 是選用）
+#   FD2_PARITY_THEME_PACK=<HD 素材包目錄> 時唯讀掛進容器，以 HD 美術（modern-handpainted-a）重播（同
+#   tools/rust_parity_chapter.sh；#342）。HD 只換畫面，檢查點與 Go 黃金照樣逐位元組比對。
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd -P)"
 # R5 r5f：Go 黃金用的 TTF 字型（缺檔或雜湊不符即失敗），見 tools/rust_ttf_font.sh。
@@ -51,6 +53,16 @@ for e in "$packsrc"/*; do
 done
 ln -s /assets/locales "$pack/locales"
 
+theme_env=()
+if [ -n "${FD2_PARITY_THEME_PACK:-}" ]; then
+  theme="$(cd "$FD2_PARITY_THEME_PACK" && pwd -P)"
+  test -f "$theme/$(python3 -c 'import json,sys; print(next(a["master_file"] for a in json.load(open(sys.argv[1]))["assets"] if a.get("role") == "story_portrait_hd_frame"))' "$assets/themes/modern/catalog.json")" \
+    || { echo "HD 素材包缺少頭像母稿：$theme" >&2; exit 2; }
+  theme_env=(-e FD2_THEME=modern-handpainted-a -e FD2_MODERN_THEME_PACK=/theme
+    --mount "type=bind,source=$theme,target=/theme,readonly")
+  echo "HD 美術重播：$theme"
+fi
+
 echo "== Rust 章重播（第一章 START）"
 status=0
 timeout 3000s docker run --rm --network none --memory 6g --cpus 4 --pids-limit 1024 \
@@ -58,7 +70,7 @@ timeout 3000s docker run --rm --network none --memory 6g --cpus 4 --pids-limit 1
   -e CARGO_HOME=/build/cargo -e CARGO_TARGET_DIR=/build/target-x \
   -e FD2_ASSET_PACK=/pack -e FD2_REMAKE_ASSETS=/assets \
   -e FD2_PARITY_CHAPTER=1 -e FD2_PARITY_SLOT=/slot/FD2.SAV -e FD2_PARITY_ORACLE_RUN=/oracle \
-  -e FD2_PARITY_OUT=/parity-out -e FD2_PARITY_ENTRY=start -e FD2_PARITY_CAPTURE_FRAMES=0 \
+  -e FD2_PARITY_OUT=/parity-out -e FD2_PARITY_ENTRY=start -e FD2_PARITY_CAPTURE_FRAMES=0 "${theme_env[@]}" \
   --mount "type=bind,source=$slot,target=/slot,readonly" \
   --mount "type=bind,source=$oracle,target=/oracle,readonly" \
   --mount "type=bind,source=$out/rust,target=/parity-out" \

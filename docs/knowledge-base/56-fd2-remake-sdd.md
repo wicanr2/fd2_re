@@ -8116,7 +8116,8 @@ phase、目前 segment、來源交易總數與 ready；另輸出是否正在呈�
   （`0x154DE`）→ 演出；指令路徑 `0x15311` 聚焦自己（`0x15360`）後在 range mode 下把游標
   移到選中的目標格（`0x153C2`）；有說話者的對話（`0x165AC`）聚焦說話者；敵方回合結束
   `0x1A7AB` 聚焦記錄 0。重製端 `aiFocusCursor`、`walkAnim.followView`；r52 起 seq 720 之後
-  每個檢查點的 camera 逐點相同。
+  每個檢查點的 camera 逐點相同。`0x12CEA` 開頭的 `0x11CAC(0)` 讓聚焦結束時離屏地圖已是
+  新鏡頭的畫面，重製端聚焦後補一次合成，見「2026-12-10 #342 敵方聚焦後的地圖重繪」。
 - **END 回復標記與清除（`0x1A477`→`0x13512`、`0x13536`，已證實）。** 回復過的記錄 `+5`
   bit7 設起來（橫幅下畫成灰色，r10 seq 934），橫幅播完、敵方 AI 之前 `0x13536` 把全部
   記錄的 bit7 清掉；重製端 `ApplyNativeEndTurnRecovery`／`aiPhaseClearBit7Pending`。
@@ -10999,3 +11000,29 @@ HD 事件幀沿用穩定世界的幾何：
 - fd2-rules `chapter3_turn_event9_follows_native_handler` 核對動作序列，以及記錄 6 +5 bit0 設與不設時的條件結果。資產根換回舊劇本時，這項測試失敗。
 - 鐵諾增援的舊測試（Rust 與 Go 各一項）照遊戲端逐個動作判斷 `native_when`，以扣血路徑讓鐵諾死亡：死亡時不增援、不播對白；在場時增援 12 名並播七句，說話者 77、2、77、8、2、8、77。`fire()` 是同步相容路徑，不看 `native_when`，不能用來驗這類事件。
 - 30 章重播結果與前一輪相同，第 3 章在第 3 回合由 12 名變 24 名並有 `mark:reinforcements_arrived`。
+
+## 2026-12-10 #342 敵方聚焦後的地圖重繪
+
+原版（指令 `RE-CLOSED`；[`fd2_redraw_callers_hud_gates_ida.txt`](../data/ida/fd2_redraw_callers_hud_gates_ida.txt) 第 36 行、[`fd2_hud_redraw_owners_20261208.json`](../data/ida/fd2_hud_redraw_owners_20261208.json)）：
+
+- 敵方回合的聚焦 `0x12CEA` 在 `0x12D01` 無條件 `push 0; call 0x11CAC`，之後逐格移動游標，鏡頭捲動或 `[0x51A83]!=0` 時再重繪。`0x11CAC` 是一般地圖重繪（[104](104-regression-baseline-review-20260909.md)、[105](105-phase-banner-timing-20260910.md)）。
+- 所以聚焦結束時，離屏地圖緩衝已是最後鏡頭的畫面。之後的指令、道具與攻擊演出都以這份緩衝當底圖。
+
+重製端（Rust 與 Go）：
+
+- 原本：`ai_focus_cursor`／`aiFocusCursor` 評估 HUD anchor、逐格移游標並更新視圖狀態，像素合成延到 Draw。敵方的指令、道具與攻擊演出在同一次 update 裡、聚焦之後立刻建立，拿到的 `native_map_work`／`native_map_vga` 與穩定快照（Rust `native_map_hd_steady`、Go `nativeMapFrameSource`）還是聚焦前鏡頭的合成。
+  - HD 下，複合演出以凍結輸入（舊鏡頭）重建原生畫格，和以新鏡頭換算的演出比對不符，失敗即關閉。三種錯誤都出自這裡：`native map-mask reconstruction differs`、`typed input differs from frozen VGA snapshot`、`native command tail origin before work buffer`（目標依舊鏡頭換算，落在工作緩衝之前）。
+  - 原版美術下，修正前後的重播檢查點與逐幀畫面相同（見驗收），舊底圖沒有反映在檢查點上。
+- 現在：聚焦結束時（`sync_native_map_view` 之後），只要戰場地圖素材齊全且不是劇情地圖視圖，就以 `compose_native_map_frame`／`composeNativeMapFrame` 補一次合成，對應 `0x11CAC(0)`。合成失敗寫進 `load_err`／`loadErr`，前綴「敵方聚焦重繪：」。Rust 的玩家聚焦 `focus_native_player_actor` 也走 `ai_focus_cursor`，同樣補合成；`0x12CEA` 不分呼叫者，開頭都會重繪。
+
+驗收（`RUNTIME-E1`）：
+
+- 單元測試：Rust `test_ai_focus_recomposes_native_map_at_new_camera`、Go `TestAIFocusRecomposesNativeMapAtNewCamera`（[`native_ai_focus_redraw_test.go`](../../remake/cmd/fd2/native_ai_focus_redraw_test.go)）以第一章 map0 的真實素材把聚焦移到地圖右下角，驗穩定快照的鏡頭等於聚焦後的鏡頭，原生畫格等於以該快照重新合成的結果。拿掉修正時兩版都失敗：快照停在 (0,0)。
+- Go `TestExecuteNativeAICommand13WaitsForIndexedPresentation` 原本先驗「沒有基準畫格時指令 13 拒絕」。地圖素材齊全時這個狀態已不會出現，拿掉該斷言與其後手動補的合成；之後成功的那次呼叫依賴聚焦重繪，拿掉修正時以 `native command heal presentation raw view/frame unavailable` 失敗。
+- Rust 30 章重播（原版美術）逐章狀態、檢查點數與存檔 SHA-256 和修正前（`work/rust-parity-all-341`）相同。
+- Rust 30 章以真實 HD 包重播：第 2～30 章中 28 章通過，檢查點數與存檔 SHA-256 和原版美術的重播相同；第 21 章停在中毒扣血對白缺說話者 92 的 HD 頭像，另開 #343。第 1 章另以 `rust_parity_ch01.sh` 的 `FD2_PARITY_THEME_PACK` 重播，40 筆檢查點、FD2.SAV 與酒店存檔和 Go 黃金逐位元組相同。三種 #342 錯誤都不再出現。
+- Go 12 章（4、6、8、10、13、14、15、16、18、19、21、30）以 `tools/chapter_parity.sh` 重播：
+  - 原版美術：修正前後逐章 gate、逐幀重製端 SHA、節點與交易相同。
+  - HD（`FD2_PARITY_THEME_PACK`）：不再出現三種 #342 錯誤；行為、節點、交易三個 gate 和原版美術相同，只有畫面 gate 因比原版像素而不過。例外是第 8、10、16 章在既有失敗處（#344）改報死亡獎勵訊息的 HD 錯誤，第 21 章停在說話者 92（#343）。
+- 全套：Rust `tools/rust_game_test.sh` fmt、clippy 乾淨，fd2-game 1224 項通過；Go `tools/remake_go_test.sh` 除上述指令 13 測試與字串盤點（新字串「敵方聚焦重繪：」歸 `internal_diagnostic`）外沒有失敗，兩項改完後單獨重跑通過。
+- 這是重製端重播，不是一般玩家路徑，也沒有原版畫面對拍。

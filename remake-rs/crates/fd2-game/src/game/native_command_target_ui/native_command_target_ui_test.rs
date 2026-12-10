@@ -716,3 +716,32 @@ fn test_player_native_command31_settles_on_cursor_confirm() {
     assert!(!g.native_command0_targeting && g.sel.is_none() && st.native_map_range_mode == 1, "command31 cleanup");
     assert_eq!(st.native_tile_blit_modes, vec![0xff, 0xff]);
 }
+
+/// #342：0x12CEA 開頭的 0x11CAC(0) 是一般地圖重繪，敵方聚焦把鏡頭移走後，原生地圖緩衝與穩定快照都是新鏡頭的合成。
+/// 敵方指令、道具與攻擊演出在同一次 update 裡就拿這份緩衝當底圖；聚焦不補合成時快照停在聚焦前的鏡頭。
+#[test]
+fn test_ai_focus_recomposes_native_map_at_new_camera() {
+    if test_support::input("FD2_ASSET_PACK", "surfaces/BG_000/resource.json").is_none() {
+        return;
+    }
+    let Some(_dir) = f_child_env(module_path!(), "test_ai_focus_recomposes_native_map_at_new_camera", |_| {
+        vec![("FD2_MUTE", "1".into())]
+    }) else {
+        return;
+    };
+    let Some((mut g, ..)) = ordinary_command_test_game() else { return };
+    let before = g.st.as_ref().unwrap().native_map_view_state;
+    let (w, h) = (g.st.as_ref().unwrap().w, g.st.as_ref().unwrap().h);
+    g.ai_focus_cursor(w - 1, h - 1);
+    let after = g.st.as_ref().unwrap().native_map_view_state;
+    assert_ne!((before.camera_x, before.camera_y), (after.camera_x, after.camera_y), "鏡頭要移動");
+    assert!(g.load_err.is_empty(), "{}", g.load_err);
+    let steady = g.native_map_hd_steady.as_ref().expect("穩定快照");
+    let input = steady.input.as_ref().expect("凍結的輸入");
+    assert_eq!(
+        (input.camera_x(), input.camera_y()),
+        (after.camera_x, after.camera_y),
+        "穩定快照停在聚焦前的鏡頭 {before:?}"
+    );
+    assert_eq!(steady.vga, g.native_map_vga, "原生畫格不是聚焦後的合成");
+}

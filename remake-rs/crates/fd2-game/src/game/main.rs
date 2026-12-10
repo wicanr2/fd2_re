@@ -8803,6 +8803,10 @@ impl Game {
     /// 把游標移到目標格（0x153C2／0x1515B）。原版每一步有沒有等 tick 只影響時間，
     /// 不影響最後的視圖狀態。
     ///
+    /// 0x11CAC 是一般地圖重繪（docs/knowledge-base/104、105）：原版聚焦結束時離屏地圖緩衝已是最後鏡頭的畫面。重製端平常把
+    /// 像素合成延到 Draw，但敵方指令、道具與攻擊演出在同一次 update 裡、聚焦之後立刻拿 `native_map_work`／`native_map_vga`
+    /// 當底圖，所以聚焦結束補一次同一合成器的合成（#342）。不補時底圖停在聚焦前的鏡頭，HD 複合演出以凍結輸入重建也對不上。
+    ///
     /// Go：`main.go:9253`，`func (g *Game) aiFocusCursor(x, y int)`
     /// Go 檢查接收者是否為 nil；Rust 的 `self` 不會是 null，該分支不移植。
     pub(crate) fn ai_focus_cursor(&mut self, x: i64, y: i64) {
@@ -8818,6 +8822,13 @@ impl Game {
             return;
         }
         self.sync_native_map_view();
+        if !self.has_story_native_map_view
+            && self.m.is_some()
+            && native_map_assets_available(self.native_map_assets.as_ref())
+            && let Err(err) = self.compose_native_map_frame()
+        {
+            self.load_err = format!("敵方聚焦重繪：{err}");
+        }
     }
 
     /// followNativeMapCursorStep 讓視圖跟著走行的單位走一格。判準是單位自己的

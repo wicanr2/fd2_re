@@ -6717,3 +6717,19 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
   - 真實 HD 包重播 `work/rust-parity-hd-320-after`：第 3 章 31 筆、第 17 章 111 筆檢查點通過，存檔 SHA-256 與 `work/rust-parity-all-341` 相同，記錄裡沒有缺頭像錯誤。Rust 重播，不是一般玩家路徑，沒有原版對拍。
   - Rust `tools/rust_game_test.sh`：fmt、clippy（`-D warnings`）乾淨，fd2-game 1223 項通過（新增的覆蓋測試沒有真實 HD 包時直接返回）。
   - Go 預設全套（`tools/remake_go_test.sh`，原版分離素材加 locales）21 個套件通過，0 項失敗，`cmd/fd2` 973.6 秒；log 在 `work/go-320/full.log`。
+
+## 2026-12-10 敵方聚焦後的地圖重繪（#342）
+
+- 起因：#320 補圖後以真實 HD 包重播 Rust 30 章，頭像錯誤為 0，但有 12 章在敵方指令演出的 HD 合成時失敗即關閉，錯誤分三種（`native map-mask reconstruction differs`、`typed input differs from frozen VGA snapshot`、`native command tail origin before work buffer`）。換回 #320 之前的清冊重跑第 15、19 章，錯誤相同，與補圖無關。使用者決定開 #342，Rust 與 Go 一起修（Go 例外記入 AGENTS.md，未發版）。
+- 根因：在 Rust 第 6 章加暫時診斷，確認演出建立時的鏡頭與穩定快照的鏡頭不同。原版敵方聚焦 `0x12CEA` 在 `0x12D01` 無條件呼叫 `0x11CAC(0)` 重繪地圖（`docs/data/ida/fd2_redraw_callers_hud_gates_ida.txt` 第 36 行）；重製端把合成延到 Draw，同一次 update 裡、聚焦之後建立的演出拿到聚焦前鏡頭的底圖與快照。診斷碼已移除。
+- 修正：Rust `ai_focus_cursor`、Go `aiFocusCursor` 在 `sync_native_map_view` 之後，地圖素材齊全且不是劇情地圖視圖時補一次 `compose_native_map_frame`。契約見 [56](docs/knowledge-base/56-fd2-remake-sdd.md#2026-12-10-342-敵方聚焦後的地圖重繪)。
+- 測試：兩版各新增一項聚焦後重新合成的測試，拿掉修正時都失敗。Go `TestExecuteNativeAICommand13WaitsForIndexedPresentation` 的「沒有基準畫格」斷言在素材齊全時已不成立，改由聚焦重繪供應基準畫格。新字串「敵方聚焦重繪：」以一次性遷移歸入字串審查的 `internal_diagnostic`（`rebind_string_review.sh` 停在「少了 l9305-c16」，其餘條目照常搬座標）。
+- 工具：`tools/chapter_parity.sh` 與 `tools/rust_parity_ch01.sh` 新增 `FD2_PARITY_THEME_PACK`。`rust_parity_all.sh` 的第 1 章走 `rust_parity_ch01.sh`，原本不認得 HD 選項，兩次「30 章 HD 重播」的第 1 章其實是原版美術。
+- 驗證：
+  - Rust 30 章原版美術重播與 `work/rust-parity-all-341` 逐章相同；HD 重播第 2～30 章除第 21 章外和原版美術逐章相同（`work/rust-parity-hd-342-all`）。summary 的秒數含主機 17:48～21:32 睡眠的 13457 秒，第 7 章與 Go 第 18 章因此顯示約 3.8 小時。
+  - Go 12 章修正前（工作樹，收據移到 `work/go342-base`）與修正後（`work/go342-r1`）以原版美術重播結果逐章相同；HD 不再出現 #342 的錯誤。
+  - Rust `tools/rust_game_test.sh` fd2-game 1224 項通過；Go 全套第一次以冷快取跑，超過腳本 21 分鐘牆鐘上限被終止，改用暖快取與 45 分鐘上限重跑。
+- 途中發現的另兩題：
+  - #343：中毒扣血與狀態到期的對白以受影響單位自己的 DATO 當說話者，31 個戰場單位沒有 HD 頭像，Rust 與 Go 第 21 章 HD 都停在說話者 92。#320 的盤點沒有涵蓋這類對白。
+  - #344：Go 第 8、10、13、15、16、19、30 章的受控重播由當時通過變成失敗，修正前後相同，與 #342 無關。
+- 執行中改了 `tools/chapter_parity.sh`，那一章重播以 status 127 結束，重跑；Go 批次一度照 Rust 設 `FD2_PARITY_CAPTURE_FRAMES=0`，第一次 END 回復就失敗。兩者都記成教訓（`do-not-edit-running-shell-script`、`go-parity-replay-needs-frame-capture`、`hd-replay-check-theme-line-per-chapter`）。

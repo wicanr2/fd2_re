@@ -6538,6 +6538,30 @@
       "rule": "判斷兩張原版頭像是不是同一張，逐格比調色盤索引並比對調色盤本身，不用 RGB 距離或差異比例的門檻。原版會換色階做出同形不同色的頭像，近似比對會把它們當成同一張。",
       "why": "#320 盤點時近似比對把 DATO_068 與 DATO_076 估為只差 0.3%，逐格比索引才發現 2230 格不同：盔甲由橄欖灰（105～111）換成藍灰（96～100、190、191）。76 因此另外重建，不沿用 68。",
       "evidence": "tools/fd2_portraits_320/assemble.py 的 same_dato；tools/fd2_portraits_320/build_x76.py"
+    },
+    {
+      "id": "do-not-edit-running-shell-script",
+      "area": "工具鏈",
+      "date": "2026-12-10",
+      "rule": "背景還在執行的 shell 腳本，以及它呼叫或 source 的腳本，不要就地修改。bash 邊執行邊讀檔，改動會讓後續讀到的行錯位，報出和改動無關的錯誤。要改就等它跑完，或另存新檔再執行。",
+      "why": "#342 的 Go 批次執行中改了 tools/chapter_parity.sh，那一章的重播以 status 127「列 78: -v：指令找不到」結束，只能重跑。",
+      "evidence": "tools/chapter_parity.sh 的 FD2_PARITY_THEME_PACK 段"
+    },
+    {
+      "id": "hd-replay-check-theme-line-per-chapter",
+      "area": "對拍",
+      "date": "2026-12-10",
+      "rule": "要說「N 章以 HD 美術重播通過」之前，逐章確認記錄裡有掛上 HD 包的那一行。分章腳本各自組容器參數，有的章不認得 HD 選項，照樣以原版美術跑完並回報通過。",
+      "why": "rust_parity_all.sh 的第 1 章走 rust_parity_ch01.sh，它原本沒有 FD2_PARITY_THEME_PACK，兩次「30 章 HD 重播」的第 1 章其實都是原版美術。",
+      "evidence": "tools/rust_parity_ch01.sh 與 tools/rust_parity_chapter.sh 的「HD 美術重播」輸出行"
+    },
+    {
+      "id": "go-parity-replay-needs-frame-capture",
+      "area": "對拍",
+      "date": "2026-12-10",
+      "rule": "Go 的 TestChapterParityReplay 保留 FD2_PARITY_CAPTURE_FRAMES=1（預設）。設成 0 時檢查點不擷取畫格（parityReplay.frame 直接返回），第一次 END 回復就以「native END recovery: source frame/assets unavailable」失敗，原版與 HD 模式都一樣。Rust 重播設 0 沒有這個問題，兩邊的設定不能互抄。",
+      "why": "#342 為了縮短 Go 批次照 Rust 設成不擷取，原版與 HD 兩種模式都在第一次 END 回復失敗。",
+      "evidence": "tools/chapter_parity.sh 的 FD2_PARITY_CAPTURE_FRAMES；remake/cmd/fd2/chapter_parity_replay_test.go 的 skipFrames；remake/cmd/fd2/native_end_turn_recovery.go 的前置檢查"
     }
   ]
 }
