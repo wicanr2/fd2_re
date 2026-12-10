@@ -1,0 +1,492 @@
+{
+  "schema_version": 1,
+  "status": "DATA-READY",
+  "scope": "61已核准的靜態頭像補圖；正式呈現另須正常玩家驗證。",
+  "hd": true,
+  "user_decision": "使用者 2026-12-10 決定 #343 缺 HD 頭像的 31 個戰場單位說話者照 #320 的方法補 HD 圖、不退回原版，Rust 與 Go 共用清冊，盤點工具加入戰場單位頭像。",
+  "pillow_version": "11.3.0",
+  "resize": "80x80 and 480x480 Lanczos; RGBA opaque",
+  "catalog_sha256": "cd7c5bf888fe4374721aad9a41ec0396fa9c0fd064b01836eecdcbc142573ee8",
+  "assets": [
+    {
+      "speaker_id": 70,
+      "asset_id": "modern.speaker-070.portrait.style_a.frame0",
+      "master_file": "speaker-070-portrait-style-a-v1-master.png",
+      "master_size": [
+        1254,
+        1254
+      ],
+      "master_sha256": "0e8be65f32a7ce52d12126775143afd3bbb6d81bdf7671145e539851c30c91d7",
+      "runtime_file": "speaker-070-portrait-style-a-v1-80.png",
+      "runtime_sha256": "9df75c41eace426cacacb458828115906149adec698762c9229bfefc2710710c",
+      "hd_file": "speaker-070-portrait-style-a-v1-480.png",
+      "hd_sha256": "42518d6044048188eaaf71d297022040e8863040a0dcbe1d25abf5b2e98e49bb"
+    },
+    {
+      "speaker_id": 71,
+      "asset_id": "modern.speaker-071.portrait.style_a.frame0",
+      "master_file": "speaker-071-portrait-style-a-v1-master.png",
+      "master_size": [
+        1254,
+        1254
+      ],
+      "master_sha256": "8dcfede48463821f4956d37e7f4ef8f66fda3571c40fbac798be965a43b8adc0",
+      "runtime_file": "speaker-071-portrait-style-a-v1-80.png",
+      "runtime_sha256": "b00b568f14771bdaae0f09e58e35efb4ab4b784e7b251ceb95d8390ff9044962",
+      "hd_file": "speaker-071-portrait-style-a-v1-480.png",
+      "hd_sha256": "375371f9e4a7b6eefad64f15702cecd44035511406d8a63cc7cea7538a773ada"
+    },
+    {
+      "speaker_id": 79,
+      "asset_id": "modern.speaker-079.portrait.style_a.frame0",
+      "master_file": "speaker-079-portrait-style-a-v1-master.png",
+      "master_size": [
+        1254,
+        1254
+      ],
+      "master_sha256": "a86130033524eb6594353522cf6c601230057f68b86ced834c9c9d59dc013b74",
+      "runtime_file": "speaker-079-portrait-style-a-v1-80.png",
+      "runtime_sha256": "10270c4d5f80bc7037e61ccf4596963097cd702c40d3fa93ccc6875e1ca1338c",
+      "hd_file": "speaker-079-portrait-style-a-v1-480.png",
+      "hd_sha256": "b89db6a31a3007609cc873543c32713689e6cee093d3a419ceb757dff3464a00"
+    },
+    {
+      "speaker_id": 80,
+      "asset_id": "modern.speaker-080.portrait.style_a.frame0",
+      "master_file": "speaker-080-portrait-style-a-v1-master.png",
+      "master_size": [
+        1254,
+        1254
+      ],
+      "master_sha256": "362fdd9d7d49848ed57b99c86cb9824ace05e8507c3bc3cba736f89c992bc4a0",
+      "runtime_file": "speaker-080-portrait-style-a-v1-80.png",
+      "runtime_sha256": "f87e940f2b7ad52c33c2b2821798d9587c34a339557647a7299be23877dea943",
+      "hd_file": "speaker-080-portrait-style-a-v1-480.png",
+      "hd_sha256": "49ba35716ce9f2f09b4427af2da0cbd3d7dc34b54bddd758355c2a48ebb75dde"
+    },
+    {
+      "speaker_id": 82,
+      "asset_id": "modern.speaker-082.portrait.style_a.frame0",
+      "master_file": "speaker-082-portrait-style-a-v1-master.png",
+      "master_size": [
+        1254,
+        1254
+      ],
+      "master_sha256": "012a440c9676bb03066db78c424e6677a5cfcdd5ba6b79f443a8e6909bc7d439",
+      "runtime_file": "speaker-082-portrait-style-a-v1-80.png",
+      "runtime_sha256": "0eb0c8229ef7459a2186ae5d482276b5da4be1b230616fa76dedb9c31183295b",
+      "hd_file": "speaker-082-portrait-style-a-v1-480.png",
+      "hd_sha256": "8cdf6d217ae165cfe05b5d1dbdc2c49b5a65d003ec2e47583ac8877bc4a71361"
+    },
+    {
+      "speaker_id": 84,
+      "asset_id": "modern.speaker-084.portrait.style_a.frame0",
+      "master_file": "speaker-084-portrait-style-a-v1-master.png",
+      "master_size": [
+        1254,
+        1254
+      ],
+      "master_sha256": "be256634101bbfa0ec191a26a12700656f45a246941f1cf28ecd016bc9a63eea",
+      "runtime_file": "speaker-084-portrait-style-a-v1-80.png",
+      "runtime_sha256": "b9e30becacd750179dea894aa5bc7d5bde39ed9ca0ff827e0e03fb3f47a745b8",
+      "hd_file": "speaker-084-portrait-style-a-v1-480.png",
+      "hd_sha256": "591c88b5a573722cc67c14c9703fafa3f1c992eb488949018b5e2e17cc6b24e0"
+    },
+    {
+      "speaker_id": 86,
+      "asset_id": "modern.speaker-086.portrait.style_a.frame0",
+      "master_file": "speaker-086-portrait-style-a-v1-master.png",
+      "master_size": [
+        1254,
+        1254
+      ],
+      "master_sha256": "25dbf20984b85368c9e6c319c40108a68796cdb6d69cf4ba66ff606a6fc71bd8",
+      "runtime_file": "speaker-086-portrait-style-a-v1-80.png",
+      "runtime_sha256": "050aed84afafdf4e535779f67711483328d517461fd4e285c770d1d30c990ed6",
+      "hd_file": "speaker-086-portrait-style-a-v1-480.png",
+      "hd_sha256": "a292672add91b3a8a02782591c61dc1af30c388a5831e4bbcccab86a304076d0"
+    },
+    {
+      "speaker_id": 87,
+      "asset_id": "modern.speaker-087.portrait.style_a.frame0",
+      "master_file": "speaker-087-portrait-style-a-v1-master.png",
+      "master_size": [
+        1254,
+        1254
+      ],
+      "master_sha256": "8d52a2a2b21bbb4361e9c57f2ea64b217aea046a99ebbaa994b8a69b4ed925be",
+      "runtime_file": "speaker-087-portrait-style-a-v1-80.png",
+      "runtime_sha256": "5b1c4db0c277fbbe13f5bd550cbebf8cfa8876173c1fe7dbeaf36361587be4d7",
+      "hd_file": "speaker-087-portrait-style-a-v1-480.png",
+      "hd_sha256": "9946b2a5c8a7ad857f26e7f0b465d82f9b83f00ccaddd5e8ced201d91eebb60b"
+    },
+    {
+      "speaker_id": 88,
+      "asset_id": "modern.speaker-088.portrait.style_a.frame0",
+      "master_file": "speaker-088-portrait-style-a-v1-master.png",
+      "master_size": [
+        1254,
+        1254
+      ],
+      "master_sha256": "63a5cf8199cc9e19a2c9e45b2c668009cb54a28fe2724cbf290bc39275e6577c",
+      "runtime_file": "speaker-088-portrait-style-a-v1-80.png",
+      "runtime_sha256": "29679efc4a18f5f785f6e34a8284781f01d88763ab98187f896c6ec742bcf388",
+      "hd_file": "speaker-088-portrait-style-a-v1-480.png",
+      "hd_sha256": "62dbc3ef2fc3d229a1f4f39a6b331f3f9afc0bd19c64ef9a1f4d1ef62c01cf73"
+    },
+    {
+      "speaker_id": 89,
+      "asset_id": "modern.speaker-089.portrait.style_a.frame0",
+      "master_file": "speaker-089-portrait-style-a-v1-master.png",
+      "master_size": [
+        1254,
+        1254
+      ],
+      "master_sha256": "a4ad7cbdeb6c8bfbdada810859058c8b2ee9f470edf1835871653d57e8feef7b",
+      "runtime_file": "speaker-089-portrait-style-a-v1-80.png",
+      "runtime_sha256": "e87ddd8c961ef7726d3a316685d2a53e6af5a539301f798a5da49551623bf642",
+      "hd_file": "speaker-089-portrait-style-a-v1-480.png",
+      "hd_sha256": "d293ddbcc4f360e64e2bdde8f0dd6b6916b7da6cd42430bb557cfd40dfe4f2e0"
+    },
+    {
+      "speaker_id": 90,
+      "asset_id": "modern.speaker-090.portrait.style_a.frame0",
+      "master_file": "speaker-090-portrait-style-a-v1-master.png",
+      "master_size": [
+        1254,
+        1254
+      ],
+      "master_sha256": "d465aa62c15ed3672153b36462c8cdd2197f71841033507fb15f4864ba1fb098",
+      "runtime_file": "speaker-090-portrait-style-a-v1-80.png",
+      "runtime_sha256": "785d534ea5de279be1f167704d790d526165c13551a76d826712058bde87f2fa",
+      "hd_file": "speaker-090-portrait-style-a-v1-480.png",
+      "hd_sha256": "dc0df00bce5a13b45977dd3f93d7205900142f0e05e6d261086d292d439833ba"
+    },
+    {
+      "speaker_id": 91,
+      "asset_id": "modern.speaker-091.portrait.style_a.frame0",
+      "master_file": "speaker-091-portrait-style-a-v1-master.png",
+      "master_size": [
+        1254,
+        1254
+      ],
+      "master_sha256": "ba05b544e73e48456693e60bac182237dd7f9249e2089d79ba12506bd259431a",
+      "runtime_file": "speaker-091-portrait-style-a-v1-80.png",
+      "runtime_sha256": "09a2e126d00e177b0f95a897baf8956e53a66e16e8b3819236031ab235964595",
+      "hd_file": "speaker-091-portrait-style-a-v1-480.png",
+      "hd_sha256": "72d1b3ccfb3d2aceb7247d4c1d27af2a2b68d27db8a631e2cc468d30c7926b27"
+    },
+    {
+      "speaker_id": 92,
+      "asset_id": "modern.speaker-092.portrait.style_a.frame0",
+      "master_file": "speaker-092-portrait-style-a-v1-master.png",
+      "master_size": [
+        1254,
+        1254
+      ],
+      "master_sha256": "05936d8b76cc400798ae6b43d25078ccd84741a227ab80e6c3c66c269b8a7c54",
+      "runtime_file": "speaker-092-portrait-style-a-v1-80.png",
+      "runtime_sha256": "de31b30847e7385c36ae4699874ce026541d03fa2e8abfb726e38b2574f938ab",
+      "hd_file": "speaker-092-portrait-style-a-v1-480.png",
+      "hd_sha256": "ad30f9a89d5dfa4b1fa0b5489705505d5125bd8423f86641e65e007203a99ac6"
+    },
+    {
+      "speaker_id": 93,
+      "asset_id": "modern.speaker-093.portrait.style_a.frame0",
+      "master_file": "speaker-093-portrait-style-a-v1-master.png",
+      "master_size": [
+        1254,
+        1254
+      ],
+      "master_sha256": "e971cdd9b40e62895c594664037814daf46af65e57c29475eca2d2f78b9be929",
+      "runtime_file": "speaker-093-portrait-style-a-v1-80.png",
+      "runtime_sha256": "5154d188c162f6de85de06d50c450c3018155f7f50b9fdc34921349d4c2288b1",
+      "hd_file": "speaker-093-portrait-style-a-v1-480.png",
+      "hd_sha256": "c72a3ee3634b84ea24641189421ed884a3ffe9d74de853dfd56775547adda7f0"
+    },
+    {
+      "speaker_id": 94,
+      "asset_id": "modern.speaker-094.portrait.style_a.frame0",
+      "master_file": "speaker-094-portrait-style-a-v1-master.png",
+      "master_size": [
+        1254,
+        1254
+      ],
+      "master_sha256": "b3606389a9971bb560881ecd812625f11076c61af7c395a08480950130457de3",
+      "runtime_file": "speaker-094-portrait-style-a-v1-80.png",
+      "runtime_sha256": "ee1f9a5444615fdb71e327bd6812ec58e824f5652384ec3e61cb01784e9020ad",
+      "hd_file": "speaker-094-portrait-style-a-v1-480.png",
+      "hd_sha256": "a927b05f809a0973f343649fa2681888c7fbe99f4ee3fb9846def27012b7e948"
+    },
+    {
+      "speaker_id": 95,
+      "asset_id": "modern.speaker-095.portrait.style_a.frame0",
+      "master_file": "speaker-095-portrait-style-a-v1-master.png",
+      "master_size": [
+        1254,
+        1254
+      ],
+      "master_sha256": "559ede76d549d2e7589313f73245a7b91c49f85b91982024340ea09bc2f65f51",
+      "runtime_file": "speaker-095-portrait-style-a-v1-80.png",
+      "runtime_sha256": "153d32f937a26b02b4cb4fee577d700da503257d2f7919fa543b598de6c8392c",
+      "hd_file": "speaker-095-portrait-style-a-v1-480.png",
+      "hd_sha256": "57f0a7d56e36bd5a2b686fef651f0bd1e40eef6ba6cbf7f1a8a2887799f3f487"
+    },
+    {
+      "speaker_id": 98,
+      "asset_id": "modern.speaker-098.portrait.style_a.frame0",
+      "master_file": "speaker-098-portrait-style-a-v1-master.png",
+      "master_size": [
+        1254,
+        1254
+      ],
+      "master_sha256": "7ba6dc8711073975b6cfbe2d0f17186e79fdfde6974c1e4e08e2e8720ebd85e2",
+      "runtime_file": "speaker-098-portrait-style-a-v1-80.png",
+      "runtime_sha256": "009b24fef7fea9e2ff93fd9d2b32efd64f9180407448aa78c0f2661319ce49fa",
+      "hd_file": "speaker-098-portrait-style-a-v1-480.png",
+      "hd_sha256": "ecf0685293c70f71dbb8e2e05b86da68779907956bd3b7c8847c401f026103b4"
+    },
+    {
+      "speaker_id": 99,
+      "asset_id": "modern.speaker-099.portrait.style_a.frame0",
+      "master_file": "speaker-099-portrait-style-a-v1-master.png",
+      "master_size": [
+        1254,
+        1254
+      ],
+      "master_sha256": "1e9933440ad29a026dd7d6ba72b1956dde4dbc79c67bbb2a5b8914257eeafaa6",
+      "runtime_file": "speaker-099-portrait-style-a-v1-80.png",
+      "runtime_sha256": "895100f3cc31454d850b0ae151b6656da9b27c434060b3b4b4c6141e5d0c0209",
+      "hd_file": "speaker-099-portrait-style-a-v1-480.png",
+      "hd_sha256": "933bfd799a66ba8ba227f7e0d319729625e62cce1cbc6999dca2ba87bb9bd3d1"
+    },
+    {
+      "speaker_id": 100,
+      "asset_id": "modern.speaker-100.portrait.style_a.frame0",
+      "master_file": "speaker-100-portrait-style-a-v1-master.png",
+      "master_size": [
+        1254,
+        1254
+      ],
+      "master_sha256": "8d76a29c718d903831f4ddb2b7224b64ee30d47904ffd07a71eca6be5754d987",
+      "runtime_file": "speaker-100-portrait-style-a-v1-80.png",
+      "runtime_sha256": "3b6017da5c34f208deb256e78cc73e8290d388212aec266b51f63db94908a6c6",
+      "hd_file": "speaker-100-portrait-style-a-v1-480.png",
+      "hd_sha256": "2c91b03bf52c5b452aa5d99672a98284d95a00f57863712c1c762ac1172a1b5e"
+    },
+    {
+      "speaker_id": 101,
+      "asset_id": "modern.speaker-101.portrait.style_a.frame0",
+      "master_file": "speaker-101-portrait-style-a-v1-master.png",
+      "master_size": [
+        1254,
+        1254
+      ],
+      "master_sha256": "34811f19c02ee101d3d070201750702b186d730e607a7641079e553de43e8c20",
+      "runtime_file": "speaker-101-portrait-style-a-v1-80.png",
+      "runtime_sha256": "8d9e9380602a8fbb7fa988743328123a02a7ea2c73a01353267001103c9d9904",
+      "hd_file": "speaker-101-portrait-style-a-v1-480.png",
+      "hd_sha256": "9dc22a27a8f069963ca237eb1b3b7cc164b0a311ee6b5fd90efd23ce3371ba42"
+    },
+    {
+      "speaker_id": 104,
+      "asset_id": "modern.speaker-104.portrait.style_a.frame0",
+      "master_file": "speaker-104-portrait-style-a-v1-master.png",
+      "master_size": [
+        1254,
+        1254
+      ],
+      "master_sha256": "0619300e6999bdf38d5b966415b9d58780d6e59b6f1188c7644375e8bfb06826",
+      "runtime_file": "speaker-104-portrait-style-a-v1-80.png",
+      "runtime_sha256": "19ad476ab269fe2933dae7d62aff3c1c1d8b0f07cd801dbf7c99a8e22c4847e3",
+      "hd_file": "speaker-104-portrait-style-a-v1-480.png",
+      "hd_sha256": "2d5f7045dddeab136c199b7ddd2836a2066707d824594303cdb3384c7e2bd303"
+    },
+    {
+      "speaker_id": 105,
+      "asset_id": "modern.speaker-105.portrait.style_a.frame0",
+      "master_file": "speaker-105-portrait-style-a-v1-master.png",
+      "master_size": [
+        1254,
+        1254
+      ],
+      "master_sha256": "6e9e5a6e9548af3bfb2a5519492508390c17856e8d6f81cb743a1e08449c8c55",
+      "runtime_file": "speaker-105-portrait-style-a-v1-80.png",
+      "runtime_sha256": "e17e692cc7fc1ba072588606877d34735bbb51ddd6aba15486cca403df6db2bf",
+      "hd_file": "speaker-105-portrait-style-a-v1-480.png",
+      "hd_sha256": "2333a59ecb1a44fb9c0d11dee634f97ac91554f1b30fb6de8401d6e685233dff"
+    },
+    {
+      "speaker_id": 106,
+      "asset_id": "modern.speaker-106.portrait.style_a.frame0",
+      "master_file": "speaker-106-portrait-style-a-v1-master.png",
+      "master_size": [
+        1254,
+        1254
+      ],
+      "master_sha256": "0523047a87d4262bb7bba464dd22410e342ca6162f1bca3ea65563162e686433",
+      "runtime_file": "speaker-106-portrait-style-a-v1-80.png",
+      "runtime_sha256": "943d8e4ce6c97d6fc15dede175561ce67e4c8faa3f6cfdfc8a67e4d62683e8a3",
+      "hd_file": "speaker-106-portrait-style-a-v1-480.png",
+      "hd_sha256": "bf526f9746d022ba0d4ae4a80568e387ceb96a9f264c462f72aa02874576d893"
+    },
+    {
+      "speaker_id": 107,
+      "asset_id": "modern.speaker-107.portrait.style_a.frame0",
+      "master_file": "speaker-107-portrait-style-a-v1-master.png",
+      "master_size": [
+        1254,
+        1254
+      ],
+      "master_sha256": "ecfcd6ed876d0a257f3bdefc32f522cc5dd802d296ae3f1073a1cf9304e0657c",
+      "runtime_file": "speaker-107-portrait-style-a-v1-80.png",
+      "runtime_sha256": "e19b1382caea31b2a4edf8a4c9fe477da5fe2856b647f7e8427e2df0de258a41",
+      "hd_file": "speaker-107-portrait-style-a-v1-480.png",
+      "hd_sha256": "721d383eca3ab977de39868a32271fbc20067a266bde2a57fb79140afa81798b"
+    },
+    {
+      "speaker_id": 109,
+      "asset_id": "modern.speaker-109.portrait.style_a.frame0",
+      "master_file": "speaker-109-portrait-style-a-v1-master.png",
+      "master_size": [
+        1254,
+        1254
+      ],
+      "master_sha256": "2e1991eba0f85b9910ed80924936d7b4d8cc5ff33d9c4eb3abb3a64592b481c0",
+      "runtime_file": "speaker-109-portrait-style-a-v1-80.png",
+      "runtime_sha256": "60bbf86a5f16c5f93192b93ad4e7d1ae239d98b62233bcb5f59438765767a916",
+      "hd_file": "speaker-109-portrait-style-a-v1-480.png",
+      "hd_sha256": "5ca76516ce2085b4df3a88939886fb4096abc6a7eaf6cdbb25619a4d31df9fbf"
+    },
+    {
+      "speaker_id": 111,
+      "asset_id": "modern.speaker-111.portrait.style_a.frame0",
+      "master_file": "speaker-111-portrait-style-a-v1-master.png",
+      "master_size": [
+        1254,
+        1254
+      ],
+      "master_sha256": "0cade6f51038205ae459b1aea8e6fc869920f07b19aec48a9755cd5e2460f463",
+      "runtime_file": "speaker-111-portrait-style-a-v1-80.png",
+      "runtime_sha256": "a2a5a04f904a9e5e594f0f0d497afc7d8aa82c6f5110eb71a2aac40827d522d4",
+      "hd_file": "speaker-111-portrait-style-a-v1-480.png",
+      "hd_sha256": "5c655328e46bf668dd6bb77da626156e49f233858002d9acc0ff8e3ef746b32c"
+    },
+    {
+      "speaker_id": 113,
+      "asset_id": "modern.speaker-113.portrait.style_a.frame0",
+      "master_file": "speaker-113-portrait-style-a-v1-master.png",
+      "master_size": [
+        1254,
+        1254
+      ],
+      "master_sha256": "05fe0a939b07f5e0c392a28abb202a615a0fccdbbf4a7bec5c2ece9f498f154e",
+      "runtime_file": "speaker-113-portrait-style-a-v1-80.png",
+      "runtime_sha256": "b81cefafa07608016cee70a9b6b37d845761457b0adcb86cdd9f35cc0236b57d",
+      "hd_file": "speaker-113-portrait-style-a-v1-480.png",
+      "hd_sha256": "b722f8f310c3c0fc5a67be40d02e1e19ccab377e789b8f48d3295138473e7383"
+    },
+    {
+      "speaker_id": 114,
+      "asset_id": "modern.speaker-114.portrait.style_a.frame0",
+      "master_file": "speaker-114-portrait-style-a-v1-master.png",
+      "master_size": [
+        1254,
+        1254
+      ],
+      "master_sha256": "1366dfaf5756342307c2e1f2ea971ad1eec1e55365ee15aa5021bfa4573d7786",
+      "runtime_file": "speaker-114-portrait-style-a-v1-80.png",
+      "runtime_sha256": "1ed60a1a28c7374d8e404288e29862e07261b05b49759ff351c0375f361cf04b",
+      "hd_file": "speaker-114-portrait-style-a-v1-480.png",
+      "hd_sha256": "c5db274030f766a5d5d3073eef40b96c5ce90fee45bd53bce92e4f2065732740"
+    },
+    {
+      "speaker_id": 115,
+      "asset_id": "modern.speaker-115.portrait.style_a.frame0",
+      "master_file": "speaker-115-portrait-style-a-v1-master.png",
+      "master_size": [
+        1254,
+        1254
+      ],
+      "master_sha256": "2f9631ca0f2d07069ef555eec48dd4d39f6b743286fd2f5497c71b692f449857",
+      "runtime_file": "speaker-115-portrait-style-a-v1-80.png",
+      "runtime_sha256": "3de803fa4251d23218462153732243de42980f9ecfa30438f40d948bf23f3502",
+      "hd_file": "speaker-115-portrait-style-a-v1-480.png",
+      "hd_sha256": "73b8402e1a603f4600e00af88d774f2f75d2ea6b2cffc427ac2ac07014f9e7a5"
+    },
+    {
+      "speaker_id": 121,
+      "asset_id": "modern.speaker-121.portrait.style_a.frame0",
+      "master_file": "speaker-121-portrait-style-a-v1-master.png",
+      "master_size": [
+        1254,
+        1254
+      ],
+      "master_sha256": "0619300e6999bdf38d5b966415b9d58780d6e59b6f1188c7644375e8bfb06826",
+      "runtime_file": "speaker-121-portrait-style-a-v1-80.png",
+      "runtime_sha256": "19ad476ab269fe2933dae7d62aff3c1c1d8b0f07cd801dbf7c99a8e22c4847e3",
+      "hd_file": "speaker-121-portrait-style-a-v1-480.png",
+      "hd_sha256": "2d5f7045dddeab136c199b7ddd2836a2066707d824594303cdb3384c7e2bd303"
+    },
+    {
+      "speaker_id": 127,
+      "asset_id": "modern.speaker-127.portrait.style_a.frame0",
+      "master_file": "speaker-127-portrait-style-a-v1-master.png",
+      "master_size": [
+        1254,
+        1254
+      ],
+      "master_sha256": "6e9e5a6e9548af3bfb2a5519492508390c17856e8d6f81cb743a1e08449c8c55",
+      "runtime_file": "speaker-127-portrait-style-a-v1-80.png",
+      "runtime_sha256": "e17e692cc7fc1ba072588606877d34735bbb51ddd6aba15486cca403df6db2bf",
+      "hd_file": "speaker-127-portrait-style-a-v1-480.png",
+      "hd_sha256": "2333a59ecb1a44fb9c0d11dee634f97ac91554f1b30fb6de8401d6e685233dff"
+    }
+  ],
+  "normal_start_passed": false,
+  "private_remote_synced": true,
+  "public_art_distribution": false,
+  "issue": "https://github.com/wicanr2/fd2_re/issues/343",
+  "source_build": {
+    "runner": "tools/fd2_portraits_343/run.sh",
+    "manifest": "tools/fd2_portraits_343/manifest.json",
+    "manifest_sha256": "1071cef1440913e00eff175c52a9c2dc399d30495bcf410c30cab8eaff3d2570",
+    "programs": {
+      "build_a.py": "ca9dbfe0e7d057530a64c5be14f6cfcc924c596586bb7e2435b65c2ef3c82f75",
+      "build_b.py": "0066c4d56b0ba4e98bbee6045869485557f01773eca4e16db3e1ad80edc95aac",
+      "build_c.py": "4a0fd6753e0316772b38fa8bda3ab4f78d47cf32ca47a76341e1753e53352cb7",
+      "run.sh": "abff1d7d79d6bc1da46c731da7cb46955393995cbac73f583e4a996ce266f95a",
+      "fd2_portraits_320/pilot_build.py": "cdc62fcf5a4c02fe7f83610d202faae383e7eb08f1cfd35939d8e299bce413df",
+      "fd2_portraits_320/build_n1.py": "3919110dc457072ed9f5bc61ebd8d8f1bab9eae059f1f250bede1054c5c404ff",
+      "fd2_portraits_320/build_n3.py": "cb990963b27a73174b57fc91bf7bde489c159ec513a0dba707ef3b2aef733129",
+      "fd2_portraits_320/assemble.py": "ffd46418d8e91341661bcb8b96e9242bda63b47f2430f22217a38054bbaadf6b"
+    },
+    "image": "fd2-assets-local:20261209（Pillow 11.3，無 numpy）",
+    "method_counts": {
+      "dato_rebuild": 26,
+      "existing_hd": 2,
+      "hd_warp": 2,
+      "same_as_new": 1
+    },
+    "method": "全部由程式產生，不是影像生成模型輸出，也不是新繪製。dato_rebuild 由原版 80x80 頭像分色塊、描墨線、平滑放大並加筆觸紋理；hd_warp 以 112 的 HD 母稿為基底改製構圖相同的 113、115；原版頭像逐像素相同的編號沿用同一張母稿（121 同 104，105、127 同 57）。逐號做法見 manifest，逐張差異見各批 receipt.json。",
+    "rerun": "work/portraits-343-r1（本機）：從 tools 重跑 3 批，31 張母稿、各批對照圖與 receipt.json 與原始輸出逐位元組相同，assemble.py 不符 0 張。"
+  },
+  "inventory": {
+    "file": "docs/data/fd2-dialogue-speaker-inventory-20261211.json",
+    "program": "tools/fd2_dialogue_speaker_inventory.py",
+    "scope_added": "第 1～30 章戰場地圖（map0～map29）單位表每個單位的 battle_fig，含增援群組：中毒扣血與狀態到期的對白以受影響單位自己的戰鬥圖當說話者（0x1A866→0x1956B(unit+7)）",
+    "before": "以登錄前的清冊跑：128 個說話者，有 HD 97 個，缺 31 個，--check 結束碼 1",
+    "after": "128 個說話者全部有 HD；--check 結束碼 0"
+  },
+  "private_sync": "私人包放入 93 個新檔後，以私人包本身為來源與目的跑 sync_modern_theme_private.py，11539 個清冊檔逐一核對雜湊；私人庫差異只有 93 個新檔、catalog.json 與 private-manifest.json。",
+  "private_commit": "1d8c91f011e95e9ab93b69f1a8f4fbaa4813036e",
+  "verification": {
+    "catalog_validator": "validate_modern_theme_catalog.py 3565 項通過（未帶 --verify-private）",
+    "inventory_check": "fd2_dialogue_speaker_inventory.py --check 結束碼 0，128 個說話者全部有 HD；登錄前的清冊列出這 31 號、結束碼 1",
+    "go_loader_coverage": "TestModernStoryPortraitsCoverDialogueSpeakerInventory 改讀 20261211 盤點，128 個說話者都有 HD",
+    "rust_loader_coverage": "hd_story_portraits_cover_dialogue_speaker_inventory 改讀 20261211 盤點，128 個說話者都有 HD",
+    "hd_replay": "第 21 章 HD 重播：補圖前 Rust 與 Go 都停在說話者 92；補圖後 Rust 37 筆檢查點通過、存檔 SHA-256 與原版美術相同，Go 行為、節點、交易 gate 通過。重製端重播，不是一般玩家路徑，沒有原版對拍",
+    "rust_suite": "fmt、clippy 乾淨，fd2-game 1224 項通過",
+    "go_suite": "21 個套件通過，0 項失敗"
+  }
+}

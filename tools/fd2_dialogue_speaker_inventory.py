@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""盤點正式戰役對白會用到的說話者頭像，對照現代主題目錄找出缺 HD 頭像的編號（#320）。
+"""盤點正式戰役對白會用到的說話者頭像，對照現代主題目錄找出缺 HD 頭像的編號（#320、#343）。
 
 只讀受版控的資料，不跑遊戲：
 
@@ -14,6 +14,9 @@
   其餘取作者轉寫的說話者，轉寫也沒有的列為未解析。
 - 戰役節點 `remake/assets/scenarios/campaign_full.json` 的靜態 `speaker` 與原生參照。
 - 升級對白用升級者本人的頭像，所以我方每個成員的基本與轉職頭像都算進來。
+- 中毒扣血與狀態到期的對白以受影響單位自己的戰鬥圖當說話者（`0x1A866`→`0x1956B(unit+7)`，
+  #343），敵我都一樣，所以每章地圖單位表（含增援群組）的每個 `battle_fig` 都算進來。
+  地圖 30～32 只用在過場，沒有回合處理，不列入。
 
 輸出寫到 `--out`，同時印摘要。
 """
@@ -148,6 +151,9 @@ def scenario_chapter(inv: Inventory, ch: int):
     groups: dict[int, list[dict]] = collections.defaultdict(list)
     for u in units["units"]:
         groups[u["group"]].append(u)
+        inv.add(int(u["battle_fig"]), {"file": f"remake/assets/maps/map{mp}/map{mp}_units.json",
+                                       "group": u["group"],
+                                       "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"})
 
     slots: list[dict | None] = [None] * party_slots  # None 表示我方欄位
 
@@ -373,8 +379,9 @@ def main() -> int:
         })
     missing = [s["speaker"] for s in speakers if not s["has_hd"]]
     out = {
-        "schema_version": 1,
-        "issue": "https://github.com/wicanr2/fd2_re/issues/320",
+        "schema_version": 2,
+        "issues": ["https://github.com/wicanr2/fd2_re/issues/320",
+                   "https://github.com/wicanr2/fd2_re/issues/343"],
         "generated_by": "tools/fd2_dialogue_speaker_inventory.py",
         "inputs": {rel: sha256(args.root, rel) for rel in sorted(inv.inputs)},
         "hd_speakers": hd,

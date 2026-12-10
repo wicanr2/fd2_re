@@ -1,0 +1,233 @@
+{
+ "schema_version": 1,
+ "issue": "https://github.com/wicanr2/fd2_re/issues/343",
+ "expected_count": 31,
+ "inventory": "remake/assets/maps/map*/map*_units.json 的 battle_fig（中毒扣血與狀態到期對白以單位自己的 DATO 當說話者）",
+ "methods": {
+  "hd_warp": "以既有 HD 母稿（hd_base）程式變形成原版頭像的構圖，缺的裝備與細節以程式補畫",
+  "dato_rebuild": "由原版 80x80 頭像分色塊、描墨線、平滑放大，加筆觸紋理；部分補畫眼睛等細節",
+  "existing_hd": "原版頭像與 same_dato_as 逐像素相同，沿用該號已登錄的 HD 母稿（proto）",
+  "same_as_new": "原版頭像與 same_dato_as 逐像素相同，沿用該號本次產生的母稿"
+ },
+ "speakers": [
+  {
+   "speaker": 70,
+   "batch": "c",
+   "file": "speaker-070-master.png",
+   "method": "dato_rebuild",
+   "sha256": "0e8be65f32a7ce52d12126775143afd3bbb6d81bdf7671145e539851c30c91d7"
+  },
+  {
+   "speaker": 71,
+   "batch": "c",
+   "file": "speaker-071-master.png",
+   "method": "dato_rebuild",
+   "sha256": "8dcfede48463821f4956d37e7f4ef8f66fda3571c40fbac798be965a43b8adc0"
+  },
+  {
+   "speaker": 79,
+   "batch": "b",
+   "file": "speaker-079-master.png",
+   "method": "dato_rebuild",
+   "sha256": "a86130033524eb6594353522cf6c601230057f68b86ced834c9c9d59dc013b74"
+  },
+  {
+   "speaker": 80,
+   "batch": "b",
+   "file": "speaker-080-master.png",
+   "method": "dato_rebuild",
+   "sha256": "362fdd9d7d49848ed57b99c86cb9824ace05e8507c3bc3cba736f89c992bc4a0"
+  },
+  {
+   "speaker": 82,
+   "batch": "a",
+   "file": "speaker-082-master.png",
+   "method": "dato_rebuild",
+   "sha256": "012a440c9676bb03066db78c424e6677a5cfcdd5ba6b79f443a8e6909bc7d439"
+  },
+  {
+   "speaker": 84,
+   "batch": "a",
+   "file": "speaker-084-master.png",
+   "method": "dato_rebuild",
+   "sha256": "be256634101bbfa0ec191a26a12700656f45a246941f1cf28ecd016bc9a63eea"
+  },
+  {
+   "speaker": 86,
+   "batch": "a",
+   "file": "speaker-086-master.png",
+   "method": "dato_rebuild",
+   "sha256": "25dbf20984b85368c9e6c319c40108a68796cdb6d69cf4ba66ff606a6fc71bd8"
+  },
+  {
+   "speaker": 87,
+   "batch": "c",
+   "file": "speaker-087-master.png",
+   "method": "dato_rebuild",
+   "sha256": "8d52a2a2b21bbb4361e9c57f2ea64b217aea046a99ebbaa994b8a69b4ed925be"
+  },
+  {
+   "speaker": 88,
+   "batch": "a",
+   "file": "speaker-088-master.png",
+   "method": "dato_rebuild",
+   "sha256": "63a5cf8199cc9e19a2c9e45b2c668009cb54a28fe2724cbf290bc39275e6577c"
+  },
+  {
+   "speaker": 89,
+   "batch": "a",
+   "file": "speaker-089-master.png",
+   "method": "dato_rebuild",
+   "sha256": "a4ad7cbdeb6c8bfbdada810859058c8b2ee9f470edf1835871653d57e8feef7b"
+  },
+  {
+   "speaker": 90,
+   "batch": "b",
+   "file": "speaker-090-master.png",
+   "method": "dato_rebuild",
+   "sha256": "d465aa62c15ed3672153b36462c8cdd2197f71841033507fb15f4864ba1fb098"
+  },
+  {
+   "speaker": 91,
+   "batch": "b",
+   "file": "speaker-091-master.png",
+   "method": "dato_rebuild",
+   "sha256": "ba05b544e73e48456693e60bac182237dd7f9249e2089d79ba12506bd259431a"
+  },
+  {
+   "speaker": 92,
+   "batch": "b",
+   "file": "speaker-092-master.png",
+   "method": "dato_rebuild",
+   "sha256": "05936d8b76cc400798ae6b43d25078ccd84741a227ab80e6c3c66c269b8a7c54"
+  },
+  {
+   "speaker": 93,
+   "batch": "b",
+   "file": "speaker-093-master.png",
+   "method": "dato_rebuild",
+   "sha256": "e971cdd9b40e62895c594664037814daf46af65e57c29475eca2d2f78b9be929"
+  },
+  {
+   "speaker": 94,
+   "batch": "b",
+   "file": "speaker-094-master.png",
+   "method": "dato_rebuild",
+   "sha256": "b3606389a9971bb560881ecd812625f11076c61af7c395a08480950130457de3"
+  },
+  {
+   "speaker": 95,
+   "batch": "c",
+   "file": "speaker-095-master.png",
+   "method": "dato_rebuild",
+   "sha256": "559ede76d549d2e7589313f73245a7b91c49f85b91982024340ea09bc2f65f51"
+  },
+  {
+   "speaker": 98,
+   "batch": "b",
+   "file": "speaker-098-master.png",
+   "method": "dato_rebuild",
+   "sha256": "7ba6dc8711073975b6cfbe2d0f17186e79fdfde6974c1e4e08e2e8720ebd85e2"
+  },
+  {
+   "speaker": 99,
+   "batch": "b",
+   "file": "speaker-099-master.png",
+   "method": "dato_rebuild",
+   "sha256": "1e9933440ad29a026dd7d6ba72b1956dde4dbc79c67bbb2a5b8914257eeafaa6"
+  },
+  {
+   "speaker": 100,
+   "batch": "b",
+   "file": "speaker-100-master.png",
+   "method": "dato_rebuild",
+   "sha256": "8d76a29c718d903831f4ddb2b7224b64ee30d47904ffd07a71eca6be5754d987"
+  },
+  {
+   "speaker": 101,
+   "batch": "b",
+   "file": "speaker-101-master.png",
+   "method": "dato_rebuild",
+   "sha256": "34811f19c02ee101d3d070201750702b186d730e607a7641079e553de43e8c20"
+  },
+  {
+   "speaker": 104,
+   "batch": "c",
+   "file": "speaker-104-master.png",
+   "method": "dato_rebuild",
+   "sha256": "0619300e6999bdf38d5b966415b9d58780d6e59b6f1188c7644375e8bfb06826"
+  },
+  {
+   "speaker": 105,
+   "proto": "speaker-057-portrait-style-a-v1-master.png",
+   "same_dato_as": 57,
+   "method": "existing_hd",
+   "sha256": "6e9e5a6e9548af3bfb2a5519492508390c17856e8d6f81cb743a1e08449c8c55"
+  },
+  {
+   "speaker": 106,
+   "batch": "a",
+   "file": "speaker-106-master.png",
+   "method": "dato_rebuild",
+   "sha256": "0523047a87d4262bb7bba464dd22410e342ca6162f1bca3ea65563162e686433"
+  },
+  {
+   "speaker": 107,
+   "batch": "c",
+   "file": "speaker-107-master.png",
+   "method": "dato_rebuild",
+   "sha256": "ecfcd6ed876d0a257f3bdefc32f522cc5dd802d296ae3f1073a1cf9304e0657c"
+  },
+  {
+   "speaker": 109,
+   "batch": "c",
+   "file": "speaker-109-master.png",
+   "structure_from_dato": 108,
+   "method": "dato_rebuild",
+   "sha256": "2e1991eba0f85b9910ed80924936d7b4d8cc5ff33d9c4eb3abb3a64592b481c0"
+  },
+  {
+   "speaker": 111,
+   "batch": "a",
+   "file": "speaker-111-master.png",
+   "method": "dato_rebuild",
+   "sha256": "0cade6f51038205ae459b1aea8e6fc869920f07b19aec48a9755cd5e2460f463"
+  },
+  {
+   "speaker": 113,
+   "batch": "a",
+   "file": "speaker-113-master.png",
+   "hd_base": "speaker-112-portrait-style-a-v1-master.png",
+   "method": "hd_warp",
+   "sha256": "05fe0a939b07f5e0c392a28abb202a615a0fccdbbf4a7bec5c2ece9f498f154e"
+  },
+  {
+   "speaker": 114,
+   "batch": "a",
+   "file": "speaker-114-master.png",
+   "method": "dato_rebuild",
+   "sha256": "1366dfaf5756342307c2e1f2ea971ad1eec1e55365ee15aa5021bfa4573d7786"
+  },
+  {
+   "speaker": 115,
+   "batch": "a",
+   "file": "speaker-115-master.png",
+   "hd_base": "speaker-112-portrait-style-a-v1-master.png",
+   "method": "hd_warp",
+   "sha256": "2f9631ca0f2d07069ef555eec48dd4d39f6b743286fd2f5497c71b692f449857"
+  },
+  {
+   "speaker": 121,
+   "same_dato_as": 104,
+   "method": "same_as_new",
+   "sha256": "0619300e6999bdf38d5b966415b9d58780d6e59b6f1188c7644375e8bfb06826"
+  },
+  {
+   "speaker": 127,
+   "proto": "speaker-057-portrait-style-a-v1-master.png",
+   "same_dato_as": 57,
+   "method": "existing_hd",
+   "sha256": "6e9e5a6e9548af3bfb2a5519492508390c17856e8d6f81cb743a1e08449c8c55"
+  }
+ ]
+}

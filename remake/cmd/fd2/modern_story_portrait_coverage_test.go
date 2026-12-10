@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// #320：正式章節對白用到的每個說話者，在真實 HD 包裡都要有 80 與 480 兩份頭像；
+// #320、#343：正式章節對白用到的每個說話者（含戰場單位自己的戰鬥圖），在真實 HD 包裡都要有 80 與 480 兩份頭像；
 // 缺一號，HD 美術下那句對白就回「modern portrait for speaker N is unavailable」。
 // 說話者清單取自 tools/fd2_dialogue_speaker_inventory.py 的盤點。
 // 需要真實 HD 包：FD2_HD_PORTRAIT_COVERAGE=1 並以 FD2_MODERN_THEME_PACK 指向它。
@@ -19,7 +19,7 @@ func TestModernStoryPortraitsCoverDialogueSpeakerInventory(t *testing.T) {
 	if pack == "" {
 		t.Fatal("FD2_MODERN_THEME_PACK required")
 	}
-	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "data", "fd2-dialogue-speaker-inventory-20261209.json"))
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "data", "fd2-dialogue-speaker-inventory-20261211.json"))
 	if err != nil {
 		t.Fatal(err)
 	}

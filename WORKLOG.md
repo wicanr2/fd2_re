@@ -6733,3 +6733,16 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
   - #343：中毒扣血與狀態到期的對白以受影響單位自己的 DATO 當說話者，31 個戰場單位沒有 HD 頭像，Rust 與 Go 第 21 章 HD 都停在說話者 92。#320 的盤點沒有涵蓋這類對白。
   - #344：Go 第 8、10、13、15、16、19、30 章的受控重播由當時通過變成失敗，修正前後相同，與 #342 無關。
 - 執行中改了 `tools/chapter_parity.sh`，那一章重播以 status 127 結束，重跑；Go 批次一度照 Rust 設 `FD2_PARITY_CAPTURE_FRAMES=0`，第一次 END 回復就失敗。兩者都記成教訓（`do-not-edit-running-shell-script`、`go-parity-replay-needs-frame-capture`、`hd-replay-check-theme-line-per-chapter`）。
+
+## 2026-12-11 戰場單位的 HD 頭像補齊（#343）
+
+- 起因：修 #342 時以真實 HD 包重播，Rust 與 Go 第 21 章都停在敵方回合開始的狀態扣血對白，說話者 92 沒有 HD 頭像。中毒扣血（`0x1A866`→`0x1956B(unit+7)`）與狀態到期的對白以受影響單位自己的戰鬥圖當說話者，敵方也一樣；#320 的盤點沒有算這類對白。
+- 使用者決定：開缺陷單，照 #320 的試作方法補齊 31 張，不退回原版頭像；Rust 與 Go 共用清冊（Go 例外記入 AGENTS.md，只改覆蓋測試讀的盤點檔）。
+- 盤點：`fd2_dialogue_speaker_inventory.py` 另把第 1～30 章戰場地圖（map0～map29）單位表每個單位的 `battle_fig` 算成說話者，含增援群組。新盤點 `docs/data/fd2-dialogue-speaker-inventory-20261211.json` 共 128 個說話者；以登錄前的清冊跑，缺的正好是工單列的 31 號，`--check` 結束碼 1。
+- 圖源：Fable 子代理分三批產圖（A 批 10 張是頭盔與全罩盔甲，B 批 11 張，C 批 10 張），以 #320 的程式當函式庫。26 張原版重建、113 與 115 以 112 的 HD 母稿改製、121 沿用 104、105 與 127 沿用 57 的 HD 底色圖。收進 `tools/fd2_portraits_343/`，`run.sh` 從工具目錄重跑三批，31 張母稿、各批對照圖與收據逐位元組相同，組裝沿用 #320 的 `assemble.py`，不符 0 張。
+- 登錄：`register_modern_intro_portraits.py --hd` 登錄 `speaker-NNN` 31 號，清冊新增 62 筆，收據 `docs/data/fd2-modern-portraits-343-20261211.json`。私人包放入 93 個新檔，以私人包本身為來源與目的同步，11539 個清冊檔逐一核對雜湊。私人庫提交 `1d8c91f0`。
+- 驗證：
+  - `validate_modern_theme_catalog.py` 3565 項通過。盤點 `--check` 結束碼 0。
+  - 載入器覆蓋：Go `TestModernStoryPortraitsCoverDialogueSpeakerInventory` 與 Rust `hd_story_portraits_cover_dialogue_speaker_inventory` 改讀新盤點，128 個說話者都有 80 與 480。log 在 `work/cov343/`。
+  - 第 21 章 HD 重播：Rust 通過，37 筆檢查點與存檔 SHA-256 和原版美術重播相同（`work/rust-parity-hd-343-ch21`）；Go 行為、節點、交易三個 gate 通過，畫面 gate 比原版像素，HD 下不列入（`work/go343-ch21/hd`）。重製端重播，不是一般玩家路徑，沒有原版對拍。
+  - Rust `tools/rust_game_test.sh`：fmt、clippy 乾淨，fd2-game 1224 項通過。Go 預設全套 21 個套件通過，0 項失敗，`cmd/fd2` 926 秒；log 在 `work/go-343/full.log`。兩組全套第一次同時起跑，Rust 那組在輸出目錄建好前就啟動而沒跑，之後單獨重跑。

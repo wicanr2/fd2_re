@@ -124702,6 +124702,1122 @@
       "speaker_id": 135,
       "frame": 0,
       "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-070.portrait.style_a.frame0",
+      "role": "story_portrait_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-070-portrait-style-a-v1-80.png",
+      "master_file": "speaker-070-portrait-style-a-v1-master.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "9df75c41eace426cacacb458828115906149adec698762c9229bfefc2710710c",
+      "source_refs": [
+        "asset:DATO_070_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_v1",
+      "speaker_id": 70,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-070.portrait.style_a.hd6.frame0",
+      "role": "story_portrait_hd_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-070-portrait-style-a-v1-480.png",
+      "master_file": "speaker-070-portrait-style-a-v1-master.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "42518d6044048188eaaf71d297022040e8863040a0dcbe1d25abf5b2e98e49bb",
+      "source_refs": [
+        "asset:DATO_070_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_hd6_v1",
+      "speaker_id": 70,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-071.portrait.style_a.frame0",
+      "role": "story_portrait_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-071-portrait-style-a-v1-80.png",
+      "master_file": "speaker-071-portrait-style-a-v1-master.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "b00b568f14771bdaae0f09e58e35efb4ab4b784e7b251ceb95d8390ff9044962",
+      "source_refs": [
+        "asset:DATO_071_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_v1",
+      "speaker_id": 71,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-071.portrait.style_a.hd6.frame0",
+      "role": "story_portrait_hd_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-071-portrait-style-a-v1-480.png",
+      "master_file": "speaker-071-portrait-style-a-v1-master.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "375371f9e4a7b6eefad64f15702cecd44035511406d8a63cc7cea7538a773ada",
+      "source_refs": [
+        "asset:DATO_071_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_hd6_v1",
+      "speaker_id": 71,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-079.portrait.style_a.frame0",
+      "role": "story_portrait_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-079-portrait-style-a-v1-80.png",
+      "master_file": "speaker-079-portrait-style-a-v1-master.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "10270c4d5f80bc7037e61ccf4596963097cd702c40d3fa93ccc6875e1ca1338c",
+      "source_refs": [
+        "asset:DATO_079_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_v1",
+      "speaker_id": 79,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-079.portrait.style_a.hd6.frame0",
+      "role": "story_portrait_hd_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-079-portrait-style-a-v1-480.png",
+      "master_file": "speaker-079-portrait-style-a-v1-master.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "b89db6a31a3007609cc873543c32713689e6cee093d3a419ceb757dff3464a00",
+      "source_refs": [
+        "asset:DATO_079_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_hd6_v1",
+      "speaker_id": 79,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-080.portrait.style_a.frame0",
+      "role": "story_portrait_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-080-portrait-style-a-v1-80.png",
+      "master_file": "speaker-080-portrait-style-a-v1-master.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "f87e940f2b7ad52c33c2b2821798d9587c34a339557647a7299be23877dea943",
+      "source_refs": [
+        "asset:DATO_080_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_v1",
+      "speaker_id": 80,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-080.portrait.style_a.hd6.frame0",
+      "role": "story_portrait_hd_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-080-portrait-style-a-v1-480.png",
+      "master_file": "speaker-080-portrait-style-a-v1-master.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "49ba35716ce9f2f09b4427af2da0cbd3d7dc34b54bddd758355c2a48ebb75dde",
+      "source_refs": [
+        "asset:DATO_080_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_hd6_v1",
+      "speaker_id": 80,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-082.portrait.style_a.frame0",
+      "role": "story_portrait_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-082-portrait-style-a-v1-80.png",
+      "master_file": "speaker-082-portrait-style-a-v1-master.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "0eb0c8229ef7459a2186ae5d482276b5da4be1b230616fa76dedb9c31183295b",
+      "source_refs": [
+        "asset:DATO_082_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_v1",
+      "speaker_id": 82,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-082.portrait.style_a.hd6.frame0",
+      "role": "story_portrait_hd_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-082-portrait-style-a-v1-480.png",
+      "master_file": "speaker-082-portrait-style-a-v1-master.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "8cdf6d217ae165cfe05b5d1dbdc2c49b5a65d003ec2e47583ac8877bc4a71361",
+      "source_refs": [
+        "asset:DATO_082_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_hd6_v1",
+      "speaker_id": 82,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-084.portrait.style_a.frame0",
+      "role": "story_portrait_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-084-portrait-style-a-v1-80.png",
+      "master_file": "speaker-084-portrait-style-a-v1-master.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "b9e30becacd750179dea894aa5bc7d5bde39ed9ca0ff827e0e03fb3f47a745b8",
+      "source_refs": [
+        "asset:DATO_084_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_v1",
+      "speaker_id": 84,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-084.portrait.style_a.hd6.frame0",
+      "role": "story_portrait_hd_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-084-portrait-style-a-v1-480.png",
+      "master_file": "speaker-084-portrait-style-a-v1-master.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "591c88b5a573722cc67c14c9703fafa3f1c992eb488949018b5e2e17cc6b24e0",
+      "source_refs": [
+        "asset:DATO_084_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_hd6_v1",
+      "speaker_id": 84,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-086.portrait.style_a.frame0",
+      "role": "story_portrait_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-086-portrait-style-a-v1-80.png",
+      "master_file": "speaker-086-portrait-style-a-v1-master.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "050aed84afafdf4e535779f67711483328d517461fd4e285c770d1d30c990ed6",
+      "source_refs": [
+        "asset:DATO_086_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_v1",
+      "speaker_id": 86,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-086.portrait.style_a.hd6.frame0",
+      "role": "story_portrait_hd_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-086-portrait-style-a-v1-480.png",
+      "master_file": "speaker-086-portrait-style-a-v1-master.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "a292672add91b3a8a02782591c61dc1af30c388a5831e4bbcccab86a304076d0",
+      "source_refs": [
+        "asset:DATO_086_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_hd6_v1",
+      "speaker_id": 86,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-087.portrait.style_a.frame0",
+      "role": "story_portrait_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-087-portrait-style-a-v1-80.png",
+      "master_file": "speaker-087-portrait-style-a-v1-master.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "5b1c4db0c277fbbe13f5bd550cbebf8cfa8876173c1fe7dbeaf36361587be4d7",
+      "source_refs": [
+        "asset:DATO_087_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_v1",
+      "speaker_id": 87,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-087.portrait.style_a.hd6.frame0",
+      "role": "story_portrait_hd_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-087-portrait-style-a-v1-480.png",
+      "master_file": "speaker-087-portrait-style-a-v1-master.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "9946b2a5c8a7ad857f26e7f0b465d82f9b83f00ccaddd5e8ced201d91eebb60b",
+      "source_refs": [
+        "asset:DATO_087_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_hd6_v1",
+      "speaker_id": 87,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-088.portrait.style_a.frame0",
+      "role": "story_portrait_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-088-portrait-style-a-v1-80.png",
+      "master_file": "speaker-088-portrait-style-a-v1-master.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "29679efc4a18f5f785f6e34a8284781f01d88763ab98187f896c6ec742bcf388",
+      "source_refs": [
+        "asset:DATO_088_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_v1",
+      "speaker_id": 88,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-088.portrait.style_a.hd6.frame0",
+      "role": "story_portrait_hd_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-088-portrait-style-a-v1-480.png",
+      "master_file": "speaker-088-portrait-style-a-v1-master.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "62dbc3ef2fc3d229a1f4f39a6b331f3f9afc0bd19c64ef9a1f4d1ef62c01cf73",
+      "source_refs": [
+        "asset:DATO_088_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_hd6_v1",
+      "speaker_id": 88,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-089.portrait.style_a.frame0",
+      "role": "story_portrait_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-089-portrait-style-a-v1-80.png",
+      "master_file": "speaker-089-portrait-style-a-v1-master.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "e87ddd8c961ef7726d3a316685d2a53e6af5a539301f798a5da49551623bf642",
+      "source_refs": [
+        "asset:DATO_089_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_v1",
+      "speaker_id": 89,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-089.portrait.style_a.hd6.frame0",
+      "role": "story_portrait_hd_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-089-portrait-style-a-v1-480.png",
+      "master_file": "speaker-089-portrait-style-a-v1-master.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "d293ddbcc4f360e64e2bdde8f0dd6b6916b7da6cd42430bb557cfd40dfe4f2e0",
+      "source_refs": [
+        "asset:DATO_089_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_hd6_v1",
+      "speaker_id": 89,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-090.portrait.style_a.frame0",
+      "role": "story_portrait_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-090-portrait-style-a-v1-80.png",
+      "master_file": "speaker-090-portrait-style-a-v1-master.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "785d534ea5de279be1f167704d790d526165c13551a76d826712058bde87f2fa",
+      "source_refs": [
+        "asset:DATO_090_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_v1",
+      "speaker_id": 90,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-090.portrait.style_a.hd6.frame0",
+      "role": "story_portrait_hd_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-090-portrait-style-a-v1-480.png",
+      "master_file": "speaker-090-portrait-style-a-v1-master.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "dc0df00bce5a13b45977dd3f93d7205900142f0e05e6d261086d292d439833ba",
+      "source_refs": [
+        "asset:DATO_090_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_hd6_v1",
+      "speaker_id": 90,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-091.portrait.style_a.frame0",
+      "role": "story_portrait_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-091-portrait-style-a-v1-80.png",
+      "master_file": "speaker-091-portrait-style-a-v1-master.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "09a2e126d00e177b0f95a897baf8956e53a66e16e8b3819236031ab235964595",
+      "source_refs": [
+        "asset:DATO_091_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_v1",
+      "speaker_id": 91,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-091.portrait.style_a.hd6.frame0",
+      "role": "story_portrait_hd_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-091-portrait-style-a-v1-480.png",
+      "master_file": "speaker-091-portrait-style-a-v1-master.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "72d1b3ccfb3d2aceb7247d4c1d27af2a2b68d27db8a631e2cc468d30c7926b27",
+      "source_refs": [
+        "asset:DATO_091_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_hd6_v1",
+      "speaker_id": 91,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-092.portrait.style_a.frame0",
+      "role": "story_portrait_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-092-portrait-style-a-v1-80.png",
+      "master_file": "speaker-092-portrait-style-a-v1-master.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "de31b30847e7385c36ae4699874ce026541d03fa2e8abfb726e38b2574f938ab",
+      "source_refs": [
+        "asset:DATO_092_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_v1",
+      "speaker_id": 92,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-092.portrait.style_a.hd6.frame0",
+      "role": "story_portrait_hd_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-092-portrait-style-a-v1-480.png",
+      "master_file": "speaker-092-portrait-style-a-v1-master.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "ad30f9a89d5dfa4b1fa0b5489705505d5125bd8423f86641e65e007203a99ac6",
+      "source_refs": [
+        "asset:DATO_092_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_hd6_v1",
+      "speaker_id": 92,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-093.portrait.style_a.frame0",
+      "role": "story_portrait_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-093-portrait-style-a-v1-80.png",
+      "master_file": "speaker-093-portrait-style-a-v1-master.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "5154d188c162f6de85de06d50c450c3018155f7f50b9fdc34921349d4c2288b1",
+      "source_refs": [
+        "asset:DATO_093_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_v1",
+      "speaker_id": 93,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-093.portrait.style_a.hd6.frame0",
+      "role": "story_portrait_hd_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-093-portrait-style-a-v1-480.png",
+      "master_file": "speaker-093-portrait-style-a-v1-master.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "c72a3ee3634b84ea24641189421ed884a3ffe9d74de853dfd56775547adda7f0",
+      "source_refs": [
+        "asset:DATO_093_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_hd6_v1",
+      "speaker_id": 93,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-094.portrait.style_a.frame0",
+      "role": "story_portrait_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-094-portrait-style-a-v1-80.png",
+      "master_file": "speaker-094-portrait-style-a-v1-master.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "ee1f9a5444615fdb71e327bd6812ec58e824f5652384ec3e61cb01784e9020ad",
+      "source_refs": [
+        "asset:DATO_094_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_v1",
+      "speaker_id": 94,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-094.portrait.style_a.hd6.frame0",
+      "role": "story_portrait_hd_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-094-portrait-style-a-v1-480.png",
+      "master_file": "speaker-094-portrait-style-a-v1-master.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "a927b05f809a0973f343649fa2681888c7fbe99f4ee3fb9846def27012b7e948",
+      "source_refs": [
+        "asset:DATO_094_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_hd6_v1",
+      "speaker_id": 94,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-095.portrait.style_a.frame0",
+      "role": "story_portrait_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-095-portrait-style-a-v1-80.png",
+      "master_file": "speaker-095-portrait-style-a-v1-master.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "153d32f937a26b02b4cb4fee577d700da503257d2f7919fa543b598de6c8392c",
+      "source_refs": [
+        "asset:DATO_095_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_v1",
+      "speaker_id": 95,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-095.portrait.style_a.hd6.frame0",
+      "role": "story_portrait_hd_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-095-portrait-style-a-v1-480.png",
+      "master_file": "speaker-095-portrait-style-a-v1-master.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "57f0a7d56e36bd5a2b686fef651f0bd1e40eef6ba6cbf7f1a8a2887799f3f487",
+      "source_refs": [
+        "asset:DATO_095_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_hd6_v1",
+      "speaker_id": 95,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-098.portrait.style_a.frame0",
+      "role": "story_portrait_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-098-portrait-style-a-v1-80.png",
+      "master_file": "speaker-098-portrait-style-a-v1-master.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "009b24fef7fea9e2ff93fd9d2b32efd64f9180407448aa78c0f2661319ce49fa",
+      "source_refs": [
+        "asset:DATO_098_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_v1",
+      "speaker_id": 98,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-098.portrait.style_a.hd6.frame0",
+      "role": "story_portrait_hd_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-098-portrait-style-a-v1-480.png",
+      "master_file": "speaker-098-portrait-style-a-v1-master.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "ecf0685293c70f71dbb8e2e05b86da68779907956bd3b7c8847c401f026103b4",
+      "source_refs": [
+        "asset:DATO_098_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_hd6_v1",
+      "speaker_id": 98,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-099.portrait.style_a.frame0",
+      "role": "story_portrait_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-099-portrait-style-a-v1-80.png",
+      "master_file": "speaker-099-portrait-style-a-v1-master.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "895100f3cc31454d850b0ae151b6656da9b27c434060b3b4b4c6141e5d0c0209",
+      "source_refs": [
+        "asset:DATO_099_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_v1",
+      "speaker_id": 99,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-099.portrait.style_a.hd6.frame0",
+      "role": "story_portrait_hd_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-099-portrait-style-a-v1-480.png",
+      "master_file": "speaker-099-portrait-style-a-v1-master.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "933bfd799a66ba8ba227f7e0d319729625e62cce1cbc6999dca2ba87bb9bd3d1",
+      "source_refs": [
+        "asset:DATO_099_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_hd6_v1",
+      "speaker_id": 99,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-100.portrait.style_a.frame0",
+      "role": "story_portrait_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-100-portrait-style-a-v1-80.png",
+      "master_file": "speaker-100-portrait-style-a-v1-master.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "3b6017da5c34f208deb256e78cc73e8290d388212aec266b51f63db94908a6c6",
+      "source_refs": [
+        "asset:DATO_100_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_v1",
+      "speaker_id": 100,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-100.portrait.style_a.hd6.frame0",
+      "role": "story_portrait_hd_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-100-portrait-style-a-v1-480.png",
+      "master_file": "speaker-100-portrait-style-a-v1-master.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "2c91b03bf52c5b452aa5d99672a98284d95a00f57863712c1c762ac1172a1b5e",
+      "source_refs": [
+        "asset:DATO_100_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_hd6_v1",
+      "speaker_id": 100,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-101.portrait.style_a.frame0",
+      "role": "story_portrait_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-101-portrait-style-a-v1-80.png",
+      "master_file": "speaker-101-portrait-style-a-v1-master.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "8d9e9380602a8fbb7fa988743328123a02a7ea2c73a01353267001103c9d9904",
+      "source_refs": [
+        "asset:DATO_101_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_v1",
+      "speaker_id": 101,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-101.portrait.style_a.hd6.frame0",
+      "role": "story_portrait_hd_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-101-portrait-style-a-v1-480.png",
+      "master_file": "speaker-101-portrait-style-a-v1-master.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "9dc22a27a8f069963ca237eb1b3b7cc164b0a311ee6b5fd90efd23ce3371ba42",
+      "source_refs": [
+        "asset:DATO_101_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_hd6_v1",
+      "speaker_id": 101,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-104.portrait.style_a.frame0",
+      "role": "story_portrait_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-104-portrait-style-a-v1-80.png",
+      "master_file": "speaker-104-portrait-style-a-v1-master.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "19ad476ab269fe2933dae7d62aff3c1c1d8b0f07cd801dbf7c99a8e22c4847e3",
+      "source_refs": [
+        "asset:DATO_104_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_v1",
+      "speaker_id": 104,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-104.portrait.style_a.hd6.frame0",
+      "role": "story_portrait_hd_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-104-portrait-style-a-v1-480.png",
+      "master_file": "speaker-104-portrait-style-a-v1-master.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "2d5f7045dddeab136c199b7ddd2836a2066707d824594303cdb3384c7e2bd303",
+      "source_refs": [
+        "asset:DATO_104_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_hd6_v1",
+      "speaker_id": 104,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-105.portrait.style_a.frame0",
+      "role": "story_portrait_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-105-portrait-style-a-v1-80.png",
+      "master_file": "speaker-105-portrait-style-a-v1-master.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "e17e692cc7fc1ba072588606877d34735bbb51ddd6aba15486cca403df6db2bf",
+      "source_refs": [
+        "asset:DATO_105_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_v1",
+      "speaker_id": 105,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-105.portrait.style_a.hd6.frame0",
+      "role": "story_portrait_hd_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-105-portrait-style-a-v1-480.png",
+      "master_file": "speaker-105-portrait-style-a-v1-master.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "2333a59ecb1a44fb9c0d11dee634f97ac91554f1b30fb6de8401d6e685233dff",
+      "source_refs": [
+        "asset:DATO_105_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_hd6_v1",
+      "speaker_id": 105,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-106.portrait.style_a.frame0",
+      "role": "story_portrait_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-106-portrait-style-a-v1-80.png",
+      "master_file": "speaker-106-portrait-style-a-v1-master.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "943d8e4ce6c97d6fc15dede175561ce67e4c8faa3f6cfdfc8a67e4d62683e8a3",
+      "source_refs": [
+        "asset:DATO_106_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_v1",
+      "speaker_id": 106,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-106.portrait.style_a.hd6.frame0",
+      "role": "story_portrait_hd_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-106-portrait-style-a-v1-480.png",
+      "master_file": "speaker-106-portrait-style-a-v1-master.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "bf526f9746d022ba0d4ae4a80568e387ceb96a9f264c462f72aa02874576d893",
+      "source_refs": [
+        "asset:DATO_106_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_hd6_v1",
+      "speaker_id": 106,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-107.portrait.style_a.frame0",
+      "role": "story_portrait_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-107-portrait-style-a-v1-80.png",
+      "master_file": "speaker-107-portrait-style-a-v1-master.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "e19b1382caea31b2a4edf8a4c9fe477da5fe2856b647f7e8427e2df0de258a41",
+      "source_refs": [
+        "asset:DATO_107_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_v1",
+      "speaker_id": 107,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-107.portrait.style_a.hd6.frame0",
+      "role": "story_portrait_hd_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-107-portrait-style-a-v1-480.png",
+      "master_file": "speaker-107-portrait-style-a-v1-master.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "721d383eca3ab977de39868a32271fbc20067a266bde2a57fb79140afa81798b",
+      "source_refs": [
+        "asset:DATO_107_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_hd6_v1",
+      "speaker_id": 107,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-109.portrait.style_a.frame0",
+      "role": "story_portrait_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-109-portrait-style-a-v1-80.png",
+      "master_file": "speaker-109-portrait-style-a-v1-master.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "60bbf86a5f16c5f93192b93ad4e7d1ae239d98b62233bcb5f59438765767a916",
+      "source_refs": [
+        "asset:DATO_109_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_v1",
+      "speaker_id": 109,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-109.portrait.style_a.hd6.frame0",
+      "role": "story_portrait_hd_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-109-portrait-style-a-v1-480.png",
+      "master_file": "speaker-109-portrait-style-a-v1-master.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "5ca76516ce2085b4df3a88939886fb4096abc6a7eaf6cdbb25619a4d31df9fbf",
+      "source_refs": [
+        "asset:DATO_109_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_hd6_v1",
+      "speaker_id": 109,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-111.portrait.style_a.frame0",
+      "role": "story_portrait_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-111-portrait-style-a-v1-80.png",
+      "master_file": "speaker-111-portrait-style-a-v1-master.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "a2a5a04f904a9e5e594f0f0d497afc7d8aa82c6f5110eb71a2aac40827d522d4",
+      "source_refs": [
+        "asset:DATO_111_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_v1",
+      "speaker_id": 111,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-111.portrait.style_a.hd6.frame0",
+      "role": "story_portrait_hd_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-111-portrait-style-a-v1-480.png",
+      "master_file": "speaker-111-portrait-style-a-v1-master.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "5c655328e46bf668dd6bb77da626156e49f233858002d9acc0ff8e3ef746b32c",
+      "source_refs": [
+        "asset:DATO_111_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_hd6_v1",
+      "speaker_id": 111,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-113.portrait.style_a.frame0",
+      "role": "story_portrait_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-113-portrait-style-a-v1-80.png",
+      "master_file": "speaker-113-portrait-style-a-v1-master.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "b81cefafa07608016cee70a9b6b37d845761457b0adcb86cdd9f35cc0236b57d",
+      "source_refs": [
+        "asset:DATO_113_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_v1",
+      "speaker_id": 113,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-113.portrait.style_a.hd6.frame0",
+      "role": "story_portrait_hd_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-113-portrait-style-a-v1-480.png",
+      "master_file": "speaker-113-portrait-style-a-v1-master.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "b722f8f310c3c0fc5a67be40d02e1e19ccab377e789b8f48d3295138473e7383",
+      "source_refs": [
+        "asset:DATO_113_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_hd6_v1",
+      "speaker_id": 113,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-114.portrait.style_a.frame0",
+      "role": "story_portrait_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-114-portrait-style-a-v1-80.png",
+      "master_file": "speaker-114-portrait-style-a-v1-master.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "1ed60a1a28c7374d8e404288e29862e07261b05b49759ff351c0375f361cf04b",
+      "source_refs": [
+        "asset:DATO_114_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_v1",
+      "speaker_id": 114,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-114.portrait.style_a.hd6.frame0",
+      "role": "story_portrait_hd_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-114-portrait-style-a-v1-480.png",
+      "master_file": "speaker-114-portrait-style-a-v1-master.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "c5db274030f766a5d5d3073eef40b96c5ce90fee45bd53bce92e4f2065732740",
+      "source_refs": [
+        "asset:DATO_114_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_hd6_v1",
+      "speaker_id": 114,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-115.portrait.style_a.frame0",
+      "role": "story_portrait_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-115-portrait-style-a-v1-80.png",
+      "master_file": "speaker-115-portrait-style-a-v1-master.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "3de803fa4251d23218462153732243de42980f9ecfa30438f40d948bf23f3502",
+      "source_refs": [
+        "asset:DATO_115_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_v1",
+      "speaker_id": 115,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-115.portrait.style_a.hd6.frame0",
+      "role": "story_portrait_hd_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-115-portrait-style-a-v1-480.png",
+      "master_file": "speaker-115-portrait-style-a-v1-master.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "73b8402e1a603f4600e00af88d774f2f75d2ea6b2cffc427ac2ac07014f9e7a5",
+      "source_refs": [
+        "asset:DATO_115_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_hd6_v1",
+      "speaker_id": 115,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-121.portrait.style_a.frame0",
+      "role": "story_portrait_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-121-portrait-style-a-v1-80.png",
+      "master_file": "speaker-121-portrait-style-a-v1-master.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "19ad476ab269fe2933dae7d62aff3c1c1d8b0f07cd801dbf7c99a8e22c4847e3",
+      "source_refs": [
+        "asset:DATO_121_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_v1",
+      "speaker_id": 121,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-121.portrait.style_a.hd6.frame0",
+      "role": "story_portrait_hd_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-121-portrait-style-a-v1-480.png",
+      "master_file": "speaker-121-portrait-style-a-v1-master.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "2d5f7045dddeab136c199b7ddd2836a2066707d824594303cdb3384c7e2bd303",
+      "source_refs": [
+        "asset:DATO_121_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_hd6_v1",
+      "speaker_id": 121,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-127.portrait.style_a.frame0",
+      "role": "story_portrait_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-127-portrait-style-a-v1-80.png",
+      "master_file": "speaker-127-portrait-style-a-v1-master.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "e17e692cc7fc1ba072588606877d34735bbb51ddd6aba15486cca403df6db2bf",
+      "source_refs": [
+        "asset:DATO_127_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_v1",
+      "speaker_id": 127,
+      "frame": 0,
+      "mouth_state": "closed"
+    },
+    {
+      "asset_id": "modern.speaker-127.portrait.style_a.hd6.frame0",
+      "role": "story_portrait_hd_frame",
+      "status": "runtime_candidate",
+      "file": "speaker-127-portrait-style-a-v1-480.png",
+      "master_file": "speaker-127-portrait-style-a-v1-master.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "2333a59ecb1a44fb9c0d11dee634f97ac91554f1b30fb6de8401d6e685233dff",
+      "source_refs": [
+        "asset:DATO_127_m0",
+        "docs/knowledge-base/61-modern-theme-runtime-spec.md"
+      ],
+      "consumer_contract": "native_story_dialogue_rgba_overlay_hd6_v1",
+      "speaker_id": 127,
+      "frame": 0,
+      "mouth_state": "closed"
     }
   ]
 }

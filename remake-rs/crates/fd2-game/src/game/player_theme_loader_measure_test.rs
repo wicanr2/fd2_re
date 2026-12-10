@@ -83,7 +83,7 @@ fn measure_theme_load_whole() {
     report("after_drop", t);
 }
 
-/// #320：正式章節對白用到的每個說話者，在真實 HD 包裡都要有 80 與 480 兩份頭像；
+/// #320、#343：正式章節對白用到的每個說話者（含戰場單位自己的戰鬥圖），在真實 HD 包裡都要有 80 與 480 兩份頭像；
 /// 缺一號，HD 美術下那句對白就回「modern portrait for speaker N is unavailable」。
 /// 說話者清單取自 `tools/fd2_dialogue_speaker_inventory.py` 的盤點。
 #[test]
@@ -93,7 +93,7 @@ fn hd_story_portraits_cover_dialogue_speaker_inventory() {
     }
     let (catalog, root) = paths();
     let inventory =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../docs/data/fd2-dialogue-speaker-inventory-20261209.json");
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../docs/data/fd2-dialogue-speaker-inventory-20261211.json");
     let doc: serde_json::Value = serde_json::from_slice(&std::fs::read(&inventory).unwrap()).unwrap();
     let speakers: Vec<i64> =
         doc["speakers"].as_array().unwrap().iter().map(|s| s["speaker"].as_i64().unwrap()).collect();

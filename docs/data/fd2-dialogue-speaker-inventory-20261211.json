@@ -1,0 +1,5644 @@
+{
+ "schema_version": 2,
+ "issues": [
+  "https://github.com/wicanr2/fd2_re/issues/320",
+  "https://github.com/wicanr2/fd2_re/issues/343"
+ ],
+ "generated_by": "tools/fd2_dialogue_speaker_inventory.py",
+ "inputs": {
+  "docs/data/exe_tables/class_change_targets.json": "27946ce10bf60738331009fff14b50be3cddc4cce18a4402e5259cb89fecfaa2",
+  "docs/data/portrait_names.json": "d7c65b8d017e0ebcfae940e73b3792b8fdaec8307ff315d208ff6e4ffc93e03e",
+  "remake/assets/cutscenes/bindings/ch00_post.json": "4ce3cdd87b522fc7cbdb4e715a479936b33ddc427f32b227bf3f9718ae2ad5e5",
+  "remake/assets/cutscenes/bindings/ch00_pre.json": "d7def18885a06e7e0ffd1468557d4469c47d10abdaaf3473529431f9b28a290d",
+  "remake/assets/cutscenes/bindings/ch01_post.json": "3ff928ffad99f776f5b7ae33174cff3dbe5e874c0d5aebe74840cdb1ed3dfb79",
+  "remake/assets/cutscenes/bindings/ch01_pre.json": "023534b67bc04d98b6cb66fafaea5facd844acb8321fb75ceb7df0a6f7a657f9",
+  "remake/assets/cutscenes/bindings/ch02_post.json": "5e93352ba38256435272005480c8d473c169807dd91f8786266d980e1f9bb542",
+  "remake/assets/cutscenes/bindings/ch02_pre.json": "687487e5fe12730129d5a837a70507bb7a7bc5169860461a9e9696405b5ba789",
+  "remake/assets/cutscenes/bindings/ch03_post.json": "c6f7ccbf07217e37dc249648dea3a86603beec992b3fec65d024fd6baaf54189",
+  "remake/assets/cutscenes/bindings/ch03_pre.json": "1ed816538fc7b6a0664d90db99e1547c1a9860a4d57a8701078bd989d367eeaa",
+  "remake/assets/cutscenes/bindings/ch04_post.json": "baceff898fb119aab5528c4b760fe8b8b57e362f7b1e1e7901069a0427272497",
+  "remake/assets/cutscenes/bindings/ch04_pre.json": "54386a00f89db7294aabbd9ccbb48d872cc389f750214c0dc816958e621a48b4",
+  "remake/assets/cutscenes/bindings/ch05_post.json": "406dc00b02064e558ea3c50b0bdb9a8a8e28b66680277a5814e87674478f57f7",
+  "remake/assets/cutscenes/bindings/ch05_pre.json": "041863d88dab456626b2a29eb8b3e80b1ad166f0e4f9af6d3d02ba12118776b4",
+  "remake/assets/cutscenes/bindings/ch06_post.json": "425f863d3d131928f7e6efc260442289869d2d43a17f3e9ac8766fdc4858cd85",
+  "remake/assets/cutscenes/bindings/ch06_pre.json": "edbfbd82103febacc1d33666f6b8af4861e88076efb165c020d0f60d443270c8",
+  "remake/assets/cutscenes/bindings/ch07_post.json": "ba3e546bab1a67b23c38df076880aa39166f7fdfb1774154e64939d8d93132e1",
+  "remake/assets/cutscenes/bindings/ch07_pre.json": "1a6ed5fedea1e6886c541a95ceef3bbe2ea1d4d145037213663d51e3d4d9285d",
+  "remake/assets/cutscenes/bindings/ch08_post.json": "ffbc2cff5f11765d5a99712f15376468b31c7029f41cbe625998612672a59505",
+  "remake/assets/cutscenes/bindings/ch08_pre.json": "1a65601a304fffeb45ed7d0367449b5c2ad03450a4264a6095e067e58274527e",
+  "remake/assets/cutscenes/bindings/ch09_post.json": "bd48bf1fe6466a386249aba73f4838e5cf707508cc5567589bf95521a09de506",
+  "remake/assets/cutscenes/bindings/ch09_pre.json": "f6b5e7d522ff49fefacad0b36f23709efe25883de9cd3b0d15dc1a0915442382",
+  "remake/assets/cutscenes/bindings/ch10_post.json": "4249199c8dd243ac75abfe653b32c010b3ea8a519c766159eb61b707c8825249",
+  "remake/assets/cutscenes/bindings/ch10_pre.json": "ab104ea97d41154dfb348c0ca1a61dc951c8cf9821fc9377514b22a250108acd",
+  "remake/assets/cutscenes/bindings/ch11_post.json": "98c9099de8fdc8ebf99840c276a2cc8f450196e99684fce82862e96a997f7d70",
+  "remake/assets/cutscenes/bindings/ch11_pre.json": "5a5e51a010a59b9b55046700e77714fcaa5f93a38dd4537154d938d259c9986d",
+  "remake/assets/cutscenes/bindings/ch12_post.json": "822bf8c5ad4db7b4ab38f151456217b44ffd278dd2b1c37cf5b39fe1fec79cc2",
+  "remake/assets/cutscenes/bindings/ch12_pre.json": "4f948c48aa87cf23c886dd1eba82c73d13b6f0cda4108c40220a2499312ef6f0",
+  "remake/assets/cutscenes/bindings/ch13_post.json": "3e626f2f4ae4ee738147250194c4cef37faf88ca84a7ced65ed986f9ee49e860",
+  "remake/assets/cutscenes/bindings/ch13_pre.json": "3a598c5299f132d86db13582510d45b657a7e5ec019516a453963ad7f7a2e6cd",
+  "remake/assets/cutscenes/bindings/ch14_post.json": "a32cff0e76b1416a80eb21842afab3c96dddb80e33faea87ef808710a0c7b82d",
+  "remake/assets/cutscenes/bindings/ch14_pre.json": "f26323bc1053b4c1aa7b9d11e6690650c1cb0f7e5042ad3b2f4418f81b0ccd08",
+  "remake/assets/cutscenes/bindings/ch15_post.json": "42570cc990dc28290eebbbce33c5d8901bed45f4c6e03c2d957d3efee92f5280",
+  "remake/assets/cutscenes/bindings/ch15_post_candidate.json": "78ca2307cd6ecb5095df24b8638ffa948a19299f11e18b20249917d062c02742",
+  "remake/assets/cutscenes/bindings/ch15_pre.json": "8e451538323dee0e414de73e1a7e2d759906231e55e4b620cd5b7b31c99be4d4",
+  "remake/assets/cutscenes/bindings/ch16_post.json": "f7194367e940452bab5c01930cc64d72c4aadd9247acf61af344e66e9c93fe35",
+  "remake/assets/cutscenes/bindings/ch16_pre.json": "cd818c1d09c0566c7a7456b9dd02dcf6e8a4a123e33ea16d7e637aae55c3af91",
+  "remake/assets/cutscenes/bindings/ch17_post.json": "1bd16681ac9b049d6055a1ea66bb08e54bab5a8a5512abe3481e934a7aa9c819",
+  "remake/assets/cutscenes/bindings/ch17_pre.json": "7dd7f0b9eff64624517d0dbaa87ff2c84f0b1774e7db7fad8810d2ba1ce37ca0",
+  "remake/assets/cutscenes/bindings/ch18_post.json": "af48c8a139e8990ed3e22b210254f89a2904ac26b647d74ede8cc85a48e488f1",
+  "remake/assets/cutscenes/bindings/ch18_pre.json": "46251c1ddca5231d39348be67e9f5d0d98bd7308de304e7e8b176b92aac12ea0",
+  "remake/assets/cutscenes/bindings/ch19_post.json": "7e6973f79e2556b028b7cbeb66e241b4c4805d9355f92120e5e8fd38a5e16f80",
+  "remake/assets/cutscenes/bindings/ch19_pre.json": "2b52a8d32a75e485ea6cc151c2b2dd221421c7f33478edad8a526bc9fd501c3f",
+  "remake/assets/cutscenes/bindings/ch20_pre.json": "b0341d0e95f27d09a5fb41ff46bdc0a4bc5d5b6dba75f752671cd15c3753d3cd",
+  "remake/assets/cutscenes/bindings/ch21_post.json": "4435a29ce028a328e1fece4c544925daf5586c62287a566a26984dcadd15b32a",
+  "remake/assets/cutscenes/bindings/ch21_post_candidate.json": "3b40db1f1d95c4df36a3416ef923f638f704330c6a085407fd27ac747bdeca15",
+  "remake/assets/cutscenes/bindings/ch21_pre.json": "cd0d92ca54535737fb3859ac699e9f0d751265c380f2d1836f8bd23963855bea",
+  "remake/assets/cutscenes/bindings/ch22_post.json": "c564ce0248cfae3af1290a0bbedffc749a640d4380cbaa0a8cf76d6d8cbe7d58",
+  "remake/assets/cutscenes/bindings/ch22_pre.json": "5b30eae6c6b395282741e49d2e3be70ac3d3ebbf96b3fb416cbd4da08a687374",
+  "remake/assets/cutscenes/bindings/ch22_pre_candidate.json": "5b30eae6c6b395282741e49d2e3be70ac3d3ebbf96b3fb416cbd4da08a687374",
+  "remake/assets/cutscenes/bindings/ch23_post.json": "8023b687ddc4a0211c7d67f39e01014b1572faac02a2d4eb98dd16bc3e4becd4",
+  "remake/assets/cutscenes/bindings/ch23_pre.json": "b639f7e19af6320843942d76562dbcd8471aab44f0c8f2c58d59533072e718e5",
+  "remake/assets/cutscenes/bindings/ch24_post.json": "ad3d682ddb7d40873e6c8fa01613005b0470bcec100eb0fea6ce0de973d8eb51",
+  "remake/assets/cutscenes/bindings/ch24_pre.json": "cc80f9386fff9e7f5e3cd3a510605fcb172ac6636f3987c2d6b3bb20071676d8",
+  "remake/assets/cutscenes/bindings/ch25_post.json": "a2dc38ec5de18ebdba4e02120223c75f3089576a2f01b317c9e31d79beea710e",
+  "remake/assets/cutscenes/bindings/ch25_pre.json": "6a373a96a5649cc0a7c5a2b43ad624d3d7538ebd7c08d2a171e18f9b8aab2cce",
+  "remake/assets/cutscenes/bindings/ch26_post_intro.json": "facf2b8c68e3fe700b8b146b3dc7031a2a11a6f811f54f54ed15c7c0effe4c92",
+  "remake/assets/cutscenes/bindings/ch26_post_sky_key_success.json": "d8b815b88714fdf6695fbd3c409a77057763fb22b71d90b1cd40ef7d0c5a75d1",
+  "remake/assets/cutscenes/bindings/ch26_pre.json": "53d4b4d86d18296e057fafcdf7787b6dea6b42a5039bd8afed8a08b12f70efa5",
+  "remake/assets/cutscenes/bindings/ch27_post.json": "954e55b41f93a647c13dd406821be0e6deda2fb2eab472acdd33ab7dd640e411",
+  "remake/assets/cutscenes/bindings/ch27_pre.json": "215b47de074e2b6d593db6d5e59031e270520c744a3346db2d789a236ae940f8",
+  "remake/assets/cutscenes/bindings/ch28_post.json": "a47afc40d1767050e9847bdd9de0e8ffe534c647b4b3c7940eb3d405d2c437c4",
+  "remake/assets/cutscenes/bindings/ch28_pre.json": "758a35d51e1a4a3f80daced9602ab97d29cea9572840ab79383410628e444037",
+  "remake/assets/cutscenes/bindings/ch29_post.json": "135b4714e5c1fb2555e8281cc16c9549621fc94e86e194420aebb6a10b80875c",
+  "remake/assets/cutscenes/bindings/ch29_pre.json": "24747f886e57a2747486bedbc9fb1732cf2ac087ad53211a02b5a02007ce9d78",
+  "remake/assets/cutscenes/handlers/_manifest.json": "0d04643b8e476050194cda5d1fa4564295e82460222b5f0bd4ee0a6fb24486b2",
+  "remake/assets/cutscenes/handlers/ch00_post.json": "270bdad0b7f2e443718f640a5c06b68c00ae93a7393099ac09715cc81aa381b9",
+  "remake/assets/cutscenes/handlers/ch00_pre.json": "1c00e935cd8a5efc30565dd4b84feeff5d1b64c30b6542332cf81d7d0076a2e3",
+  "remake/assets/cutscenes/handlers/ch01_post.json": "06a4029cc1591a80a5cbf8007e78afdb37f0d2cdc4de663ac129cbbf77ffd4c5",
+  "remake/assets/cutscenes/handlers/ch01_pre.json": "f0a65258845b7e9e15c0ce68f9686704f1d1c6f57d5a9127e961b45a9f22ea88",
+  "remake/assets/cutscenes/handlers/ch02_post.json": "67de79f445d83dfc3a202ccbb7911df472fb25dd9d6b89dfa18956f0013e5a49",
+  "remake/assets/cutscenes/handlers/ch02_pre.json": "092dd1ec6b922194d781d805edad44904ed75841856ca81b0d76dc9e7aac053a",
+  "remake/assets/cutscenes/handlers/ch03_post.json": "e7656e59ae6a8d63c005ffc995b8947a9e77eeadddfc58cc6eeba01b53ff5bf7",
+  "remake/assets/cutscenes/handlers/ch03_pre.json": "0a635e37197689cacfd2f026980ebec00386b9cdec09b081699aef48a5d4fb66",
+  "remake/assets/cutscenes/handlers/ch04_post.json": "6e8cc5a1eafca5054228246008bb7f43abd8b9208cb76e428cec707388a411bd",
+  "remake/assets/cutscenes/handlers/ch04_pre.json": "67a763e5b39bf35ea769ec360aa94bd16ea8c5f5ca493e2542047a5eb7900777",
+  "remake/assets/cutscenes/handlers/ch05_post.json": "32ed8434b5be32691ba4c35e9a7b5b22a17de5bd5682d3c6b71311f2bf13441f",
+  "remake/assets/cutscenes/handlers/ch05_pre.json": "8a4d2401f5980b29a5042f98d6471acb8e658eb05558fcb2ac712d2365b70dc0",
+  "remake/assets/cutscenes/handlers/ch06_post.json": "f0de91de53b6945be396fb9de5b4d7d0c518af3405d42548ca08dfc680ceb38d",
+  "remake/assets/cutscenes/handlers/ch06_pre.json": "d1c1087f30f05efc5a07df65a476f9f72da355744cf75369e9b715ac25b3d91a",
+  "remake/assets/cutscenes/handlers/ch07_post.json": "df751b1be6bcd3110c67f78591a2f43423b5965b94f1cbf8f74e7adb155c4d70",
+  "remake/assets/cutscenes/handlers/ch07_pre.json": "65ab32e3e3aea4d157c2d197b3bafd32d0fc6fd05e36b015b6a71c6031c75605",
+  "remake/assets/cutscenes/handlers/ch08_post.json": "e2093c83c8743b2b5fd5012358b478cce9229c6cc154233fc48f1aee2bb012b7",
+  "remake/assets/cutscenes/handlers/ch08_pre.json": "0e77e2130a4f8d2e8819b44a5f2448e662479479409c948f9f0204b9ca52a764",
+  "remake/assets/cutscenes/handlers/ch09_post.json": "49983669dde39ef482d590f0e23d47f8cd4ecd5c4f4b824b31da97dcae09fdd5",
+  "remake/assets/cutscenes/handlers/ch09_pre.json": "91f388d8053878c2f1093b7592ad0c12fb7138afee0eda326878bf01f5f84f83",
+  "remake/assets/cutscenes/handlers/ch10_post.json": "04b8ea0591fa58f5444f64dccb02a6f106ea44b0144b2f663470e3e473836537",
+  "remake/assets/cutscenes/handlers/ch10_pre.json": "7f2313005a12d3de3f8b546dd4a230f0b3cb41d896e37059adf72ec2fff549ba",
+  "remake/assets/cutscenes/handlers/ch11_post.json": "69eeb6e52642a96c804e83fec35816fe0f8380ff881f0e0987c714bb4a8fd8b9",
+  "remake/assets/cutscenes/handlers/ch11_pre.json": "8cb6bdd2831a5ab322abe43cff8c7770abad1e28759a7c94510b8061729747db",
+  "remake/assets/cutscenes/handlers/ch12_post.json": "0e59f03d5200de573a010a1ae5ac3ddb948c48f461acbecd6d44a16c5dc6cbe9",
+  "remake/assets/cutscenes/handlers/ch12_pre.json": "fe9472925c1d8c25248283d1678e237c9046b5bb34089081ca3fa20e1455cedb",
+  "remake/assets/cutscenes/handlers/ch13_post.json": "1a28cd930ac072432125cbad508bf4ce005dd4c5c10e6a4353e657755457c0e7",
+  "remake/assets/cutscenes/handlers/ch13_pre.json": "c23b173508fbdcb32a1caf53790501690e5f95d77726fd7c794868b08ca0a162",
+  "remake/assets/cutscenes/handlers/ch14_post.json": "1a838d27133cd943ff41fb5160d025ccc3b407f1cf1d0480e7f9cf3e2be2b007",
+  "remake/assets/cutscenes/handlers/ch14_pre.json": "0a0ff39a76d133ea03bc52a3f96545132fe84d112ee263eeaaf5bbf1aeaed676",
+  "remake/assets/cutscenes/handlers/ch15_post.json": "a7277eaef1c97b37a47cf36faf7486751c7c4d3e78dcb07c3f48aca2f2ac3c60",
+  "remake/assets/cutscenes/handlers/ch15_pre.json": "76584628385558c43c6c6fecfd84165c99296a802fbecf8e5d98cef97650a08d",
+  "remake/assets/cutscenes/handlers/ch16_post.json": "f8c6a2ffdc62d492f3e454a4b5042f2cd0b1a145f7b852aed4a2952e501a03b9",
+  "remake/assets/cutscenes/handlers/ch16_pre.json": "4be7c40f075e4bbc96a77d86df8c7019f31c197af3f3d000b7ea2312dd169839",
+  "remake/assets/cutscenes/handlers/ch17_post.json": "a164a97ce7a6a9fa90108bc5f590e5893c3f473a55df6225d006c039bccea787",
+  "remake/assets/cutscenes/handlers/ch17_pre.json": "3be8fb80b0904e89c3122074553441600c0e53148e1c33a1494332e61baba899",
+  "remake/assets/cutscenes/handlers/ch18_post.json": "db430831dab3fe66e936b7afdf969610b4b3f332c3a9b0790d8a5daeb3b93c5c",
+  "remake/assets/cutscenes/handlers/ch18_pre.json": "95da600a52936c0053cc84339c8e0acdec4a3e2eb3a1cc2f708286b5abec9055",
+  "remake/assets/cutscenes/handlers/ch19_post.json": "7c3f5b37f013234cf830f59c4580852092acf67d18c1eb746816a77ea6c13ef0",
+  "remake/assets/cutscenes/handlers/ch19_pre.json": "8bd690e4e9c24624d3259f90c1de5ef485a65118f6a20cdea0d5161b46882e50",
+  "remake/assets/cutscenes/handlers/ch20_post.json": "f02bfb9ea5bb6cdad028ab6add5748c557886e8f622ee9222b5c72aa1d16c574",
+  "remake/assets/cutscenes/handlers/ch20_pre.json": "a2b6faa4b24b04ec9f05fbf6357fcd05c2b62609863c0b07b7c7dddedf0b8a4a",
+  "remake/assets/cutscenes/handlers/ch21_post.json": "6934086cf5c48df9f8a7f6f56c4aa3c283950a17c24d8fee1ca641fc6be6b857",
+  "remake/assets/cutscenes/handlers/ch21_pre.json": "9d641deefdba2e960bb548f7eaf5b3d9ad94287e5c2342b968260ebb06ead3f4",
+  "remake/assets/cutscenes/handlers/ch22_post.json": "86fb2d453116ae060ef43518f11b052cd1971fd9db09ee331e8cd106d12795ce",
+  "remake/assets/cutscenes/handlers/ch22_pre.json": "4f29d386b112631b7eb7b0ffb99d872d7b50a00ca8ccdd398f706fbc9db7a6c5",
+  "remake/assets/cutscenes/handlers/ch23_post.json": "e47bcaa9ff4e6841e3f5072c67f5ff93c57d071bbb7f56c42d10c15886e0090b",
+  "remake/assets/cutscenes/handlers/ch23_pre.json": "c6f07c985a9554ce2e2aaa7023ea82b4139fcd6183363f6f4cd35cae8510848e",
+  "remake/assets/cutscenes/handlers/ch24_post.json": "5d0b9818ca6429f395a118c7da0e899dc7d00b6c8a019311eb57b48f31d850c2",
+  "remake/assets/cutscenes/handlers/ch24_pre.json": "335a68147d0cd54943a3fd0536cf4ffdce9701dfcb66fdcff6560f703807609c",
+  "remake/assets/cutscenes/handlers/ch25_post.json": "0f07fada1ef847a2e1de9fde51fc6d3077c5f6930b9562e04114a9c7ab8d855e",
+  "remake/assets/cutscenes/handlers/ch25_pre.json": "b2aaa516b9f35baa0a24aaf23a634bd397668e9a72becc91aecff40d0e59911f",
+  "remake/assets/cutscenes/handlers/ch26_post.json": "98df62930430901fb9a262547de1ac20f5fc7ae841f52c0dea9a50ecbf1751db",
+  "remake/assets/cutscenes/handlers/ch26_post_intro.json": "f4b7b96bfa8e3a2f8286555d539863f6bf885f5de66085c01534ec60d50def5f",
+  "remake/assets/cutscenes/handlers/ch26_post_sky_key_success.json": "70fdeb9e2eadcd47eaa19ef618ca8f344c041e01e698fbd28757664e3cebad33",
+  "remake/assets/cutscenes/handlers/ch26_pre.json": "29fe33f4d8feac45984555edf70110d1ac2646e5bb8d039dfece9e3ff6d9e56d",
+  "remake/assets/cutscenes/handlers/ch27_post.json": "96aa9a2e995588b6a4dbedb101057f44335eae5ca64c4e8f223fc4ede44084c0",
+  "remake/assets/cutscenes/handlers/ch27_pre.json": "59bb7e7581374c6e62535afa378786d5b4363ac6322b1e463bf9475a6ea2d0fa",
+  "remake/assets/cutscenes/handlers/ch28_post.json": "160acb73fce9ef770e5f7d72b3b143ab29c96765920e5e4d013124a963a679e7",
+  "remake/assets/cutscenes/handlers/ch28_pre.json": "9dd05a21bbca70ec04c01fc1f54ee458652b04916f0dd8e2bde1aceea09d99c6",
+  "remake/assets/cutscenes/handlers/ch29_post.json": "7421a0c8cce42b476440875abda1f2e4fef073a3f56bcda405f4a44a9b308c06",
+  "remake/assets/cutscenes/handlers/ch29_pre.json": "264a913fb725f0cfb28f37c1720672ba9fc84d8664b60ad7934f78cb992898d8",
+  "remake/assets/cutscenes/rosters/map32_runtime.json": "a9df4b63d7a1e308b1180a0acb0d174b4c188d1b6babbcd7beb59e7a10df82b5",
+  "remake/assets/maps/map0/map0_units.json": "10f0d34d2ba92edfb254da1f1426e928a465014f1040672b4aee2388c64f234f",
+  "remake/assets/maps/map1/map1_units.json": "79a246d2b1149fbc99bb00a44b29449e4ebbb44a1d25a72279941b3367514c58",
+  "remake/assets/maps/map10/map10_units.json": "3a639796a3f1c7daa26f9fdd4efa06a8bee85df7bc7e62ac905d93540ab13225",
+  "remake/assets/maps/map11/map11_units.json": "4959858934d752b5f8418f6a6597058ccd2d37a9c9e179d6399c430b7573d1ed",
+  "remake/assets/maps/map12/map12_units.json": "c2835535dbadbca32f463508fb5c5dfd5c2be51806963ef74c6c7b1853f7f374",
+  "remake/assets/maps/map13/map13_units.json": "25fe0b0d01c880acb3e0a93139601a9d69c06a0aad96711a1db6463ea01afcfc",
+  "remake/assets/maps/map14/map14_units.json": "8d5647a0f0b764d3013aa60e996dbf3aa365e987ad97a46785ea34663f0deec2",
+  "remake/assets/maps/map15/map15_units.json": "2bc91631b51811ede69de5e3c6a4ad33c80e0c626669a7418ef67f9f2b86b218",
+  "remake/assets/maps/map16/map16_units.json": "5484bfa8e7891e5f382c274f4bafac97fdfcb248cd59adbbf2adaff3701a5b81",
+  "remake/assets/maps/map17/map17_units.json": "4c3d2dfdab554a6f85b31ca54507c90506c8bcf10642f1c5ac8fe76244091d25",
+  "remake/assets/maps/map18/map18_units.json": "69251f66b970cf732d4db7c81a174f3969ee620ff51525dbc775c551dc7d11dd",
+  "remake/assets/maps/map19/map19_units.json": "cd30276b48d06187ced69c4e7ee0c0c7c749a38a7484b9e132da5eb78313e424",
+  "remake/assets/maps/map2/map2_units.json": "34255b1005b4af6d9b97c94dee907e6f48207caa3c91be6039365ad0f33928b2",
+  "remake/assets/maps/map20/map20_units.json": "7cc1d99387468231afd5d4b6615f9cbda32ec1a3bfb96e542de3da9f92211b33",
+  "remake/assets/maps/map21/map21_units.json": "5da1516036803f136b8014afb509603bd165c79bdda0f4eaa2787ad56c2c0bd4",
+  "remake/assets/maps/map22/map22_units.json": "060dc4ce39e2c8dbc670f6fe334d1d8e511c4ff9f24886c62afcc0329ea06e5a",
+  "remake/assets/maps/map23/map23_units.json": "2c590df01baf4098c79486df500fce63debe9cb3a40a389b5f7140b74e182d99",
+  "remake/assets/maps/map24/map24_units.json": "6809e16f413fbff0426aa6b2faa95b7612a5796d3b29ced49ff6374b12f5fbf9",
+  "remake/assets/maps/map25/map25_units.json": "3e0f0b15309239b79066b236f9f8bd8a399d9f7705194a7fc4ecdf10437b82f2",
+  "remake/assets/maps/map26/map26_units.json": "3b2ae89c20d23ae0658d67c7de9e522aabf3ff9fc3bb9ad29dbe62a30b850e2b",
+  "remake/assets/maps/map27/map27_units.json": "dd6f326605d3c82d6f3b7f9aa032c11aa54dd6bdbc43c80e7c53a7f558a36f17",
+  "remake/assets/maps/map28/map28_units.json": "26c03510c926bfc9ebc56d6de6c6d8a3011d49dcf228adb3adfa261112d2154b",
+  "remake/assets/maps/map29/map29_units.json": "6b2f32b09a85953a5def2ec8ae1a4359a7d5e38bc0c540ca1c0a22461c0e0e9b",
+  "remake/assets/maps/map3/map3_units.json": "152c3e4164a6d8ee10fa3d0460906c71735cf88d2d46437e3e8b4945afb43ece",
+  "remake/assets/maps/map4/map4_units.json": "55fac833fdbce7e3e0ef014a309566eb8bdb7b18070d1c12079cf1d3174cc64c",
+  "remake/assets/maps/map5/map5_units.json": "f94337f25fc7ed7aec7041ee52a92f98309d69893a8e93fcce7e13eae5d49704",
+  "remake/assets/maps/map6/map6_units.json": "677575c62eb9ffcdc56c2738ce9283c4d8a5a90cebca4628e1acbe0bcdfb258b",
+  "remake/assets/maps/map7/map7_units.json": "092cfe28419b4fe1d1e779e3bdb936933c6e799d26ea5a2c238ba9827f818d7b",
+  "remake/assets/maps/map8/map8_units.json": "c9ea34be086c6ff8847e7a19abe50fc5a7b7d48255ea2b1d130db08b733d2717",
+  "remake/assets/maps/map9/map9_units.json": "95f412b676830cdaebeea1e51a46e8098dd1dce7c01bcd832bdd4bb0b6f928dc",
+  "remake/assets/scenarios/campaign_full.json": "5379211d59ce55cd241f03ebc1a7f8d2e48b2eda5dca935ab529ca88d0cb502e",
+  "remake/assets/scenarios/ch01.json": "9d2229fe33a5a692234cb8343aaf6c4d159e6de1a4e4d9df4e2870874e103269",
+  "remake/assets/scenarios/ch02.json": "27ff99c5f21304eaebe75be228256d32c57ece1fd4e167d6582ca9082f209d02",
+  "remake/assets/scenarios/ch03.json": "b53b432340f07001f3c0ea277efb737c36b633bfe57331659f24cbbfdd7fe69d",
+  "remake/assets/scenarios/ch04.json": "406976bc3db7b2b117bf6c8291654dcbc15e1489de687212820bd8999cde6d02",
+  "remake/assets/scenarios/ch05.json": "639eac91d714e0fdbc1139903c5e25802ef8820fbe78eccf8c616645929bc0c2",
+  "remake/assets/scenarios/ch06.json": "20e405bbb5e9d31b1a6b00952b527a38d16998a8993944bea19990826abe5c0b",
+  "remake/assets/scenarios/ch07.json": "73f21023493af3c478affeffa1385c947ca607a1f6f822fb6a15153667b9e6be",
+  "remake/assets/scenarios/ch08.json": "9d45e99f893e49b9527cb8ee57b3e8de440dbc9ccc32e316937f48d75ab58283",
+  "remake/assets/scenarios/ch09.json": "5519706fc75fd25ef8bfa47fe78a2dcabc395d0da425a13e33590d9a73bce23d",
+  "remake/assets/scenarios/ch10.json": "91f207235fae39ef02f2ba42e342b5d7a5bbbdefe8b061e92bf732bdfa2e605d",
+  "remake/assets/scenarios/ch11.json": "127aee522a3b213cd0ece3675736e73cf62cd9c95385d852f08f2a481a1b4c06",
+  "remake/assets/scenarios/ch12.json": "db3d05d373c6318bc4d937f9f99e3b35bd89f683bd7cbc8cd5a5f0d257abe9a3",
+  "remake/assets/scenarios/ch13.json": "afb490d30ba8b3ca5b79f96e0c8dd55728a235eb1ea287dd5f6ea832243a8dc6",
+  "remake/assets/scenarios/ch14.json": "f39eb817065f907f3a15d85bd482ec45e876a2e8014dfd88b2e197439925c914",
+  "remake/assets/scenarios/ch15.json": "6be69406935d5da6ffa12b5020c2391f09386fd964e5fec409849e03eb82d775",
+  "remake/assets/scenarios/ch16.json": "52c8e38245b51211685b09407d6c23294f6a72b3aae020152ed8ba0357137c02",
+  "remake/assets/scenarios/ch17.json": "2334d345082698fa8c8f9385a3a388652dea344a0e4acea2f55453cf4b8ad3a5",
+  "remake/assets/scenarios/ch18.json": "7daebc11f50d8b177533130b1b9c77641e298d21d4fb4507a50ff8f3ff50c330",
+  "remake/assets/scenarios/ch19.json": "160b96dc5482cac355353d86e373858e284d894876a926544b32aacecbf5022b",
+  "remake/assets/scenarios/ch20.json": "68be700f51aa87a5690dc5ddfb541eb7e180ab4d4b5a2e3b12c1d01c41153ede",
+  "remake/assets/scenarios/ch21.json": "75b652d3e563b33f90e067d7ff93b4b3cffaeb0aa6c005469491956be67ae35e",
+  "remake/assets/scenarios/ch22.json": "30513ee99ff0f4b44ab5a905b2ce842f433899c2c63c4b52bf8861f0564c8cd4",
+  "remake/assets/scenarios/ch23.json": "65575e050206b643f80d8ffcbb839b616bc6a36af2cedff48f2351f8ca5c9eb2",
+  "remake/assets/scenarios/ch24.json": "a58ad28087675405a686de04d631626865ea96298b269afa3fdf732a9f76691a",
+  "remake/assets/scenarios/ch25.json": "4c6648a419b3b9cc7ccf3083745e7590881e19521b97f516ea88567172146cb6",
+  "remake/assets/scenarios/ch26.json": "1031f6c875b96448b8d723bac0787c3fe2f4479738ab76b401915d7a5f1131db",
+  "remake/assets/scenarios/ch27.json": "bbe62db8d474d3a4f81c735b2fec6da23fd2010f7d2a27e325be1b3fc4d3836f",
+  "remake/assets/scenarios/ch28.json": "dd8a30ab845e274aa5738701e1eae49d263b392e9dfd7eb387b263d2271471b4",
+  "remake/assets/scenarios/ch29.json": "ba76b1aa7f95851851b7162615cf7fd8a9b18470b34b229e6ad1b46370684d6f",
+  "remake/assets/scenarios/ch30.json": "64fed8ddb939552f5f0ba7c1458d9a63264e2b8cd0398fb767e6070cea40d7dc",
+  "remake/assets/story/ch00_meadow.json": "ac9f4d9891e194e5c4e6279aa96e2d9a3104e30783f6539b588bfcfc882740d5",
+  "remake/assets/story/ch00_palace.json": "5bb3498141d8e5c84f11c005c4f655cb912483d4a8cfe2646a3e89a9781fec19",
+  "remake/assets/story/ch21.json": "ac1ad9410c29a9920559914755e0f1661ab2c08aa604f18d354d378f636aca51",
+  "remake/assets/story/ch27.json": "62795ee46fd9fa98a789215ede9fcf1fb1b1bc9c0aeb3cd848f91405b78bfef7",
+  "remake/assets/themes/modern/catalog.json": "cd7c5bf888fe4374721aad9a41ec0396fa9c0fd064b01836eecdcbc142573ee8"
+ },
+ "hd_speakers": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22,
+  23,
+  24,
+  25,
+  26,
+  27,
+  28,
+  29,
+  30,
+  31,
+  32,
+  33,
+  34,
+  35,
+  36,
+  37,
+  38,
+  39,
+  40,
+  41,
+  42,
+  43,
+  44,
+  45,
+  46,
+  47,
+  48,
+  49,
+  50,
+  51,
+  52,
+  53,
+  54,
+  55,
+  56,
+  57,
+  58,
+  59,
+  60,
+  61,
+  62,
+  63,
+  64,
+  65,
+  66,
+  68,
+  69,
+  70,
+  71,
+  72,
+  73,
+  75,
+  76,
+  77,
+  78,
+  79,
+  80,
+  81,
+  82,
+  83,
+  84,
+  85,
+  86,
+  87,
+  88,
+  89,
+  90,
+  91,
+  92,
+  93,
+  94,
+  95,
+  96,
+  97,
+  98,
+  99,
+  100,
+  101,
+  102,
+  103,
+  104,
+  105,
+  106,
+  107,
+  108,
+  109,
+  110,
+  111,
+  112,
+  113,
+  114,
+  115,
+  116,
+  117,
+  118,
+  119,
+  120,
+  121,
+  122,
+  123,
+  124,
+  125,
+  126,
+  127,
+  128,
+  129,
+  130,
+  131,
+  132,
+  133,
+  134,
+  135
+ ],
+ "party_portraits": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22,
+  23,
+  24,
+  25,
+  26,
+  27,
+  28,
+  29,
+  30,
+  31
+ ],
+ "promoted_portraits": [
+  32,
+  33,
+  34,
+  35,
+  36,
+  37,
+  38,
+  39,
+  40,
+  41,
+  42,
+  43,
+  44,
+  45,
+  46,
+  47,
+  48,
+  49,
+  50,
+  51,
+  52,
+  53,
+  54,
+  55,
+  56,
+  57,
+  58,
+  59,
+  60,
+  61,
+  62,
+  63,
+  64,
+  65
+ ],
+ "missing_hd": [],
+ "missing_hd_non_promoted": [],
+ "speakers": [
+  {
+   "speaker": 0,
+   "name": "索爾",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 152,
+   "resolutions": {
+    "劇本靜態 speaker": 1,
+    "我方身份，取成員目前頭像（基本或轉職）": 125,
+    "序章 map32 演員表第 3 位": 10,
+    "過場欄位參照：取作者轉寫的說話者（推論）": 15,
+    "成員基本頭像": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/scenarios/ch01.json",
+     "event": "opening",
+     "resolution": "劇本靜態 speaker"
+    },
+    {
+     "file": "remake/assets/scenarios/ch01.json",
+     "event": "hano_hawat_join",
+     "control": "FFEE",
+     "operand": 0,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 0
+    },
+    {
+     "file": "remake/assets/scenarios/ch01.json",
+     "event": "hano_hawat_join",
+     "control": "FFEE",
+     "operand": 0,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 0
+    },
+    {
+     "file": "remake/assets/scenarios/ch01.json",
+     "event": "hano_hawat_join",
+     "control": "FFEE",
+     "operand": 0,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 0
+    },
+    {
+     "file": "remake/assets/scenarios/ch01.json",
+     "event": "pirate_boss",
+     "control": "FFEE",
+     "operand": 0,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 0
+    },
+    {
+     "file": "remake/assets/scenarios/ch01.json",
+     "event": "pirate_boss",
+     "control": "FFEE",
+     "operand": 0,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 0
+    }
+   ]
+  },
+  {
+   "speaker": 1,
+   "name": "哈諾",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 17,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 1,
+    "我方身份，取成員目前頭像（基本或轉職）": 15,
+    "成員基本頭像": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map0/map0_units.json",
+     "group": 3,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch01.json",
+     "event": "hano_hawat_join",
+     "control": "FFEF",
+     "operand": 1,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 1
+    },
+    {
+     "file": "remake/assets/scenarios/ch01.json",
+     "event": "hano_hawat_join",
+     "control": "FFEF",
+     "operand": 1,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 1
+    },
+    {
+     "file": "remake/assets/scenarios/ch01.json",
+     "event": "hano_hawat_join",
+     "control": "FFEF",
+     "operand": 1,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 1
+    },
+    {
+     "file": "remake/assets/scenarios/ch01.json",
+     "event": "hano_hawat_join",
+     "control": "FFEF",
+     "operand": 1,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 1
+    },
+    {
+     "file": "remake/assets/scenarios/ch01.json",
+     "death_program": "2:4",
+     "control": "FFEF",
+     "operand": 1,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 1
+    }
+   ]
+  },
+  {
+   "speaker": 2,
+   "name": "鐵諾",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 29,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 25,
+    "我方身份，取成員目前頭像（基本或轉職）": 2,
+    "欄位 6：地圖 2 群組 1 的戰鬥圖": 1,
+    "成員基本頭像": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map2/map2_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch03.json",
+     "event": "reinforce_ch03_e9_t3",
+     "control": "FFEE",
+     "operand": 2,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 2
+    },
+    {
+     "file": "remake/assets/scenarios/ch03.json",
+     "event": "reinforce_ch03_e9_t3",
+     "control": "FFEE",
+     "operand": 2,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 2
+    },
+    {
+     "file": "remake/assets/scenarios/ch03.json",
+     "death_program": "3:9",
+     "control": "FFED",
+     "operand": 6,
+     "resolution": "欄位 6：地圖 2 群組 1 的戰鬥圖"
+    },
+    {
+     "file": "remake/assets/maps/map3/map3_units.json",
+     "group": 255,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map3/map3_units.json",
+     "group": 255,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 3,
+   "name": "哈瓦特",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 21,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 2,
+    "我方身份，取成員目前頭像（基本或轉職）": 18,
+    "成員基本頭像": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map0/map0_units.json",
+     "group": 7,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch01.json",
+     "event": "hano_hawat_join",
+     "control": "FFEF",
+     "operand": 3,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 3
+    },
+    {
+     "file": "remake/assets/scenarios/ch01.json",
+     "event": "hano_hawat_join",
+     "control": "FFEF",
+     "operand": 3,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 3
+    },
+    {
+     "file": "remake/assets/scenarios/ch01.json",
+     "event": "hano_hawat_join",
+     "control": "FFEF",
+     "operand": 3,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 3
+    },
+    {
+     "file": "remake/assets/scenarios/ch01.json",
+     "event": "hano_hawat_join",
+     "control": "FFEF",
+     "operand": 3,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 3
+    },
+    {
+     "file": "remake/assets/scenarios/ch01.json",
+     "event": "hano_hawat_join",
+     "control": "FFEE",
+     "operand": 3,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 3
+    }
+   ]
+  },
+  {
+   "speaker": 4,
+   "name": "亞雷斯",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 83,
+   "resolutions": {
+    "我方身份，取成員目前頭像（基本或轉職）": 58,
+    "序章 map32 演員表第 4 位": 12,
+    "過場欄位參照：取作者轉寫的說話者（推論）": 12,
+    "成員基本頭像": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/scenarios/ch01.json",
+     "event": "hano_hawat_join",
+     "control": "FFEE",
+     "operand": 4,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 4
+    },
+    {
+     "file": "remake/assets/scenarios/ch01.json",
+     "event": "pirate_boss",
+     "control": "FFEE",
+     "operand": 4,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 4
+    },
+    {
+     "file": "remake/assets/scenarios/ch01.json",
+     "event": "pirate_boss",
+     "control": "FFEE",
+     "operand": 4,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 4
+    },
+    {
+     "file": "remake/assets/scenarios/ch01.json",
+     "event": "pirate_boss",
+     "control": "FFEE",
+     "operand": 4,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 4
+    },
+    {
+     "file": "remake/assets/scenarios/ch01.json",
+     "event": "coast_guard",
+     "control": "FFEE",
+     "operand": 4,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 4
+    },
+    {
+     "file": "remake/assets/scenarios/ch02.json",
+     "event": "reinforce_ch02_e6_t3",
+     "control": "FFEE",
+     "operand": 4,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 4
+    }
+   ]
+  },
+  {
+   "speaker": 5,
+   "name": "洛娜",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 11,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 1,
+    "我方身份，取成員目前頭像（基本或轉職）": 9,
+    "成員基本頭像": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map7/map7_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch07_post.json",
+     "dialogue": "0x23525#3",
+     "line": 1,
+     "control": "FFEF",
+     "operand": 5,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 5
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch07_post.json",
+     "dialogue": "0x23525#3",
+     "line": 3,
+     "control": "FFEF",
+     "operand": 5,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 5
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch15_post.json",
+     "dialogue": "0x23b40#4",
+     "line": 10,
+     "control": "FFEE",
+     "operand": 5,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 5
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch23_post.json",
+     "dialogue": "0x24cad#3",
+     "line": 5,
+     "control": "FFEE",
+     "operand": 5,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 5
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch23_post.json",
+     "dialogue": "0x24cad#3",
+     "line": 7,
+     "control": "FFEE",
+     "operand": 5,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 5
+    }
+   ]
+  },
+  {
+   "speaker": 6,
+   "name": "萊汀",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 11,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 1,
+    "我方身份，取成員目前頭像（基本或轉職）": 9,
+    "成員基本頭像": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map9/map9_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch10.json",
+     "event": "reinforce_ch10_e32_t5",
+     "control": "FFEE",
+     "operand": 6,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 6
+    },
+    {
+     "file": "remake/assets/scenarios/ch21.json",
+     "death_program": "3:4",
+     "control": "FFEE",
+     "operand": 6,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 6
+    },
+    {
+     "file": "remake/assets/scenarios/ch21.json",
+     "death_program": "3:4",
+     "control": "FFEE",
+     "operand": 6,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 6
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch09_post.json",
+     "dialogue": "0x23762#5",
+     "line": 10,
+     "control": "FFEE",
+     "operand": 6,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 6
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch09_post.json",
+     "dialogue": "0x23762#5",
+     "line": 12,
+     "control": "FFEE",
+     "operand": 6,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 6
+    }
+   ]
+  },
+  {
+   "speaker": 7,
+   "name": "蘭斯洛特",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 3,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 1,
+    "欄位 17：地圖 17 群組 0 的戰鬥圖": 1,
+    "成員基本頭像": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map17/map17_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch18.json",
+     "death_program": "3:4",
+     "control": "FFED",
+     "operand": 17,
+     "resolution": "欄位 17：地圖 17 群組 0 的戰鬥圖"
+    },
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "成員基本頭像"
+    }
+   ]
+  },
+  {
+   "speaker": 8,
+   "name": "希莉亞",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 34,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 1,
+    "我方身份，取成員目前頭像（基本或轉職）": 32,
+    "成員基本頭像": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map1/map1_units.json",
+     "group": 4,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch03.json",
+     "event": "reinforce_ch03_e9_t3",
+     "control": "FFEE",
+     "operand": 8,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 8
+    },
+    {
+     "file": "remake/assets/scenarios/ch03.json",
+     "event": "reinforce_ch03_e9_t3",
+     "control": "FFEE",
+     "operand": 8,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 8
+    },
+    {
+     "file": "remake/assets/scenarios/ch07.json",
+     "death_program": "2:24",
+     "control": "FFEE",
+     "operand": 8,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 8
+    },
+    {
+     "file": "remake/assets/scenarios/ch09.json",
+     "death_program": "2:30",
+     "control": "FFEE",
+     "operand": 8,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 8
+    },
+    {
+     "file": "remake/assets/scenarios/ch09.json",
+     "death_program": "2:30",
+     "control": "FFEE",
+     "operand": 8,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 8
+    }
+   ]
+  },
+  {
+   "speaker": 9,
+   "name": "悠妮",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 55,
+   "resolutions": {
+    "我方身份，取成員目前頭像（基本或轉職）": 47,
+    "過場欄位參照：取作者轉寫的說話者（推論）": 7,
+    "成員基本頭像": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/scenarios/ch30.json",
+     "other": "結果處理器或欄位事件",
+     "control": "FFEE",
+     "operand": 9,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 9
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch00_post.json",
+     "dialogue": "0x22f1f#9",
+     "line": 6,
+     "control": "FFEE",
+     "operand": 9,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 9
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch00_pre.json",
+     "dialogue": "0x326c3#5",
+     "line": 6,
+     "control": "FFED",
+     "operand": 4,
+     "resolution": "過場欄位參照：取作者轉寫的說話者（推論）"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch00_pre.json",
+     "dialogue": "0x326fe#6",
+     "line": 10,
+     "control": "FFED",
+     "operand": 4,
+     "resolution": "過場欄位參照：取作者轉寫的說話者（推論）"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch00_pre.json",
+     "dialogue": "0x326fe#6",
+     "line": 12,
+     "control": "FFED",
+     "operand": 4,
+     "resolution": "過場欄位參照：取作者轉寫的說話者（推論）"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch00_pre.json",
+     "dialogue": "0x326fe#6",
+     "line": 14,
+     "control": "FFED",
+     "operand": 4,
+     "resolution": "過場欄位參照：取作者轉寫的說話者（推論）"
+    }
+   ]
+  },
+  {
+   "speaker": 10,
+   "name": "瑪琳",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 6,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 1,
+    "我方身份，取成員目前頭像（基本或轉職）": 4,
+    "成員基本頭像": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map4/map4_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch05_post.json",
+     "dialogue": "0x231e5#6",
+     "line": 3,
+     "control": "FFEE",
+     "operand": 10,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 10
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch05_post.json",
+     "dialogue": "0x231e5#6",
+     "line": 5,
+     "control": "FFEE",
+     "operand": 10,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 10
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch05_post.json",
+     "dialogue": "0x231e5#6",
+     "line": 10,
+     "control": "FFEE",
+     "operand": 10,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 10
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch06_post.json",
+     "dialogue": "0x233b2#5",
+     "line": 2,
+     "control": "FFEE",
+     "operand": 10,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 10
+    },
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "成員基本頭像"
+    }
+   ]
+  },
+  {
+   "speaker": 11,
+   "name": "索菲亞",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 12,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 1,
+    "第 10 章戰場欄位 51（回合事件後）：地圖 9 群組 0": 7,
+    "我方身份，取成員目前頭像（基本或轉職）": 3,
+    "成員基本頭像": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map9/map9_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch09_post.json",
+     "dialogue": "0x23727#4",
+     "line": 9,
+     "control": "FFED",
+     "operand": 51,
+     "resolution": "第 10 章戰場欄位 51（回合事件後）：地圖 9 群組 0"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch09_post.json",
+     "dialogue": "0x23727#4",
+     "line": 12,
+     "control": "FFED",
+     "operand": 51,
+     "resolution": "第 10 章戰場欄位 51（回合事件後）：地圖 9 群組 0"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch09_post.json",
+     "dialogue": "0x23727#4",
+     "line": 14,
+     "control": "FFED",
+     "operand": 51,
+     "resolution": "第 10 章戰場欄位 51（回合事件後）：地圖 9 群組 0"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch09_post.json",
+     "dialogue": "0x23727#4",
+     "line": 16,
+     "control": "FFED",
+     "operand": 51,
+     "resolution": "第 10 章戰場欄位 51（回合事件後）：地圖 9 群組 0"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch09_post.json",
+     "dialogue": "0x23727#4",
+     "line": 18,
+     "control": "FFED",
+     "operand": 51,
+     "resolution": "第 10 章戰場欄位 51（回合事件後）：地圖 9 群組 0"
+    }
+   ]
+  },
+  {
+   "speaker": 12,
+   "name": "凱麗",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 9,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 1,
+    "我方身份，取成員目前頭像（基本或轉職）": 7,
+    "成員基本頭像": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map6/map6_units.json",
+     "group": 2,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch07.json",
+     "event": "reinforce_ch07_e25_t10",
+     "control": "FFEF",
+     "operand": 12,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 12
+    },
+    {
+     "file": "remake/assets/scenarios/ch07.json",
+     "event": "reinforce_ch07_e25_t10",
+     "control": "FFEF",
+     "operand": 12,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 12
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch06_post.json",
+     "dialogue": "0x2337f#4",
+     "line": 0,
+     "control": "FFEF",
+     "operand": 12,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 12
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch06_post.json",
+     "dialogue": "0x2337f#4",
+     "line": 2,
+     "control": "FFEF",
+     "operand": 12,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 12
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch06_post.json",
+     "dialogue": "0x2337f#4",
+     "line": 4,
+     "control": "FFEF",
+     "operand": 12,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 12
+    }
+   ]
+  },
+  {
+   "speaker": 13,
+   "name": "貝克威",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 21,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 1,
+    "我方身份，取成員目前頭像（基本或轉職）": 19,
+    "成員基本頭像": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map5/map5_units.json",
+     "group": 3,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch07.json",
+     "event": "reinforce_ch07_e25_t10",
+     "control": "FFEE",
+     "operand": 13,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 13
+    },
+    {
+     "file": "remake/assets/scenarios/ch07.json",
+     "event": "reinforce_ch07_e25_t10",
+     "control": "FFEE",
+     "operand": 13,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 13
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch05_post.json",
+     "dialogue": "0x231e5#6",
+     "line": 0,
+     "control": "FFEF",
+     "operand": 13,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 13
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch05_post.json",
+     "dialogue": "0x231e5#6",
+     "line": 2,
+     "control": "FFEF",
+     "operand": 13,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 13
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch05_post.json",
+     "dialogue": "0x231e5#6",
+     "line": 4,
+     "control": "FFEF",
+     "operand": 13,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 13
+    }
+   ]
+  },
+  {
+   "speaker": 14,
+   "name": "珊",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 4,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 1,
+    "我方身份，取成員目前頭像（基本或轉職）": 2,
+    "成員基本頭像": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map10/map10_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch15.json",
+     "death_program": "2:39",
+     "control": "FFEE",
+     "operand": 14,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 14
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch19_post.json",
+     "dialogue": "0x23fa2#11",
+     "line": 15,
+     "control": "FFEE",
+     "operand": 14,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 14
+    },
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "成員基本頭像"
+    }
+   ]
+  },
+  {
+   "speaker": 15,
+   "name": "賽可邦勒",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 7,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 1,
+    "我方身份，取成員目前頭像（基本或轉職）": 4,
+    "欄位 64：地圖 14 群組 0 的戰鬥圖": 1,
+    "成員基本頭像": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map14/map14_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch15.json",
+     "event": "turn_ch15_e13_t4",
+     "control": "FFEF",
+     "operand": 15,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 15
+    },
+    {
+     "file": "remake/assets/scenarios/ch15.json",
+     "death_program": "3:7",
+     "control": "FFED",
+     "operand": 64,
+     "resolution": "欄位 64：地圖 14 群組 0 的戰鬥圖"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch15_post.json",
+     "dialogue": "0x23adc#2",
+     "line": 2,
+     "control": "FFEE",
+     "operand": 15,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 15
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch15_post.json",
+     "dialogue": "0x23b40#4",
+     "line": 19,
+     "control": "FFEE",
+     "operand": 15,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 15
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch16_post.json",
+     "dialogue": "0x23c2b#7",
+     "line": 2,
+     "control": "FFEE",
+     "operand": 15,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 15
+    }
+   ]
+  },
+  {
+   "speaker": 16,
+   "name": "凱拉斯",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 14,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 1,
+    "我方身份，取成員目前頭像（基本或轉職）": 12,
+    "成員基本頭像": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map16/map16_units.json",
+     "group": 3,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch19.json",
+     "event": "reinforce_ch19_e46_t6",
+     "control": "FFEE",
+     "operand": 16,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 16
+    },
+    {
+     "file": "remake/assets/scenarios/ch19.json",
+     "event": "reinforce_ch19_e46_t6",
+     "control": "FFEE",
+     "operand": 16,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 16
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch16_post.json",
+     "dialogue": "0x23c86#6",
+     "line": 0,
+     "control": "FFEF",
+     "operand": 16,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 16
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch16_post.json",
+     "dialogue": "0x23cb7#8",
+     "line": 5,
+     "control": "FFEF",
+     "operand": 16,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 16
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch16_post.json",
+     "dialogue": "0x23cb7#8",
+     "line": 7,
+     "control": "FFEF",
+     "operand": 16,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 16
+    }
+   ]
+  },
+  {
+   "speaker": 17,
+   "name": "米亞斯多德",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 11,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 1,
+    "我方身份，取成員目前頭像（基本或轉職）": 9,
+    "成員基本頭像": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map11/map11_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch12.json",
+     "death_program": "3:2",
+     "control": "FFEF",
+     "operand": 17,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 17
+    },
+    {
+     "file": "remake/assets/scenarios/ch15.json",
+     "death_program": "2:39",
+     "control": "FFEE",
+     "operand": 17,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 17
+    },
+    {
+     "file": "remake/assets/scenarios/ch15.json",
+     "death_program": "2:39",
+     "control": "FFEE",
+     "operand": 17,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 17
+    },
+    {
+     "file": "remake/assets/scenarios/ch15.json",
+     "death_program": "2:39",
+     "control": "FFEE",
+     "operand": 17,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 17
+    },
+    {
+     "file": "remake/assets/scenarios/ch17.json",
+     "death_program": "2:41",
+     "control": "FFEE",
+     "operand": 17,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 17
+    }
+   ]
+  },
+  {
+   "speaker": 18,
+   "name": "蜜蒂",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 24,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 2,
+    "欄位 65：地圖 15 群組 0 的戰鬥圖": 1,
+    "我方身份，取成員目前頭像（基本或轉職）": 20,
+    "成員基本頭像": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map15/map15_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch16.json",
+     "death_program": "3:1",
+     "control": "FFED",
+     "operand": 65,
+     "resolution": "欄位 65：地圖 15 群組 0 的戰鬥圖"
+    },
+    {
+     "file": "remake/assets/maps/map16/map16_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch17.json",
+     "event": "reinforce_ch17_e40_t4",
+     "control": "FFEE",
+     "operand": 18,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 18
+    },
+    {
+     "file": "remake/assets/scenarios/ch17.json",
+     "death_program": "2:41",
+     "control": "FFEE",
+     "operand": 18,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 18
+    },
+    {
+     "file": "remake/assets/scenarios/ch17.json",
+     "death_program": "2:41",
+     "control": "FFEE",
+     "operand": 18,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 18
+    }
+   ]
+  },
+  {
+   "speaker": 19,
+   "name": "羅德曼",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 10,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 1,
+    "欄位 17：地圖 22 群組 0 的戰鬥圖": 1,
+    "我方身份，取成員目前頭像（基本或轉職）": 7,
+    "成員基本頭像": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map22/map22_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch23.json",
+     "death_program": "3:7",
+     "control": "FFED",
+     "operand": 17,
+     "resolution": "欄位 17：地圖 22 群組 0 的戰鬥圖"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch22_post.json",
+     "dialogue": "0x247ea#8",
+     "line": 1,
+     "control": "FFEF",
+     "operand": 19,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 19
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch22_post.json",
+     "dialogue": "0x2481a#9",
+     "line": 1,
+     "control": "FFEF",
+     "operand": 19,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 19
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch22_post.json",
+     "dialogue": "0x24863#10",
+     "line": 1,
+     "control": "FFEF",
+     "operand": 19,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 19
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch22_post.json",
+     "dialogue": "0x24921#13",
+     "line": 1,
+     "control": "FFEF",
+     "operand": 19,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 19
+    }
+   ]
+  },
+  {
+   "speaker": 20,
+   "name": "莎拉",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 7,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 1,
+    "我方身份，取成員目前頭像（基本或轉職）": 5,
+    "成員基本頭像": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map21/map21_units.json",
+     "group": 2,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch22.json",
+     "event": "reinforce_ch22_e50_t5",
+     "control": "FFEF",
+     "operand": 20,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 20
+    },
+    {
+     "file": "remake/assets/scenarios/ch22.json",
+     "event": "reinforce_ch22_e50_t5",
+     "control": "FFEF",
+     "operand": 20,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 20
+    },
+    {
+     "file": "remake/assets/scenarios/ch22.json",
+     "event": "reinforce_ch22_e50_t5",
+     "control": "FFEF",
+     "operand": 20,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 20
+    },
+    {
+     "file": "remake/assets/scenarios/ch22.json",
+     "event": "reinforce_ch22_e50_t5",
+     "control": "FFEE",
+     "operand": 20,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 20
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch23_pre.json",
+     "dialogue": "0x3320c#1",
+     "line": 12,
+     "control": "FFEE",
+     "operand": 20,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 20
+    }
+   ]
+  },
+  {
+   "speaker": 21,
+   "name": "約拿",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 57,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 1,
+    "欄位 16：地圖 17 群組 0 的戰鬥圖": 1,
+    "我方身份，取成員目前頭像（基本或轉職）": 54,
+    "成員基本頭像": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map17/map17_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch18.json",
+     "death_program": "3:3",
+     "control": "FFED",
+     "operand": 16,
+     "resolution": "欄位 16：地圖 17 群組 0 的戰鬥圖"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch17_post.json",
+     "dialogue": "0x23d60#7",
+     "line": 0,
+     "control": "FFEF",
+     "operand": 21,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 21
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch17_post.json",
+     "dialogue": "0x23d60#7",
+     "line": 2,
+     "control": "FFEF",
+     "operand": 21,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 21
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch17_post.json",
+     "dialogue": "0x23d60#7",
+     "line": 4,
+     "control": "FFEF",
+     "operand": 21,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 21
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch17_post.json",
+     "dialogue": "0x23d9b#8",
+     "line": 5,
+     "control": "FFEF",
+     "operand": 21,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 21
+    }
+   ]
+  },
+  {
+   "speaker": 22,
+   "name": "卡里斯",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 11,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 1,
+    "欄位 16：地圖 22 群組 0 的戰鬥圖": 1,
+    "我方身份，取成員目前頭像（基本或轉職）": 8,
+    "成員基本頭像": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map22/map22_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch23.json",
+     "death_program": "3:6",
+     "control": "FFED",
+     "operand": 16,
+     "resolution": "欄位 16：地圖 22 群組 0 的戰鬥圖"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch22_post.json",
+     "dialogue": "0x247ea#8",
+     "line": 0,
+     "control": "FFEF",
+     "operand": 22,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 22
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch22_post.json",
+     "dialogue": "0x247ea#8",
+     "line": 3,
+     "control": "FFEF",
+     "operand": 22,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 22
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch22_post.json",
+     "dialogue": "0x247ea#8",
+     "line": 6,
+     "control": "FFEF",
+     "operand": 22,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 22
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch22_post.json",
+     "dialogue": "0x247ea#8",
+     "line": 8,
+     "control": "FFEF",
+     "operand": 22,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 22
+    }
+   ]
+  },
+  {
+   "speaker": 23,
+   "name": "羅蘭",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 5,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 1,
+    "欄位 17：地圖 20 群組 0 的戰鬥圖": 1,
+    "我方身份，取成員目前頭像（基本或轉職）": 2,
+    "成員基本頭像": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map20/map20_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch21.json",
+     "death_program": "3:2",
+     "control": "FFED",
+     "operand": 17,
+     "resolution": "欄位 17：地圖 20 群組 0 的戰鬥圖"
+    },
+    {
+     "file": "remake/assets/scenarios/campaign_full.json",
+     "node": "story_ch21_post_sky_key_crafted",
+     "control": "FFEF",
+     "operand": 23,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 23
+    },
+    {
+     "file": "remake/assets/scenarios/campaign_full.json",
+     "node": "story_ch21_post_sky_key_insufficient",
+     "control": "FFEF",
+     "operand": 23,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 23
+    },
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "成員基本頭像"
+    }
+   ]
+  },
+  {
+   "speaker": 24,
+   "name": "希爾法",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 34,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 1,
+    "欄位 16：地圖 20 群組 0 的戰鬥圖": 1,
+    "我方身份，取成員目前頭像（基本或轉職）": 31,
+    "成員基本頭像": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map20/map20_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch21.json",
+     "death_program": "3:1",
+     "control": "FFED",
+     "operand": 16,
+     "resolution": "欄位 16：地圖 20 群組 0 的戰鬥圖"
+    },
+    {
+     "file": "remake/assets/scenarios/ch22.json",
+     "event": "reinforce_ch22_e50_t5",
+     "control": "FFEE",
+     "operand": 24,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 24
+    },
+    {
+     "file": "remake/assets/scenarios/ch22.json",
+     "death_program": "2:51",
+     "control": "FFEE",
+     "operand": 24,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 24
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch21_post.json",
+     "dialogue": "0x24539#4",
+     "line": 3,
+     "control": "FFEE",
+     "operand": 24,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 24
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch21_post.json",
+     "dialogue": "0x2456a#5",
+     "line": 5,
+     "control": "FFEE",
+     "operand": 24,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 24
+    }
+   ]
+  },
+  {
+   "speaker": 25,
+   "name": "謝多",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 5,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 1,
+    "欄位 52：地圖 19 群組 0 的戰鬥圖": 1,
+    "我方身份，取成員目前頭像（基本或轉職）": 2,
+    "成員基本頭像": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map19/map19_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch20.json",
+     "death_program": "3:1",
+     "control": "FFED",
+     "operand": 52,
+     "resolution": "欄位 52：地圖 19 群組 0 的戰鬥圖"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch19_post.json",
+     "dialogue": "0x23fa2#11",
+     "line": 10,
+     "control": "FFEF",
+     "operand": 25,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 25
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch19_post.json",
+     "dialogue": "0x23fdd#12",
+     "line": 1,
+     "control": "FFEF",
+     "operand": 25,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 25
+    },
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "成員基本頭像"
+    }
+   ]
+  },
+  {
+   "speaker": 26,
+   "name": "聖寇拉斯",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 8,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 1,
+    "欄位 16：地圖 24 群組 0 的戰鬥圖": 2,
+    "第 25 章戰場欄位 16（回合事件後）：地圖 24 群組 0": 3,
+    "我方身份，取成員目前頭像（基本或轉職）": 1,
+    "成員基本頭像": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map24/map24_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch25.json",
+     "event": "reinforce_ch25_e56_t6",
+     "control": "FFED",
+     "operand": 16,
+     "resolution": "欄位 16：地圖 24 群組 0 的戰鬥圖"
+    },
+    {
+     "file": "remake/assets/scenarios/ch25.json",
+     "death_program": "3:3",
+     "control": "FFED",
+     "operand": 16,
+     "resolution": "欄位 16：地圖 24 群組 0 的戰鬥圖"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch24_post.json",
+     "dialogue": "0x24e1b#6",
+     "line": 0,
+     "control": "FFED",
+     "operand": 16,
+     "resolution": "第 25 章戰場欄位 16（回合事件後）：地圖 24 群組 0"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch24_post.json",
+     "dialogue": "0x24e1b#6",
+     "line": 2,
+     "control": "FFED",
+     "operand": 16,
+     "resolution": "第 25 章戰場欄位 16（回合事件後）：地圖 24 群組 0"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch24_post.json",
+     "dialogue": "0x24e1b#6",
+     "line": 5,
+     "control": "FFED",
+     "operand": 16,
+     "resolution": "第 25 章戰場欄位 16（回合事件後）：地圖 24 群組 0"
+    }
+   ]
+  },
+  {
+   "speaker": 27,
+   "name": "巴拿羅西亞",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 9,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 1,
+    "我方身份，取成員目前頭像（基本或轉職）": 7,
+    "成員基本頭像": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map18/map18_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch19.json",
+     "event": "reinforce_ch19_e46_t6",
+     "control": "FFEF",
+     "operand": 27,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 27
+    },
+    {
+     "file": "remake/assets/scenarios/ch19.json",
+     "event": "reinforce_ch19_e46_t6",
+     "control": "FFEF",
+     "operand": 27,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 27
+    },
+    {
+     "file": "remake/assets/scenarios/ch19.json",
+     "event": "reinforce_ch19_e46_t6",
+     "control": "FFEF",
+     "operand": 27,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 27
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch19_post.json",
+     "dialogue": "0x23fa2#11",
+     "line": 11,
+     "control": "FFEE",
+     "operand": 27,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 27
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch19_post.json",
+     "dialogue": "0x2403e#14",
+     "line": 1,
+     "control": "FFEE",
+     "operand": 27,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 27
+    }
+   ]
+  },
+  {
+   "speaker": 28,
+   "name": "達克賽",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 4,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 1,
+    "我方身份，取成員目前頭像（基本或轉職）": 2,
+    "成員基本頭像": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map19/map19_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch19_post.json",
+     "dialogue": "0x2403e#14",
+     "line": 0,
+     "control": "FFEF",
+     "operand": 28,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 28
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch19_post.json",
+     "dialogue": "0x24079#15",
+     "line": 4,
+     "control": "FFEF",
+     "operand": 28,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 28
+    },
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "成員基本頭像"
+    }
+   ]
+  },
+  {
+   "speaker": 29,
+   "name": "亞奇梅吉",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 14,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 1,
+    "我方身份，取成員目前頭像（基本或轉職）": 12,
+    "成員基本頭像": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map24/map24_units.json",
+     "group": 2,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch24_post.json",
+     "dialogue": "0x24e62#7",
+     "line": 7,
+     "control": "FFEF",
+     "operand": 29,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 29
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch24_post.json",
+     "dialogue": "0x24e62#7",
+     "line": 9,
+     "control": "FFEF",
+     "operand": 29,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 29
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch24_post.json",
+     "dialogue": "0x24e62#7",
+     "line": 11,
+     "control": "FFEF",
+     "operand": 29,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 29
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch24_post.json",
+     "dialogue": "0x24e62#7",
+     "line": 13,
+     "control": "FFEF",
+     "operand": 29,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 29
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch24_post.json",
+     "dialogue": "0x24e62#7",
+     "line": 15,
+     "control": "FFEF",
+     "operand": 29,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 29
+    }
+   ]
+  },
+  {
+   "speaker": 30,
+   "name": "蓋亞",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 6,
+   "resolutions": {
+    "過場欄位參照：取作者轉寫的說話者（推論）": 3,
+    "我方身份，取成員目前頭像（基本或轉職）": 2,
+    "成員基本頭像": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/cutscenes/bindings/ch00_pre.json",
+     "dialogue": "0x3267e#4",
+     "line": 4,
+     "control": "FFED",
+     "operand": 3,
+     "resolution": "過場欄位參照：取作者轉寫的說話者（推論）"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch00_pre.json",
+     "dialogue": "0x32739#7",
+     "line": 15,
+     "control": "FFED",
+     "operand": 3,
+     "resolution": "過場欄位參照：取作者轉寫的說話者（推論）"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch00_pre.json",
+     "dialogue": "0x32774#8",
+     "line": 17,
+     "control": "FFED",
+     "operand": 3,
+     "resolution": "過場欄位參照：取作者轉寫的說話者（推論）"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch00_pre.json",
+     "dialogue": "0x3286e#0",
+     "line": 4,
+     "control": "FFEF",
+     "operand": 30,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 30
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch01_pre.json",
+     "dialogue": "0x32e24#2",
+     "line": 9,
+     "control": "FFEE",
+     "operand": 30,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 30
+    },
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "成員基本頭像"
+    }
+   ]
+  },
+  {
+   "speaker": 31,
+   "name": "渥德",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 7,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 1,
+    "我方身份，取成員目前頭像（基本或轉職）": 5,
+    "成員基本頭像": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map25/map25_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch25_post.json",
+     "dialogue": "0x24fc4#9",
+     "line": 2,
+     "control": "FFEF",
+     "operand": 31,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 31
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch25_post.json",
+     "dialogue": "0x24fc4#9",
+     "line": 4,
+     "control": "FFEF",
+     "operand": 31,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 31
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch25_post.json",
+     "dialogue": "0x24fc4#9",
+     "line": 6,
+     "control": "FFEF",
+     "operand": 31,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 31
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch25_post.json",
+     "dialogue": "0x24fc4#9",
+     "line": 8,
+     "control": "FFEF",
+     "operand": 31,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 31
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch25_post.json",
+     "dialogue": "0x24fc4#9",
+     "line": 15,
+     "control": "FFEF",
+     "operand": 31,
+     "resolution": "我方身份，取成員目前頭像（基本或轉職）",
+     "party_identity": 31
+    }
+   ]
+  },
+  {
+   "speaker": 32,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 1,
+   "resolutions": {
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "轉職後頭像（教會轉職可達）"
+    }
+   ]
+  },
+  {
+   "speaker": 33,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 1,
+   "resolutions": {
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "轉職後頭像（教會轉職可達）"
+    }
+   ]
+  },
+  {
+   "speaker": 34,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 1,
+   "resolutions": {
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "轉職後頭像（教會轉職可達）"
+    }
+   ]
+  },
+  {
+   "speaker": 35,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 1,
+   "resolutions": {
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "轉職後頭像（教會轉職可達）"
+    }
+   ]
+  },
+  {
+   "speaker": 36,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 1,
+   "resolutions": {
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "轉職後頭像（教會轉職可達）"
+    }
+   ]
+  },
+  {
+   "speaker": 37,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 1,
+   "resolutions": {
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "轉職後頭像（教會轉職可達）"
+    }
+   ]
+  },
+  {
+   "speaker": 38,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 1,
+   "resolutions": {
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "轉職後頭像（教會轉職可達）"
+    }
+   ]
+  },
+  {
+   "speaker": 39,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 1,
+   "resolutions": {
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "轉職後頭像（教會轉職可達）"
+    }
+   ]
+  },
+  {
+   "speaker": 40,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 1,
+   "resolutions": {
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "轉職後頭像（教會轉職可達）"
+    }
+   ]
+  },
+  {
+   "speaker": 41,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 1,
+   "resolutions": {
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "轉職後頭像（教會轉職可達）"
+    }
+   ]
+  },
+  {
+   "speaker": 42,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 1,
+   "resolutions": {
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "轉職後頭像（教會轉職可達）"
+    }
+   ]
+  },
+  {
+   "speaker": 43,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 1,
+   "resolutions": {
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "轉職後頭像（教會轉職可達）"
+    }
+   ]
+  },
+  {
+   "speaker": 44,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 1,
+   "resolutions": {
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "轉職後頭像（教會轉職可達）"
+    }
+   ]
+  },
+  {
+   "speaker": 45,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 1,
+   "resolutions": {
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "轉職後頭像（教會轉職可達）"
+    }
+   ]
+  },
+  {
+   "speaker": 46,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 1,
+   "resolutions": {
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "轉職後頭像（教會轉職可達）"
+    }
+   ]
+  },
+  {
+   "speaker": 47,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 1,
+   "resolutions": {
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "轉職後頭像（教會轉職可達）"
+    }
+   ]
+  },
+  {
+   "speaker": 48,
+   "name": "國王(父王/羅特帝亞國王)",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 9,
+   "resolutions": {
+    "序章 map32 演員表第 0 位": 8,
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/cutscenes/bindings/ch00_pre.json",
+     "dialogue": "0x32382#0",
+     "line": 1,
+     "control": "FFED",
+     "operand": 0,
+     "resolution": "序章 map32 演員表第 0 位"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch00_pre.json",
+     "dialogue": "0x32382#0",
+     "line": 3,
+     "control": "FFED",
+     "operand": 0,
+     "resolution": "序章 map32 演員表第 0 位"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch00_pre.json",
+     "dialogue": "0x323cb#1",
+     "line": 6,
+     "control": "FFED",
+     "operand": 0,
+     "resolution": "序章 map32 演員表第 0 位"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch00_pre.json",
+     "dialogue": "0x323cb#1",
+     "line": 8,
+     "control": "FFED",
+     "operand": 0,
+     "resolution": "序章 map32 演員表第 0 位"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch00_pre.json",
+     "dialogue": "0x323cb#1",
+     "line": 10,
+     "control": "FFED",
+     "operand": 0,
+     "resolution": "序章 map32 演員表第 0 位"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch00_pre.json",
+     "dialogue": "0x323cb#1",
+     "line": 12,
+     "control": "FFED",
+     "operand": 0,
+     "resolution": "序章 map32 演員表第 0 位"
+    }
+   ]
+  },
+  {
+   "speaker": 49,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 1,
+   "resolutions": {
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "轉職後頭像（教會轉職可達）"
+    }
+   ]
+  },
+  {
+   "speaker": 50,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 1,
+   "resolutions": {
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "轉職後頭像（教會轉職可達）"
+    }
+   ]
+  },
+  {
+   "speaker": 51,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 1,
+   "resolutions": {
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "轉職後頭像（教會轉職可達）"
+    }
+   ]
+  },
+  {
+   "speaker": 52,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 1,
+   "resolutions": {
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "轉職後頭像（教會轉職可達）"
+    }
+   ]
+  },
+  {
+   "speaker": 53,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 1,
+   "resolutions": {
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "轉職後頭像（教會轉職可達）"
+    }
+   ]
+  },
+  {
+   "speaker": 54,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 1,
+   "resolutions": {
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "轉職後頭像（教會轉職可達）"
+    }
+   ]
+  },
+  {
+   "speaker": 55,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 1,
+   "resolutions": {
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "轉職後頭像（教會轉職可達）"
+    }
+   ]
+  },
+  {
+   "speaker": 56,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 1,
+   "resolutions": {
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "轉職後頭像（教會轉職可達）"
+    }
+   ]
+  },
+  {
+   "speaker": 57,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 1,
+   "resolutions": {
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "轉職後頭像（教會轉職可達）"
+    }
+   ]
+  },
+  {
+   "speaker": 58,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 1,
+   "resolutions": {
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "轉職後頭像（教會轉職可達）"
+    }
+   ]
+  },
+  {
+   "speaker": 59,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 1,
+   "resolutions": {
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "轉職後頭像（教會轉職可達）"
+    }
+   ]
+  },
+  {
+   "speaker": 60,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 1,
+   "resolutions": {
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "轉職後頭像（教會轉職可達）"
+    }
+   ]
+  },
+  {
+   "speaker": 61,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 1,
+   "resolutions": {
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "轉職後頭像（教會轉職可達）"
+    }
+   ]
+  },
+  {
+   "speaker": 62,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 1,
+   "resolutions": {
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "轉職後頭像（教會轉職可達）"
+    }
+   ]
+  },
+  {
+   "speaker": 63,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 1,
+   "resolutions": {
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "轉職後頭像（教會轉職可達）"
+    }
+   ]
+  },
+  {
+   "speaker": 64,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 1,
+   "resolutions": {
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "轉職後頭像（教會轉職可達）"
+    }
+   ]
+  },
+  {
+   "speaker": 65,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": true,
+   "use_count": 1,
+   "resolutions": {
+    "轉職後頭像（教會轉職可達）": 1
+   },
+   "examples": [
+    {
+     "source": "升級對白與我方參照",
+     "resolution": "轉職後頭像（教會轉職可達）"
+    }
+   ]
+  },
+  {
+   "speaker": 66,
+   "name": "王后(母后)",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 2,
+   "resolutions": {
+    "序章 map32 演員表第 1 位": 2
+   },
+   "examples": [
+    {
+     "file": "remake/assets/cutscenes/bindings/ch00_pre.json",
+     "dialogue": "0x32382#0",
+     "line": 4,
+     "control": "FFED",
+     "operand": 1,
+     "resolution": "序章 map32 演員表第 1 位"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch00_pre.json",
+     "dialogue": "0x323cb#1",
+     "line": 15,
+     "control": "FFED",
+     "operand": 1,
+     "resolution": "序章 map32 演員表第 1 位"
+    }
+   ]
+  },
+  {
+   "speaker": 68,
+   "name": "士兵(泛用友軍衛兵/海防隊員 class)",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 29,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 24,
+    "非我方身份，raw +7 等於 raw +8，取運算元": 5
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map0/map0_units.json",
+     "group": 6,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map0/map0_units.json",
+     "group": 6,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map0/map0_units.json",
+     "group": 6,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map0/map0_units.json",
+     "group": 6,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch01.json",
+     "event": "coast_guard",
+     "control": "FFEF",
+     "operand": 68,
+     "resolution": "非我方身份，raw +7 等於 raw +8，取運算元"
+    },
+    {
+     "file": "remake/assets/scenarios/ch01.json",
+     "event": "coast_guard",
+     "control": "FFEF",
+     "operand": 68,
+     "resolution": "非我方身份，raw +7 等於 raw +8，取運算元"
+    }
+   ]
+  },
+  {
+   "speaker": 69,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 18,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 14,
+    "非我方身份，raw +7 等於 raw +8，取運算元": 4
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map4/map4_units.json",
+     "group": 2,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map4/map4_units.json",
+     "group": 2,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map4/map4_units.json",
+     "group": 2,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map4/map4_units.json",
+     "group": 2,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map4/map4_units.json",
+     "group": 2,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map4/map4_units.json",
+     "group": 2,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 70,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 4,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 4
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map5/map5_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map5/map5_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map5/map5_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map5/map5_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 71,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 9,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 9
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map14/map14_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map14/map14_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map14/map14_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map14/map14_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map14/map14_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map14/map14_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 72,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 45,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 28,
+    "欄位 15：地圖 12 群組 0 的戰鬥圖": 1,
+    "欄位 17：地圖 12 群組 0 的戰鬥圖": 1,
+    "欄位 19：地圖 12 群組 0 的戰鬥圖": 1,
+    "欄位 21：地圖 12 群組 0 的戰鬥圖": 1,
+    "欄位 23：地圖 12 群組 0 的戰鬥圖": 1,
+    "欄位 53：地圖 19 群組 0 的戰鬥圖": 1,
+    "欄位 54：地圖 19 群組 0 的戰鬥圖": 1,
+    "欄位 55：地圖 19 群組 0 的戰鬥圖": 1,
+    "欄位 56：地圖 19 群組 0 的戰鬥圖": 1,
+    "欄位 57：地圖 19 群組 0 的戰鬥圖": 1,
+    "欄位 58：地圖 19 群組 0 的戰鬥圖": 1,
+    "欄位 59：地圖 19 群組 0 的戰鬥圖": 1,
+    "欄位 60：地圖 19 群組 0 的戰鬥圖": 1,
+    "非我方身份，raw +7 等於 raw +8，取運算元": 4
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map12/map12_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map12/map12_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map12/map12_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map12/map12_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map12/map12_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map12/map12_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 73,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 16,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 14,
+    "欄位 62：地圖 24 群組 1 的戰鬥圖": 2
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map24/map24_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map24/map24_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map24/map24_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map24/map24_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map24/map24_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map24/map24_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 76,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 70,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 68,
+    "欄位 33：地圖 5 群組 2 的戰鬥圖": 2
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map0/map0_units.json",
+     "group": 10,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map0/map0_units.json",
+     "group": 10,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map0/map0_units.json",
+     "group": 10,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map0/map0_units.json",
+     "group": 10,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map2/map2_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map2/map2_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 77,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 12,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 2,
+    "非我方身份，raw +7 等於 raw +8，取運算元": 4,
+    "欄位 8：地圖 5 群組 0 的戰鬥圖": 6
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map2/map2_units.json",
+     "group": 2,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch03.json",
+     "event": "reinforce_ch03_e9_t3",
+     "control": "FFEF",
+     "operand": 77,
+     "resolution": "非我方身份，raw +7 等於 raw +8，取運算元"
+    },
+    {
+     "file": "remake/assets/scenarios/ch03.json",
+     "event": "reinforce_ch03_e9_t3",
+     "control": "FFEF",
+     "operand": 77,
+     "resolution": "非我方身份，raw +7 等於 raw +8，取運算元"
+    },
+    {
+     "file": "remake/assets/scenarios/ch03.json",
+     "event": "reinforce_ch03_e9_t3",
+     "control": "FFEF",
+     "operand": 77,
+     "resolution": "非我方身份，raw +7 等於 raw +8，取運算元"
+    },
+    {
+     "file": "remake/assets/scenarios/ch03.json",
+     "death_program": "3:5",
+     "control": "FFEF",
+     "operand": 77,
+     "resolution": "非我方身份，raw +7 等於 raw +8，取運算元"
+    },
+    {
+     "file": "remake/assets/maps/map5/map5_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 78,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 31,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 29,
+    "欄位 61：地圖 17 群組 1 的戰鬥圖": 2
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map7/map7_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map7/map7_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map7/map7_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map7/map7_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map7/map7_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map8/map8_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 79,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 14,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 14
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map18/map18_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map18/map18_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map18/map18_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map18/map18_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map18/map18_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map18/map18_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 80,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 37,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 37
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map9/map9_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map9/map9_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map9/map9_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map9/map9_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map9/map9_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map9/map9_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 81,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 36,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 35,
+    "欄位 16：地圖 18 群組 0 的戰鬥圖": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map14/map14_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map14/map14_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map14/map14_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map14/map14_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map14/map14_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map14/map14_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 82,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 49,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 49
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map6/map6_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map6/map6_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map6/map6_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map6/map6_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map7/map7_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map7/map7_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 83,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 50,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 42,
+    "欄位 34：地圖 6 群組 2 的戰鬥圖": 2,
+    "欄位 33：地圖 6 群組 1 的戰鬥圖": 2,
+    "非我方身份，raw +7 等於 raw +8，取運算元": 1,
+    "欄位 34：地圖 8 群組 1 的戰鬥圖": 1,
+    "欄位 53：地圖 17 群組 1 的戰鬥圖": 2
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map5/map5_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map5/map5_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map5/map5_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map5/map5_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map5/map5_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map5/map5_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 84,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 6,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 6
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map24/map24_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map24/map24_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map24/map24_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map24/map24_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map25/map25_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map25/map25_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 85,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 37,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 36,
+    "非我方身份，raw +7 等於 raw +8，取運算元": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map16/map16_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map16/map16_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map16/map16_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map17/map17_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch18.json",
+     "death_program": "3:5",
+     "control": "FFEF",
+     "operand": 85,
+     "resolution": "非我方身份，raw +7 等於 raw +8，取運算元"
+    },
+    {
+     "file": "remake/assets/maps/map19/map19_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 86,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 23,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 23
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map23/map23_units.json",
+     "group": 7,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map23/map23_units.json",
+     "group": 7,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map23/map23_units.json",
+     "group": 7,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map23/map23_units.json",
+     "group": 7,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map24/map24_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map24/map24_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 87,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 16,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 16
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map5/map5_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map5/map5_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map5/map5_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map5/map5_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map6/map6_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map6/map6_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 88,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 48,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 48
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map9/map9_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map9/map9_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map9/map9_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map9/map9_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map9/map9_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map9/map9_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 89,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 22,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 22
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map17/map17_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map17/map17_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map17/map17_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map17/map17_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map17/map17_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map17/map17_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 90,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 26,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 26
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map3/map3_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map3/map3_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map4/map4_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map4/map4_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map4/map4_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map4/map4_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 91,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 43,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 43
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map9/map9_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map9/map9_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map9/map9_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map9/map9_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map9/map9_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map9/map9_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 92,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 20,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 20
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map17/map17_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map17/map17_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map17/map17_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map17/map17_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map17/map17_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map17/map17_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 93,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 20,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 20
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map3/map3_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map3/map3_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map4/map4_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map4/map4_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map5/map5_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map5/map5_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 94,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 21,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 21
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map9/map9_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map9/map9_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map9/map9_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map9/map9_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map9/map9_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map9/map9_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 95,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 14,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 14
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map17/map17_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map17/map17_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map18/map18_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map18/map18_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map18/map18_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map18/map18_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 96,
+   "name": "盜賊(泛用敵方 class)",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 382,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 366,
+    "欄位 15：地圖 0 群組 4 的戰鬥圖": 1,
+    "欄位 16：地圖 0 群組 4 的戰鬥圖": 1,
+    "欄位 21：地圖 1 群組 3 的戰鬥圖": 1,
+    "欄位 22：地圖 1 群組 3 的戰鬥圖": 1,
+    "欄位 23：地圖 1 群組 3 的戰鬥圖": 1,
+    "非我方身份，raw +7 等於 raw +8，取運算元": 1,
+    "第 1 章戰場欄位 10（開戰時）：地圖 0 群組 2": 2,
+    "第 1 章戰場欄位 9（開戰時）：地圖 0 群組 2": 1,
+    "第 1 章戰場欄位 11（開戰時）：地圖 0 群組 2": 2,
+    "第 2 章戰場欄位 11（開戰時）：地圖 1 群組 2": 4,
+    "第 2 章戰場欄位 12（開戰時）：地圖 1 群組 2": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map0/map0_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map0/map0_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map0/map0_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map0/map0_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map0/map0_units.json",
+     "group": 2,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map0/map0_units.json",
+     "group": 2,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 97,
+   "name": "盜賊頭目",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 10,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 5,
+    "非我方身份，raw +7 等於 raw +8，取運算元": 5
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map0/map0_units.json",
+     "group": 5,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch01.json",
+     "event": "pirate_boss",
+     "control": "FFEF",
+     "operand": 97,
+     "resolution": "非我方身份，raw +7 等於 raw +8，取運算元"
+    },
+    {
+     "file": "remake/assets/scenarios/ch01.json",
+     "event": "pirate_boss",
+     "control": "FFEF",
+     "operand": 97,
+     "resolution": "非我方身份，raw +7 等於 raw +8，取運算元"
+    },
+    {
+     "file": "remake/assets/scenarios/ch01.json",
+     "event": "pirate_boss",
+     "control": "FFEF",
+     "operand": 97,
+     "resolution": "非我方身份，raw +7 等於 raw +8，取運算元"
+    },
+    {
+     "file": "remake/assets/scenarios/ch01.json",
+     "death_program": "3:8",
+     "control": "FFEF",
+     "operand": 97,
+     "resolution": "非我方身份，raw +7 等於 raw +8，取運算元"
+    },
+    {
+     "file": "remake/assets/maps/map3/map3_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 98,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 5,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 5
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map15/map15_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map15/map15_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map18/map18_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map18/map18_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map18/map18_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 99,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 26,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 26
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map19/map19_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map19/map19_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map19/map19_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map19/map19_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map19/map19_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map19/map19_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 100,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 26,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 26
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map18/map18_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map18/map18_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map18/map18_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map18/map18_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map18/map18_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map18/map18_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 101,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 9,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 9
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map21/map21_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map21/map21_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map21/map21_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map21/map21_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map21/map21_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map21/map21_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 102,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 165,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 145,
+    "欄位 24：地圖 3 群組 2 的戰鬥圖": 1,
+    "欄位 25：地圖 3 群組 2 的戰鬥圖": 1,
+    "欄位 26：地圖 3 群組 2 的戰鬥圖": 1,
+    "欄位 27：地圖 3 群組 2 的戰鬥圖": 1,
+    "非我方身份，raw +7 等於 raw +8，取運算元": 3,
+    "欄位 48：地圖 4 群組 3 的戰鬥圖": 1,
+    "欄位 49：地圖 4 群組 3 的戰鬥圖": 1,
+    "欄位 50：地圖 4 群組 3 的戰鬥圖": 1,
+    "欄位 51：地圖 4 群組 3 的戰鬥圖": 1,
+    "欄位 32：地圖 13 群組 0 的戰鬥圖": 1,
+    "欄位 74：地圖 14 群組 1 的戰鬥圖": 3,
+    "欄位 75：地圖 14 群組 1 的戰鬥圖": 2,
+    "欄位 76：地圖 14 群組 1 的戰鬥圖": 1,
+    "欄位 30：地圖 14 群組 0 的戰鬥圖": 2
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map3/map3_units.json",
+     "group": 2,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map3/map3_units.json",
+     "group": 2,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map3/map3_units.json",
+     "group": 2,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map3/map3_units.json",
+     "group": 2,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch04.json",
+     "event": "reinforce_ch04_e11_t4",
+     "control": "FFED",
+     "operand": 24,
+     "resolution": "欄位 24：地圖 3 群組 2 的戰鬥圖"
+    },
+    {
+     "file": "remake/assets/scenarios/ch04.json",
+     "event": "reinforce_ch04_e11_t4",
+     "control": "FFED",
+     "operand": 25,
+     "resolution": "欄位 25：地圖 3 群組 2 的戰鬥圖"
+    }
+   ]
+  },
+  {
+   "speaker": 103,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 42,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 37,
+    "欄位 15：地圖 11 群組 1 的戰鬥圖": 1,
+    "非我方身份，raw +7 等於 raw +8，取運算元": 1,
+    "欄位 16：地圖 13 群組 0 的戰鬥圖": 1,
+    "欄位 17：地圖 13 群組 0 的戰鬥圖": 1,
+    "欄位 18：地圖 13 群組 0 的戰鬥圖": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map0/map0_units.json",
+     "group": 11,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map0/map0_units.json",
+     "group": 11,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map0/map0_units.json",
+     "group": 11,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map10/map10_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map10/map10_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map10/map10_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 104,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 2,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 2
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map24/map24_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map28/map28_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 105,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 1,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map28/map28_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 106,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 56,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 56
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map23/map23_units.json",
+     "group": 4,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map23/map23_units.json",
+     "group": 4,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map23/map23_units.json",
+     "group": 4,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map23/map23_units.json",
+     "group": 4,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map23/map23_units.json",
+     "group": 4,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map23/map23_units.json",
+     "group": 4,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 107,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 13,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 13
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map23/map23_units.json",
+     "group": 10,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map23/map23_units.json",
+     "group": 10,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map23/map23_units.json",
+     "group": 10,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map23/map23_units.json",
+     "group": 10,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map24/map24_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map24/map24_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 108,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 38,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 36,
+    "非我方身份，raw +7 等於 raw +8，取運算元": 2
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map17/map17_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map17/map17_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map17/map17_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map17/map17_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map17/map17_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map17/map17_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 109,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 31,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 31
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map23/map23_units.json",
+     "group": 2,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map23/map23_units.json",
+     "group": 2,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map23/map23_units.json",
+     "group": 2,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map23/map23_units.json",
+     "group": 2,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map23/map23_units.json",
+     "group": 2,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map23/map23_units.json",
+     "group": 2,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 110,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 17,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 12,
+    "第 24 章戰場欄位 16（開戰時）：地圖 23 群組 1": 2,
+    "第 24 章戰場欄位 17（開戰時）：地圖 23 群組 1": 1,
+    "第 24 章戰場欄位 18（開戰時）：地圖 23 群組 1": 1,
+    "第 24 章戰場欄位 19（開戰時）：地圖 23 群組 1": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map23/map23_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map23/map23_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map23/map23_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map23/map23_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map24/map24_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map24/map24_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 111,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 107,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 107
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map22/map22_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map22/map22_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map22/map22_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map22/map22_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map22/map22_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map22/map22_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 112,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 84,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 78,
+    "第 27 章戰場欄位 36（開戰時）：地圖 26 群組 0": 4,
+    "第 27 章戰場欄位 37（開戰時）：地圖 26 群組 0": 2
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map22/map22_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map22/map22_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map22/map22_units.json",
+     "group": 2,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map22/map22_units.json",
+     "group": 2,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map22/map22_units.json",
+     "group": 2,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map22/map22_units.json",
+     "group": 3,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 113,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 21,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 21
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map23/map23_units.json",
+     "group": 255,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map26/map26_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map26/map26_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map26/map26_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map26/map26_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map26/map26_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 114,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 54,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 54
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map22/map22_units.json",
+     "group": 2,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map22/map22_units.json",
+     "group": 2,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map22/map22_units.json",
+     "group": 2,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map22/map22_units.json",
+     "group": 3,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map22/map22_units.json",
+     "group": 3,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map22/map22_units.json",
+     "group": 3,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 115,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 15,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 15
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map22/map22_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map22/map22_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map25/map25_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map25/map25_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map26/map26_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map26/map26_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 116,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 31,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 20,
+    "欄位 18：地圖 22 群組 1 的戰鬥圖": 1,
+    "欄位 16：地圖 25 群組 0 的戰鬥圖": 1,
+    "非我方身份，raw +7 等於 raw +8，取運算元": 9
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map22/map22_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch23.json",
+     "death_program": "2:53",
+     "control": "FFED",
+     "operand": 18,
+     "resolution": "欄位 18：地圖 22 群組 1 的戰鬥圖"
+    },
+    {
+     "file": "remake/assets/maps/map25/map25_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch26.json",
+     "death_program": "3:1",
+     "control": "FFED",
+     "operand": 16,
+     "resolution": "欄位 16：地圖 25 群組 0 的戰鬥圖"
+    },
+    {
+     "file": "remake/assets/maps/map26/map26_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map26/map26_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 117,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 4,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 1,
+    "非我方身份，raw +7 等於 raw +8，取運算元": 3
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map4/map4_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch05.json",
+     "event": "turn_ch05_e14_t3",
+     "control": "FFEF",
+     "operand": 117,
+     "resolution": "非我方身份，raw +7 等於 raw +8，取運算元"
+    },
+    {
+     "file": "remake/assets/scenarios/ch05.json",
+     "event": "reinforce_ch05_e15_t4",
+     "control": "FFEF",
+     "operand": 117,
+     "resolution": "非我方身份，raw +7 等於 raw +8，取運算元"
+    },
+    {
+     "file": "remake/assets/scenarios/ch05.json",
+     "death_program": "2:19",
+     "control": "FFEF",
+     "operand": 117,
+     "resolution": "非我方身份，raw +7 等於 raw +8，取運算元"
+    }
+   ]
+  },
+  {
+   "speaker": 118,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 13,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 2,
+    "非我方身份，raw +7 等於 raw +8，取運算元": 2,
+    "欄位 11：地圖 8 群組 0 的戰鬥圖": 9
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map5/map5_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch06.json",
+     "event": "reinforce_ch06_e22_t15",
+     "control": "FFEF",
+     "operand": 118,
+     "resolution": "非我方身份，raw +7 等於 raw +8，取運算元"
+    },
+    {
+     "file": "remake/assets/scenarios/ch06.json",
+     "event": "reinforce_ch06_e22_t15",
+     "control": "FFEF",
+     "operand": 118,
+     "resolution": "非我方身份，raw +7 等於 raw +8，取運算元"
+    },
+    {
+     "file": "remake/assets/maps/map8/map8_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch09.json",
+     "death_program": "2:30",
+     "control": "FFED",
+     "operand": 11,
+     "resolution": "欄位 11：地圖 8 群組 0 的戰鬥圖"
+    },
+    {
+     "file": "remake/assets/scenarios/ch09.json",
+     "death_program": "2:30",
+     "control": "FFED",
+     "operand": 11,
+     "resolution": "欄位 11：地圖 8 群組 0 的戰鬥圖"
+    }
+   ]
+  },
+  {
+   "speaker": 119,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 3,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 1,
+    "欄位 16：地圖 14 群組 0 的戰鬥圖": 2
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map14/map14_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch15.json",
+     "event": "turn_ch15_e18_t9",
+     "control": "FFED",
+     "operand": 16,
+     "resolution": "欄位 16：地圖 14 群組 0 的戰鬥圖"
+    },
+    {
+     "file": "remake/assets/scenarios/ch15.json",
+     "death_program": "3:9",
+     "control": "FFED",
+     "operand": 16,
+     "resolution": "欄位 16：地圖 14 群組 0 的戰鬥圖"
+    }
+   ]
+  },
+  {
+   "speaker": 120,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 4,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 1,
+    "非我方身份，raw +7 等於 raw +8，取運算元": 1,
+    "欄位 26：地圖 20 群組 0 的戰鬥圖": 2
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map20/map20_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch21.json",
+     "event": "reinforce_ch21_e47_t2",
+     "control": "FFEF",
+     "operand": 120,
+     "resolution": "非我方身份，raw +7 等於 raw +8，取運算元"
+    },
+    {
+     "file": "remake/assets/scenarios/ch21.json",
+     "death_program": "3:4",
+     "control": "FFED",
+     "operand": 26,
+     "resolution": "欄位 26：地圖 20 群組 0 的戰鬥圖"
+    },
+    {
+     "file": "remake/assets/scenarios/ch21.json",
+     "death_program": "3:4",
+     "control": "FFED",
+     "operand": 26,
+     "resolution": "欄位 26：地圖 20 群組 0 的戰鬥圖"
+    }
+   ]
+  },
+  {
+   "speaker": 121,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 20,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 20
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map19/map19_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map19/map19_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map19/map19_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map19/map19_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map19/map19_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map19/map19_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 122,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 6,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 2,
+    "欄位 11：地圖 9 群組 0 的戰鬥圖": 4
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map9/map9_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch10.json",
+     "event": "turn_ch10_e33_t20",
+     "control": "FFED",
+     "operand": 11,
+     "resolution": "欄位 11：地圖 9 群組 0 的戰鬥圖"
+    },
+    {
+     "file": "remake/assets/scenarios/ch10.json",
+     "death_program": "2:34",
+     "control": "FFED",
+     "operand": 11,
+     "resolution": "欄位 11：地圖 9 群組 0 的戰鬥圖"
+    },
+    {
+     "file": "remake/assets/scenarios/ch10.json",
+     "death_program": "2:34",
+     "control": "FFED",
+     "operand": 11,
+     "resolution": "欄位 11：地圖 9 群組 0 的戰鬥圖"
+    },
+    {
+     "file": "remake/assets/scenarios/ch10.json",
+     "death_program": "2:34",
+     "control": "FFED",
+     "operand": 11,
+     "resolution": "欄位 11：地圖 9 群組 0 的戰鬥圖"
+    },
+    {
+     "file": "remake/assets/maps/map29/map29_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 123,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 4,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 2,
+    "欄位 16：地圖 16 群組 0 的戰鬥圖": 1,
+    "非我方身份，raw +7 等於 raw +8，取運算元": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map16/map16_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch17.json",
+     "death_program": "2:41",
+     "control": "FFED",
+     "operand": 16,
+     "resolution": "欄位 16：地圖 16 群組 0 的戰鬥圖"
+    },
+    {
+     "file": "remake/assets/maps/map29/map29_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch30.json",
+     "native_turn_event": 82,
+     "control": "FFEF",
+     "operand": 123,
+     "resolution": "非我方身份，raw +7 等於 raw +8，取運算元"
+    }
+   ]
+  },
+  {
+   "speaker": 124,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 6,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 2,
+    "非我方身份，raw +7 等於 raw +8，取運算元": 3,
+    "欄位 16：地圖 21 群組 0 的戰鬥圖": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map21/map21_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch22.json",
+     "event": "reinforce_ch22_e49_t3",
+     "control": "FFEF",
+     "operand": 124,
+     "resolution": "非我方身份，raw +7 等於 raw +8，取運算元"
+    },
+    {
+     "file": "remake/assets/scenarios/ch22.json",
+     "event": "reinforce_ch22_e50_t5",
+     "control": "FFEF",
+     "operand": 124,
+     "resolution": "非我方身份，raw +7 等於 raw +8，取運算元"
+    },
+    {
+     "file": "remake/assets/scenarios/ch22.json",
+     "death_program": "2:51",
+     "control": "FFED",
+     "operand": 16,
+     "resolution": "欄位 16：地圖 21 群組 0 的戰鬥圖"
+    },
+    {
+     "file": "remake/assets/maps/map29/map29_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch30.json",
+     "native_turn_event": 82,
+     "control": "FFEF",
+     "operand": 124,
+     "resolution": "非我方身份，raw +7 等於 raw +8，取運算元"
+    }
+   ]
+  },
+  {
+   "speaker": 125,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 4,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 2,
+    "欄位 61：地圖 24 群組 0 的戰鬥圖": 1,
+    "非我方身份，raw +7 等於 raw +8，取運算元": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map24/map24_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch25.json",
+     "death_program": "3:4",
+     "control": "FFED",
+     "operand": 61,
+     "resolution": "欄位 61：地圖 24 群組 0 的戰鬥圖"
+    },
+    {
+     "file": "remake/assets/maps/map29/map29_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch30.json",
+     "native_turn_event": 82,
+     "control": "FFEF",
+     "operand": 125,
+     "resolution": "非我方身份，raw +7 等於 raw +8，取運算元"
+    }
+   ]
+  },
+  {
+   "speaker": 126,
+   "name": "ASR-06(空魔神/最終幕後黑手)",
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 7,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 2,
+    "非我方身份，raw +7 等於 raw +8，取運算元": 5
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map28/map28_units.json",
+     "group": 9,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map29/map29_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch30.json",
+     "death_program": "2:83",
+     "control": "FFEF",
+     "operand": 126,
+     "resolution": "非我方身份，raw +7 等於 raw +8，取運算元"
+    },
+    {
+     "file": "remake/assets/scenarios/ch30.json",
+     "native_turn_event": 82,
+     "control": "FFEF",
+     "operand": 126,
+     "resolution": "非我方身份，raw +7 等於 raw +8，取運算元"
+    },
+    {
+     "file": "remake/assets/scenarios/ch30.json",
+     "native_turn_event": 82,
+     "control": "FFEF",
+     "operand": 126,
+     "resolution": "非我方身份，raw +7 等於 raw +8，取運算元"
+    },
+    {
+     "file": "remake/assets/scenarios/ch30.json",
+     "native_turn_event": 82,
+     "control": "FFEF",
+     "operand": 126,
+     "resolution": "非我方身份，raw +7 等於 raw +8，取運算元"
+    }
+   ]
+  },
+  {
+   "speaker": 127,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 1,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map28/map28_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    }
+   ]
+  },
+  {
+   "speaker": 133,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 7,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 3,
+    "欄位 8：地圖 1 群組 1 的戰鬥圖": 2,
+    "欄位 6：地圖 1 群組 1 的戰鬥圖": 1,
+    "欄位 10：地圖 1 群組 1 的戰鬥圖": 1
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map1/map1_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map1/map1_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map1/map1_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch02.json",
+     "event": "reinforce_ch02_e6_t3",
+     "control": "FFED",
+     "operand": 8,
+     "resolution": "欄位 8：地圖 1 群組 1 的戰鬥圖"
+    },
+    {
+     "file": "remake/assets/scenarios/ch02.json",
+     "death_program": "3:12",
+     "control": "FFED",
+     "operand": 6,
+     "resolution": "欄位 6：地圖 1 群組 1 的戰鬥圖"
+    },
+    {
+     "file": "remake/assets/scenarios/ch02.json",
+     "death_program": "3:14",
+     "control": "FFED",
+     "operand": 8,
+     "resolution": "欄位 8：地圖 1 群組 1 的戰鬥圖"
+    }
+   ]
+  },
+  {
+   "speaker": 134,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 12,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 3,
+    "欄位 7：地圖 1 群組 1 的戰鬥圖": 2,
+    "欄位 5：地圖 1 群組 1 的戰鬥圖": 1,
+    "欄位 9：地圖 1 群組 1 的戰鬥圖": 1,
+    "第 2 章戰場欄位 5（開戰時）：地圖 1 群組 1": 5
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map1/map1_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map1/map1_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/maps/map1/map1_units.json",
+     "group": 1,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/scenarios/ch02.json",
+     "event": "reinforce_ch02_e6_t3",
+     "control": "FFED",
+     "operand": 7,
+     "resolution": "欄位 7：地圖 1 群組 1 的戰鬥圖"
+    },
+    {
+     "file": "remake/assets/scenarios/ch02.json",
+     "death_program": "3:11",
+     "control": "FFED",
+     "operand": 5,
+     "resolution": "欄位 5：地圖 1 群組 1 的戰鬥圖"
+    },
+    {
+     "file": "remake/assets/scenarios/ch02.json",
+     "death_program": "3:13",
+     "control": "FFED",
+     "operand": 7,
+     "resolution": "欄位 7：地圖 1 群組 1 的戰鬥圖"
+    }
+   ]
+  },
+  {
+   "speaker": 135,
+   "name": null,
+   "has_hd": true,
+   "has_original": true,
+   "promoted_target": false,
+   "use_count": 12,
+   "resolutions": {
+    "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）": 1,
+    "第 10 章戰場欄位 50（回合事件後）：地圖 9 群組 0": 11
+   },
+   "examples": [
+    {
+     "file": "remake/assets/maps/map9/map9_units.json",
+     "group": 0,
+     "resolution": "戰場單位自己的戰鬥圖（中毒扣血與狀態到期對白）"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch09_post.json",
+     "dialogue": "0x23727#4",
+     "line": 5,
+     "control": "FFED",
+     "operand": 50,
+     "resolution": "第 10 章戰場欄位 50（回合事件後）：地圖 9 群組 0"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch09_post.json",
+     "dialogue": "0x23727#4",
+     "line": 7,
+     "control": "FFED",
+     "operand": 50,
+     "resolution": "第 10 章戰場欄位 50（回合事件後）：地圖 9 群組 0"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch09_post.json",
+     "dialogue": "0x23727#4",
+     "line": 10,
+     "control": "FFED",
+     "operand": 50,
+     "resolution": "第 10 章戰場欄位 50（回合事件後）：地圖 9 群組 0"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch09_post.json",
+     "dialogue": "0x23727#4",
+     "line": 17,
+     "control": "FFED",
+     "operand": 50,
+     "resolution": "第 10 章戰場欄位 50（回合事件後）：地圖 9 群組 0"
+    },
+    {
+     "file": "remake/assets/cutscenes/bindings/ch09_post.json",
+     "dialogue": "0x23727#4",
+     "line": 19,
+     "control": "FFED",
+     "operand": 50,
+     "resolution": "第 10 章戰場欄位 50（回合事件後）：地圖 9 群組 0"
+    }
+   ]
+  }
+ ],
+ "unresolved": [],
+ "notes": [
+  {
+   "file": "remake/assets/scenarios/ch09.json",
+   "native_turn_event": 31,
+   "note": "增援群組取自執行期狀態，之後的欄位編號可能位移",
+   "group_from_state": 16
+  }
+ ]
+}

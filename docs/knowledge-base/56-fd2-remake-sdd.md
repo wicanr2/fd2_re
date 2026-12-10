@@ -11020,9 +11020,9 @@ HD 事件幀沿用穩定世界的幾何：
 - 單元測試：Rust `test_ai_focus_recomposes_native_map_at_new_camera`、Go `TestAIFocusRecomposesNativeMapAtNewCamera`（[`native_ai_focus_redraw_test.go`](../../remake/cmd/fd2/native_ai_focus_redraw_test.go)）以第一章 map0 的真實素材把聚焦移到地圖右下角，驗穩定快照的鏡頭等於聚焦後的鏡頭，原生畫格等於以該快照重新合成的結果。拿掉修正時兩版都失敗：快照停在 (0,0)。
 - Go `TestExecuteNativeAICommand13WaitsForIndexedPresentation` 原本先驗「沒有基準畫格時指令 13 拒絕」。地圖素材齊全時這個狀態已不會出現，拿掉該斷言與其後手動補的合成；之後成功的那次呼叫依賴聚焦重繪，拿掉修正時以 `native command heal presentation raw view/frame unavailable` 失敗。
 - Rust 30 章重播（原版美術）逐章狀態、檢查點數與存檔 SHA-256 和修正前（`work/rust-parity-all-341`）相同。
-- Rust 30 章以真實 HD 包重播：第 2～30 章中 28 章通過，檢查點數與存檔 SHA-256 和原版美術的重播相同；第 21 章停在中毒扣血對白缺說話者 92 的 HD 頭像，另開 #343。第 1 章另以 `rust_parity_ch01.sh` 的 `FD2_PARITY_THEME_PACK` 重播，40 筆檢查點、FD2.SAV 與酒店存檔和 Go 黃金逐位元組相同。三種 #342 錯誤都不再出現。
+- Rust 30 章以真實 HD 包重播：第 2～30 章中 28 章通過，檢查點數與存檔 SHA-256 和原版美術的重播相同；第 21 章停在中毒扣血對白缺說話者 92 的 HD 頭像，#343 補圖後重播通過，檢查點數與存檔 SHA-256 同樣和原版美術相同（見 [61](61-modern-theme-runtime-spec.md#戰場單位的hd頭像補齊343)）。第 1 章另以 `rust_parity_ch01.sh` 的 `FD2_PARITY_THEME_PACK` 重播，40 筆檢查點、FD2.SAV 與酒店存檔和 Go 黃金逐位元組相同。三種 #342 錯誤都不再出現。
 - Go 12 章（4、6、8、10、13、14、15、16、18、19、21、30）以 `tools/chapter_parity.sh` 重播：
   - 原版美術：修正前後逐章 gate、逐幀重製端 SHA、節點與交易相同。
-  - HD（`FD2_PARITY_THEME_PACK`）：不再出現三種 #342 錯誤；行為、節點、交易三個 gate 和原版美術相同，只有畫面 gate 因比原版像素而不過。例外是第 8、10、16 章在既有失敗處（#344）改報死亡獎勵訊息的 HD 錯誤，第 21 章停在說話者 92（#343）。
+  - HD（`FD2_PARITY_THEME_PACK`）：不再出現三種 #342 錯誤；行為、節點、交易三個 gate 和原版美術相同，只有畫面 gate 因比原版像素而不過。例外是第 8、10、16 章在既有失敗處（#344）改報死亡獎勵訊息的 HD 錯誤，第 21 章停在說話者 92，#343 補圖後三個 gate 與原版美術相同。
 - 全套：Rust `tools/rust_game_test.sh` fmt、clippy 乾淨，fd2-game 1224 項通過；Go `tools/remake_go_test.sh` 除上述指令 13 測試與字串盤點（新字串「敵方聚焦重繪：」歸 `internal_diagnostic`）外沒有失敗，兩項改完後單獨重跑通過。
 - 這是重製端重播，不是一般玩家路徑，也沒有原版畫面對拍。
