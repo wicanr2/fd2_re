@@ -6560,8 +6560,32 @@
       "area": "對拍",
       "date": "2026-12-10",
       "rule": "Go 的 TestChapterParityReplay 保留 FD2_PARITY_CAPTURE_FRAMES=1（預設）。設成 0 時檢查點不擷取畫格（parityReplay.frame 直接返回），第一次 END 回復就以「native END recovery: source frame/assets unavailable」失敗，原版與 HD 模式都一樣。Rust 重播設 0 沒有這個問題，兩邊的設定不能互抄。",
-      "why": "#342 為了縮短 Go 批次照 Rust 設成不擷取，原版與 HD 兩種模式都在第一次 END 回復失敗。",
+      "why": "#342 為了縮短 Go 批次照 Rust 設成不擷取，原版與 HD 兩種模式都在第一次 END 回復失敗。2026-10-17 第 30 章收據是以 capture_frames=false 通過的，這個限制是之後的程式才有，從哪次提交開始未查。",
       "evidence": "tools/chapter_parity.sh 的 FD2_PARITY_CAPTURE_FRAMES；remake/cmd/fd2/chapter_parity_replay_test.go 的 skipFrames；remake/cmd/fd2/native_end_turn_recovery.go 的前置檢查"
+    },
+    {
+      "id": "parity-inputs-from-one-run",
+      "area": "對拍",
+      "date": "2026-12-11",
+      "rule": "重播的建構槽、原版輸出與控制計畫要取自同一次原版執行：計畫以該次輸出 runner.json 的 control_plan 為準。不要把章收據記的計畫配上另一次執行的輸出；Go 重播吃的是輸出裡的 actions.jsonl，計畫只給 gate 判定，配錯時節點與交易 gate 會不過，看起來像程式回歸。",
+      "why": "#342 的 Go 批次從 docs/data/ui-traces/parity-chNN.json 取計畫、從 rust-parity-chapters.json 取槽與輸出，第 8、13、15 章兩邊的計畫不同；第 13 章改用輸出自己的計畫後就通過（#344）。",
+      "evidence": "docs/data/fd2-go-replay-bisect-344-20261211.json 的 chapters[13]；tools/go_replay_bisect.sh 的輸入取法"
+    },
+    {
+      "id": "old-commit-replay-needs-era-pack",
+      "area": "對拍",
+      "date": "2026-12-11",
+      "rule": "在舊提交上跑重製端（二分、回到收據提交重驗）時，原版分離素材包要從私人庫取當時的版本（git archive），不要用目前的 remake/generated-assets。tools/go_replay_bisect.sh 依提交自動配對。",
+      "why": "#344 用目前的包跑 961d9525，舊版 loadNativeClassUIAssets 回 separated church UI entry 3 metadata mismatch，nativeClassUI 留 nil，重播一進整備畫面就空指標中止；私人庫 0b5916e3（2026-11-02）改了教會服務圖示的解碼來源。",
+      "evidence": "tools/go_replay_bisect.sh 的素材包配對；docs/data/fd2-go-replay-bisect-344-20261211.json 的 method.original_pack"
+    },
+    {
+      "id": "rebuild-inputs-into-new-dir",
+      "area": "對拍",
+      "date": "2026-12-11",
+      "rule": "重建建構槽或重跑原版輸出時寫進新目錄（例如 sample-r2），不要覆寫章收據或總表已經引用的目錄；收據只記雜湊，原檔被蓋掉後就回不到收據當時的狀態。",
+      "why": "#344 要回到收據狀態重驗時，第 8、10、13、15、16、19 章收據記的槽雜湊在 work/ 都找不到同檔；第 10、13、15、16、19 章的槽與原版輸出 2026-11-26 為 Rust 重播在原目錄重建。",
+      "evidence": "docs/data/fd2-go-replay-bisect-344-20261211.json 的 receipt_era_inputs 與各章 inputs"
     }
   ]
 }

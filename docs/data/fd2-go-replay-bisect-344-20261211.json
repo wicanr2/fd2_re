@@ -1,0 +1,501 @@
+{
+ "schema_version": 1,
+ "kind": "fd2_go_replay_bisect",
+ "issue": "https://github.com/wicanr2/fd2_re/issues/344",
+ "date": "2026-12-11",
+ "scope": "Go 受控重播（tools/chapter_parity.sh，原版美術）在第 8、10、13、15、16、19、30 章由收據當時的通過變成失敗，逐章找出造成的提交或輸入變更。只定位，不修正。",
+ "method": {
+  "inputs": "建構槽與原版輸出取自 docs/data/rust-parity-chapters.json（Rust 30 章總表），控制計畫取該原版輸出自己的 runner.json 的 control_plan。舊提交的控制計畫與目前不同時，換成目前那份（只給 gate 判定用）。",
+  "worktrees": "兩個 detached 工作樹（work/wt344、work/wt344b），各自 git bisect；被忽略的 remake/assets 檔與 remake/extracted 複製目前的版本。",
+  "original_pack": "原版分離素材包依提交配對私人庫當時的版本：21c77ba9 之前 e80b6d7f，21c77ba9 起 0b5916e3（教會服務圖示解碼來源修正），90d6f3ed 起 4ed8eb72（目前）。以目前的包跑 961d9525，舊版 loadNativeClassUIAssets 回報 separated church UI entry 3 metadata mismatch、重播在整備畫面空指標中止。",
+  "verdict": "好：判定的行為與節點 gate 通過且重播記錄沒有執行期錯誤；壞：其餘。第 30 章收據用 flow 判定（畫面 advisory、帶原版終局存檔），這裡只比行為與節點。",
+  "runner": "tools/go_replay_bisect.sh（判定與素材包配對都在腳本內）；本輪逐步記錄在本機 work/bisect344-chNN.tsv 與 work/bisect344-runs/，以同一邏輯的暫存版本產生，提交版在第 30 章 a14ebaab／d36339a4 兩點重跑結果相同"
+ },
+ "regression_commit": {
+  "commit": "d36339a4959b30a5f6d7da741028507f73e1cec7",
+  "date": "2026-10-21",
+  "subject": "接通普通行動與狀態致死HD演出",
+  "parent": "a14ebaab",
+  "go_files": [
+   "remake/cmd/fd2/main.go",
+   "remake/cmd/fd2/native_action_death_present.go",
+   "remake/cmd/fd2/native_transient_presentation.go",
+   "remake/internal/battle/model.go",
+   "remake/cmd/fd2/native_ch28_post_present.go"
+  ],
+  "mechanism": "未追查。finishSuccessfulUnitAction 在行動死亡演出開始時提早返回、checkResult 在死亡演出未完時返回；重播測具的 ackPresents 已承認 nativeCh28PostPresent，原因不是漏承認這麼單純。"
+ },
+ "chapters": [
+  {
+   "chapter": 8,
+   "conclusion": "兩層。d36339a4 起重播停在 move(seq 1241)：移動動畫沒有結束（a14ebaab 與 d36339a4 各套 #321 補丁後比對；未套補丁時兩者都先停在 #321 的背景層錯誤）。行為 gate 不過是輸入改變：收據用 ch08-boost-sample 計畫與加強槽，總表的槽與原版輸出是非加強版，收據提交 fd380cc6 用目前輸入同樣行為 gate 不過。",
+   "inputs": {
+    "slot": "work/parity-slot-ch08/FD2.SAV",
+    "slot_sha256": "768a561e8a713cd4f7f6fa6f36e553c7330bd60cc122bca03d8654a037d723a0",
+    "oracle": "work/parity-slot-ch08/sample-r1",
+    "oracle_generated_at": "2026-09-17T12:32:42+08:00",
+    "oracle_dosgolem_commit": "f57c23df2fa712224b9a54d9f910e5bcaf07067a",
+    "control_plan": "docs/data/parity-plans/ch08-sample.jsonl",
+    "receipt": "docs/data/ui-traces/parity-ch08.json",
+    "receipt_generated_at": "2026-09-17",
+    "receipt_slot_sha256": "8113b684e9a31f028e54fb84498282cc65ff6876b18a28091b812b6af58c6674",
+    "receipt_control_plan": "docs/data/parity-plans/ch08-boost-sample.jsonl",
+    "receipt_dosgolem_commit": "f57c23df2fa712224b9a54d9f910e5bcaf07067a",
+    "receipt_node_comparison_version": null
+   },
+   "runs": [
+    {
+     "commit": "159542fb",
+     "original_pack": "0b5916e3",
+     "verdict": "bad",
+     "gates": "status=failed behavior=True nodes=False transaction=False frames=False (132 張)",
+     "stop": "move(seq 1241)：移動動畫沒有結束"
+    },
+    {
+     "commit": "a14ebaab",
+     "original_pack": "e80b6d7f",
+     "verdict": "bad",
+     "gates": "status=failed behavior=False nodes=True transaction=False frames=True (263 張)",
+     "patch": "71671cf1 的 native_physical_body.go（#321 Go 修正）"
+    },
+    {
+     "commit": "fd380cc6",
+     "original_pack": "e80b6d7f",
+     "verdict": "bad",
+     "gates": "status=failed behavior=False nodes=True transaction=False frames=False (263 張)"
+    },
+    {
+     "commit": "d36339a4",
+     "original_pack": "e80b6d7f",
+     "verdict": "bad",
+     "gates": "status=failed behavior=True nodes=False transaction=False frames=False (132 張)",
+     "patch": "71671cf1 的 native_physical_body.go（#321 Go 修正）",
+     "stop": "move(seq 1241)：移動動畫沒有結束"
+    }
+   ]
+  },
+  {
+   "chapter": 10,
+   "conclusion": "d36339a4（二分 961d9525..6a5a848b）。父提交 a14ebaab 四個 gate 全過；d36339a4 起停在 move(seq 436)：移動動畫沒有結束，與 HEAD 相同。",
+   "inputs": {
+    "slot": "work/parity-slot-ch10/FD2.SAV",
+    "slot_sha256": "257f751c56c1f272f99b90f0247fb866721d066432e280ef3dc1e761fc953157",
+    "oracle": "work/parity-slot-ch10/sample-r1",
+    "oracle_generated_at": "2026-11-26T05:05:00.279218+00:00",
+    "oracle_dosgolem_commit": "d14149309fa4159a2986040e817090e364c47713",
+    "control_plan": "docs/data/parity-plans/ch10-sample.jsonl",
+    "receipt": "docs/data/ui-traces/parity-ch10.json",
+    "receipt_generated_at": "2026-09-17",
+    "receipt_slot_sha256": "9849c0257f9562fe074106fe263fd8ba681ceda2ecff3777ffb794e4e27ba49c",
+    "receipt_control_plan": "docs/data/parity-plans/ch10-sample.jsonl",
+    "receipt_dosgolem_commit": "a9bcd621e93e7e5b132832f98f931077658e7b21",
+    "receipt_node_comparison_version": null
+   },
+   "runs": [
+    {
+     "commit": "4f616797",
+     "original_pack": "0b5916e3",
+     "verdict": "bad",
+     "gates": "status=failed behavior=True nodes=False transaction=False frames=False (42 張)",
+     "stop": "move(seq 436)：移動動畫沒有結束"
+    },
+    {
+     "commit": "71cebf6c",
+     "original_pack": "e80b6d7f",
+     "verdict": "bad",
+     "gates": "status=failed behavior=True nodes=False transaction=False frames=False (42 張)",
+     "stop": "move(seq 436)：移動動畫沒有結束"
+    },
+    {
+     "commit": "de98f4a7",
+     "original_pack": "e80b6d7f",
+     "verdict": "good",
+     "gates": "status=passed behavior=True nodes=True transaction=True frames=True (278 張)"
+    },
+    {
+     "commit": "b6078148",
+     "original_pack": "e80b6d7f",
+     "verdict": "bad",
+     "gates": "status=failed behavior=True nodes=False transaction=False frames=False (42 張)",
+     "stop": "move(seq 436)：移動動畫沒有結束"
+    },
+    {
+     "commit": "80b89acd",
+     "original_pack": "e80b6d7f",
+     "verdict": "bad",
+     "gates": "status=failed behavior=True nodes=False transaction=False frames=False (42 張)",
+     "stop": "move(seq 436)：移動動畫沒有結束"
+    },
+    {
+     "commit": "a14ebaab",
+     "original_pack": "e80b6d7f",
+     "verdict": "good",
+     "gates": "status=passed behavior=True nodes=True transaction=True frames=True (278 張)"
+    },
+    {
+     "commit": "16c0423a",
+     "original_pack": "e80b6d7f",
+     "verdict": "bad",
+     "gates": "status=failed behavior=True nodes=False transaction=False frames=False (42 張)",
+     "stop": "move(seq 436)：移動動畫沒有結束"
+    },
+    {
+     "commit": "2400e21c",
+     "original_pack": "e80b6d7f",
+     "verdict": "bad",
+     "gates": "status=failed behavior=True nodes=False transaction=False frames=False (42 張)",
+     "stop": "move(seq 436)：移動動畫沒有結束"
+    },
+    {
+     "commit": "d36339a4",
+     "original_pack": "e80b6d7f",
+     "verdict": "bad",
+     "gates": "status=failed behavior=True nodes=False transaction=False frames=False (42 張)",
+     "stop": "move(seq 436)：移動動畫沒有結束"
+    }
+   ]
+  },
+  {
+   "chapter": 13,
+   "conclusion": "不是回歸。#342 的 Go 批次把收據的計畫 ch13-east-guard-sample 配上計畫為 ch13-sample-r2 的原版輸出；改用原版輸出自己的計畫後 HEAD 四個 gate 全過（work/go344-head）。",
+   "inputs": {
+    "slot": "work/parity-slot-ch13/FD2.SAV",
+    "slot_sha256": "f20afb229914534828b45dc677fafd46a47c0686b4d65b1602856222d9fb9571",
+    "oracle": "work/parity-slot-ch13/sample-r2",
+    "oracle_generated_at": "2026-11-26T06:27:02.414776+00:00",
+    "oracle_dosgolem_commit": "d14149309fa4159a2986040e817090e364c47713",
+    "control_plan": "docs/data/parity-plans/ch13-sample-r2.jsonl",
+    "receipt": "docs/data/ui-traces/parity-ch13.json",
+    "receipt_generated_at": "2026-10-01",
+    "receipt_slot_sha256": "d8531b37bad1f98dfffc68c05557cdbc4cd5af0293bf0fc9bd63cfead426daae",
+    "receipt_control_plan": "docs/data/parity-plans/ch13-east-guard-sample.jsonl",
+    "receipt_dosgolem_commit": "a9bcd621e93e7e5b132832f98f931077658e7b21",
+    "receipt_node_comparison_version": null
+   },
+   "runs": [
+    {
+     "commit": "6a5a848b",
+     "verdict": "good",
+     "gates": "status=passed behavior=True nodes=True transaction=True frames=True (118 張)"
+    }
+   ]
+  },
+  {
+   "chapter": 15,
+   "conclusion": "d36339a4（二分 de4d655a..6a5a848b）。父提交 a14ebaab 四個 gate 全過；d36339a4 起節點第 44 筆原版 attack_result:dialogue、重製 attack_result:cursor，與 HEAD 相同。",
+   "inputs": {
+    "slot": "work/parity-slot-ch15/FD2.SAV",
+    "slot_sha256": "c78fc28e831b343191f9cc1fc7f87d0ddb62db3d70b7f1728563c41b2bfaf4a4",
+    "oracle": "work/parity-slot-ch15/sample-r2",
+    "oracle_generated_at": "2026-11-26T07:19:20.887678+00:00",
+    "oracle_dosgolem_commit": "d14149309fa4159a2986040e817090e364c47713",
+    "control_plan": "docs/data/parity-plans/ch15-sample-r2.jsonl",
+    "receipt": "docs/data/ui-traces/parity-ch15.json",
+    "receipt_generated_at": "2026-10-02",
+    "receipt_slot_sha256": "fb67db55f459764d6a8dd03060842d1cbf10a90ad78a5211845b58a54e6692fe",
+    "receipt_control_plan": "docs/data/parity-plans/ch15-guard.jsonl",
+    "receipt_dosgolem_commit": "a9bcd621e93e7e5b132832f98f931077658e7b21",
+    "receipt_node_comparison_version": null
+   },
+   "runs": [
+    {
+     "commit": "159542fb",
+     "original_pack": "0b5916e3",
+     "verdict": "bad",
+     "gates": "status=failed behavior=True nodes=False transaction=True frames=False (68 張)"
+    },
+    {
+     "commit": "de4d655a",
+     "original_pack": "e80b6d7f",
+     "verdict": "good",
+     "gates": "status=passed behavior=True nodes=True transaction=True frames=True (68 張)",
+     "note": "控制計畫取主工作區那份"
+    },
+    {
+     "commit": "8640e7b1",
+     "original_pack": "e80b6d7f",
+     "verdict": "bad",
+     "gates": "status=failed behavior=True nodes=False transaction=True frames=False (68 張)",
+     "note": "控制計畫取主工作區那份"
+    },
+    {
+     "commit": "cf9c5cd2",
+     "original_pack": "e80b6d7f",
+     "verdict": "good",
+     "gates": "status=passed behavior=True nodes=True transaction=True frames=True (68 張)",
+     "note": "控制計畫取主工作區那份"
+    },
+    {
+     "commit": "df155eff",
+     "original_pack": "e80b6d7f",
+     "verdict": "bad",
+     "gates": "status=failed behavior=True nodes=False transaction=True frames=False (68 張)",
+     "note": "控制計畫取主工作區那份"
+    },
+    {
+     "commit": "0ba78dfd",
+     "original_pack": "e80b6d7f",
+     "verdict": "good",
+     "gates": "status=passed behavior=True nodes=True transaction=True frames=True (68 張)",
+     "note": "控制計畫取主工作區那份"
+    },
+    {
+     "commit": "ad6b100c",
+     "original_pack": "e80b6d7f",
+     "verdict": "good",
+     "gates": "status=passed behavior=True nodes=True transaction=True frames=True (68 張)",
+     "note": "控制計畫取主工作區那份"
+    },
+    {
+     "commit": "90200c36",
+     "original_pack": "e80b6d7f",
+     "verdict": "bad",
+     "gates": "status=failed behavior=True nodes=False transaction=True frames=False (68 張)",
+     "note": "控制計畫取主工作區那份"
+    },
+    {
+     "commit": "2400e21c",
+     "original_pack": "e80b6d7f",
+     "verdict": "bad",
+     "gates": "status=failed behavior=True nodes=False transaction=True frames=False (68 張)",
+     "note": "控制計畫取主工作區那份"
+    },
+    {
+     "commit": "32166fbf",
+     "original_pack": "e80b6d7f",
+     "verdict": "good",
+     "gates": "status=passed behavior=True nodes=True transaction=True frames=True (68 張)",
+     "note": "控制計畫取主工作區那份"
+    },
+    {
+     "commit": "d36339a4",
+     "original_pack": "e80b6d7f",
+     "verdict": "bad",
+     "gates": "status=failed behavior=True nodes=False transaction=True frames=False (68 張)",
+     "note": "控制計畫取主工作區那份"
+    },
+    {
+     "commit": "a14ebaab",
+     "original_pack": "e80b6d7f",
+     "verdict": "good",
+     "gates": "status=passed behavior=True nodes=True transaction=True frames=True (68 張)",
+     "note": "控制計畫取主工作區那份"
+    }
+   ]
+  },
+  {
+   "chapter": 16,
+   "conclusion": "兩層。d36339a4 起停在 move(seq 455)：移動動畫沒有結束。節點 gate 不過始於 8007ea75（2026-10-03，判定工具改用新節點比對，未改 Go）：seq 1039 攻擊結果的原版介面判不出（unknown_oracle_ui）；收據是舊比對（沒有 comparison_version），收據提交 8120104c 用目前輸入四個 gate 全過。",
+   "inputs": {
+    "slot": "work/parity-slot-ch16/FD2.SAV",
+    "slot_sha256": "11d1d099cb01c822687618fbf26e673b380c8414e813b84b840c3f988686df91",
+    "oracle": "work/parity-slot-ch16/sample-r1",
+    "oracle_generated_at": "2026-11-26T06:52:21.867445+00:00",
+    "oracle_dosgolem_commit": "d14149309fa4159a2986040e817090e364c47713",
+    "control_plan": "docs/data/parity-plans/ch16-sample.jsonl",
+    "receipt": "docs/data/ui-traces/parity-ch16.json",
+    "receipt_generated_at": "2026-10-02",
+    "receipt_slot_sha256": "ecea8b82e1b6a31302b9b8cde54207069fdffdaf719c1a139dbf96b3d72fcf91",
+    "receipt_control_plan": "docs/data/parity-plans/ch16-sample.jsonl",
+    "receipt_dosgolem_commit": "a9bcd621e93e7e5b132832f98f931077658e7b21",
+    "receipt_node_comparison_version": null
+   },
+   "runs": [
+    {
+     "commit": "159542fb",
+     "original_pack": "0b5916e3",
+     "verdict": "bad",
+     "gates": "status=failed behavior=True nodes=False transaction=False frames=False (17 張)",
+     "stop": "move(seq 455)：移動動畫沒有結束"
+    },
+    {
+     "commit": "8120104c",
+     "original_pack": "e80b6d7f",
+     "verdict": "good",
+     "gates": "status=passed behavior=True nodes=True transaction=True frames=True (76 張)"
+    },
+    {
+     "commit": "a14ebaab",
+     "original_pack": "e80b6d7f",
+     "verdict": "bad",
+     "gates": "status=failed behavior=True nodes=False transaction=True frames=True (76 張)"
+    },
+    {
+     "commit": "d36339a4",
+     "original_pack": "e80b6d7f",
+     "verdict": "bad",
+     "gates": "status=failed behavior=True nodes=False transaction=False frames=False (17 張)",
+     "stop": "move(seq 455)：移動動畫沒有結束"
+    },
+    {
+     "commit": "79827ea1",
+     "original_pack": "e80b6d7f",
+     "verdict": "bad",
+     "gates": "status=failed behavior=True nodes=False transaction=True frames=True (76 張)"
+    },
+    {
+     "commit": "e6b73013",
+     "original_pack": "e80b6d7f",
+     "verdict": "bad",
+     "gates": "status=failed behavior=True nodes=False transaction=True frames=True (76 張)"
+    },
+    {
+     "commit": "e682eef8",
+     "original_pack": "e80b6d7f",
+     "verdict": "bad",
+     "gates": "status=failed behavior=True nodes=False transaction=True frames=True (76 張)"
+    },
+    {
+     "commit": "5126524f",
+     "original_pack": "e80b6d7f",
+     "verdict": "good",
+     "gates": "status=passed behavior=True nodes=True transaction=True frames=True (76 張)"
+    },
+    {
+     "commit": "d1caab2f",
+     "original_pack": "e80b6d7f",
+     "verdict": "bad",
+     "gates": "status=failed behavior=True nodes=False transaction=True frames=True (76 張)"
+    },
+    {
+     "commit": "8aad798f",
+     "original_pack": "e80b6d7f",
+     "verdict": "bad",
+     "gates": "status=failed behavior=True nodes=False transaction=True frames=True (76 張)"
+    },
+    {
+     "commit": "f9b909a3",
+     "original_pack": "e80b6d7f",
+     "verdict": "good",
+     "gates": "status=passed behavior=True nodes=True transaction=True frames=True (76 張)"
+    },
+    {
+     "commit": "8007ea75",
+     "original_pack": "e80b6d7f",
+     "verdict": "bad",
+     "gates": "status=failed behavior=True nodes=False transaction=True frames=True (76 張)"
+    }
+   ]
+  },
+  {
+   "chapter": 19,
+   "conclusion": "輸入改變，不是回歸。總表的原版輸出（2026-11-26 重建）沒有走完控制計畫，戰後的 force_enemy_clear、城鎮、商店、存檔原版側也缺，節點 gate 的計畫完成度不過；收據提交 5126524f 用目前輸入結果相同。",
+   "inputs": {
+    "slot": "work/parity-slot-ch19/FD2.SAV",
+    "slot_sha256": "a55cdde9d31daf9734d6cf68fdce1041fd340e39a90ae3b33f5a536d2fbeef1b",
+    "oracle": "work/parity-slot-ch19/sample-r1",
+    "oracle_generated_at": "2026-11-26T07:41:31.454859+00:00",
+    "oracle_dosgolem_commit": "d14149309fa4159a2986040e817090e364c47713",
+    "control_plan": "docs/data/parity-plans/ch19-sample-r4.jsonl",
+    "receipt": "docs/data/ui-traces/parity-ch19.json",
+    "receipt_generated_at": "2026-10-02",
+    "receipt_slot_sha256": "e055a53d2af1e96475f444e768ddc23333508c21f467b0ce059589d8791f8e3c",
+    "receipt_control_plan": "docs/data/parity-plans/ch19-sample-r4.jsonl",
+    "receipt_dosgolem_commit": "1694cde973bd3f5b4d2c3c88ff0e4b15e7a1cc74",
+    "receipt_node_comparison_version": null
+   },
+   "runs": [
+    {
+     "commit": "159542fb",
+     "original_pack": "0b5916e3",
+     "verdict": "bad",
+     "gates": "status=failed behavior=True nodes=False transaction=False frames=False (49 張)"
+    },
+    {
+     "commit": "5126524f",
+     "original_pack": "e80b6d7f",
+     "verdict": "bad",
+     "gates": "status=failed behavior=True nodes=False transaction=False frames=True (49 張)"
+    }
+   ]
+  },
+  {
+   "chapter": 30,
+   "conclusion": "d36339a4（二分 961d9525..6a5a848b）。槽、計畫與原版輸出都與收據相同。父提交 a14ebaab 重播跑完、行為與節點 gate 通過；d36339a4 起 end_turn(seq 129)：敵方回合沒有結束（turn 1→1 aiBusy=false），與 HEAD 相同。",
+   "inputs": {
+    "slot": "work/ch30-flow-20261017/input/FD2.SAV",
+    "slot_sha256": "33c3d74deec1be3ca87b3754a26f2d5ee03799918e237958017be7518b164a6f",
+    "oracle": "work/ch30-flow-20261017/original-full-r2",
+    "oracle_generated_at": "2026-10-17T00:37:29.918342+00:00",
+    "oracle_dosgolem_commit": "f5be010ac1aa5b8f7ab6db53d1507c9f8dcfd059",
+    "control_plan": "docs/data/parity-plans/ch30-full-flow-r1.jsonl",
+    "receipt": "docs/data/ui-traces/parity-ch30.json",
+    "receipt_generated_at": "2026-10-17",
+    "receipt_slot_sha256": "33c3d74deec1be3ca87b3754a26f2d5ee03799918e237958017be7518b164a6f",
+    "receipt_control_plan": "docs/data/parity-plans/ch30-full-flow-r1.jsonl",
+    "receipt_dosgolem_commit": "f5be010ac1aa5b8f7ab6db53d1507c9f8dcfd059",
+    "receipt_node_comparison_version": 3
+   },
+   "runs": [
+    {
+     "commit": "4f616797",
+     "original_pack": "0b5916e3",
+     "verdict": "bad",
+     "gates": "status=failed behavior=True nodes=False transaction=False frames=False (9 張)",
+     "stop": "end_turn(seq 129)：敵方回合沒有結束（turn 1→1 aiBusy=false）"
+    },
+    {
+     "commit": "71cebf6c",
+     "original_pack": "e80b6d7f",
+     "verdict": "bad",
+     "gates": "status=failed behavior=True nodes=False transaction=False frames=False (9 張)",
+     "stop": "end_turn(seq 129)：敵方回合沒有結束（turn 1→1 aiBusy=false）"
+    },
+    {
+     "commit": "de98f4a7",
+     "original_pack": "e80b6d7f",
+     "verdict": "good",
+     "gates": "status=failed behavior=True nodes=True transaction=False frames=False (43 張)"
+    },
+    {
+     "commit": "b6078148",
+     "original_pack": "e80b6d7f",
+     "verdict": "bad",
+     "gates": "status=failed behavior=True nodes=False transaction=False frames=False (9 張)",
+     "stop": "end_turn(seq 129)：敵方回合沒有結束（turn 1→1 aiBusy=false）"
+    },
+    {
+     "commit": "80b89acd",
+     "original_pack": "e80b6d7f",
+     "verdict": "bad",
+     "gates": "status=failed behavior=True nodes=False transaction=False frames=False (9 張)",
+     "stop": "end_turn(seq 129)：敵方回合沒有結束（turn 1→1 aiBusy=false）"
+    },
+    {
+     "commit": "a14ebaab",
+     "original_pack": "e80b6d7f",
+     "verdict": "good",
+     "gates": "status=failed behavior=True nodes=True transaction=False frames=False (43 張)"
+    },
+    {
+     "commit": "16c0423a",
+     "original_pack": "e80b6d7f",
+     "verdict": "bad",
+     "gates": "status=failed behavior=True nodes=False transaction=False frames=False (9 張)",
+     "stop": "end_turn(seq 129)：敵方回合沒有結束（turn 1→1 aiBusy=false）"
+    },
+    {
+     "commit": "2400e21c",
+     "original_pack": "e80b6d7f",
+     "verdict": "bad",
+     "gates": "status=failed behavior=True nodes=False transaction=False frames=False (9 張)",
+     "stop": "end_turn(seq 129)：敵方回合沒有結束（turn 1→1 aiBusy=false）"
+    },
+    {
+     "commit": "d36339a4",
+     "original_pack": "e80b6d7f",
+     "verdict": "bad",
+     "gates": "status=failed behavior=True nodes=False transaction=False frames=False (9 張)",
+     "stop": "end_turn(seq 129)：敵方回合沒有結束（turn 1→1 aiBusy=false）"
+    }
+   ]
+  }
+ ],
+ "receipt_era_inputs": "第 8、10、13、15、16、19 章收據當時的建構槽已被覆寫，work/ 內找不到同雜湊的 FD2.SAV；第 10、13、15、16、19 章的槽與原版輸出在 2026-11-26 為 Rust 重播重建（dosgolem d1414930）。",
+ "limits": [
+  "被忽略的 remake/assets 檔與 remake/extracted 用目前版本，不是各提交當時的版本。",
+  "素材包依私人庫提交日期配對，本機包可能比私人庫提交早一點更新。",
+  "只用 Go 重製端重播與判定工具，沒有重跑原版。",
+  "d36339a4 造成失敗的機制未追查；HD 下第 8、10、16 章在同一處改報死亡獎勵訊息的 HD 錯誤，推測同源，未驗證。"
+ ]
+}

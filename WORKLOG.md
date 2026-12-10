@@ -6746,3 +6746,20 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
   - 載入器覆蓋：Go `TestModernStoryPortraitsCoverDialogueSpeakerInventory` 與 Rust `hd_story_portraits_cover_dialogue_speaker_inventory` 改讀新盤點，128 個說話者都有 80 與 480。log 在 `work/cov343/`。
   - 第 21 章 HD 重播：Rust 通過，37 筆檢查點與存檔 SHA-256 和原版美術重播相同（`work/rust-parity-hd-343-ch21`）；Go 行為、節點、交易三個 gate 通過，畫面 gate 比原版像素，HD 下不列入（`work/go343-ch21/hd`）。重製端重播，不是一般玩家路徑，沒有原版對拍。
   - Rust `tools/rust_game_test.sh`：fmt、clippy 乾淨，fd2-game 1224 項通過。Go 預設全套 21 個套件通過，0 項失敗，`cmd/fd2` 926 秒；log 在 `work/go-343/full.log`。兩組全套第一次同時起跑，Rust 那組在輸出目錄建好前就啟動而沒跑，之後單獨重跑。
+
+## 2026-12-11 Go 7 章受控重播失敗的二分（#344）
+
+- 起因：#342 以 `tools/chapter_parity.sh` 跑 Go 12 章（原版美術），第 8、10、13、15、16、19、30 章失敗，這幾章的 Go 章收據當時都是通過。使用者決定開單並找出是哪次提交造成的；Go 已凍結，修不修另行決定。
+- 先查輸入：
+  - #342 的 Go 批次從章收據取控制計畫，從 `rust-parity-chapters.json` 取槽與原版輸出。第 8、13、15 章兩邊的計畫不同。改用原版輸出 `runner.json` 自己的計畫後，第 13 章在 HEAD 四個 gate 全過，不是回歸。
+  - 第 8、10、13、15、16、19 章收據記的槽雜湊在 `work/` 找不到同檔；第 10、13、15、16、19 章的槽與原版輸出 2026-11-26 為 Rust 重播在原目錄重建。只有第 30 章的槽、計畫與原版輸出都和收據相同。
+  - 用目前的原版分離素材包跑 10 月的提交，舊版教會介面載入回 metadata mismatch、重播空指標中止。私人庫 `0b5916e3`（2026-11-02）改了教會服務圖示解碼來源，所以舊提交要配私人庫當時的包。
+- 二分：新增 `tools/go_replay_bisect.sh`，在 detached 工作樹依提交配對素材包，以行為與節點 gate 判定好壞。結果與證據在 `docs/data/fd2-go-replay-bisect-344-20261211.json`：
+  - 第 10、15、30 章：`d36339a4`（2026-10-21「接通普通行動與狀態致死HD演出」）。父提交 `a14ebaab` 通過；`d36339a4` 起第 10 章停在 `move(seq 436)`、第 30 章停在 `end_turn(seq 129)`，第 15 章節點第 44 筆原版是對白、重製是游標，都和 HEAD 相同。
+  - 第 8 章：`d36339a4` 起停在 `move(seq 1241)`（兩點都套 #321 的 Go 修正才走得到）。行為 gate 不過是輸入改變：收據用加強版槽與 `ch08-boost-sample` 計畫，收據提交用目前輸入同樣不過。
+  - 第 16 章：`d36339a4` 起停在 `move(seq 455)`。節點 gate 不過始於 `8007ea75`（2026-10-03，判定工具改用新節點比對，沒改 Go），seq 1039 攻擊結果的原版介面判不出；收據是舊比對，收據提交用目前輸入四個 gate 全過。
+  - 第 19 章：輸入改變。總表的原版輸出沒有走完控制計畫，戰後步驟原版側也缺；收據提交用目前輸入結果相同。
+- `d36339a4` 造成失敗的機制未追查：行動死亡演出開始時 `finishSuccessfulUnitAction` 提早返回，`checkResult` 在死亡演出未完時返回；重播測具的 `ackPresents` 已承認 `nativeCh28PostPresent`，原因不是漏承認。HD 下第 8、10、16 章在同一處改報死亡獎勵訊息的 HD 錯誤，推測同源，未驗證。
+- 限制：被忽略的 `remake/assets` 檔與 `remake/extracted` 用目前版本；素材包依私人庫提交日期配對。只跑 Go 重製端與判定工具，沒有重跑原版。
+- 途中的坑記成教訓：`parity-inputs-from-one-run`、`old-commit-replay-needs-era-pack`、`rebuild-inputs-into-new-dir`。`go-parity-replay-needs-frame-capture` 補註：10-17 的第 30 章收據是以 `capture_frames=false` 通過的。
+- 本機記錄：`work/bisect344-chNN.tsv`、`work/bisect344-runs/`、`work/go344-head/`；受版控工具的素材包快取在 `work/go-replay-bisect-packs/`（可由私人庫 `git archive` 重建）；兩個工作樹已移除。提交版工具在第 30 章 `a14ebaab`、`d36339a4` 兩點重跑，好壞與二分時相同。
