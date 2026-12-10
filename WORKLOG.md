@@ -6701,3 +6701,19 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
   - `validate_modern_theme_catalog.py` 3387 項通過（未帶 `--verify-private`：本機母稿目錄不完整）。
   - 以推廣片同一份建構進度與同一個 `fd2_record`（`eab7c6e9…`）重錄鐵諾幕 `work/promo-rust-v2-20261209/tino-r12-portrait34`：升級對白以新頭像畫出，由 228 格截斷變成 468 格 PASS；抽格存於該目錄 `stills/levelup-portrait34-captured260.png`。建構進度不是一般玩家路徑，沒有原版對拍。
 - #320 保持開啟：77、68 與其他沒有 HD 頭像的編號仍待盤點。
+
+## 2026-12-10 對白說話者的 HD 頭像補齊（#320）
+
+- 盤點：新增 `tools/fd2_dialogue_speaker_inventory.py`，靜態解析 30 章劇本、戰間節點與原生對白控制碼，FFED／FFEC 依執行期槽位、FFEF／FFEE 依身分解析，另列隊伍每人的基本與可達轉職頭像。槽位模擬以 Rust 重播的檢查點核對；過程中修正三處：隊伍人數改取地圖 `own_deploy` 的長度（第 14、15 章劇本的隊伍清單少一人）、死亡事件依 `native_when.round_lt` 只算之前回合的增援、對白所屬章節改由 `FDTXT_0N` 推（第 N 戰對到原始 `ch(N-1)`）。結果：97 個說話者，39 個有 HD，缺 58 個，解析不出 0 個。
+- 補圖前以真實 HD 包重播（`rust_parity_chapter.sh` 新增 `FD2_PARITY_THEME_PACK`）重現問題：第 3 章第 3 回合停在說話者 77（18 筆檢查點後），第 17 章第 4 回合停在說話者 68（99 筆後）。紀錄在 `work/rust-parity-hd-320-before/`。
+- 使用者決定：缺圖全部補 HD 圖、不退回原版；Rust 與 Go 一起修（Go 例外記入 AGENTS.md）；看過試作四張（32、41、135、68）後要求照試作方法做完 58 張。
+- 圖源：Fable 子代理分六批產圖，共用試作程式當函式庫；76 由主代理以 68 的重建參數換色號重建。全部收進 `tools/fd2_portraits_320/`，`run.sh` 從工具目錄重跑八批，58 張與各批原始輸出逐位元組相同（`work/portraits-320-r1`；說明字串改成 `/tool` 後以提交版再跑一次 `work/portraits-320-r2`，同樣相同）。做法：HD 母稿變形 18、原版重建 25、沿用既有 HD 5、沿用本次新圖 9、空白 1（57 的原版頭像只有底色）。
+- 子代理的任務書指定把函式庫掛在容器的 `/lib`，六批都因此起不了 `python3`（`/lib` 是 `usr/lib` 的符號連結），各自改掛別處；整併時統一成 `/tool`。教訓記為 `container-mount-not-on-system-lib`。
+- 76 原本列為 68 的近似重複，逐格比調色盤索引後發現 2230 格不同，盔甲換了色階，改為另外重建。教訓記為 `same-portrait-by-palette-index`。
+- 登錄：`register_modern_intro_portraits.py` 新增 `--decision`，收據的使用者決定不再固定寫序章三人的定案。以 `--hd` 登錄 `speaker-NNN` 58 號，清冊新增 116 筆，收據 `docs/data/fd2-modern-portraits-320-20261210.json`。私人包放入 174 個新檔後自我同步，11446 個清冊檔核對雜湊；私人庫提交 `b1e52951` 已推送。
+- 驗證：
+  - `validate_modern_theme_catalog.py` 3503 項通過（未帶 `--verify-private`）。盤點 `--check` 結束碼 0，97 個說話者全部有 HD。
+  - 載入器覆蓋：Go `TestModernStoryPortraitsCoverDialogueSpeakerInventory`（`FD2_HD_PORTRAIT_COVERAGE=1`）補圖前列出 58 號、補圖後通過；Rust `hd_story_portraits_cover_dialogue_speaker_inventory` 通過。`rust_hd_load_measure.sh` 原本只抓行首的 `[measure]`，單行輸出接在測試名稱後面時結束碼為 1，改成行內比對。
+  - 真實 HD 包重播 `work/rust-parity-hd-320-after`：第 3 章 31 筆、第 17 章 111 筆檢查點通過，存檔 SHA-256 與 `work/rust-parity-all-341` 相同，記錄裡沒有缺頭像錯誤。Rust 重播，不是一般玩家路徑，沒有原版對拍。
+  - Rust `tools/rust_game_test.sh`：fmt、clippy（`-D warnings`）乾淨，fd2-game 1223 項通過（新增的覆蓋測試沒有真實 HD 包時直接返回）。
+  - Go 預設全套（`tools/remake_go_test.sh`，原版分離素材加 locales）21 個套件通過，0 項失敗，`cmd/fd2` 973.6 秒；log 在 `work/go-320/full.log`。

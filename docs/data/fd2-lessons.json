@@ -6522,6 +6522,22 @@
       "rule": "字串盤點以「指派給 `msg`／`banner`／`endingNotice`」判定 `runtime_ui`。把 `g.msg = 字面` 改成經函式呼叫輸出時，那些字面會轉成 `go_review` 候選，`tools/rebind_string_review.sh` 會報「同簽名條目由 N 個變成 M 個」或候選不符而停下。先比對新舊盤點中角色變動的條目，逐筆確認來源，再把新候選歸入適當處置；同簽名的舊條目以原始碼的同一個陳述式釘住配對，不用順序配對。",
       "why": "#341 把成功訊息改走 publishActionResultMessage，49 筆由 runtime_ui 轉成 go_review；其中一筆與既有 unknown 條目同簽名，順序配對會配錯。",
       "evidence": "remake/cmd/fd2-string-inventory/main.go 的 goRole；tools/migrate_string_review.py"
+    },
+    {
+      "id": "container-mount-not-on-system-lib",
+      "area": "工具鏈",
+      "date": "2026-12-10",
+      "rule": "容器的掛載點不要用 `/lib`、`/bin`、`/usr` 這類系統路徑。Debian 系映像的 `/lib` 是 `usr/lib` 的符號連結，把目錄掛上去會蓋掉動態連結器，`python3` 直接報 `exec /usr/local/bin/python3: no such file or directory`。程式函式庫掛 `/tool` 之類的專用路徑，派子代理的任務書也照這樣寫。",
+      "why": "#320 派六批子代理產頭像時，任務書指定把共用函式庫掛在 `/lib`，六批都撞到，各自改成 `/pylib`、`/pblib`、`/fdlib`，整併時再統一成 `/tool`。",
+      "evidence": "tools/fd2_portraits_320/run.sh"
+    },
+    {
+      "id": "same-portrait-by-palette-index",
+      "area": "資料",
+      "date": "2026-12-10",
+      "rule": "判斷兩張原版頭像是不是同一張，逐格比調色盤索引並比對調色盤本身，不用 RGB 距離或差異比例的門檻。原版會換色階做出同形不同色的頭像，近似比對會把它們當成同一張。",
+      "why": "#320 盤點時近似比對把 DATO_068 與 DATO_076 估為只差 0.3%，逐格比索引才發現 2230 格不同：盔甲由橄欖灰（105～111）換成藍灰（96～100、190、191）。76 因此另外重建，不沿用 68。",
+      "evidence": "tools/fd2_portraits_320/assemble.py 的 same_dato；tools/fd2_portraits_320/build_x76.py"
     }
   ]
 }

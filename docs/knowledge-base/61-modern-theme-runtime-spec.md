@@ -7084,4 +7084,52 @@ Windows補測入口為[效能記錄啟動器](../../tools/run_fd2_windows_perfor
 - 重跑入口[`build_fd2_tino_promoted_portrait.sh`](../../tools/build_fd2_tino_promoted_portrait.sh)，兩張候選逐位元組重現。登錄以[`register_modern_intro_portraits.py`](../../tools/register_modern_intro_portraits.py)`--target 34:tino-promoted --hd`衍生80與480兩角色，只有閉嘴frame0，不宣稱四嘴形。收據[`fd2-modern-portrait-tino-promoted-20261209.json`](../data/fd2-modern-portrait-tino-promoted-20261209.json)。
 - 私人包依清冊同步，11272個清冊檔逐一核對雜湊，只新增三張圖。
 
-驗收：清冊檢查3387項通過。以同一份建構進度（第23戰，SHA-256 `49260e21…`）重跑推廣片鐵諾幕的Rust錄影，升級對白以新頭像畫出，錄影由228格截斷變成468格PASS。這不是一般玩家路徑，也沒有原版對拍。#320的全面盤點仍待：77、68及其他沒有HD頭像的編號。
+驗收：清冊檢查3387項通過。以同一份建構進度（第23戰，SHA-256 `49260e21…`）重跑推廣片鐵諾幕的Rust錄影，升級對白以新頭像畫出，錄影由228格截斷變成468格PASS。這不是一般玩家路徑，也沒有原版對拍。其餘說話者的盤點與補圖見[下節](#對白說話者的hd頭像補齊320)。
+
+## 對白說話者的HD頭像補齊（#320）
+
+2026-12-10狀態：DATA-READY／RUNTIME-E1。HD美術下，原生故事對白找不到說話者的HD頭像時，Rust與Go都失敗即關閉，報`modern portrait for speaker N is unavailable`並停住。使用者決定缺圖一律補HD頭像、不退回原版頭像，Rust與Go一起修；兩版共用清冊，載入器與對白程式都不改。
+
+### 盤點
+
+[`fd2_dialogue_speaker_inventory.py`](../../tools/fd2_dialogue_speaker_inventory.py)靜態解析30章劇本、戰間節點與原生對白控制碼：
+
+- FFED／FFEC的運算元是執行期槽位。依隊伍人數（地圖`own_deploy`的長度）、`initial_groups`的記錄順序與事件增援的先後換成圖組；帶`native_when.round_lt`的死亡事件只算之前回合的增援。
+- FFEF／FFEE的運算元是身分。隊伍成員取目前頭像，其餘身分就是圖組本身。
+- 隊伍每人另列基本頭像與可達的轉職頭像，因為升級對白用目前頭像。轉職對應取自`class_change_targets.json`。
+- 第N戰的演出對白來源是`FDTXT_0N`，對到原始`ch(N-1)`的前後段；序章王城用`FDTXT_033`與map32名冊。
+- 槽位模擬以Rust重播的檢查點核對過。
+
+結果在[`fd2-dialogue-speaker-inventory-20261209.json`](../data/fd2-dialogue-speaker-inventory-20261209.json)。補圖前97個說話者有39個有HD、缺58個，解析不出0個。缺的是32個轉職頭像（32、33、35～47、49～65）與26個NPC（68、69、72、73、76～78、81、83、85、97、102、103、108、110、112、117～120、122～126、135）。`--check`在有缺圖或解析不出時結束碼為1。
+
+### 圖源
+
+使用者看過四張試作（32、41、135、68）後，要求照同一方法做完58張。全部由程式產生，不是影像生成模型輸出，也不是新繪製。逐號做法、HD基底與SHA-256記在[`manifest.json`](../../tools/fd2_portraits_320/manifest.json)：
+
+| 做法 | 張數 | 內容 |
+|---|---|---|
+| HD母稿變形 | 18 | 轉職頭像取本人轉職前的HD母稿，程式變形成原版構圖，缺的裝備以多邊形、漸層、描邊與筆觸紋理補畫；73、97、112取相近說話者16、96、116的HD母稿改製 |
+| 原版重建 | 25 | 原版80×80頭像分色塊、描墨線、平滑放大並加筆觸紋理；露臉的117、119、120、125另補畫眼睛 |
+| 沿用既有HD | 5 | 原版頭像逐像素相同：47、65同15，49同17，55同5，118同6 |
+| 沿用本次新圖 | 9 | 原版頭像逐像素相同：50同32，52、59同41，58同40，60同42，61同43，62同44，63同45，64同46 |
+| 空白 | 1 | 57的原版頭像6400像素全是底色索引74，輸出整張HD底色 |
+
+- 「逐像素相同」以調色盤索引與調色盤本身逐格比對。76與68形狀相同，但盔甲由橄欖灰色階（105～111）換成藍灰（96～100、190、191），墨線244、245換成101、102；76以68的重建參數換色號重建，不沿用68的成品。51、54與33、36只差肩甲配色（54另平移5像素），56右側是裸露的肩頸，三張都另外做。
+- 已知限制：
+  - 原版重建的質感是平滑色塊加墨線，與手繪HD母稿並列看得出差別。110的鱗片像卵石；124的毛與125右側頭髮有串珠狀殘留。
+  - 補畫的眼睛是依原版像素位置的詮釋，117、119、120、125都比原版睜開。
+  - 變形的臉沿用HD母稿的比例與表情：33、36的下顎比原版短，44仍是垂眼閉唇，46仍偏3/4側面，37的瀏海像貼上的深色帶。
+  - 45的原版是側臉，正面的HD母稿變形後失真，改用原版重建。
+  - 逐張差異見重跑產生的各批`receipt.json`。
+- 重跑入口[`run.sh`](../../tools/fd2_portraits_320/run.sh)，在`fd2-assets-local:20261209`內依序跑八批，再由`assemble.py`依清單收成登錄來源並核對雜湊；`same_dato_as`的14組會重新比對兩張原版頭像。從工具目錄重跑，58張與各批原始輸出逐位元組相同。
+
+### 登錄與同步
+
+- [`register_modern_intro_portraits.py`](../../tools/register_modern_intro_portraits.py)`--hd`以`speaker-NNN`為檔名登錄58號，清冊新增80與480各58筆，只有閉嘴frame0，不宣稱四嘴形。收據[`fd2-modern-portraits-320-20261210.json`](../data/fd2-modern-portraits-320-20261210.json)。
+- 私人包放入174個新檔，再以私人包本身為來源與目的同步，11446個清冊檔逐一核對雜湊。私人庫提交`b1e52951`。
+
+### 驗收
+
+- 清冊檢查3503項通過。重新盤點，97個說話者全部有HD，`--check`結束碼0。
+- 載入器覆蓋：Go[`modern_story_portrait_coverage_test.go`](../../remake/cmd/fd2/modern_story_portrait_coverage_test.go)（`FD2_HD_PORTRAIT_COVERAGE=1`）與Rust `hd_story_portraits_cover_dialogue_speaker_inventory`（入口[`rust_hd_load_measure.sh`](../../tools/rust_hd_load_measure.sh)）用實際載入器讀真實HD包，逐一確認盤點中的97個說話者都有80與480兩份。補圖前Go同一測試正好列出那58號。
+- 以真實HD包重播（[`rust_parity_chapter.sh`](../../tools/rust_parity_chapter.sh)的`FD2_PARITY_THEME_PACK`）：補圖前第3章第3回合停在說話者77、第17章第4回合停在說話者68。補圖後兩章都通過，第3章31筆、第17章111筆檢查點，存檔SHA-256與不帶HD的重播相同，記錄裡沒有缺頭像的錯誤。這是Rust重播，不是一般玩家路徑，也沒有原版對拍；Go以載入器覆蓋測試驗證。

@@ -8,6 +8,8 @@
 # 環境變數：FD2_ASSET_PACK／FD2_REMAKE_ASSETS／FD2_RUST_BUILD／FD2_RUST_TARGET 同 tools/rust_game_test.sh；
 #   FD2_PARITY_AI_DIAGNOSTICS 原樣傳給測試。
 #   FD2_PARITY_ABBR_DUMP=1 時，敵方物理簡略演出（#335）的預算畫面寫到 <輸出目錄>/abbr/abbr-NN/。
+#   FD2_PARITY_THEME_PACK=<HD 素材包目錄> 時唯讀掛進容器，以 HD 美術（modern-handpainted-a）重播；
+#   用來驗證 HD 下的對白與演出不報錯（#320）。HD 只換畫面，檢查點仍照原版核對。
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd -P)"
 source "$root/tools/rust_ttf_font.sh"
@@ -39,6 +41,15 @@ done
 slot_dir="$out/slot"
 mkdir -p "$out/rust" "$slot_dir" "$build/$target"
 rm -f "$out/rust/"*
+theme_env=()
+if [ -n "${FD2_PARITY_THEME_PACK:-}" ]; then
+  theme="$(cd "$FD2_PARITY_THEME_PACK" && pwd -P)"
+  test -f "$theme/$(python3 -c 'import json,sys; print(next(a["master_file"] for a in json.load(open(sys.argv[1]))["assets"] if a.get("role") == "story_portrait_hd_frame"))' "$assets/themes/modern/catalog.json")" \
+    || { echo "HD 素材包缺少頭像母稿：$theme" >&2; exit 2; }
+  theme_env=(-e FD2_THEME=modern-handpainted-a -e FD2_MODERN_THEME_PACK=/theme
+    --mount "type=bind,source=$theme,target=/theme,readonly")
+  echo "HD 美術重播：$theme"
+fi
 abbr_env=()
 if [ "${FD2_PARITY_ABBR_DUMP:-}" = 1 ]; then
   rm -rf "$out/abbr"
@@ -65,7 +76,7 @@ timeout 3600s docker run --rm --network none --memory 6g --cpus 4 --pids-limit 1
   -e FD2_ASSET_PACK=/pack -e FD2_REMAKE_ASSETS=/assets \
   -e FD2_PARITY_CHAPTER="$chapter" -e FD2_PARITY_SLOT=/slot/FD2.SAV -e FD2_PARITY_ORACLE_RUN=/oracle \
   -e FD2_PARITY_OUT=/parity-out -e FD2_PARITY_ENTRY=load -e FD2_PARITY_CAPTURE_FRAMES=0 \
-  -e FD2_PARITY_AI_DIAGNOSTICS="${FD2_PARITY_AI_DIAGNOSTICS:-}" "${abbr_env[@]}" \
+  -e FD2_PARITY_AI_DIAGNOSTICS="${FD2_PARITY_AI_DIAGNOSTICS:-}" "${abbr_env[@]}" "${theme_env[@]}" \
   --mount "type=bind,source=$slot_dir,target=/slot,readonly" \
   --mount "type=bind,source=$oracle,target=/oracle,readonly" \
   --mount "type=bind,source=$out/rust,target=/parity-out" \

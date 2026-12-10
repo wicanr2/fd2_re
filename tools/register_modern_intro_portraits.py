@@ -11,6 +11,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 TARGETS = ((48, 'king'), (66, 'queen'), (96, 'bandit'))
+DEFAULT_DECISION = '2026-10-18採用父王原型手繪風格，先完成序章頭像，再接高解析呈現；忠實模式保留。'
 
 
 def main():
@@ -22,6 +23,8 @@ def main():
     parser.add_argument('--target', action='append', metavar='SPEAKER:SLUG',
                         help='沿既有靜態頭像契約補圖；省略時保留原序章三人')
     parser.add_argument('--hd', action='store_true', help='同批登錄480與80兩角色')
+    parser.add_argument('--decision', default=DEFAULT_DECISION,
+                        help='收據的 user_decision；省略時沿用序章三人的定案')
     args = parser.parse_args()
     assert Path('/.dockerenv').exists()
     assert not args.receipt.exists(), '禁止覆寫驗收收據'
@@ -104,7 +107,7 @@ def main():
     report = {'schema_version': 1, 'status': 'DATA-READY',
               'scope': '61已核准的靜態頭像補圖；正式呈現另須正常玩家驗證。',
               'hd': args.hd,
-              'user_decision': '2026-10-18採用父王原型手繪風格，先完成序章頭像，再接高解析呈現；忠實模式保留。',
+              'user_decision': args.decision,
               'pillow_version': PIL.__version__,
               'resize': ('80x80 and 480x480 Lanczos; RGBA opaque' if args.hd
                          else '80x80 Lanczos; RGBA opaque'),

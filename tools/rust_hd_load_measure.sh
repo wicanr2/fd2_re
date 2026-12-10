@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# 量測 Rust 版 HD 主題載入的秒數與記憶體（player_theme_loader_measure_test.rs）。
+# 量測 Rust 版 HD 主題載入的秒數與記憶體，並跑真實 HD 包的覆蓋檢查
+#（player_theme_loader_measure_test.rs；例：hd_story_portraits_cover_dialogue_speaker_inventory）。
 # 用 release 組態；每項測試各起一個程序，VmHWM 才只反映那一項。
 #
 # 用法：tools/rust_hd_load_measure.sh <輸出目錄> [測試名…]
@@ -40,5 +41,5 @@ for name in "${tests[@]}"; do
     fd2-rust:1.99.1-r3 \
     cargo test --offline --locked --release -p fd2-game --lib "$name" -- --nocapture --test-threads=1 \
     > "$out/$name.log" 2>&1 || { echo "$name 失敗，見 $out/$name.log" >&2; exit 1; }
-  grep '^\[measure\]' "$out/$name.log" | sed "s/^/$name /"
+  grep -o '\[measure\].*' "$out/$name.log" | sed "s/^/$name /"
 done

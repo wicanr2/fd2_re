@@ -35,6 +35,7 @@
 - 使用者 2026-12-07 再開 Go 例外：演出畫面的地圖視窗原點（#336），Rust 與 Go 一起修。原版 `0x11EB0` 把 312×192 視窗抄到 `0xA0504`，兩版共用的視窗複製卻抄到 (0,0)。本次只修程式，未要求發版。證據見 [`fd2_present_viewport_destination_20261207.json`](docs/data/ida/fd2_present_viewport_destination_20261207.json)。
 - 使用者 2026-12-09 再開 Go 例外：修正 Go 測試的失敗。`TestBattleSnapshotQuickSaveRestoresSameTurn` 在主機忙時，兩局開場對白的預建緩衝因地圖動畫相位取主機時間而不同；只改測試的放行清單，產品碼不動，未要求發版。紀錄見 WORKLOG「2026-12-09 Go 快照測試在主機忙時失敗」。同日 #33 第 3 章事件 9 改走原生條件與原生對白後，兩項舊測試隨共用劇本更新，同樣只改測試：`TestChapter3Turn3ReinforcementRequiresLivingTinoInRuntimeSlot6` 照遊戲端逐個動作判斷 `native_when`、以扣血路徑讓鐵諾死亡；`TestChapter3Turn3BattleEventBlocksTurnUntilOriginalSequenceCompletes` 掛正式語言包。紀錄見 WORKLOG「2026-12-09 第一章事件 0～3 核對與第三章事件 9（#33）」。
 - 使用者 2026-12-09 再開 Go 例外（#341），Rust 同步：指令與道具的成功、演出進行中與選目標訊息（例如「原始指令 13：回復 60」）原版沒有這行字，兩版改成與物理攻擊結果相同，只在 F3 診斷模式顯示，平常寫進執行紀錄；失敗訊息照舊顯示。未要求發版。契約見 [102](docs/knowledge-base/102-battle-result-message-20260909.md#指令與道具的結果訊息3412026-12-09)。
+- 使用者 2026-12-10 同意 #320 Rust 與 Go 一起修：HD 美術下缺頭像的 58 個對白說話者全部補 HD 圖，不退回原版。兩版共用清冊，產品碼都不改；Go 只新增一項讀真實 HD 包的覆蓋測試。未要求發版。契約見 [61](docs/knowledge-base/61-modern-theme-runtime-spec.md#對白說話者的hd頭像補齊320)。
 - 可啟動的骨架、除錯捷徑、已解碼素材或只通過重製端測試都不代表完成；
   原版執行檔仍是行為判定基準。
 - 本專案同時是文化保存專案。1995 年原版團隊的工具鏈、自製格式、開發取捨與

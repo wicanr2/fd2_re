@@ -1,5 +1,6 @@
-//! HD 主題載入量測。只在 FD2_RUST_HD_LOAD_MEASURE=1 時執行，每項用獨立程序跑，
-//! VmHWM 才只反映這一項。需要 FD2_MODERN_THEME_PACK 指向正式 HD 包。
+//! HD 主題載入量測與真實 HD 包的覆蓋檢查。只在 FD2_RUST_HD_LOAD_MEASURE=1 時執行，
+//! 每項用獨立程序跑，VmHWM 才只反映這一項。需要 FD2_MODERN_THEME_PACK 指向正式 HD 包；
+//! 入口 tools/rust_hd_load_measure.sh。
 
 use std::path::{Path, PathBuf};
 use std::time::Instant;
@@ -80,4 +81,30 @@ fn measure_theme_load_whole() {
     report("load_theme_art", t);
     drop(art);
     report("after_drop", t);
+}
+
+/// #320：正式章節對白用到的每個說話者，在真實 HD 包裡都要有 80 與 480 兩份頭像；
+/// 缺一號，HD 美術下那句對白就回「modern portrait for speaker N is unavailable」。
+/// 說話者清單取自 `tools/fd2_dialogue_speaker_inventory.py` 的盤點。
+#[test]
+fn hd_story_portraits_cover_dialogue_speaker_inventory() {
+    if !enabled() {
+        return;
+    }
+    let (catalog, root) = paths();
+    let inventory =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../docs/data/fd2-dialogue-speaker-inventory-20261209.json");
+    let doc: serde_json::Value = serde_json::from_slice(&std::fs::read(&inventory).unwrap()).unwrap();
+    let speakers: Vec<i64> =
+        doc["speakers"].as_array().unwrap().iter().map(|s| s["speaker"].as_i64().unwrap()).collect();
+    assert!(!speakers.is_empty());
+    let mut set = ModernStoryPortraitSet::default();
+    set.load_story_portraits(&catalog, &root).unwrap();
+    let missing: Vec<i64> = speakers
+        .iter()
+        .copied()
+        .filter(|s| set.portraits.get(s).is_none_or(|p| p.image.is_none() || p.hd_image.is_none()))
+        .collect();
+    assert!(missing.is_empty(), "缺 HD 頭像的說話者：{missing:?}");
+    eprintln!("[measure] portrait_coverage: {} speakers", speakers.len());
 }
