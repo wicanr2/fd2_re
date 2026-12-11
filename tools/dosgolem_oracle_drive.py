@@ -714,10 +714,13 @@ DIALOGUE_RANGE = (0x1E400, 0x1E5FF)
 DIALOGUE_PORTRAIT_WAIT_RETURNS = ("0x16D66", "0x16D92")
 DIALOGUE_PORTRAIT_BLIT_RETURNS = ("0x16596", "0x165A7")
 DIALOGUE_PORTRAIT_EXE_SHA256 = "222b7d067ad4450eb9c5f6e6bce1797d54bb050417ba39ced6067f8039f28c4f"
-# #164／#195：已閉合 sub_16C57 等待迴圈的兩個直接 PC。
-# ch07 seq1894在16D0A；ch17 seq677在讀tick前的16D05，兩者需相同caller。
-# PC 與返回鏈分開核對，不把整個函式範圍或單獨 caller 當成對白。
-DIALOGUE_ACTIVE_WAIT_PCS = ("0x16D05", "0x16D0A")
+# #164／#195／#345：已閉合 sub_16C57 等待迴圈的等 tick 區段 0x16D00..0x16D18。
+# 0x16CFA 的 jnz loc_16DAB 沒跳才會進這段，所以 EIP 在這裡代表這一圈的輸入輪詢
+# 已回報沒有按鍵。8 個指令邊界都有原版實例（ch07 seq1894 16D0A、ch17 seq677
+# 16D05、ch16 seq1039 16D00 等）。輪詢段 16CF3／16CF8／16CFA 可能剛讀到鍵，
+# 不列入。PC 與返回鏈分開核對，不把整個函式範圍或單獨 caller 當成對白。
+DIALOGUE_ACTIVE_WAIT_PCS = ("0x16D00", "0x16D05", "0x16D0A", "0x16D0D",
+                            "0x16D0E", "0x16D13", "0x16D15", "0x16D18")
 DIALOGUE_ACTIVE_WAIT_CALLER = "0x1ACEE"
 
 

@@ -6595,6 +6595,14 @@
       "why": "d36339a4（2026-10-21）讓行動擊倒走 0x1DB65 死亡演出，沒有加進 Go 的 playerHasControl；Rust 在 ba66a4a4（2026-11-23）補了自己的測具，Go 沒跟著補，Go 5 章重播從 10 月壞到 #344 二分才找到。",
       "evidence": "docs/data/fd2-go-replay-bisect-344-20261211.json 的 fix；remake-rs/crates/fd2-game/src/game/parity_replay/chapter_parity_replay_test.rs 的 parity_player_has_control",
       "guard_note": "guard 掃描器略過檔名含 `_test.` 的檔（tools/fd2_lessons.py 的 scannable），兩個判斷都在這種檔裡，這條不掛 guard。"
+    },
+    {
+      "id": "scan-oracle-outputs-before-adding-direct-pc",
+      "area": "對拍",
+      "date": "2026-12-11",
+      "rule": "為判定工具的 `ui_mode` 補一個直接 PC 之前，先掃 30 章總表所有原版輸出的 checkpoint，列出同一個已閉合迴圈、同 caller 的每個 EIP 與它們在各章報告的節點狀態，一次補齊有 checkpoint 的 PC。仍只補觀察到的 PC，不整段放行函式範圍。",
+      "why": "`sub_16C57` 等待迴圈的直接 PC 分三次補：#164 的 16D0A、#195 的 16D05、#345 的 16D00，每次都是某一章重播被 unknown 擋下才發現。",
+      "evidence": "docs/data/fd2-chapter-node-comparison-contract.json 的 extensions issue345（limits 列出掃描結果）；tools/dosgolem_oracle_drive.py 的 DIALOGUE_ACTIVE_WAIT_PCS"
     }
   ]
 }

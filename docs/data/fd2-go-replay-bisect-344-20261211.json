@@ -613,6 +613,9 @@
    "16": "節點 gate 只有 seq 1039 原版介面判不出（unknown_oracle_ui），判定工具 8007ea75 那一層",
    "19": "節點計畫完成度與交易 gate 不過：總表的原版輸出沒走完控制計畫",
    "30": "交易 gate 不過：缺終局名冊收據或原版實際 SAV；收據用 flow 判定並帶原版終局存檔，這裡沒帶"
+  },
+  "remaining_resolved": {
+   "16": "#345（2026-12-11）判定工具把 sub_16C57 等 tick 區段（0x16D00..0x16D18）＋caller 0x1ACEE 認成對白後，第 16 章原版美術四個 gate 全過（work/go345/plain/ch16、work/go345/reverify/ch16.json），HD 行為、節點、交易 gate 通過；見節點契約 extensions issue345。"
   }
  }
 }

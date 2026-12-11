@@ -3946,6 +3946,10 @@ event40已由原始資料轉寫到具型別清冊、正式劇本與canonical，�
 
 #195只增加固定EXE／1ACEE caller的16D05直接PC，保留16D0A、外層owner優先與錯來源拒收。#196只修測試namespace與adapter明示環境，正式near_heap_policy未改。96個driver、26個verifier零失敗零略過，campaign與editorcanonical的Go回歸通過。主契約保存初次nodes拒收、測試環境失敗及最終命令／雜湊。#142的DP校準仍待使用者確認，未改114政策。
 
+### 2026-12-11 #345 死亡獎勵訊息分類補等tick區段
+
+Go第16章seq1039原版停在16D00＋1ACEE，分類器只接受16D05／16D0A，節點判成unknown。16C57等待迴圈中，0x16CFA的jnz沒跳才進0x16D00..0x16D18（等BIOS tick區段），EIP在這段代表這一圈輪詢已回報沒有按鍵。#195的IDA9.4匯出已涵蓋這8個指令邊界，不重新反組譯；30章總表原版輸出裡8個都有1ACEE實例，修正前其中25點判成unknown。分類擴到這8個PC；輪詢段16CF3／16CF8／16CFA的11點可能剛讀到鍵，維持unknown。caller、固定EXE與外層owner優先照舊。判定器51項、驅動端145項通過；Go 12章重驗只有第16章seq1039改變，第16章原版美術四gate通過。規格與驗證見[節點主契約](../data/fd2-chapter-node-comparison-contract.json)的extensions issue345。不重跑原版，不新增章PLAYER-E2。
+
 ### 2026-10-06 #102 使用者採用原生驗收
 
 使用者明確選擇原生模式驗收，取代舊adapter前綴相同要求；舊前綴比較的FAIL與原因仍保留。前綴2024份原始JSON bytes再次逐檔相同，既有完整PNG及1445筆trace收據通過；同r3 T8／戰後接續與#194後正式Game四閘門、整檔SAV已通過，符合新定案。不重跑原版章、不新增PLAYER-E2，不證明全malloc分支或真實硬體。日期化決策與證據鏈存於[主契約](../data/ida/fd2_ch18_oracle_stosb_20261003.json)的acceptance_decision。

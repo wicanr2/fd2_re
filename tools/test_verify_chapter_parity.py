@@ -299,10 +299,22 @@ class PairingAndUnits(unittest.TestCase):
         early_point = vp.compare_node([action], remake, early_cp, 1894)
         self.assertEqual(early_point["status"], "ok")
         self.assertEqual(early_point["oracle_ui"], "dialogue")
+        # #345：等tick區段0x16D00..0x16D18的8個指令邊界（第16章seq1039在16D00）。
+        call_cp = {**cp, "eip": "0x16D00"}
+        for eip in ("0x16D00", "0x16D0D", "0x16D0E", "0x16D13", "0x16D15", "0x16D18"):
+            point = vp.compare_node([action], remake, {**cp, "eip": eip}, 1894)
+            self.assertEqual(point["status"], "ok", eip)
+            self.assertEqual(point["oracle_ui"], "dialogue", eip)
         for bad in ({**early_cp, "exe_sha256": "wrong"},
                     {**early_cp, "input_chain": ["0x1B71C"]},
+                    {**call_cp, "exe_sha256": "wrong"},
+                    {**call_cp, "input_chain": ["0x1B71C"]},
+                    # 輪詢段可能剛讀到鍵；區段之後與非指令邊界也不接受。
+                    {**cp, "eip": "0x16CF3"}, {**cp, "eip": "0x16CF8"},
+                    {**cp, "eip": "0x16CFA"}, {**cp, "eip": "0x16D1A"},
+                    {**cp, "eip": "0x16D01"},
                     {**cp, "exe_sha256": "wrong"}, {**cp, "exe_sha256": None},
-                    {**cp, "eip": "0x16D0D"}, {**cp, "eip": None},
+                    {**cp, "eip": None},
                     {**cp, "input_chain": ["0x1B71C"]},
                     {**cp, "eip": "0x4DFCC", "input_chain": ["0x1ACEE", "0x16D0A"]}):
             point = vp.compare_node([action], remake, bad, 1894)

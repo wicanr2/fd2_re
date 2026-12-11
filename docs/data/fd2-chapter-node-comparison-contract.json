@@ -1585,6 +1585,132 @@
           }
         ]
       }
+    },
+    {
+      "issue": 345,
+      "date": "2026-12-11",
+      "status": "CONFORMED",
+      "scope": "固定EXE／1ACEE死亡獎勵訊息caller在16C57等待迴圈的等tick區段（0x16D00..0x16D18，8個指令邊界）的分類；輪詢段16CF3／16CF8／16CFA與函式其餘範圍不接受。",
+      "input": {
+        "file": "FD2.EXE",
+        "size": 357074,
+        "md5": "b97caf2239a27a896069d03549d96e1e",
+        "sha256": "222b7d067ad4450eb9c5f6e6bce1797d54bb050417ba39ced6067f8039f28c4f"
+      },
+      "tool": "IDA Pro9.4 locked-v1（沿用#195原始匯出，未重跑；檔案雜湊與#195擴充記錄相同）",
+      "address_space": "IDA LE linear；dosgolem relocated LE linear，固定版本定位相同，來源分別記錄。",
+      "primary_source": "docs/data/ida/fd2_dialogue_cause_20260908.json",
+      "evidence": [
+        {
+          "path": "work/parity-slot-ch17/dialogue195-functions-20261006.txt",
+          "size": 11949,
+          "sha256": "f7a1222e2beb9fa4b47908ef903560e5fc5363cf7262bd8d4bd56530ee99c7f0"
+        },
+        {
+          "path": "work/parity-slot-ch17/dialogue195-bytes-20261006.txt",
+          "size": 870,
+          "sha256": "69cc4bc3c54609095b4ab6febc8c301309e32da389a186d9105d515a398726c9"
+        },
+        {
+          "path": "work/parity-slot-ch16/sample-r1/checkpoint-1039.json",
+          "size": 35032,
+          "sha256": "284a4bcb121a84089521b944006dc514ad7a931d4adaf2ad12e02fbc2bcd1bfb"
+        }
+      ],
+      "claims": [
+        {
+          "level": "已證實",
+          "original": "sub_1AA1D 0x1ACE7 push0／0x1ACE9 call sub_16C57／return0x1ACEE",
+          "semantic": "死亡獎勵訊息交共享wait owner；與#195同一caller。",
+          "source": "#195擴充的同一份IDA functions與bytes匯出。"
+        },
+        {
+          "level": "已證實",
+          "original": "sub_16C57 0x16CF3 call sub_10620 → 0x16CF8 test eax,eax → 0x16CFA jnz loc_16DAB → 0x16D00 call sub_4DFCC → 0x16D05 mov edx,46Ch → 0x16D0A mov ax,[edx] → 0x16D0D cwde → 0x16D0E movsx edx,word ptr [esp+20h+var_18] → 0x16D13 sub eax,edx → 0x16D15 cmp eax,2 → 0x16D18 jl loc_16CF3",
+          "bytes": "0x16D00=e8c7720300（rel32 0x372C7，目標0x4DFCC）；0x16D05=ba6c040000；0x16D0A=668b02；0x16D0D=98；0x16D0E=0fbf542408；0x16D13=29d0；0x16D15=83f802；0x16D18=7cd9（目標0x16CF3）",
+          "semantic": "0x16CFA的jnz沒跳才會進0x16D00..0x16D18，所以EIP在這段代表這一圈的輸入輪詢已回報沒有按鍵，訊息仍在等鍵。0x16CF3..0x16CFA時輪詢正在跑或剛回傳，按鍵可能已讀到，單憑PC不能判定。",
+          "source": "dialogue195-functions第296..307行、dialogue195-bytes的0x16C57段；docs/data/ida/fd2_story_dialogue_layout_ida.txt記0x16D00..0x16D18為等BIOS tick區段。"
+        },
+        {
+          "level": "已證實",
+          "original": "原版ch16 sample-r1 seq1039 EIP16D00＋input_chain首項1ACEE（其後1B71C、18FEF）",
+          "semantic": "目前工具只有16D05／16D0A分支，原版等待訊息被unknown拒收；不能由Go dialogue反推原版分類。",
+          "source": "固定checkpoint與#344修正後的Go第16章報告。"
+        },
+        {
+          "level": "已證實",
+          "original": "30章總表原版輸出中EIP在0x16C57..0x16E24且chain含1ACEE的checkpoint：0x16D00 6、0x16D05 3、0x16D0A 4、0x16D0D 9、0x16D0E 2、0x16D13 5、0x16D15 1、0x16D18 5；0x16CF3 3、0x16CF8 5、0x16CFA 3",
+          "semantic": "等tick區段8個指令邊界都有原版實例；修正前其中16D0D、16D0E、16D13、16D15、16D18的25點判成unknown。",
+          "source": "docs/data/rust-parity-chapters.json 各章 oracle 目錄的 checkpoint-*.json，2026-12-11 掃描。"
+        }
+      ],
+      "rules": [
+        "已知外層owner優先保持。",
+        "須固定EXE SHA、EIP精確等於0x16D00、0x16D05、0x16D0A、0x16D0D、0x16D0E、0x16D13、0x16D15或0x16D18、chain含1ACEE才分類dialogue。",
+        "錯EXE、缺caller、輪詢段（16CF3、16CF8、16CFA）、等tick區段之後（例如16D1A）與非指令邊界仍unknown；不改原版輸入、Game、RNG、SAV或比較預算。"
+      ],
+      "acceptance": [
+        "seq1039所需PC從紅到綠；等tick區段其餘PC分類為dialogue，輪詢段、錯來源與其他owner仍拒收。",
+        "分類器及四gate verifier全部既有回歸通過。",
+        "Go第16章（輸入同#344）節點gate解除；Go 12章其餘章的四gate結果不變。"
+      ],
+      "limits": [
+        "只分類已證caller、等tick區段的8個指令邊界；不是整段16C57。輪詢段的11點維持unknown。",
+        "修正前判成unknown的點，Go 12章報告裡只有第16章seq1039是節點比較點；其餘在第7、9、12、17章（不在Go 12章內）或第8、10、16章的非比較點。",
+        "ui_mode也是原版側驅動端的介面判斷；之後重生原版輸出時，這些狀態會照對白送enter，而不是當unknown等待。既有原版輸出不重生。",
+        "不增加章PLAYER-E2；既有建構槽限制保持。"
+      ],
+      "commands": {
+        "driver_tests": "timeout 180 docker run --rm --network none --memory 2g --cpus 1 --pids-limit 128 --log-opt max-size=10m --log-opt max-file=3 --user 1000:1000 -v /home/anr2/cht/fd2:/repo -w /repo fd2-assets-local:20261209 -m unittest discover -s tools -p 'test*dosgolem*drive*.py'",
+        "verifier_tests": "timeout 180 docker run --rm --network none --memory 2g --cpus 1 --pids-limit 128 --log-opt max-size=10m --log-opt max-file=3 --user 1000:1000 -v /home/anr2/cht/fd2:/repo -w /repo fd2-assets-local:20261209 -m unittest discover -s tools -p 'test_verify_chapter_parity.py'",
+        "chapter16": "tools/go_replay_bisect.sh 的輸入取法（總表槽與原版輸出、計畫取runner.json）跑 tools/chapter_parity.sh 16"
+      },
+      "validation": {
+        "red_green": "暫存複本以修正前常數（16D05、16D0A）跑 PairingAndUnits.test_active_dialogue_wait_pc_requires_fingerprint_and_caller：'unknown_oracle_ui' != 'ok' 失敗；新常數通過。",
+        "driver_tests": 145,
+        "verifier_tests": 51,
+        "skipped": 0,
+        "image": "fd2-assets-local:20261209",
+        "reverify_go12": {
+          "summary": "以新判定器重驗 #344 修正後 Go 12 章原版美術重播輸出（work/go344-fix/p/plain，不重播）：只有第16章seq1039由unknown_oracle_ui變ok（oracle_ui dialogue），節點gate由False轉True；其餘11章四gate與所有節點點不變。",
+          "compare": {
+            "path": "work/go345/reverify/compare.json",
+            "size": 3155,
+            "sha256": "6c5138350f704a7718d26c69e384a6e2ea97734b2687fbd6c6ab72e269461259"
+          },
+          "chapter16": {
+            "path": "work/go345/reverify/ch16.json",
+            "size": 109158,
+            "sha256": "afebe0c79955f56894cbbc061a5021a07ab668ce23652d9c0d2b920b3de9fc71"
+          }
+        },
+        "chapter16_replay": {
+          "plain": {
+            "path": "work/go345/plain/ch16/receipt.json",
+            "size": 109158,
+            "sha256": "afebe0c79955f56894cbbc061a5021a07ab668ce23652d9c0d2b920b3de9fc71"
+          },
+          "hd": {
+            "path": "work/go345/hd/ch16/receipt.json",
+            "size": 110610,
+            "sha256": "64542a175c7ed7a04ca96e90a5a8c26029cdc53e774167d114d1818d5882bc17"
+          },
+          "note": "這兩份重播收據是先只加16D00時跑的：原版美術四gate通過，HD行為、節點、交易gate通過（HD畫面gate比原版像素，必然不過）。擴到等tick區段後只多分類非比較點，見reverify_go12。"
+        },
+        "original_regenerated": false,
+        "source_hashes": [
+          {
+            "path": "tools/dosgolem_oracle_drive.py",
+            "size": 131303,
+            "sha256": "4a2b3d714105fc430fbaa1cf8b4b17d4130f14b9b4dc70a511fb314ac5a25ca7"
+          },
+          {
+            "path": "tools/test_verify_chapter_parity.py",
+            "size": 48336,
+            "sha256": "2a8685138dbd66f0075f03e145de8a3b29aaf54d8e59f4ffb87ff4dd693cda1e"
+          }
+        ]
+      }
     }
   ]
 }
