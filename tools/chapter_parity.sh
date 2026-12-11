@@ -21,6 +21,11 @@
 #   FD2_PARITY_THEME_PACK  HD 素材包目錄；設定時唯讀掛進容器，以 HD 美術（modern-handpainted-a）重播，
 #                          驗證 HD 下的演出不報錯（#342）。行為、節點與交易 gate 照原版判定；畫面 gate
 #                          比的是原版像素，HD 下必然不過，不列入判斷。
+#   FD2_PARITY_GO_TIMEOUT  重播 go test 的 -timeout（預設 10m，同 go test 預設）。
+#   FD2_PARITY_MEMORY      重播容器的 --memory（預設 8g）。
+#                          2026-12-11 實測（#344，HD、6 CPU）：第 13 章在 8g 下以 signal: killed 中止，12g 跑完、
+#                          docker stats 取樣峰值到 12g 上限；第 8 章 3 CPU 時超過 10 分鐘逾時，6 CPU 跑 17 分鐘、峰值 9.3g。
+#                          HD 長章用 FD2_PARITY_MEMORY=12g FD2_PARITY_GO_TIMEOUT=40m。
 set -euo pipefail
 
 repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
@@ -37,6 +42,8 @@ go_image=${FD2_GO_TEST_IMAGE:-fd2-go-test-local:latest}
 assets_image=${FD2_ASSETS_IMAGE:-fd2-assets-local:20260829-sfx}
 cache=${FD2_GO_TEST_CACHE:-$repo_root/work/gocache}
 cpus=${FD2_PARITY_CPUS:-4}
+go_timeout=${FD2_PARITY_GO_TIMEOUT:-10m}
+replay_memory=${FD2_PARITY_MEMORY:-8g}
 frame_policy=${FD2_PARITY_FRAME_POLICY:-strict}
 capture_frames=${FD2_PARITY_CAPTURE_FRAMES:-1}
 case "$frame_policy" in strict|advisory) ;; *) echo "未知畫面政策：$frame_policy" >&2; exit 2 ;; esac
@@ -65,7 +72,7 @@ if [ -n "${FD2_PARITY_THEME_PACK:-}" ]; then
 fi
 
 echo "== 重製側重播（第 $chapter 章）"
-docker run --rm --network none --memory 8g --cpus "$cpus" --pids-limit 512 \
+docker run --rm --network none --memory "$replay_memory" --cpus "$cpus" --pids-limit 512 \
   --log-opt max-size=10m --log-opt max-file=3 -u "$(id -u):$(id -g)" \
   -e HOME=/tmp/home -e GOCACHE=/gocache -e GOFLAGS=-mod=mod -e FD2_ASSET_PACK=/pack \
   -e FD2_PARITY_CHAPTER="$chapter" -e FD2_PARITY_SLOT=/slot/FD2.SAV \
@@ -76,7 +83,7 @@ docker run --rm --network none --memory 8g --cpus "$cpus" --pids-limit 512 \
   -v "$repo_root:/src" -v "$pack:/pack:ro" -v "$cache:/gocache" \
   -v "$slot_dir:/slot:ro" -v "$oracle_run:/oracle:ro" -v "$out_dir:/parity-out" \
   -w /src/remake "$go_image" \
-  with-xvfb go test ./cmd/fd2 -run '^TestChapterParityReplay$' -count=1 -v 2>&1 | tee "$out_dir/replay.log" | grep -v '^XGB\|cutscene\]\|AI walk' | tail -30 || replay_status=$?
+  with-xvfb go test ./cmd/fd2 -run '^TestChapterParityReplay$' -count=1 -timeout "$go_timeout" -v 2>&1 | tee "$out_dir/replay.log" | grep -v '^XGB\|cutscene\]\|AI walk' | tail -30 || replay_status=$?
 # 重播失敗（重製端執行期錯誤、分岔後 Fatalf）也要判 gate：收據要寫出停在哪裡。
 echo "重播結束（status=${replay_status:-0}）"
 

@@ -23,7 +23,7 @@
    "remake/internal/battle/model.go",
    "remake/cmd/fd2/native_ch28_post_present.go"
   ],
-  "mechanism": "未追查。finishSuccessfulUnitAction 在行動死亡演出開始時提早返回、checkResult 在死亡演出未完時返回；重播測具的 ackPresents 已承認 nativeCh28PostPresent，原因不是漏承認這麼單純。"
+  "mechanism": "d36339a4 讓行動擊倒走 0x1DB65 死亡演出，finishSuccessfulUnitAction 開演出後先返回。Go 重播測具的 playerHasControl 沒有把演出算進去，見 fix.cause。"
  },
  "chapters": [
   {
@@ -495,7 +495,124 @@
  "limits": [
   "被忽略的 remake/assets 檔與 remake/extracted 用目前版本，不是各提交當時的版本。",
   "素材包依私人庫提交日期配對，本機包可能比私人庫提交早一點更新。",
-  "只用 Go 重製端重播與判定工具，沒有重跑原版。",
-  "d36339a4 造成失敗的機制未追查；HD 下第 8、10、16 章在同一處改報死亡獎勵訊息的 HD 錯誤，推測同源，未驗證。"
- ]
+  "只用 Go 重製端重播與判定工具，沒有重跑原版。"
+ ],
+ "fix": {
+  "date": "2026-12-11",
+  "decision": "使用者 2026-12-11 開 Go 例外修正 d36339a4 的回歸，Rust 同步檢查",
+  "cause": "Go 重播測具的 playerHasControl 沒有把行動擊倒的死亡演出（nativeCh28PostPresent 與 nativeActionDeathPresentationPending）算進去，演出一開始就拍 attack_result、送 END 或移動。送 END 時 Update 先處理 END 回復就返回，演出推不到，兩者互等。",
+  "change": "remake/cmd/fd2/chapter_parity_replay_test.go 的 playerHasControl 加上 nativeCh28PostPresent == nil 與 !nativeActionDeathPresentationPending()，與 Rust parity_player_has_control（ba66a4a4，2026-11-23）相同。產品碼不動：演出期間 Update 在 nativeCh28PostPresent 分支就返回，玩家輸入、AI 與走行都到不了。",
+  "rust": "Rust 已在 ba66a4a4 補同樣兩個條件，並在正式 end_turn 入口拒絕死亡演出期間重入；Rust 不需要改。",
+  "tooling": "tools/chapter_parity.sh 新增 FD2_PARITY_GO_TIMEOUT 與 FD2_PARITY_MEMORY（預設 10m、8g 照舊）",
+  "inputs": "與 chapters[].inputs 相同（總表的槽與原版輸出，計畫取輸出的 runner.json）",
+  "results_plain": {
+   "4": {
+    "seconds": 112,
+    "gates": "status=passed behavior=True nodes=True transaction=True frames=True (55 張)"
+   },
+   "6": {
+    "seconds": 54,
+    "gates": "status=passed behavior=True nodes=True transaction=True frames=True (58 張)"
+   },
+   "8": {
+    "seconds": 317,
+    "gates": "status=failed behavior=False nodes=True transaction=False frames=True (263 張)"
+   },
+   "10": {
+    "seconds": 479,
+    "gates": "status=passed behavior=True nodes=True transaction=True frames=True (278 張)"
+   },
+   "13": {
+    "seconds": 153,
+    "gates": "status=passed behavior=True nodes=True transaction=True frames=True (118 張)"
+   },
+   "14": {
+    "seconds": 50,
+    "gates": "status=passed behavior=True nodes=True transaction=True frames=True (64 張)"
+   },
+   "15": {
+    "seconds": 33,
+    "gates": "status=passed behavior=True nodes=True transaction=True frames=True (68 張)"
+   },
+   "16": {
+    "seconds": 31,
+    "gates": "status=failed behavior=True nodes=False transaction=True frames=True (76 張)"
+   },
+   "18": {
+    "seconds": 115,
+    "gates": "status=passed behavior=True nodes=True transaction=True frames=True (188 張)"
+   },
+   "19": {
+    "seconds": 54,
+    "gates": "status=failed behavior=True nodes=False transaction=False frames=True (49 張)"
+   },
+   "21": {
+    "seconds": 32,
+    "gates": "status=passed behavior=True nodes=True transaction=True frames=True (30 張)"
+   },
+   "30": {
+    "seconds": 50,
+    "gates": "status=failed behavior=True nodes=True transaction=False frames=True (43 張)"
+   }
+  },
+  "results_hd": {
+   "4": {
+    "seconds": 581,
+    "gates": "status=failed behavior=True nodes=True transaction=True frames=False (55 張)"
+   },
+   "6": {
+    "seconds": 267,
+    "gates": "status=failed behavior=True nodes=True transaction=True frames=False (58 張)"
+   },
+   "8": {
+    "seconds": 1027,
+    "gates": "status=failed behavior=False nodes=True transaction=False frames=False (263 張)",
+    "note": "重跑：FD2_PARITY_CPUS=6、FD2_PARITY_MEMORY=12g、FD2_PARITY_GO_TIMEOUT=40m；第一次（3 CPU、8g、10m）go test 逾時"
+   },
+   "10": {
+    "seconds": 451,
+    "gates": "status=failed behavior=True nodes=True transaction=True frames=False (278 張)"
+   },
+   "13": {
+    "seconds": 473,
+    "gates": "status=failed behavior=True nodes=True transaction=True frames=False (118 張)",
+    "note": "重跑：FD2_PARITY_CPUS=6、FD2_PARITY_MEMORY=12g、FD2_PARITY_GO_TIMEOUT=40m；第一次（3 CPU、8g、10m）被 signal: killed 中止"
+   },
+   "14": {
+    "seconds": 57,
+    "gates": "status=failed behavior=True nodes=True transaction=True frames=False (64 張)"
+   },
+   "15": {
+    "seconds": 222,
+    "gates": "status=failed behavior=True nodes=True transaction=True frames=False (68 張)"
+   },
+   "16": {
+    "seconds": 229,
+    "gates": "status=failed behavior=True nodes=False transaction=True frames=False (76 張)"
+   },
+   "18": {
+    "seconds": 414,
+    "gates": "status=failed behavior=True nodes=True transaction=True frames=False (188 張)"
+   },
+   "19": {
+    "seconds": 231,
+    "gates": "status=failed behavior=True nodes=False transaction=False frames=False (49 張)"
+   },
+   "21": {
+    "seconds": 201,
+    "gates": "status=failed behavior=True nodes=True transaction=True frames=False (30 張)"
+   },
+   "30": {
+    "seconds": 511,
+    "gates": "status=failed behavior=True nodes=True transaction=False frames=False (43 張)"
+   }
+  },
+  "summary": "原版美術：第 4、6、10、13、14、15、18、21 章四個 gate 全過；第 8、16、19、30 章剩下的失敗不是 d36339a4 那一層（見 remaining）。HD：12 章的行為、節點、交易 gate 都與原版美術相同，畫面 gate 比原版像素必然不過；#342 時第 8、10、16 章的死亡獎勵訊息 HD 錯誤不再出現。",
+  "remaining": {
+   "8": "行為 gate 不過，逐點狀態與 a14ebaab（套 #321 補丁）、收據提交 fd380cc6 相同：輸入改變（收據用加強版槽）",
+   "16": "節點 gate 只有 seq 1039 原版介面判不出（unknown_oracle_ui），判定工具 8007ea75 那一層",
+   "19": "節點計畫完成度與交易 gate 不過：總表的原版輸出沒走完控制計畫",
+   "30": "交易 gate 不過：缺終局名冊收據或原版實際 SAV；收據用 flow 判定並帶原版終局存檔，這裡沒帶"
+  }
+ }
 }

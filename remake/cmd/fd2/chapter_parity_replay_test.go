@@ -1570,7 +1570,11 @@ func (r *parityReplay) playerHasControl() bool {
 		g.bannerT == 0 && len(g.dialog) == 0 && g.walk == nil && g.atk == nil && !g.ring &&
 		g.nativeClassUIJob == nil && g.spawnIntroTransition == nil && g.indexedTransition == nil &&
 		g.nativeUnitPresent == nil && g.actJob == nil && g.camPan == nil && g.focusJob == nil &&
-		g.nativePlayerFocus == nil && g.nativeEndTurnRecovery == nil && g.nativePalettePulse == nil
+		g.nativePlayerFocus == nil && g.nativeEndTurnRecovery == nil && g.nativePalettePulse == nil &&
+		// 行動擊倒的死亡演出（0x1DB65）與它的續行跑完才算交回控制，與 Rust 的
+		// parity_player_has_control 相同。少了這兩項，測具會在演出中拍 attack_result、
+		// 送 END 或移動，Update 先處理 END 回復就返回，演出永遠推不完（#344）。
+		g.nativeCh28PostPresent == nil && !g.nativeActionDeathPresentationPending()
 }
 
 func (r *parityReplay) settleTown() {

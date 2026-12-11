@@ -6763,3 +6763,16 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 - 限制：被忽略的 `remake/assets` 檔與 `remake/extracted` 用目前版本；素材包依私人庫提交日期配對。只跑 Go 重製端與判定工具，沒有重跑原版。
 - 途中的坑記成教訓：`parity-inputs-from-one-run`、`old-commit-replay-needs-era-pack`、`rebuild-inputs-into-new-dir`。`go-parity-replay-needs-frame-capture` 補註：10-17 的第 30 章收據是以 `capture_frames=false` 通過的。
 - 本機記錄：`work/bisect344-chNN.tsv`、`work/bisect344-runs/`、`work/go344-head/`；受版控工具的素材包快取在 `work/go-replay-bisect-packs/`（可由私人庫 `git archive` 重建）；兩個工作樹已移除。提交版工具在第 30 章 `a14ebaab`、`d36339a4` 兩點重跑，好壞與二分時相同。
+
+## 2026-12-11 Go 重播測具在死亡演出期間交回控制（#344 修正）
+
+- 使用者 2026-12-11 開 Go 例外，修正二分找到的 `d36339a4` 回歸，Rust 同步檢查。上一條記為「機制未追查」，已查明：
+  - 第 30 章卡住時，`nativeEndTurnRecovery` 與 `nativeCh28PostPresent` 同時存在。Update 先處理 END 回復就返回，輪不到死亡演出，兩者互等。
+  - 原因在重播測具：`playerHasControl` 沒有把行動擊倒的死亡演出算進去，演出一開始就拍 `attack_result`、送 END 或移動。第 15 章節點第 44 筆（原版對白、重製游標）與第 8、10、16 章的「移動動畫沒有結束」都是同一個缺口。
+  - Rust 在 `ba66a4a4`（2026-11-23，第 2 章）已補同樣兩個條件，並在正式 `end_turn` 入口拒絕死亡演出期間重入；Go 沒有跟著補。
+- 修正：`remake/cmd/fd2/chapter_parity_replay_test.go` 的 `playerHasControl` 加上 `nativeCh28PostPresent == nil` 與 `!nativeActionDeathPresentationPending()`。產品碼不動：演出期間 Update 在 `nativeCh28PostPresent` 分支就返回，玩家輸入、AI 與走行都到不了。Rust 不需要改。
+- `tools/chapter_parity.sh` 新增 `FD2_PARITY_GO_TIMEOUT` 與 `FD2_PARITY_MEMORY`，預設 10m、8g 照舊。HD 第 13 章在 8g 下以 `signal: killed` 中止，12g 跑完，`docker stats` 取樣峰值到 12g 上限；第 8 章 3 CPU 時 `go test` 逾時，6 CPU 跑 17 分鐘、峰值 9.3g。
+- 驗收（Go 12 章，輸入同二分，結果在 `docs/data/fd2-go-replay-bisect-344-20261211.json` 的 `fix`）：
+  - 原版美術：第 4、6、10、13、14、15、18、21 章四個 gate 全過。第 8、16、19、30 章剩下的失敗與回歸前相同：第 8 章行為 gate 逐點狀態和 `a14ebaab`、`fd380cc6` 相同（加強版槽換成一般槽）；第 16 章只剩判定工具判不出 seq 1039 的原版介面；第 19 章原版輸出沒走完計畫；第 30 章交易 gate 缺終局存檔（收據當時帶原版終局存檔）。
+  - HD：12 章的行為、節點、交易 gate 都和原版美術相同。#342 時第 8、10、16 章的死亡獎勵訊息 HD 錯誤不再出現，可見是同一個測具缺口的另一個症狀；工單內「走行沒結束就開了訊息」的逐步過程沒有另外驗證。
+- 本機記錄：`work/go344-fix/`（`p` 原版美術、`h` HD、`h2` HD 放寬資源重跑、`mem-hd.log` 記憶體取樣）。

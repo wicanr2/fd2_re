@@ -6586,6 +6586,15 @@
       "rule": "重建建構槽或重跑原版輸出時寫進新目錄（例如 sample-r2），不要覆寫章收據或總表已經引用的目錄；收據只記雜湊，原檔被蓋掉後就回不到收據當時的狀態。",
       "why": "#344 要回到收據狀態重驗時，第 8、10、13、15、16、19 章收據記的槽雜湊在 work/ 都找不到同檔；第 10、13、15、16、19 章的槽與原版輸出 2026-11-26 為 Rust 重播在原目錄重建。",
       "evidence": "docs/data/fd2-go-replay-bisect-344-20261211.json 的 receipt_era_inputs 與各章 inputs"
+    },
+    {
+      "id": "replay-control-predicate-both-versions",
+      "area": "對拍",
+      "date": "2026-12-11",
+      "rule": "新增會擋住玩家輸入的演出或續行時，同時把它加進重播測具的交回控制判斷：Go `playerHasControl`（remake/cmd/fd2/chapter_parity_replay_test.go）與 Rust `parity_player_has_control`。只修一版測具時，回頭查另一版有沒有同一個缺口。症狀是測具在演出中拍檢查點、送 END 或移動，重播停在「移動動畫沒有結束」「敵方回合沒有結束」或節點不符，不會報錯。",
+      "why": "d36339a4（2026-10-21）讓行動擊倒走 0x1DB65 死亡演出，沒有加進 Go 的 playerHasControl；Rust 在 ba66a4a4（2026-11-23）補了自己的測具，Go 沒跟著補，Go 5 章重播從 10 月壞到 #344 二分才找到。",
+      "evidence": "docs/data/fd2-go-replay-bisect-344-20261211.json 的 fix；remake-rs/crates/fd2-game/src/game/parity_replay/chapter_parity_replay_test.rs 的 parity_player_has_control",
+      "guard_note": "guard 掃描器略過檔名含 `_test.` 的檔（tools/fd2_lessons.py 的 scannable），兩個判斷都在這種檔裡，這條不掛 guard。"
     }
   ]
 }
