@@ -615,7 +615,36 @@
    "30": "交易 gate 不過：缺終局名冊收據或原版實際 SAV；收據用 flow 判定並帶原版終局存檔，這裡沒帶"
   },
   "remaining_resolved": {
-   "16": "#345（2026-12-11）判定工具把 sub_16C57 等 tick 區段（0x16D00..0x16D18）＋caller 0x1ACEE 認成對白後，第 16 章原版美術四個 gate 全過（work/go345/plain/ch16、work/go345/reverify/ch16.json），HD 行為、節點、交易 gate 通過；見節點契約 extensions issue345。"
-  }
+   "16": "#345（2026-12-11）判定工具把 sub_16C57 等 tick 區段（0x16D00..0x16D18）＋caller 0x1ACEE 認成對白後，第 16 章原版美術四個 gate 全過（work/go345/plain/ch16、work/go345/reverify/ch16.json），HD 行為、節點、交易 gate 通過；見節點契約 extensions issue345。",
+   "8": {
+    "decision": "使用者 2026-12-11 選「重建輸入並重跑」",
+    "slot": "work/parity-slot-ch08-boost-r2/FD2.SAV sha256 8113b684e9a31f028e54fb84498282cc65ff6876b18a28091b812b6af58c6674，與 docs/data/parity-slots/ch08-manifest.json 的 output_sha256 相同。由總表原本的非加強槽 work/parity-slot-ch08/FD2.SAV（768a561e…）以 tools/fd2_chapter_slot.py build --target 7 --boost-only --boost-base-ap 200 --boost-base-dx 60 重建；工具先套逐章再套強化，--boost-only 只做強化，所以同一個非加強槽加同一組政策值得到同一個檔",
+    "oracle": "work/parity-slot-ch08-boost-r2/sample-r1：dosgolem d14149309fa4159a2986040e817090e364c47713（dirty 0、untracked 0），計畫 docs/data/parity-plans/ch08-boost-sample.jsonl，覆蓋層 state-r1，FD2_ORACLE_FORCE_ENEMY_CLEAR=1，EIP 追蹤 0x13A9F,0x1E54A,0x4E893,0x34A0E,0x34A3C,0x12CEA（照 parity-campaign-progress.json 的 verify）；193 個動作、2209 個檢查點，actions.jsonl sha256 9fb9e30a…，runner.json sha256 12fc5cbd…，結束存檔 89f3c9fc…。收據 sample-c3 是 dosgolem f57c23df、197 個動作、2188 個檢查點，原版側沒有重放同一份檔，數量不同",
+    "go_plain": "work/rebuild-inputs-20261211/go-ch8/receipt.json sha256 7bd0937f…：四個 gate 全過（frames 175 張）",
+    "rust_plain": "work/rust-parity-inputs-20261211/ch08：passed，196 筆，結束存檔 89f3c9fc…，與原版覆蓋層存檔相同",
+    "table": "docs/data/rust-parity-chapters.json 第 8 章改成這組槽與原版輸出",
+    "go_hd": "work/rebuild-inputs-20261211/go-hd-ch8/receipt.json sha256 ccbd15cb…（FD2_PARITY_THEME_PACK、12g、40m、6 CPU）：行為、節點、交易 gate 通過；畫面 gate 不過，HD 美術與原版畫面本來就不同，和其他章的 HD 結果一致",
+    "rust_hd": "work/rust-parity-inputs-hd-20261211/ch08：passed，196 筆，結束存檔 89f3c9fc…"
+   },
+   "19": {
+    "decision": "使用者 2026-12-11 選「重建輸入並重跑」",
+    "oracle": "改用既有的 work/parity-slot-ch19/sample-r3（2026-11-26，dosgolem d1414930，計畫 ch19-sample-r6.jsonl，走完計畫進第 20 章城鎮），槽仍是 a55cdde9…；總表原本的 sample-r1 是 r4 計畫，第 3 回合索爾陣亡敗北，沒走完計畫",
+    "harness": "Go 測具 updateHPLocks 補上 Rust update_hp_locks 已有的條件：空綁定（解鎖）時，戰鬥已有結果或節點已離開戰場就不等游標。改前 Go 停在「鎖血前未取得正常游標」（work/rebuild-inputs-20261211/go-ch19 第一次執行，節點與交易 gate 不過）",
+    "go_plain": "work/rebuild-inputs-20261211/go-ch19/receipt.json sha256 372d041f…：四個 gate 全過（frames 55 張）",
+    "rust_plain": "work/rust-parity-inputs-20261211/ch19：passed，68 筆，結束存檔 3801cb63…，與原版 state-r3 相同",
+    "table": "docs/data/rust-parity-chapters.json 第 19 章的原版輸出改成 sample-r3",
+    "go_hd": "work/rebuild-inputs-20261211/go-hd-ch19/receipt.json sha256 d5dd912b…：行為、節點、交易 gate 通過；畫面 gate 不過，理由同第 8 章",
+    "rust_hd": "work/rust-parity-inputs-hd-20261211/ch19：passed，68 筆，結束存檔 3801cb63…"
+   },
+   "30": {
+    "decision": "使用者 2026-12-11 選「重建輸入並重跑」",
+    "inputs": "槽、原版輸出、計畫都和收據相同（work/ch30-flow-20261017/input、original-full-r2、ch30-full-flow-r1.jsonl），不重跑原版",
+    "judge": "照收據 verify 命令（docs/data/ida/fd2_ch30_flow_20261017.json）加 --frame-policy advisory 與 --ending-oracle-save work/ch30-flow-20261017/state-full-r2/FD2.SAV（sha256 33c3d74d…）。tools/chapter_parity.sh 新增 FD2_PARITY_ENDING_ORACLE_SAVE 傳這個旗標",
+    "go_plain": "work/rebuild-inputs-20261211/go-ch30/receipt.json sha256 5f22926d…：四個 gate 全過（frames 43 張）；改用 docs/data/parity-slots/ch30-manifest.json 重判（receipt-docs-manifest.json sha256 f723603a…）結果相同",
+    "rust_plain": "總表第 30 章沒改；work/rust-parity-all-342 與 rust-parity-hd-342-all 已通過，結束存檔 33c3d74d…",
+    "go_hd": "work/rebuild-inputs-20261211/go-hd-ch30/receipt.json sha256 63a7f66d…：行為、節點、交易 gate 通過，畫面 gate 是 advisory，整體 passed"
+   }
+  },
+  "remaining_note": "remaining 是 #344 修正當下剩下的失敗；四章都已處理，見 remaining_resolved。"
  }
 }

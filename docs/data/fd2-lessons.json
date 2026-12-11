@@ -6592,9 +6592,17 @@
       "area": "對拍",
       "date": "2026-12-11",
       "rule": "新增會擋住玩家輸入的演出或續行時，同時把它加進重播測具的交回控制判斷：Go `playerHasControl`（remake/cmd/fd2/chapter_parity_replay_test.go）與 Rust `parity_player_has_control`。只修一版測具時，回頭查另一版有沒有同一個缺口。症狀是測具在演出中拍檢查點、送 END 或移動，重播停在「移動動畫沒有結束」「敵方回合沒有結束」或節點不符，不會報錯。",
-      "why": "d36339a4（2026-10-21）讓行動擊倒走 0x1DB65 死亡演出，沒有加進 Go 的 playerHasControl；Rust 在 ba66a4a4（2026-11-23）補了自己的測具，Go 沒跟著補，Go 5 章重播從 10 月壞到 #344 二分才找到。",
+      "why": "d36339a4（2026-10-21）讓行動擊倒走 0x1DB65 死亡演出，沒有加進 Go 的 playerHasControl；Rust 在 ba66a4a4（2026-11-23）補了自己的測具，Go 沒跟著補，Go 5 章重播從 10 月壞到 #344 二分才找到。 同類缺口：Rust update_hp_locks 的空綁定解鎖不等游標（第 19 章 r6），註解自己寫著「Go 測具沒有這段」，Go 第 19 章重播一直停在「鎖血前未取得正常游標」，2026-12-11 才補上。",
       "evidence": "docs/data/fd2-go-replay-bisect-344-20261211.json 的 fix；remake-rs/crates/fd2-game/src/game/parity_replay/chapter_parity_replay_test.rs 的 parity_player_has_control",
       "guard_note": "guard 掃描器略過檔名含 `_test.` 的檔（tools/fd2_lessons.py 的 scannable），兩個判斷都在這種檔裡，這條不掛 guard。"
+    },
+    {
+      "id": "replay-judge-flags-from-receipt",
+      "area": "對拍",
+      "date": "2026-12-11",
+      "rule": "重跑章收據時，判定旗標照收據的 verify 命令帶齊：--frame-policy、--ending-oracle-save、--save-policy、--slot-manifest。tools/chapter_parity.sh 預設 strict、不帶終局存檔，要用 FD2_PARITY_FRAME_POLICY 與 FD2_PARITY_ENDING_ORACLE_SAVE 補上；少帶一項時 gate 不過，看起來像程式回歸。",
+      "why": "#344 的 Go 批次重跑第 30 章時沒帶收據的 --frame-policy advisory 與終局原版存檔 work/ch30-flow-20261017/state-full-r2/FD2.SAV，交易 gate 一直不過；照收據帶齊後四個 gate 全過，輸入完全沒改。",
+      "evidence": "docs/data/ida/fd2_ch30_flow_20261017.json 的 verify 命令；docs/data/fd2-go-replay-bisect-344-20261211.json 的 fix.remaining_resolved[30]"
     },
     {
       "id": "scan-oracle-outputs-before-adding-direct-pc",

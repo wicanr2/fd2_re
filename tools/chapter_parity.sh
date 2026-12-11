@@ -26,6 +26,9 @@
 #                          2026-12-11 實測（#344，HD、6 CPU）：第 13 章在 8g 下以 signal: killed 中止，12g 跑完、
 #                          docker stats 取樣峰值到 12g 上限；第 8 章 3 CPU 時超過 10 分鐘逾時，6 CPU 跑 17 分鐘、峰值 9.3g。
 #                          HD 長章用 FD2_PARITY_MEMORY=12g FD2_PARITY_GO_TIMEOUT=40m。
+#   FD2_PARITY_ENDING_ORACLE_SAVE 第 30 章終局的原版實際 FD2.SAV；設定時以目錄唯讀掛進判定容器，傳
+#                          --ending-oracle-save，驗證整章沒有保存且全檔未變（收據 parity-ch30.json 的作法，
+#                          另配 FD2_PARITY_FRAME_POLICY=advisory）
 set -euo pipefail
 
 repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
@@ -88,13 +91,22 @@ docker run --rm --network none --memory "$replay_memory" --cpus "$cpus" --pids-l
 echo "重播結束（status=${replay_status:-0}）"
 
 echo "== 四 gate 判定"
+ending_args=()
+ending_flag=()
+if [ -n "${FD2_PARITY_ENDING_ORACLE_SAVE:-}" ]; then
+  test -f "$FD2_PARITY_ENDING_ORACLE_SAVE" || { echo "找不到終局存檔：$FD2_PARITY_ENDING_ORACLE_SAVE" >&2; exit 2; }
+  ending_dir=$(cd -- "$(dirname -- "$FD2_PARITY_ENDING_ORACLE_SAVE")" && pwd -P)
+  ending_args=(-v "$ending_dir:/ending-save:ro")
+  ending_flag=(--ending-oracle-save "/ending-save/$(basename -- "$FD2_PARITY_ENDING_ORACLE_SAVE")")
+fi
 docker run --rm --network none --memory 2g --cpus 1 --pids-limit 128 \
   --log-opt max-size=10m --log-opt max-file=3 -u "$(id -u):$(id -g)" -e HOME=/tmp \
   -v "$repo_root:/repo" -v "$slot_dir:/slot:ro" -v "$oracle_run:/oracle:ro" -v "$out_dir:/parity-out:ro" \
+  "${ending_args[@]}" \
   -w /repo "$assets_image" tools/verify_chapter_parity.py \
   --chapter "$chapter" --oracle /oracle --remake /parity-out \
   --slot-manifest /slot/manifest.json --plan "${plan#$repo_root/}" \
   --out "${receipt#$repo_root/}" --save-blocked-issue "${FD2_PARITY_SAVE_ISSUE:-}" \
-  --frame-policy "$frame_policy" || status=$?
+  --frame-policy "$frame_policy" "${ending_flag[@]}" || status=$?
 echo "收據：$receipt"
 exit "${status:-0}"

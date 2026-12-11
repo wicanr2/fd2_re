@@ -11039,6 +11039,7 @@ HD 事件幀沿用穩定世界的幾何：
   - 選單位與移動：走行在演出期間推不動（第 8、10、16 章「移動動畫沒有結束」）。
 - 產品端不受影響：演出期間 Update 在 `nativeCh28PostPresent` 分支就返回，玩家輸入、AI 與走行都到不了。
 - 現在：`playerHasControl` 另外要求 `nativeCh28PostPresent == nil` 與 `!nativeActionDeathPresentationPending()`，與 Rust `parity_player_has_control` 相同。只改測具，產品碼不動。
+- 鎖血解鎖：Go `updateHPLocks` 收到空綁定時，戰鬥已有結果或已離開戰場就不等游標，與 Rust `update_hp_locks` 相同（第 19 章 r6 清場後解鎖）。同樣只改測具。
 
 Rust 在 `ba66a4a4`（2026-11-23，第 2 章）已補同樣兩個條件，另在正式 `end_turn` 入口拒絕死亡演出期間重入；Go 沒有跟著補，所以 #344 的 Go 重播一直停在這裡。Go 的 `endTurn` 入口維持原樣，理由見上一段的產品端說明。
 
@@ -11046,6 +11047,11 @@ Rust 在 `ba66a4a4`（2026-11-23，第 2 章）已補同樣兩個條件，另在
 
 驗收（`RUNTIME-E1`，Go 12 章，輸入同二分）：
 
-- 原版美術：第 4、6、10、13、14、15、18、21 章四個 gate 全過。第 8、16、19、30 章剩下的失敗和 `d36339a4` 之前相同，是輸入或判定工具的問題：第 8 章行為 gate 逐點狀態和 `a14ebaab`、收據提交 `fd380cc6` 相同；第 16 章只剩 seq 1039 的原版介面判不出，#345 讓判定工具認得 `sub_16C57` 等 tick 區段（`0x16D00..0x16D18`）的對白等待後四個 gate 全過；第 19 章原版輸出沒走完控制計畫；第 30 章交易 gate 缺終局存檔。
-- HD（`FD2_PARITY_THEME_PACK`）：12 章的行為、節點、交易 gate 都和原版美術相同。長章要放寬資源，第 13 章用 `FD2_PARITY_MEMORY=12g`，第 8 章用 `FD2_PARITY_GO_TIMEOUT=40m`。
+- 原版美術：12 章四個 gate 全過。第 8、16、19、30 章在 `d36339a4` 之前就不過，原因在輸入或判定工具，修正如下：
+  - 第 8 章：總表配的是非加強槽，收據用加強槽。由同一個非加強槽加 `--boost-only --boost-base-ap 200 --boost-base-dx 60` 重建，雜湊與 `ch08-manifest.json` 的 `8113b684…` 相同；原版輸出以 dosgolem `d1414930` 照收據計畫 `ch08-boost-sample` 重生。
+  - 第 16 章：#345 讓判定工具認得 `sub_16C57` 等 tick 區段（`0x16D00..0x16D18`）的對白等待。
+  - 第 19 章：改用走完 r6 計畫的原版輸出 `sample-r3`，並補上前述鎖血解鎖條件。
+  - 第 30 章：輸入不變，照收據的判定命令加 `--frame-policy advisory` 與終局原版存檔（`tools/chapter_parity.sh` 的 `FD2_PARITY_ENDING_ORACLE_SAVE`）。
+- Rust：第 8、19 章以新輸入重播通過，結束存檔與原版覆蓋層存檔相同；第 30 章輸入沒變，之前已通過。`docs/data/rust-parity-chapters.json` 的第 8、19 章已改成這組輸入。
+- HD（`FD2_PARITY_THEME_PACK`）：12 章的行為、節點、交易 gate 都和原版美術相同（第 8、19、30 章用上述新輸入，Rust 第 8、19 章 HD 也通過）。長章要放寬資源，第 13 章用 `FD2_PARITY_MEMORY=12g`，第 8 章用 `FD2_PARITY_GO_TIMEOUT=40m`。
 - 這是重製端重播，不是一般玩家路徑，也沒有原版畫面對拍。

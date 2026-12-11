@@ -104,7 +104,12 @@ func (r *parityReplay) updateHPLocks(action parityAction) {
 	if p == nil || len(action.HPLock) > 4 {
 		r.t.Fatal("鎖血缺少明示測試政策")
 	}
-	if !pump(r.t, r.g, journeyStoryFrames, r.playerHasControl) {
+	// 解鎖（空綁定）不需要活躍單位：清場後戰鬥已分出勝負時不等游標（第 19 章 r6），與 Rust
+	// update_hp_locks 相同。
+	release := len(action.HPLock) == 0
+	if !pump(r.t, r.g, journeyStoryFrames, func() bool {
+		return r.playerHasControl() || (release && (r.g.result != "" || r.g.camp.NodeID() != r.battle))
+	}) {
 		r.t.Fatal("鎖血前未取得正常游標")
 	}
 	next := make([]parityHPLockCell, 0, len(action.HPLock))

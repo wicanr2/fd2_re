@@ -6787,3 +6787,16 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
 - 驗證：舊常數下新案例失敗，新常數通過；判定器 51 項、驅動端 145 項通過。以新判定器重驗 Go 12 章既有重播輸出（不重播），只有第 16 章 seq 1039 改變，節點 gate 轉為通過，其餘 11 章四個 gate 與所有節點點不變。第 16 章重播收據（只加 16D00 時跑）：原版美術四個 gate 全過，HD 行為、節點、交易 gate 通過。契約 `commands` 改用 `fd2-assets-local:20261209`，舊標籤 `20260829-sfx` 本機已不存在。
 - `ui_mode` 也是原版側驅動端的介面判斷，之後重生原版輸出時，這些狀態會照對白送 enter。既有原版輸出沒有重生。
 - 本機記錄：`work/go345/`（`reverify/compare.json` 是重驗對照）。
+
+## 2026-12-11 第 8、19、30 章重建輸入重跑（#344 收尾）
+
+- 使用者 2026-12-11 選「重建輸入並重跑」：結果寫新目錄，不覆寫既有收據，Go 與 Rust 都重跑。
+- 第 8 章：總表配的是非加強槽 `768a561e…` 與 `sample-r1`，章收據用加強槽 `8113b684…` 與計畫 `ch08-boost-sample`。`fd2_chapter_slot.py build` 先套逐章再套強化，`--boost-only` 只做強化，所以拿同一個非加強槽加 `--target 7 --boost-only --boost-base-ap 200 --boost-base-dx 60`，得到的雜湊與 `ch08-manifest.json` 相同（`work/parity-slot-ch08-boost-r2/`）。原版輸出照 `parity-campaign-progress.json` 的命令以 dosgolem `d1414930`（無改動）重生到 `sample-r1`：193 個動作、2209 個檢查點。收據 `sample-c3` 是 dosgolem `f57c23df`，197 個動作、2188 個檢查點；原版側沒有重放同一份檔，數量不同。
+- 第 19 章：改用 2026-11-26 已有、走完 r6 計畫的 `sample-r3`。Go 第一次重播停在「鎖血前未取得正常游標」：Rust `update_hp_locks` 的空綁定解鎖在戰鬥分出勝負後不等游標，註解寫著 Go 測具沒有這段。照 Rust 補進 Go `updateHPLocks`，只改測具。
+- 第 30 章：槽、原版輸出、計畫都與收據相同。收據的判定命令帶 `--frame-policy advisory` 與終局原版存檔 `work/ch30-flow-20261017/state-full-r2/FD2.SAV`，批次沒帶，交易 gate 才不過。`tools/chapter_parity.sh` 新增 `FD2_PARITY_ENDING_ORACLE_SAVE` 傳這個旗標，不重跑原版。
+- 結果（`work/rebuild-inputs-20261211/`）：
+  - Go 原版美術：三章四個 gate 全過。
+  - Go HD：三章行為、節點、交易 gate 通過，畫面 gate 不過（HD 與原版畫面本來就不同；第 30 章畫面 gate 是 advisory，整體 passed）。
+  - Rust 第 8、19 章原版美術與 HD 都通過（`work/rust-parity-inputs-20261211/`、`work/rust-parity-inputs-hd-20261211/`），結束存檔 `89f3c9fc…`、`3801cb63…` 與原版覆蓋層存檔相同。第 30 章輸入沒變，不重跑。
+- `docs/data/rust-parity-chapters.json` 第 8 章改成加強槽與新原版輸出，第 19 章原版輸出改成 `sample-r3`。各章雜湊見 `docs/data/fd2-go-replay-bisect-344-20261211.json` 的 `fix.remaining_resolved`。
+- 新增教訓 `replay-judge-flags-from-receipt`。

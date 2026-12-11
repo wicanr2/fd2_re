@@ -41,9 +41,9 @@
     },
     {
       "chapter": 8,
-      "slot": "work/parity-slot-ch08/FD2.SAV",
-      "slot_sha256": "768a561e8a713cd4f7f6fa6f36e553c7330bd60cc122bca03d8654a037d723a0",
-      "oracle": "work/parity-slot-ch08/sample-r1"
+      "slot": "work/parity-slot-ch08-boost-r2/FD2.SAV",
+      "slot_sha256": "8113b684e9a31f028e54fb84498282cc65ff6876b18a28091b812b6af58c6674",
+      "oracle": "work/parity-slot-ch08-boost-r2/sample-r1"
     },
     {
       "chapter": 9,
@@ -109,7 +109,7 @@
       "chapter": 19,
       "slot": "work/parity-slot-ch19/FD2.SAV",
       "slot_sha256": "a55cdde9d31daf9734d6cf68fdce1041fd340e39a90ae3b33f5a536d2fbeef1b",
-      "oracle": "work/parity-slot-ch19/sample-r1"
+      "oracle": "work/parity-slot-ch19/sample-r3"
     },
     {
       "chapter": 20,
