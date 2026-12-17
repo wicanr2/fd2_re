@@ -60,7 +60,9 @@ impl Game {
         let line = self.resolve_campaign_dialog_line(line_source, Some(upper), Some(&layout))?;
         self.dialog = vec![line];
         (self.dlg_page, self.dlg_scroll_t, self.dlg_shown, self.dlg_phase, self.dlg_t) = (0, 0, DLG_NONE, 0, 0);
-        self.start_native_dialogue_frames()
+        // 第 27 章事件 64 的 sub_12C60 會略過已標死的同身分隊長（#224）。
+        let dying = if action.native_event_id == Some(64) { None } else { self.death_program_dead };
+        self.start_native_dialogue_with_dying_speaker(dying)
     }
 
     /// handleBattleEventDialogueInput 與故事對話共用逐字／收框閘門，續行仍歸戰鬥事件。

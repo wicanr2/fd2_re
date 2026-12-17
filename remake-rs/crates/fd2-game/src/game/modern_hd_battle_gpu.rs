@@ -1,6 +1,6 @@
 //! Go 來源：`remake/cmd/fd2/modern_hd_battle_gpu.go`（385 行）。
 //!
-//! HD 戰鬥世界（1920×1200）的合成。Go 在 GPU 上用 Kage 著色器合成：320×200 底圖放大 6 倍，各層依計畫的目的矩形、
+//! HD 戰鬥世界的合成。Go 在 GPU 上用 Kage 著色器合成：320×200 底圖依畫質放大 6、4、3 倍，各層依計畫的目的矩形、
 //! 裁切與鏡頭幾何畫上去，著色器對每個取樣點做填色（`FillColor`）、減色（`Subtract`）與朝目標色混合（`Mix`）。
 //! Rust 與其他 HD 世界一樣在 CPU 以 [`Picture`] 合成：著色器只依取樣到的像素與 uniform，與位置無關，所以先對貼圖逐像素
 //! 套用同一組運算（`f32`，用 `u2f`／`f2u` 模擬 llvmpipe 的 8 位元取樣與寫回），再用 Ebiten 繪製模擬（最近鄰、頂點對齊）
@@ -75,6 +75,8 @@ const PACKED_TEXTURES_KEPT: usize = 24;
 /// 辨識用的標記（Go 比 `any` 與指標）：主題用 `modern_theme_token()` 的序號。
 #[derive(Debug, Clone, Default)]
 pub(crate) struct ModernHDBattleGPU {
+    quality: HdTextureQuality,
+    textures: HdTextureCache,
     pub(crate) world: Option<Arc<Picture>>,
     pub(crate) owner: Option<OwnerToken>,
     pub(crate) theme: u64,
@@ -141,29 +143,38 @@ pub(crate) fn shade_pixel(src: [u8; 4], fill: Option<[f32; 3]>, subtract: f32, t
     [f2u(rgb[0] * a), f2u(rgb[1] * a), f2u(rgb[2] * a), src[3]]
 }
 
-/// 沒有鏡頭縮放時，底圖是 320x200 調色盤圖的整數六倍最近鄰放大：不透明來源以 `draw_image` 繪製，結果就是逐像素複製
+/// 沒有鏡頭縮放時，底圖是 320x200 調色盤圖的整數倍最近鄰放大。不透明來源以 `draw_image` 繪製，結果就是逐像素複製
 /// （測試 `base_fast_path_equals_the_generic_draw`），所以直接填列，省下逐像素的取樣與混色。
-fn fill_base_six_times(world: &mut Picture, base: &[u8], palette: &[u8]) {
-    const SCALE: usize = 6;
-    let row_bytes = 320 * SCALE * 4;
+fn fill_scaled_base(world: &mut Picture, base: &[u8], palette: &[u8]) {
+    let scale = world.width as usize / 320;
+    let row_bytes = 320 * scale * 4;
     let pix = world.pixels_mut();
     for y in 0..200 {
-        let first = y * SCALE * row_bytes;
+        let first = y * scale * row_bytes;
         for x in 0..320 {
             let at = base[y * 320 + x] as usize * 4;
-            for k in 0..SCALE {
-                pix[first + (x * SCALE + k) * 4..first + (x * SCALE + k) * 4 + 4].copy_from_slice(&palette[at..at + 4]);
+            for k in 0..scale {
+                pix[first + (x * scale + k) * 4..first + (x * scale + k) * 4 + 4].copy_from_slice(&palette[at..at + 4]);
             }
         }
-        for k in 1..SCALE {
+        for k in 1..scale {
             pix.copy_within(first..first + row_bytes, first + k * row_bytes);
         }
     }
 }
 
 impl ModernHDBattleGPU {
+    pub(crate) fn set_quality(&mut self, quality: HdTextureQuality) {
+        if self.quality != quality {
+            self.quality = quality;
+            self.world = None;
+            self.reset_sources();
+        }
+    }
+
     /// Go：`modern_hd_battle_gpu.go:110`，`func (r *modernHDBattleGPU) resetSources()`
     pub(crate) fn reset_sources(&mut self) {
+        self.textures = HdTextureCache::default();
         self.frame_valid = false;
         self.packed.clear();
     }
@@ -316,17 +327,18 @@ impl ModernHDBattleGPU {
         }
         // A later texture preparation failure cannot leave a partial frame cached.
         self.frame_valid = false;
-        let mut world = Picture::new_image(MODERN_HD_WIDTH, MODERN_HD_HEIGHT);
+        self.textures.trim();
+        let mut world = self.quality.world();
         let bounds = world.bounds();
         if plan.camera_zoom <= 1.0 {
-            fill_base_six_times(&mut world, &plan.base, &palette);
+            fill_scaled_base(&mut world, &plan.base, &palette);
         } else {
             let mut base = Picture::new_image(320, 200);
             for (dst, &pixel) in base.pixels_mut().as_chunks_mut::<4>().0.iter_mut().zip(&plan.base) {
                 dst.copy_from_slice(&palette[pixel as usize * 4..pixel as usize * 4 + 4]);
             }
             let mut op = DrawImageOptions::default();
-            op.geo_m.scale(6.0, 6.0);
+            op.geo_m.scale(self.quality.scale() as f64, self.quality.scale() as f64);
             modern_battle_camera_geometry(&mut op.geo_m, plan.camera_zoom, bounds);
             world.draw_image(&base, &op);
         }
@@ -334,7 +346,7 @@ impl ModernHDBattleGPU {
             let mut region = bounds;
             if let Some(clip) = layer.clip {
                 let clip = if layer.screen_fixed { clip } else { modern_battle_camera_clip(clip, plan.camera_zoom) };
-                region = rect_intersect(bounds, clip);
+                region = rect_intersect(bounds, self.quality.raster_rect(clip));
                 if rect_empty(&region) {
                     continue;
                 }
@@ -355,6 +367,7 @@ impl ModernHDBattleGPU {
                 }
                 None => Arc::new(modern_hd_battle_native_image(&layer.native, &palette)),
             };
+            let texture = if layer.hd.is_some() { self.textures.texture(self.quality, &texture) } else { texture };
             let fill = (layer.fill == 33).then(|| {
                 [f32::from(palette[132]) / 255.0, f32::from(palette[133]) / 255.0, f32::from(palette[134]) / 255.0]
             });
@@ -380,6 +393,7 @@ impl ModernHDBattleGPU {
                 (layer.rect.max.y - layer.rect.min.y) as f64 / texture.height as f64,
             );
             draw.geo_m.translate(layer.rect.min.x as f64, layer.rect.min.y as f64);
+            draw.geo_m.scale(self.quality.density(), self.quality.density());
             if !layer.screen_fixed {
                 modern_battle_camera_geometry(&mut draw.geo_m, plan.camera_zoom, bounds);
             }

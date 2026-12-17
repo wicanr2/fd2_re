@@ -2714,6 +2714,7 @@ dependencies = [
  "fd2-campaign",
  "fd2-formats",
  "fd2-rules",
+ "image",
  "png",
  "serde",
  "serde_json",

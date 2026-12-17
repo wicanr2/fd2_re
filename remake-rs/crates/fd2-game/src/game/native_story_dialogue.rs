@@ -258,6 +258,10 @@ impl Game {
     ///
     /// Go：`native_story_dialogue.go:16`，`func (g *Game) startNativeDialogueFrames() error`
     pub(crate) fn start_native_dialogue_frames(&mut self) -> Result<()> {
+        self.start_native_dialogue_with_dying_speaker(self.death_program_dead)
+    }
+
+    pub(crate) fn start_native_dialogue_with_dying_speaker(&mut self, dying: Option<UnitIdx>) -> Result<()> {
         if self.dialog.len() != 1 || self.dialog[0].native_dialogue.is_none() {
             return self.prepare_native_dialogue_frames();
         }
@@ -290,10 +294,8 @@ impl Game {
                     if u.has_native_record_byte8 {
                         (identity, known) = (u.native_record_byte8 as i64, true);
                     }
-                    // 正在分派死亡效果的單位在原版還沒被標死（0x1B6B7 只收 +5 bit0 未設的
-                    // 記錄），重製端則在扣到 0 時就設了 bit0，所以這一筆照樣算在場。
-                    // Go 比較 `u == g.deathProgramDead`：該指標只指向 `g.st.Units`。
-                    let is_dying = from_battle && self.death_program_dead == Some(i);
+                    // 只有呼叫端明示保留的死亡台詞才允許已離場的說話者。
+                    let is_dying = from_battle && dying == Some(i);
                     let alive = u.has_native_record_byte5 && (u.native_record_byte5 & 1 == 0 || is_dying);
                     if known && identity == n.operand && alive {
                         speaker = Some(i);

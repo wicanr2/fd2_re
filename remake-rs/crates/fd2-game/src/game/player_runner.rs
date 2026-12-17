@@ -114,7 +114,13 @@ impl PlayerRunner {
             return Ok(RunnerStep::Continue);
         }
         let allowed = self.game.player_poster_controls_allowed();
-        if self.game.posters.update_menu(&physical, raw.devices.focused, allowed) {
+        if self.game.posters.update_menu(&physical, raw.devices.focused, allowed, &mut self.game.player_hd_quality) {
+            if let Some(map) = &mut self.game.modern_hd_map_gpu {
+                map.set_quality(self.game.player_hd_quality);
+            }
+            if let Some(battle) = &mut self.game.modern_hd_battle_gpu {
+                battle.set_quality(self.game.player_hd_quality);
+            }
             self.game.sample_input(false, &devices.snapshot);
             return Ok(RunnerStep::Continue);
         }
@@ -197,6 +203,11 @@ impl PlayerRunner {
             || self.game.modern_hd_interface_enabled()
     }
 
+    #[cfg(target_arch = "wasm32")]
+    pub fn advance_theme_frame(&mut self) {
+        self.game.advance_theme_frame();
+    }
+
     pub fn window_portrait(&self) -> Option<WindowPortrait> {
         self.game.window_portrait()
     }
@@ -253,6 +264,14 @@ impl PlayerRunner {
     /// 效能觀測（`FD2_PERFORMANCE_REPORT`）：Go `performanceTrace.sample` 讀的計數。
     pub fn performance_probe(&self) -> PerformanceProbe {
         self.game.performance_probe()
+    }
+
+    pub fn video_menu_open(&self) -> bool {
+        self.game.posters.menu_open()
+    }
+
+    pub fn set_video_menu_stats(&mut self, backend: &str, fps: f64) {
+        self.game.posters.display_stats = format!(" · {backend} · {fps:.0} fps");
     }
 
     /// 效能觀測：這個顯示幀畫完之後的場景（Go `performanceTrace.Draw`）。

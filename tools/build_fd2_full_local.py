@@ -124,6 +124,42 @@ def write_zip(root, output, version, resume=False):
                 assert hashlib.sha256(z.read(name)).hexdigest() == sha(path), name
 
 
+def finalize_local(release, version):
+    """核對五個本機測試包，不附推廣片。"""
+    out = release / 'full-local'
+    manifest = json.loads((release / 'SHA256SUMS.json').read_text())
+    desktop = json.loads((out / 'VALIDATION.json').read_text())
+    assert manifest['version'] == desktop['version'] == version and desktop['hd']
+    assert manifest['source_commit'] == desktop['engine_source_commit']
+    checks = {'content': 'smoke/full-local-content.json', 'linux': 'smoke/linux-full-local-selfcheck.json'}
+    checks['windows'] = 'smoke/windows-full-local-selfcheck.json'
+    for key, path in checks.items():
+        check = json.loads((release / path).read_text())
+        assert check['version'] == version
+        assert check['status'] == ('STATIC-CONTENT-PASSED' if key == 'content' else 'PASS')
+        if key != 'content':
+            assert check['package'] in desktop['packages'] and key in check['package']['path']
+    for row in manifest['files']:
+        path = release / 'patch' / row['file']
+        assert path.stat().st_size == row['size'] and sha(path) == row['sha256']
+        row['path'] = path.relative_to(release).as_posix()
+    packages = desktop['packages']
+    assert len(manifest['files']) == len(packages) == 3
+    for target in ('web', 'android-arm64'):
+        path = out / f'FD2-{version}-{target}-full-local.zip'
+        digest, name = path.with_suffix('.zip.sha256').read_text().split()
+        assert name == path.name
+        packages.append(dict(path=path.relative_to(release).as_posix(), bytes=path.stat().st_size, sha256=digest))
+    for row in packages:
+        path = release / row['path']
+        assert path.stat().st_size == row['bytes'] and sha(path) == row['sha256'], path
+    manifest.update(full_local=packages, source_dirty=desktop['source_dirty'],
+                    local_only=['full-local/'], validation=checks)
+    dump(out / 'SHA256SUMS.json', dict(version=version, public_distribution=False, files=packages))
+    dump(release / 'SHA256SUMS.json', manifest)
+    print(json.dumps(packages))
+
+
 def finalize(release, version, promo_release=None):
     """Freeze validated local deliverables without changing native CI inputs.
 
@@ -172,7 +208,7 @@ def finalize(release, version, promo_release=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['stage', 'package', 'finalize'])
+    parser.add_argument('action', choices=['stage', 'package', 'finalize', 'finalize-local'])
     parser.add_argument('--resume', action='store_true', help='只接續尚無VALIDATION的封包工作；既有ZIP逐檔核對，不覆寫')
     parser.add_argument('--version', default=(Path(__file__).resolve().parents[1] / 'VERSION').read_text().strip())
     parser.add_argument('--original-pack', type=Path)
@@ -194,6 +230,9 @@ def main():
     release = repo / 'dist-all' / version
     work = repo / 'work' / ('full-local-' + version)
     owned(repo / 'work'); owned(release)
+    if args.action == 'finalize-local':
+        finalize_local(release, version)
+        return
     if args.action == 'finalize':
         promo_release = None
         if args.promo_version:
@@ -275,21 +314,23 @@ def main():
                                 'F2切換原版／HD美術，F11獨立切換介面。滑鼠移至頂端可開啟工具列。\n兩套音源、四語與中文字型已隨包附上，不需開發機系統字型。\n能力設定每次須三次確認，可逐人調整能力、升級成長與有命中骰的特技，並調整敵軍五項強度。\n自訂規則隨進度保存；移動原生FD2.SAV時請一併保留相鄰的.fd2-options.json附檔。\n全新設定維持原版預設；既有美術與介面偏好繼續保存。')
             text += '\nHD貼圖預設均衡，可在完整／均衡／輕量之間切換。\n點工具列速度格，分別設定遊戲速度與戰鬥動畫速度。戰鬥可跟隨或獨立指定1～4倍，音樂與音效維持原速。\n遊戲結束後再開啟，畫質與速度偏好會保留。\nWindows實機60fps與各平台人工試玩依實際驗收紀錄，不以設定倍率代替幀率。\n'
         if args.engine == 'rust':
-            # v.2.0.0-20261209 起：Rust／Bevy 改寫版。使用者 2026-12-09 定為人工驗收用的預先發行，
-            # R8 切換要等 GPU／音訊、HD 畫面與 Windows 實機人工驗收（docs/goal/119）。
-            metadata.update(engine='rust-bevy', release_stage='prerelease-human-acceptance', limits=[
-                'Rust／Bevy 改寫版的人工驗收用預先發行；GPU／音訊、HD 畫面與 Windows 實機人工驗收完成前不宣稱可玩，R8 尚未切換。',
+            report = json.loads((release / 'smoke/VALIDATION.json').read_text())
+            assert report['version'] == version and report['source_commit'] == source['source_commit']
+            metadata['source_dirty'] = any(row['source_dirty'] for row in report['platforms'])
+            stage = 'release' if version == 'v.2.0.2-20261217' else 'prerelease-human-acceptance'
+            metadata.update(engine='rust-bevy', release_stage=stage, limits=[
+                'GPU、音訊、HD 畫面與 Windows 實機仍待人工驗收，R8 尚未切換。',
                 # 本機建置的來源提交不一定跑過原生 CI；只寫本機實際做過的檢查。
-                'Windows／macOS完整包尚未實機驗收。引擎在本機Docker建置：Windows只在Wine下自檢，macOS只做靜態檢查。',
+                'Windows 與 macOS 完整包尚未實機驗收。各平台引擎的建置環境與自檢範圍見 smoke/VALIDATION.json。',
                 'Windows／macOS未簽署，macOS未公證。',
-                '30章為受控流程重播（Rust 版對原版章收據），並非所有分支或自然難度驗收。',
-                'HD貼圖品質設定可切換與保存，但Rust版目前一律以完整品質繪製（PORTING.md battle-quality-fixed）。'])
+                '既有 30 章受控流程重播未涵蓋所有分支與自然難度，本版仍待完整回歸。',
+                'HD 地圖與大型戰鬥可切換三段畫質。實機幀率仍待驗收。'])
             text = text.replace(f'炎龍騎士團 2 重製 {version} 本機完整版\n',
-                                f'炎龍騎士團 2 重製 {version} 本機完整版（Rust／Bevy 改寫版，人工驗收用預先發行）\n\n'
-                                '本版是新引擎的驗收版：自動化測試與 30 章受控重播已通過，GPU／音訊、HD 畫面與 Windows 實機\n'
-                                '的人工驗收完成後才會成為正式版。發現問題請附存檔資料夾內的 fd2-run.log。\n')
-            text = text.replace('\nHD貼圖預設均衡，可在完整／均衡／輕量之間切換。\n',
-                                '\nHD貼圖品質設定可在工具列切換並保存；本版一律以完整品質繪製。\n')
+                                f'炎龍騎士團 2 重製 {version} 本機完整版（Rust／Bevy 改寫版）\n\n'
+                                '實機 GPU、音訊、HD 畫面及 Windows 穩定性仍待驗收。\n')
+            if stage == 'release':
+                text = text.replace('執行「開始遊戲.bat」', '執行 fd2.exe 或「開始遊戲.bat」')
+            text = text.replace('每次執行會在存檔資料夾寫入fd2-run.log', 'Windows 預設在存檔資料夾寫入 fd2-run.log')
             # Rust 版把美術、介面等設定移到工具列（使用者 2026-11-22 定案），F2／F11 不再是快捷鍵。
             text = text.replace('F2切換原版／HD美術，F11獨立切換介面。滑鼠移至頂端可開啟工具列。',
                                 '滑鼠移至畫面頂端開啟工具列，切換原版／HD美術與介面；本版的F2／F11不再是快捷鍵。')
@@ -348,7 +389,12 @@ def main():
     if out.exists():
         assert args.resume and not (out / 'VALIDATION.json').exists(), '正式完整版已存在，禁止覆寫'
         allowed = {f'FD2-{version}-{platform}-{arch}-full-local.zip' for platform,arch in [('windows','x86_64'),('macos','universal')]}
-        assert all(p.is_file() and p.name in allowed for p in out.iterdir()), '不接受未知或已完成的接續輸出'
+        companions = {f'FD2-{version}-{target}-full-local' for target in ('web', 'android-arm64')}
+        allowed.update(name + suffix for name in companions for suffix in ('.zip', '.zip.sha256'))
+        for p in out.iterdir():
+            assert not p.is_symlink() and (
+                (p.is_file() and p.name in allowed) or (p.is_dir() and p.name in companions)
+            ), f'不接受未知或已完成的接續輸出 {p}'
         owned(out)
     else:
         out.mkdir()

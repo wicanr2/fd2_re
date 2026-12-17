@@ -195,8 +195,8 @@ def stage(destination, platform):
 Wang Chun-Yu / wicanr2
 https://github.com/wicanr2/fd2_re
 
-這是《炎龍騎士團2》重製 Rust 改寫版的三平台引擎包。改寫尚在 R7 平台打包階段，
-R8 切換前不是正式發行版，也不宣稱可玩；可玩的版本是 Go 版發行包。
+這是《炎龍騎士團 2》重製 Rust 改寫版的桌面引擎包。
+R8 人工驗收尚未完成。Windows 當機、閃爍與效能、實機 GPU、音訊及 HD 畫面仍待確認。
 改寫計畫與進度見儲存庫 docs/goal/119-goal-rust-bevy-rewrite-20261113.md。
 
 本包不含原版遊戲、美術、音樂、字型或私人現代素材。

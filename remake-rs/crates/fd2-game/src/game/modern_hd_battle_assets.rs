@@ -434,26 +434,25 @@ pub(crate) fn load_modern_battle_hd_asset_with_native(
 /// Go：`modern_hd_battle_assets.go:206`，`type modernBattleHDPending`
 #[derive(Debug, Default)]
 pub(crate) struct ModernBattleHDPending {
-    entries: BTreeMap<i64, ModernBattleHDResource>,
-    requested: BTreeSet<i64>,
-    frames: BTreeMap<i64, Vec<Option<Arc<Picture>>>>,
+    // 只保留要發布或釋放的共用狀態。None 表示釋放，不複製整份動畫清冊。
+    changes: Vec<BattleHDChange>,
+}
+
+#[derive(Debug)]
+struct BattleHDChange {
+    state: Arc<Mutex<BattleHDState>>,
+    frames: Option<Vec<Option<Arc<Picture>>>>,
 }
 
 impl ModernBattleHDPending {
     /// Go：`modern_hd_battle_assets.go:363`，`func (pending *modernBattleHDPending) publish()`
     pub(crate) fn publish(self) {
-        for (resource, frames) in self.frames {
-            if let Some(entry) = self.entries.get(&resource)
-                && let Ok(mut state) = entry.state.lock()
-            {
-                state.frames = frames;
-            }
-        }
-        for (resource, entry) in &self.entries {
-            if !self.requested.contains(resource)
-                && let Ok(mut state) = entry.state.lock()
-            {
-                state.frames = vec![None; entry.paths.len()];
+        for change in self.changes {
+            if let Ok(mut state) = change.state.lock() {
+                match change.frames {
+                    Some(frames) => state.frames = frames,
+                    None => state.frames.fill(None),
+                }
             }
         }
     }
@@ -484,7 +483,7 @@ pub(crate) fn stage_modern_battle_hd_resources(
     resources: &[i64],
 ) -> Result<ModernBattleHDPending> {
     let mut requested = BTreeSet::new();
-    let mut pending = BTreeMap::new();
+    let mut changes = Vec::with_capacity(entries.len());
     // Images are immutable. Share only newly decoded, verified sources within
     // this transaction, retaining independent path/hash/geometry validation.
     let mut decoded = BTreeMap::<String, Arc<Picture>>::new();
@@ -504,7 +503,7 @@ pub(crate) fn stage_modern_battle_hd_resources(
         }
         match stage_modern_battle_hd_resource(entry, resource, &mut decoded, &mut coverage)? {
             Ok(frames) => {
-                pending.insert(resource, frames);
+                changes.push(BattleHDChange { state: entry.state.clone(), frames: Some(frames) });
             }
             Err(rejected) => {
                 // 延後的檢查失敗：這筆資源整組退回原版畫格，其他資源照常（#317）。
@@ -515,7 +514,12 @@ pub(crate) fn stage_modern_battle_hd_resources(
             }
         }
     }
-    Ok(ModernBattleHDPending { entries: entries.clone(), requested, frames: pending })
+    for (resource, entry) in entries {
+        if !requested.contains(resource) {
+            changes.push(BattleHDChange { state: entry.state.clone(), frames: None });
+        }
+    }
+    Ok(ModernBattleHDPending { changes })
 }
 
 /// 讀取、核對並解碼一筆資源的全部畫格。外層錯誤是原有的硬性失敗；內層錯誤是載入時延後的檢查沒有通過。

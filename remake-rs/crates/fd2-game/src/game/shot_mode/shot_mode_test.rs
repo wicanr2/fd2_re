@@ -1,6 +1,6 @@
 //! Go 來源：`remake/cmd/fd2/shot_test.go`（`:10` `TestCaptureShotRejectsLoadError`）。
 //!
-//! 另加三個 Rust 測試，覆蓋 Go 沒有單測、但 `captureShot` 一定會走的路徑：成功輸出 PNG 加旁車、HD 世界圖失敗即關閉、
+//! 另測成功輸出 PNG 加旁車、HD 世界圖合成與尺寸拒收、
 //! 旁車寫不出去時不留圖。
 
 use super::*;
@@ -70,17 +70,45 @@ fn capture_shot_rejects_unwritable_state_trace() {
     assert!(!path.exists(), "旁車失敗時不得輸出圖片");
 }
 
-/// Rust 新增（KNOWN_DIFFERENCE `shot-hd-world-linear`）：HD 世界圖可見時回錯誤，不輸出近似圖，也不寫旁車。
 #[test]
-fn capture_shot_rejects_visible_hd_world() {
-    let name = "capture_shot_rejects_visible_hd_world";
+fn capture_shot_samples_pixel_centres_and_overlays_ui() {
+    for (scale, expected) in [(6, 80), (4, 40), (3, 20)] {
+        let mut world = Picture::new_image(320 * scale, 200 * scale);
+        let stride = world.width as usize * 4;
+        for y in 0..3 {
+            for x in 0..3 {
+                let i = y * stride + x * 4;
+                world.pixels_mut()[i..i + 4].copy_from_slice(&[(x * 32 + y * 48) as u8, 0, 0, 255]);
+            }
+        }
+        let mut gpu = ModernHDMapGPU::default();
+        gpu.world = Some(Arc::new(world));
+        let mut g = Game { modern_hd_world_visible: true, modern_hd_map_gpu: Some(gpu), ..Default::default() };
+        let mut screen = blank_screen();
+        assert_eq!(&g.modern_hd_map_logical_image(&screen).unwrap().read_pixels()[..4], &[expected, 0, 0, 255]);
+        let mut battle = ModernHDBattleGPU::default();
+        let mut backdrop = Picture::new_image(320 * scale, 200 * scale);
+        backdrop.fill(ColorRgba { r: 0, g: 255, b: 0, a: 255 });
+        battle.world = Some(Arc::new(backdrop));
+        g.modern_hd_battle_visible = true;
+        g.modern_hd_battle_gpu = Some(battle);
+        screen.pixels_mut()[..4].copy_from_slice(&[0, 0, 128, 128]);
+        let out = g.modern_hd_map_logical_image(&screen).unwrap();
+        assert_eq!(&out.read_pixels()[..4], &[0, 127, 128, 255]);
+        assert_eq!(&out.read_pixels()[640 * 400 * 4 - 4..], &[0, 255, 0, 255]);
+    }
+}
+
+#[test]
+fn capture_shot_rejects_invalid_hd_world_then_writes_valid_world() {
+    let name = "capture_shot_rejects_invalid_hd_world_then_writes_valid_world";
     let Some(dir) = f_child_env(module_path!(), name, |dir| vec![("FD2_SHOT_STATE", dir.join("state.json").into())])
     else {
         return;
     };
     let path = dir.join("shot.png");
     let mut gpu = ModernHDMapGPU::default();
-    gpu.world = Some(Arc::new(Picture::new_image(1920, 1200)));
+    gpu.world = Some(Arc::new(Picture::new_image(1920, 1199)));
     let mut g = Game {
         shot_path: path.to_string_lossy().into_owned(),
         modern_hd_world_visible: true,
@@ -90,14 +118,28 @@ fn capture_shot_rejects_visible_hd_world() {
     assert!(g.modern_hd_map_logical_image(&blank_screen()).is_err());
     g.capture_shot(&blank_screen());
     assert!(g.shot_taken);
-    assert!(g.load_err.contains("線性"), "load_err={}", g.load_err);
+    assert!(g.load_err.contains("尺寸"), "load_err={}", g.load_err);
     assert!(!path.exists(), "HD 世界圖不得輸出近似圖");
     assert!(!dir.join("state.json").exists(), "HD 世界圖被拒時不留旁車");
+
+    let mut world = Picture::new_image(960, 600);
+    world.fill(ColorRgba { r: 12, g: 34, b: 56, a: 255 });
+    g.modern_hd_map_gpu.as_mut().unwrap().world = Some(Arc::new(world));
+    g.load_err.clear();
+    g.shot_taken = false;
+    g.draw_capture_shot_point(&mut blank_screen());
+    assert!(g.shot_taken && g.load_err.is_empty() && dir.join("state.json").exists());
+    let decoder = png::Decoder::new(std::io::BufReader::new(std::fs::File::open(path).unwrap()));
+    let mut reader = decoder.read_info().unwrap();
+    let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
+    let info = reader.next_frame(&mut pixels).unwrap();
+    assert_eq!((info.width, info.height, info.color_type), (640, 400, png::ColorType::Rgb));
+    assert!(pixels.as_chunks::<3>().0.iter().all(|rgb| *rgb == [12, 34, 56]));
 
     // 沒有世界圖時回邏輯畫面本身。
     let g = Game::default();
     let screen = blank_screen();
-    assert!(std::ptr::eq(g.modern_hd_map_logical_image(&screen).unwrap(), &screen));
+    assert!(std::ptr::eq(g.modern_hd_map_logical_image(&screen).unwrap().as_ref(), &screen));
 }
 
 /// Go：`packaged_startup_test.go:83` `TestChapterZeroFastForwardReachesFirstBattle`

@@ -557,8 +557,8 @@ pub(crate) use player_speed_controls::*;
 pub(crate) use player_theme_loader::*;
 pub(crate) use player_toolbar::*;
 pub(crate) use present::*;
-pub use run_log::open_run_log;
 pub(crate) use run_log::*;
+pub use run_log::{open_run_log, run_log_printf};
 pub(crate) use save::*;
 #[cfg(target_arch = "wasm32")]
 pub(crate) use separated_asset_path_js::*;

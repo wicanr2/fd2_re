@@ -373,6 +373,36 @@ fn adjust_destination_pixel_matches_ebiten_table() {
     }
 }
 
+#[test]
+fn hd_cpu_layer_bounds_match_full_display_list_sampling() {
+    let src = from_pix(71, 49, |x, y| [(x * 2) as u8, y as u8, 60, if x % 3 == 0 { 150 } else { 255 }]);
+    for scale in [3, 4, 6] {
+        let (w, h) = (320 * scale, 200 * scale);
+        let draw = |dst: &mut Picture| {
+            dst.fill(rgba(32, 48, 80, 255));
+            for (x, y, zoom) in [
+                (-40.625, 7.125, 1.0),
+                (25.5, -11.75, 1.125),
+                (w as f64 - 28.25, h as f64 - 13.375, 0.75),
+                (w as f64 + 12.0, 5.5, 1.0),
+                (10.3125, 10.6875, 0.5),
+            ] {
+                let mut op = DrawImageOptions::default();
+                op.geo_m.scale(zoom, zoom);
+                op.geo_m.translate(x, y);
+                if zoom < 1.0 {
+                    op.color_scale.scale(0.6, 0.3, 0.7, 0.8);
+                }
+                dst.sub_image_mut(rect(3, 4, w - 6, h - 7)).draw_image(&src, &op);
+            }
+        };
+        let mut dst = Picture::new_image(w, h);
+        draw(&mut dst);
+        let expected = display_list::record(w, h, draw).replay();
+        assert_eq!(sha_hex(dst.read_pixels()), sha_hex(&expected), "scale={scale}");
+    }
+}
+
 /// `draw_quad` 的兩條捷徑（全零來源留下目的端、不透明來源直接覆蓋）依賴這兩個恆等式。
 #[test]
 fn blend_shortcuts_are_exact() {

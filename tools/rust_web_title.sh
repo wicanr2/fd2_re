@@ -9,7 +9,7 @@
 #   開場動畫以按空白鍵略過（原版任何鍵都中斷可略過的幕）；軟體繪製的 SwiftShader 在 1280x800 約每秒 1 到 2 個遊戲幀，
 #   等開場自然播完要二十分鐘以上。
 #
-# 用法：tools/rust_web_title.sh <網頁目錄（build_rust_wasm.sh 的輸出）> <收據目錄> [--persist]
+# 用法：tools/rust_web_title.sh <含 hd.pak 的本機網頁目錄> <收據目錄> [--persist]
 # 環境變數：FD2_RUST_BUILD／FD2_RUST_TARGET 同 tools/rust_r5_app_frames.sh（桌面外殼的建置目錄）、FD2_WEB_REF、
 #   FD2_WEB_TIMEOUT（等標題選單的秒數，預設 600）、FD2_PLAYWRIGHT_IMAGE（預設 mcr.microsoft.com/playwright:v1.56.1-noble）。
 # 邊界：容器一律 --rm、--network none、帶目前使用者 UID/GID；網頁目錄唯讀掛載。
@@ -20,7 +20,7 @@ out="$(mkdir -p "${2:?收據目錄}" && cd "$2" && pwd -P)"
 persist=()
 [ "${3:-}" = "--persist" ] && persist=(--persist)
 image="${FD2_PLAYWRIGHT_IMAGE:-mcr.microsoft.com/playwright:v1.56.1-noble}"
-for n in index.html fd2.js fd2_bg.wasm assets.pak; do
+for n in index.html fd2.js fd2_bg.wasm assets.pak hd.pak; do
   test -s "$web/$n" || { echo "缺少 $web/$n（先跑 tools/build_rust_wasm.sh）" >&2; exit 2; }
 done
 test -f "$root/tools/rust_web/title_check.mjs"

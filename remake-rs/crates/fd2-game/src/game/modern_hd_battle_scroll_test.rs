@@ -608,5 +608,24 @@ fn real_art_physical_battle_draws_every_stage_in_hd_and_measures_the_frame_cost(
             }
         }
         assert!(drawn_worlds > 0, "side {side}: nothing drawn");
+        // 重畫同一批來源，切換只影響世界密度，完整畫質往返的像素必須一致。
+        let mut sources = scene.lead_sources[0].clone();
+        let palette = g.native_ui_palette.clone();
+        let mut full = None;
+        for (quality, s) in
+            [(HD_TEXTURE_FULL, 6), (HD_TEXTURE_BALANCED, 4), (HD_TEXTURE_LIGHT, 3), (HD_TEXTURE_FULL, 6)]
+        {
+            g.player_hd_quality = quality;
+            g.publish_modern_hd_battle(&mut screen, &mut sources, &palette, 0.0).unwrap();
+            let world = g.modern_hd_battle_gpu.as_ref().unwrap().world.as_ref().unwrap();
+            assert_eq!((world.width, world.height), (320 * s, 200 * s));
+            let shot = g.modern_hd_map_logical_image(&screen).unwrap();
+            assert!(matches!(shot, std::borrow::Cow::Owned(_)));
+            assert_eq!((shot.width, shot.height), (640, 400));
+            assert!(world.read_pixels().as_chunks::<4>().0.iter().all(|p| p[3] == 255));
+            if quality == HD_TEXTURE_FULL {
+                assert_eq!(full.get_or_insert_with(|| world.clone()), world);
+            }
+        }
     }
 }

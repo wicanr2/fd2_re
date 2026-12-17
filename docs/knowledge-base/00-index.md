@@ -42,6 +42,7 @@ HD2／HD-2D人物製作採使用者已選定的3D骨架離線渲染路線，先�
 [DP+1000測試槽清冊](../data/parity-slots/ch24-flow-dp1000-manifest.json)保存來源、繼承政策、校準值與雜湊，不包含原版存檔。
 
 FD2工具鏈恢復與合併後oracle來源准入見[2026-10-15主收據](../data/fd2-remake-toolchain-recovery-20261015.json)。
+第 24 章連續延後截圖的來源步數與輸出邊界由[重跑驗證器](../../tools/verify_fd2_deferred_frames.py)核對，命令見主收據的 `deferred_frame_followup_20261215`。
 原Dockerfile、固定指紋tuple、私人素材回歸及BOOT差異分列；准入不代表舊metadata或正常章收據已相同。
 來源准入的[真實bytes拒收回歸](../../tools/test_oracle_native_source_profiles.py)同時驗舊／新tuple與混搭；
 現代素材的[靜態宣告盤點](../../tools/audit_modern_theme_coverage.py)只產生候選，不把未證明可達的說話者算成產品阻擋。

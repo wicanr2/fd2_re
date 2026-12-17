@@ -25,7 +25,7 @@
 
 2026 年 11 月 13 日起，實作主線改為 Rust／Bevy 改寫（`remake-rs/`），目標涵蓋桌面、網頁與手機。Go／Ebiten 版凍結為對照規格，它產生的畫面集中在下一節。首頁截圖之後以 Rust 版為主。
 
-Rust 版在 R8 切換前不宣稱可玩，公開下載仍是下一節的 Go 版正式第一版。階段計畫、驗證方式與每輪紀錄見 [Rust／Bevy 改寫計畫](docs/goal/119-goal-rust-bevy-rewrite-20261113.md)。
+[Rust 桌面引擎 v.2.0.2-20261217](https://github.com/wicanr2/fd2_re/releases/tag/v.2.0.2-20261217) 提供 Windows、Linux 與 macOS 下載。公開包需另備[合法分離素材](docs/knowledge-base/60-editor-separated-assets-spec.md)，不含原版遊戲或私人 HD 包。此版提前發行，R8 人工驗收仍在進行。Windows 當機、閃爍與效能、實機 GPU、音訊及 HD 畫面仍待確認。驗收範圍見 [Rust／Bevy 改寫計畫](docs/goal/119-goal-rust-bevy-rewrite-20261113.md)。
 
 2026-12-05 的狀態：
 

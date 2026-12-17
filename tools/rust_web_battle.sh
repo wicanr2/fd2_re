@@ -3,7 +3,7 @@
 # 確認頁面在前景，從開場正常走到第一關可操作、F5 存檔、重新載入、標題 LOAD 讀回（tools/rust_web/battle_check.mjs）。
 # 軟體繪製（SwiftShader）的速度和視窗像素數成正比，預設用遊戲邏輯解析度 640x400。
 #
-# 用法：tools/rust_web_battle.sh <網頁目錄（build_rust_wasm.sh 的輸出）> <收據目錄>
+# 用法：tools/rust_web_battle.sh <含 hd.pak 的本機網頁目錄> <收據目錄>
 # 環境變數：FD2_WEB_VIEWPORT（預設 640x400）、FD2_WEB_TIMEOUT（各階段等待秒數，預設 1800）、
 #   FD2_WEB_TIMEOUT_TOTAL（整個容器的秒數，預設 5400）、FD2_PLAYWRIGHT_IMAGE（預設 mcr.microsoft.com/playwright:v1.56.1-noble）。
 # 邊界：容器一律 --rm、--network none、帶目前使用者 UID/GID；網頁目錄與檢查腳本唯讀掛載。
@@ -13,7 +13,7 @@ root="$(cd "$(dirname "$0")/.." && pwd -P)"
 web="$(cd "${1:?網頁目錄}" && pwd -P)"
 out="$(mkdir -p "${2:?收據目錄}" && cd "$2" && pwd -P)"
 image="${FD2_PLAYWRIGHT_IMAGE:-mcr.microsoft.com/playwright:v1.56.1-noble}"
-for n in index.html fd2.js fd2_bg.wasm assets.pak BUILD.json; do
+for n in index.html fd2.js fd2_bg.wasm assets.pak hd.pak BUILD.json; do
   test -s "$web/$n" || { echo "缺少 $web/$n（先跑 tools/build_rust_wasm.sh）" >&2; exit 2; }
 done
 test -f "$root/tools/rust_web/battle_check.mjs"

@@ -39,20 +39,10 @@ python3 -m unittest discover -s tools -p 'test_fd2_worklist.py'
 
 <!-- BEGIN fd2_worklist.py render；不要手改這一段 -->
 
-共 39 條未完成項。權威是 GitHub Issues（標籤 `worklist`），[`docs/data/fd2-worklist.json`](../data/fd2-worklist.json) 是拉下來的快照，本節由 [`tools/fd2_worklist.py`](../../tools/fd2_worklist.py) 產生。
+共 28 條未完成項。權威是 GitHub Issues（標籤 `worklist`），[`docs/data/fd2-worklist.json`](../data/fd2-worklist.json) 是拉下來的快照，本節由 [`tools/fd2_worklist.py`](../../tools/fd2_worklist.py) 產生。
 
 `要人判` 的條目沒有機器訊號，每一輪都會被列出來——沉默不等於通過。
 新增、修改、關閉條目都在 GitHub 上做（[`tools/fd2_worklist_issues.py`](../../tools/fd2_worklist_issues.py) 的 `new`／`close`），之後 `pull` 更新快照。
-
-## re — 原版證據還沒閉合
-
-### P2 經驗累計寫入端0x1ECC7的語意
-
-`exp-writer-1ecc7-semantics` · RE待解 · [#316](https://github.com/wicanr2/fd2_re/issues/316) · 仍未完成 · 自承還在 docs/data/ida/fd2_command_experience_writers_20261114.json
-
-IDA 9.4列出[0x53EC8]的直接寫入端時，函式0x1ECC7（由0x1E856呼叫）在0x1F024／0x1F03C以mov覆寫累計，不是累加。呼叫情境與覆寫值的來源未查。證據見docs/data/ida/fd2_command_experience_writers_20261114.json的not_resolved。
-
-怎樣算做完：以IDA直接指令與caller閉合0x1ECC7覆寫的情境與數值來源，寫入證據檔並登記58；若屬玩家可達路徑，重製端依規格接線。
 
 ## data — 可編輯資料還沒就緒
 
@@ -108,38 +98,6 @@ native-0／native-1／native-7／native-96 的多個候選名稱已由資料本�
 
 怎樣算做完：人複核四筆的分類；若有誤判就調整判準並重生 bundle。
 
-### P0 補齊剩餘回合事件：增援、AI、鏡頭、演出與對白
-
-`turn-event-handlers-partial-transcription` · 缺陷 · [#33](https://github.com/wicanr2/fd2_re/issues/33) · 仍未完成 · 要人判
-
-2026-10-16目前：第26章event57九列已完整轉寫並消費，操作為依當前round生成group、pan(9,0)、delay400。沿固定EXE／既有IDA9.4 sub_354DD 33 bytes及353C4..353DA共用尾段建立READY契約，再實作與同狀態重播，沒有新matching編譯。
-
-原版r4正常觀測T2／4／6／8／10／12／15／16／17九波，之後才一次清敵；完整Game 913筆AI零順序分歧、行為／節點／交易通過，22987 bytes整檔SAV嚴格相同。按111章前作弊政策列PLAYER-E2，畫面參考，不證明自然戰鬥難度。正式收據docs/data/ui-traces/parity-ch26.json；主契約docs/data/ida/fd2_turn_event57_20261016.json。
-
-全域tools/sync_native_turn_events.py --check通過，尚未轉寫13筆；本項保持開啟。現況數量與分布唯一入口為58及可重跑工具，不由單章passed推定其他事件完成。後續隨相應正常章路徑補足，不能以清敵略過未驗事件。
-
-以下保留較早歷史，文中22／23筆與第26章待驗均已被上述新收據取代。
-
-2026-10-16目前：第25章event56正式完整流程已按111明示保存政策驗收，240筆AI零分歧。#212不再阻塞；下一章26的event57待正常原版收據後接完整consumer。全域剩餘數量仍依58及sync工具，不從本次驗收政策推定其他事件完成。下列為歷史。
-
-2026-10-15最新：第25章T6 event56已按READY契約接上完整pan(6,40)、group1、ACTING74、text5及134E4重設pose。正常原版r4及完整Game重播確實消費，240筆AI順序零分歧；全域--check通過，未轉寫22筆。第25章完整保存尚因#212未過，不稱本章PLAYER-E2；下一章26事件待本章驗收後接續。主契約docs/data/ida/fd2_turn_event56_20261015.json。下列記錄保留為歷史。
-
-2026-10-15 更新：第24章event54完整九操作已轉寫，四筆T2／4／7／10控制列同步到正式及canonical劇本。來源為既有IDA9.4與固定EXE的125 bytes核對；補足四角鏡頭與等待，規格先達READY再實作。主契約docs/data/ida/fd2_turn_event54_20261015.json。既有短鏈13張完整RGB、行為／節點／完整SAV回歸通過，本輪T2／4／7／10至T11、戰後、記錄／保存及退出列表已通過流程三閘門，兩側完整SAV相同；280筆AI入口零順序分岔。#207／#208已限定修正並關閉，正式收據docs/data/ui-traces/parity-ch24.json。下一個事件為第25章T6 event56，仍須取得該章正常原版收據後接完整劇本。依使用者最新定案，畫面只作參考，不因逐幀差異阻塞流程；未轉寫事件仍須逐章補足，不能用清敵掩蓋。
-
-排程：P0，與相關章的正常玩家路徑一起處理。2026-10-15 容器執行全域 sync --check 通過，但仍有未轉寫事件；唯一數量與分布見 [58](https://github.com/wicanr2/fd2_re/blob/main/docs/knowledge-base/58-fd2-exe-re-coverage.md)。
-
-既有完整轉寫與已通過章保持。優先補第24～26章會被正常路徑消費的事件，再補第1～3章及第21／22章剩餘事件。每個handler須保留完整動作與參數、共享尾段、READY審查及正式consumer，不能只把增援資料視為完整事件。
-
-FDFIELD回合事件由完整具型別處理器降成正式劇本，保留增援、AI模式、鏡頭、演出與對白；不得只保留spawn。原始表為0x51B91，工具為tools/extract_native_death_events.py與tools/sync_native_turn_events.py。
-
-2026-10-15較早快照：當時全域--check通過，仍有23筆未轉寫；現況見本文首段及58。原先「其餘57筆、只有第四／五章」是歷史快照，不能作目前待辦。現已轉寫的章由工具直接列出；其餘依111正常章收據逐章處理，不先批次替換。
-
-本輪補第十七章event40：group2後鏡頭(17,37)與text1三句。固定EXE／IDA9.4全handler與共享尾段經READY審查，再由正式lower同步到scenarios及canonical。正常Game確實消費原先缺失三句，124筆AI零順序分歧，98張畫面與酒店SAV保持。#195／#196工具補正後同來源四gate皆通過。既有第17章PLAYER-E2保持，未重新執行原版或新增章收據。
-
-主契約：docs/data/ida/fd2_turn_event40_20261006.json；唯一分層現況見58。剩餘未轉寫列分布於第1／2／3／21／22／25／26章，本題維持開啟。
-
-怎樣算做完：tools/sync_native_turn_events.py --check（不帶 --chapters）通過，報告裡「尚未轉寫的回合事件」為 0，且每一章的擴充都有該章 111 收據。
-
 ### P1 HD素材覆蓋：由正式玩家consumer列出缺件並補齊
 
 `modern-theme-player-asset-coverage` · 工作 · [#201](https://github.com/wicanr2/fd2_re/issues/201) · 仍未完成 · 要人判
@@ -192,34 +150,7 @@ FDTXT031 strings40..45原版尾聲先前未納入可編輯劇本，完整60句�
 
 證據：`docs/data/localization/ending-story-supplements.json`
 
-### HD美術下部分說話者沒有HD頭像，那幾句對白可能畫不出來
-
-`hd-missing-speaker-portraits` · 缺陷 · [#320](https://github.com/wicanr2/fd2_re/issues/320) · 仍未完成 · 要人判
-
-2026-11-15 診斷 v.1.1.11 玩家回報的 HD 對白問題時順帶發現（只讀程式推論，尚未實測）：
-
-- speaker 77「刺客隊長」沒有 HD 頭像。第三章第 3 回合事件走舊對話框，`remake/cmd/fd2/main.go` 約 10067 行（v.1.1.14 行號約 10070）找不到 HD 頭像時直接結束整個 `Draw`，那幾句的頭像與文字都不會畫出來。
-- 第十七章戰場事件有 68 號說話者，同樣沒有 HD 頭像；照程式，HD 下故事對白預備會回 `native story dialogue: modern portrait for speaker 68 is unavailable`。真實第十七章戰場的說話者解析沒有實測。
-
-要做：盤點正式章節對白用到的全部說話者，列出 HD 主題缺頭像的清單；決定缺圖時的行為（補 HD 頭像，或退回原版頭像），不讓整幀消失或報錯。Go 版凍結，修正需另徵使用者同意；Rust 版於 R6 處理。
-
-出處：`work/gpf-20261115/`（本機診斷收據）、v.1.1.14 發行說明「已知限制」。
-
-怎樣算做完：列出正式章節對白用到、HD 主題缺頭像的全部說話者；HD 美術下這些對白不會讓 Draw 提早結束或報錯（補圖或退回原版頭像），並以真實 HD 包實測第三章第 3 回合與第十七章的對白。
-
 ## runtime — 還沒接進正式執行期
-
-### P1 補齊剩餘 HUD 重繪：玩家確認、物理返回與劇情關框
-
-`hud-anchor-attack-and-message-redraws` · 缺陷 · [#41](https://github.com/wicanr2/fd2_re/issues/41) · 仍未完成 · 自承還在 docs/knowledge-base/56-fd2-remake-sdd.md
-
-排程：P1；若在P0章路徑造成差異，當場提升為該章阻擋。
-
-死亡最後steady的0x1DEAE及已證實196CB戰場END／獎勵closing已接線並有有限回歸。剩餘為玩家指令確認的0x1D3FF、普通物理0x1563B／0x1565C與尚未覆蓋的劇情／升級closing。0x15510屬簡略演出，不能接到普通full攻擊。逐caller證據與目前consumer以 [HUD主契約](https://github.com/wicanr2/fd2_re/blob/main/docs/data/ida/fd2_hud_redraw_20261006.json) 及56為準。
-
-利用後續正常章收據確認，不重跑已passed章，不重解已閉合caller，也不以額外評估點消除未知差異。
-
-怎樣算做完：以原版 eip-trace（或同狀態擷取）證明這三類重繪發生的時機與當時的閘門／可見游標，接到同一個入口。不為了驗收重跑已 passed 的章（使用者 2026-09-18 定案）：以之後正常排程的新章收據順帶確認即可，沒有出現對應時點就在 56 §#40 記錄仍未被覆蓋。
 
 ### P1 HD高解析呈現：原生面板字型、介面、戰場與平台驗收
 
@@ -367,66 +298,6 @@ HD主題、F2／F11切換、畫質與速度設定、浮出工具列，沿用私�
 
 怎樣算做完：HD1清冊全部素材可載入；美術／介面切換與設定保存和Go版相容。
 
-### P2 敵方施法與物品使用路徑的經驗發放
-
-`ai-item-command-exp-award` · 缺陷 · [#315](https://github.com/wicanr2/fd2_re/issues/315) · 仍未完成 · 還沒出現
-
-玩家指令的經驗發放已於1892614b補上（凍結例外）。敵方行動路徑0x1546A清零、0x1566A發給[0x53C4B]，AI施法累加的[0x53EC8]在重製端沒有發放；物品使用（0x20C6F呼叫的寫入端）也沒有接發放。證據與寫入端清單見docs/data/ida/fd2_command_experience_writers_20261114.json。Go版已凍結，於Rust版（fd2-rules／fd2-game）實作並驗收。
-
-怎樣算做完：AI施法與物品使用依原版寫入端累加並由正確單位收下經驗；單元測試涵蓋兩條路徑，並以原版oracle抽驗至少一次AI施法與一次物品使用的經驗變化。
-
-### Rust R6：設施與整備 HD（含介面開關與 HD 文字層）
-
-`rust-r6-hd-facility` · 工作 · [#330](https://github.com/wicanr2/fd2_re/issues/330) · 仍未完成 · 自承還在 remake-rs/crates/fd2-game/src/game/modern_hd_facility_list_transition.rs
-
-Rust 改寫 R6 缺口（119「R6 HD 真缺口盤點」）。Go 對照：`remake/cmd/fd2/`。每個函式照 R8 的做法移植 Go 測試，30 章原版模式重播不得改變。
-
-先接上 `interface_mode`（Go `main.go:11706` 依設定與主題決定，Rust 建構時固定原版）與 HD 文字層（`modern_hd_text.go`），再補城鎮、旅館、教會、商店的 HD 場景、頭像、成功演出、服務圖示、金幣滾動、比較框、離城轉場，以及整備名冊、游標、人數、狀態、背景、對白與轉場；主題載入器補設施場景、成功演出與介面圖示。
-
-開 HD 美術後的中止點：城鎮 `native_town_ui.rs:241`、設施畫面 `modern_hd_facility_text.rs:64`。
-
-同組另查：商店工作在 Rust 用 `job.frame` 逐段推進（`native_shop_ui.rs:474`），Go 用經過時間取位置。
-
-怎樣算做完：Go `modern_hd_facility_*`、`modern_hd_church_*`、`modern_hd_preparation_*`、`modern_hd_service_*`、`modern_hd_shop_comparison`、`modern_hd_gold_roll`、`modern_hd_town_transition`、`modern_hd_ui_embedded_icon`、`modern_hd_confirmation`、`modern_hd_text` 的正式函式移植；HD 美術與 HD 介面下進出城鎮、旅館、教會、商店與整備不中止，素材缺時照 Go 退回原版。
-
-### Rust R6：遊戲內 HD 介面（確認框、資訊、獎勵與面板）
-
-`rust-r6-hd-interface` · 工作 · [#331](https://github.com/wicanr2/fd2_re/issues/331) · 仍未完成 · 自承還在 remake-rs/crates/fd2-game/src/game/action_overlay_runtime.rs
-
-Rust 改寫 R6 缺口（119「R6 HD 真缺口盤點」）。Go 對照：`remake/cmd/fd2/`。每個函式照 R8 的做法移植 Go 測試，30 章原版模式重播不得改變。
-
-系統確認框、戰場資訊、到期框、獎勵訊息、完整獎勵、單位狀態與道具面板、移動面板、對白外框、區域字型。依賴「設施與整備」組先接上的介面開關與文字層。
-
-開 HD 美術後的中止點：檢視己方單位 `native_player_input.rs:266`、教會與整備的到期框 `native_class_ui_lifecycle.rs:186`、敵人死亡掉落 `native_death_reward_message.rs:147`、`native_death_reward_ui.rs:133`。
-
-怎樣算做完：Go `modern_hd_system_*`、`modern_hd_transient_expiry`、`modern_hd_reward_message`、`modern_hd_full_reward`、`modern_hd_item_*`、`modern_hd_panel_*`、`modern_hd_status_text`、`modern_hd_movement_panel`、`modern_hd_dialogue_chrome`、`font.go` HD 字型的正式函式移植；HD 美術與介面下上述畫面不中止。
-
-### Rust R6：HD 戰場地圖其餘層
-
-`rust-r6-hd-map-layers` · 工作 · [#332](https://github.com/wicanr2/fd2_re/issues/332) · 仍未完成 · 自承還在 remake-rs/crates/fd2-game/src/game/main.rs
-
-Rust 改寫 R6 缺口（119「R6 HD 真缺口盤點」）。Go 對照：`remake/cmd/fd2/`。每個函式照 R8 的做法移植 Go 測試，30 章原版模式重播不得改變。
-
-索引轉場、地圖事件 61、治療、道具、修飾的地圖演出、左下 HUD、第 23 章舞台、地圖覆蓋、列震動、指令環金框圖示、材質品質（Go 預設 balanced 以 4/6 密度繪製，Rust `quality` 欄位沒有讀取端）。
-
-開 HD 美術後的中止點：索引轉場 `main.rs:8897`、`present.rs:182`；地圖事件 61 `native_field_event61.rs:125`、`:267`。
-
-怎樣算做完：Go `modern_hd_indexed_transition`、`modern_hd_field_event61`、`modern_hd_heal_*`、`modern_hd_item_map`、`modern_hd_modifier_map`、`modern_hd_map_*`、`modern_hd_row_shake`、`modern_hd_action_icon`、`modern_gold_action` 的正式函式移植；HD 美術下上述演出不中止。
-
-### Rust R6：HD 戰鬥演出與鏡頭
-
-`rust-r6-hd-battle` · 工作 · [#333](https://github.com/wicanr2/fd2_re/issues/333) · 仍未完成 · 自承還在 remake-rs/crates/fd2-game/src/game/main.rs
-
-Rust 改寫 R6 缺口（119「R6 HD 真缺口盤點」）。Go 對照：`remake/cmd/fd2/`。每個函式照 R8 的做法移植 Go 測試，30 章原版模式重播不得改變。
-
-戰鬥動畫、場景與 LUT、台座、打擊停格與 1.07 倍推近、戰鬥 HUD 框、火星、物理衝擊音效；主題載入器補戰鬥動畫、場景、呈現設定、物理音效與戰鬥 HUD。
-
-開 HD 美術後的中止點：戰鬥狀態欄 `main.rs:9896`。
-
-同組另查：Go 在原版模式也呼叫 `modernHDBattleScrollScenerySources`（`native_physical_scene.go:356`、`native_physical_body.go:252`），背景幾何或捲動資料不符就讓演出失敗，Rust 沒有這道檢查。
-
-怎樣算做完：Go `modern_hd_battle_*`、`modern_hd_ordinary*`、`modern_hd_flame_embers`、`modern_hd_physical_sfx` 的正式函式移植；HD 美術下物理攻擊走 HD 動畫與場景。
-
 ## player — 缺未修改一般玩家路徑的驗收（PLAYER-E2）
 
 ### 戰鬥交易缺代表性玩家路徑驗收
@@ -568,20 +439,6 @@ HD正常玩家驗證按早／中／晚期及正式消費端分別記錄。目前
 怎樣算做完：三品質、設定保存、GPU像素／幾何與正常選人攻擊返回、F2及新程序LOAD通過；公開可重跑量測與範圍。Windows實際裝置核對顯卡／後端、取得幀率，未達60fps的場景分列，不能由軟體GPU測試或補幀宣稱達標。
 
 ## release — 發行、平台與封包
-
-### 網頁版前景玩家路徑待最終自動驗收
-
-`wasm-web-release` · 工作 · [#7](https://github.com/wicanr2/fd2_re/issues/7) · 仍未完成 · 還沒出現
-
-排程：P2，維持先前「最後處理」決議；本輪只修正依賴定義。已暫停的全檔C研究 #198 與非阻擋診斷 #52／#197 不算本項前置，避免永久等待。
-
-建置、資產與存檔都已通過；剩餘缺口是前景瀏覽器中的開場至第一關操作，以及重新載入後的存檔讀回。
-
-2026-09-14 決議：本項延到其餘非「最後處理」worklist 完成後才做。屆時由代理程式在 Docker／Xvfb 啟動非 headless 瀏覽器，以 CDP 將頁面帶到前景並自動送正常輸入、截圖與檢查 localStorage；不再要求使用者人工確認。若 Chromium 仍把頁面標成 hidden，先修正可重現的前景瀏覽器工具鏈，不得把 hidden 分頁結果冒充通過。
-
-卡在：完成目前啟用的P0戰役與P1重製／現代主題工作後執行；P3考古、暫停研究與非阻擋像素診斷不在依賴內。
-
-怎樣算做完：目前啟用的P0／P1重製與現代主題工作完成後，在 Docker／Xvfb 的非 headless Chromium 中由 CDP `Page.bringToFront` 確認 `visibilityState=visible`，從目前 WASM 產物正常走到第一關可操作，完成一次存檔、重新載入與讀回；保存輸入、畫格、console、localStorage 前後值與截圖到 docs/data/ui-traces/wasm-browser-player-path-e1.json，並由自動測試驗證。
 
 ### Android 封包沒有建置
 
@@ -728,19 +585,5 @@ Windows（mingw＋Wine自檢）、macOS（osxcross，只做靜態檢查）、Lin
 怎樣算做完：受版控READY規格先於修正；相鄰兩個insideScreenWriter邊界的PNG都不丟失且來源／延後步數可追；保留CPU與輸入時序、不以中途畫面充數。正反向測試及固定原版重跑通過，既有前綴與畫面比較保持。
 
 證據：`docs/data/fd2-remake-toolchain-recovery-20261015.json`
-
-### Rust：封包自我檢查、稽核、效能追蹤與截圖模式
-
-`rust-r8-tools` · 工作 · [#329](https://github.com/wicanr2/fd2_re/issues/329) · **可能已完成，回去確認** · 已經出現在 remake-rs/crates/fd2-app/src/bin/fd2.rs
-
-Rust 改寫 R8 缺口（119「R8 真缺口盤點」，提交 34e1f015）。
-
-範圍歸 `fd2-tools`：
-- 封包自我檢查 `FD2_PACKAGE_SELF_CHECK`，Go 三平台 CI 用它驗收封包。
-- 輸入稽核與死亡稽核 JSONL。
-- 效能追蹤。
-- 截圖模式 32 項。
-
-怎樣算做完：各工具在 Rust 有對應入口與測試，R7 平台 CI 改用 Rust 的封包自我檢查。
 
 <!-- END fd2_worklist.py render -->

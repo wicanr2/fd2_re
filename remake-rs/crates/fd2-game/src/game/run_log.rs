@@ -76,7 +76,7 @@ pub(crate) struct RunLogTrace {
 
 /// Go `log.Printf` 寫到 `runLogFile`。Go 的 log 前綴（主機時間 `LstdFlags|Lmicroseconds`）
 /// 不寫：`fd2-game` 不讀主機時間（KNOWN_DIFFERENCES `run-log-no-wall-timestamp`）。
-fn run_log_printf(line: &str) {
+pub fn run_log_printf(line: &str) {
     if let Some(file) = RUN_LOG_FILE.write().unwrap().as_mut() {
         let _ = writeln!(file, "{line}");
     }
@@ -142,6 +142,32 @@ impl Game {
 mod run_log_test {
     use super::*;
 
+    #[test]
+    fn mobile_save_root_is_private_and_cannot_change_after_startup() {
+        let Some(root) =
+            f_child_env(module_path!(), "mobile_save_root_is_private_and_cannot_change_after_startup", |_| Vec::new())
+        else {
+            return;
+        };
+        let files = root.join("files");
+        let assets = files.join("FD2/assets");
+        assert!(crate::init_mobile_dirs(&root, &files).is_err());
+        for rel in ["manifest.json", "music_catalog.json", "themes/modern/catalog.json", "fonts/cjk.ttc"] {
+            let file = assets.join(rel);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, b"test").unwrap();
+        }
+        assert!(crate::init_mobile_dirs(std::path::Path::new("relative"), &files).is_err());
+        crate::init_mobile_dirs(&root, &files).unwrap();
+        crate::init_mobile_dirs(&root, &files).unwrap();
+        assert!(crate::init_mobile_dirs(&root.join("other"), &files).is_err());
+        assert_eq!(std::path::Path::new(&asset_path("assets/manifest.json")), assets.join("manifest.json"));
+        assert_eq!(asset_glob("assets/fonts/*.ttc"), [asset_path("assets/fonts/cjk.ttc")]);
+        let path = root.join("fd2_re");
+        assert!(path.is_dir());
+        assert_eq!(std::path::Path::new(&user_data_path("FD2.SAV")), path.join("FD2.SAV"));
+    }
+
     /// 舊檔輪替成 prev、新檔寫啟動行、panic 寫進紀錄、`trace_run_log` 記狀態訊息。重製端測試；Go 沒有
     /// `openRunLog` 的測試。全域 panic hook 只在子行程裡裝。
     #[test]
@@ -154,12 +180,14 @@ mod run_log_test {
         std::fs::create_dir_all(user_data_dir()).unwrap();
         std::fs::write(user_data_path(RUN_LOG_NAME), "old run\n").unwrap();
         open_run_log("9.9.9");
+        run_log_printf("display adapter=test");
         assert_eq!(std::fs::read_to_string(user_data_path(RUN_LOG_PREV_NAME)).unwrap(), "old run\n");
         let mut g = Game { msg: "已套用".into(), ..Default::default() };
         g.trace_run_log();
         let _ = std::panic::catch_unwind(|| panic!("測試崩潰"));
         let log = std::fs::read_to_string(user_data_path(RUN_LOG_NAME)).unwrap();
         assert!(log.starts_with("FD2 9.9.9 "), "{log}");
+        assert!(log.contains("display adapter=test"), "{log}");
         assert!(log.contains("frame=0 node=- msg=\"已套用\""), "{log}");
         assert!(log.contains("panic: ") && log.contains("測試崩潰"), "{log}");
         let _ = dir;

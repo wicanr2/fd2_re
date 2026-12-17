@@ -63,7 +63,7 @@ fn poster_menu_labels(locale: &str) -> PosterMenuLabels {
         },
     }
 }
-const MENU: Rectangle = rect(362, 26, 634, 157);
+const MENU: Rectangle = rect(362, 26, 634, 200);
 const SLIDER: Rectangle = rect(380, 84, 620, 104);
 const REPLAY: Rectangle = rect(374, 134, 496, 154);
 const CLOSE: Rectangle = rect(500, 134, 622, 154);
@@ -92,6 +92,7 @@ pub(crate) struct PlayerPosters {
     started: Option<Instant>,
     open: bool,
     slider: Option<SliderInput>,
+    pub(crate) display_stats: String,
     failed: bool,
     pub(crate) native_scenery: Option<Arc<Picture>>,
     pub(crate) native_dialogue_visible: bool,
@@ -117,6 +118,7 @@ impl Default for PlayerPosters {
             started: None,
             open: false,
             slider: None,
+            display_stats: String::new(),
             failed: false,
             native_scenery: None,
             native_dialogue_visible: false,
@@ -265,7 +267,13 @@ impl PlayerPosters {
     }
 
     /// 返回此幀是否由選單消費。上方其餘工具列按鈕繼續由工具列處理。
-    pub(crate) fn update_menu(&mut self, input: &TickInput, focused: bool, allowed: bool) -> bool {
+    pub(crate) fn update_menu(
+        &mut self,
+        input: &TickInput,
+        focused: bool,
+        allowed: bool,
+        quality: &mut HdTextureQuality,
+    ) -> bool {
         if !self.open {
             return false;
         }
@@ -311,19 +319,27 @@ impl PlayerPosters {
             self.save();
         } else if contains(REPLAY, point) {
             self.started = Some(Instant::now());
+        } else if let Some(index) = choices::<3>(176, 20, 84).iter().position(|&r| contains(r, point)) {
+            *quality = [HD_TEXTURE_FULL, HD_TEXTURE_BALANCED, HD_TEXTURE_LIGHT][index];
+            let mut settings = load_settings();
+            settings.hd_texture_quality = quality.name();
+            save_settings(&settings);
         }
         true
     }
 
     pub(crate) fn render_key(&self) -> String {
         if self.open {
-            format!("{} {} {} {}", self.settings.set, self.settings.edge, self.settings.fade_ms, self.failed)
+            format!(
+                "{} {} {} {}{}",
+                self.settings.set, self.settings.edge, self.settings.fade_ms, self.failed, self.display_stats
+            )
         } else {
             String::new()
         }
     }
 
-    pub(crate) fn draw_menu(&self, surface: &mut Picture, font: &mut Font, locale: &str) {
+    pub(crate) fn draw_menu(&self, surface: &mut Picture, font: &mut Font, locale: &str, quality: HdTextureQuality) {
         let labels = poster_menu_labels(locale);
         let fill = |surface: &mut Picture, r: Rectangle, color| {
             surface.sub_image_mut(rect(r.min.x * 3, r.min.y * 3, r.max.x * 3, r.max.y * 3)).fill(color);
@@ -340,7 +356,7 @@ impl PlayerPosters {
             font.draw(surface, label, x, (r.min.y * 3 + 9) as f64, 1.4, ink);
         };
         fill(surface, MENU, ColorRgba { r: 88, g: 104, b: 126, a: 255 });
-        fill(surface, rect(363, 27, 633, 156), ColorRgba { r: 17, g: 24, b: 37, a: 255 });
+        fill(surface, rect(363, 27, 633, 199), ColorRgba { r: 17, g: 24, b: 37, a: 255 });
         let title = if self.failed { labels.unavailable } else { labels.title };
         button(surface, font, rect(374, 28, 622, 46), title, false);
         for (index, r) in choices::<3>(49, 19, 84).into_iter().enumerate() {
@@ -357,6 +373,16 @@ impl PlayerPosters {
         }
         button(surface, font, REPLAY, labels.replay, false);
         button(surface, font, CLOSE, labels.close, false);
+        let (title, options) = match locale {
+            "en" => ("HD1 quality", ["Full", "Balanced", "Light"]),
+            "ja" => ("HD1画質", ["最高", "標準", "軽量"]),
+            "zh-Hans" => ("HD1画质", ["完整", "均衡", "轻量"]),
+            _ => ("HD1畫質", ["完整", "均衡", "輕量"]),
+        };
+        button(surface, font, rect(374, 157, 622, 173), &format!("{title}{}", self.display_stats), false);
+        for (i, r) in choices::<3>(176, 20, 84).into_iter().enumerate() {
+            button(surface, font, r, options[i], i == usize::from(quality.0));
+        }
     }
 }
 

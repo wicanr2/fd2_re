@@ -2,7 +2,7 @@
 # R7 網頁版（docs/goal/119）：在 Docker 內把 fd2-app 建成 wasm32-unknown-unknown，並打包網頁需要的全部檔案。
 #
 # 產物（寫進輸出目錄，不進版控）：
-#   index.html   載入頁：抓 assets.pak、設全域 fd2Pak、載入 wasm（見 tools/rust_web/index.html）
+#   index.html   載入頁：先選本機 hd.pak，再抓 assets.pak、設全域 fd2Pak、載入 wasm。完整測試包見 tools/build_local_web.sh。
 #   fd2.js       wasm-bindgen（--target web）產生的載入膠水
 #   fd2_bg.wasm  遊戲本體（Rust release，bin `fd2`）
 #   assets.pak   資產包（tools/build_asset_pak.py 的 FD2PAK01 格式，--with-music）：

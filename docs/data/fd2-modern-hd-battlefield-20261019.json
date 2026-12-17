@@ -12,7 +12,7 @@
     "private_assets": "Gaia新版母稿及24成品已按白名單保存私人遠端，舊實檔保持；來源依本批主收據。",
     "quickload_battle_owner": "CONFORMED-SCOPED：成功JSON LOAD丟棄舊經驗owner與移動計畫；拒收保留。",
     "timed_dialogue": "CONFORMED-SCOPED-RUNTIME-E1：計時FFEC開收框保留HD世界，EXP99普通鍵盤／F2與保存冷讀通過；其他caller未驗。",
-    "hd_terrain": "戶外五底材已依使用者同意方向刷新，沿原生輪廓與原集合接線；目前來源、範圍及缺口依hd1_painted_ground_followup_20261029及fd2-hd1-terrain-coverage.json。洞窟／物件與其餘缺圖保持未完成。",
+    "hd_terrain": "HD1 地形接線依 hd1_final_terrain_followup_20261103。33 圖的圖槽已接，另有 10 個純目的地重映射。此結果取代 hd1_painted_ground_followup_20261029 當時的缺圖清單，人工驗收另列。",
     "ai_player_input_lock": "CONFORMED-SCOPED：AI換手期間拒絕玩家地圖輸入重入；普通END／增援對話及相關／完整Go回歸通過。",
     "gaia_redesign": "CONFORMED-SCOPED：新版頭像與四方向圖組已登錄；正常START／Gaia北移取消／F2／冷讀分段驗證。相位差異與序章尾端失敗明示，非逐幀parity。",
     "hd_battle_animation": "現有已登錄HD戰鬥人物／效果／背景接線及完整來源群組已核對，沒有缺少已解碼FIGANI的登錄；正式消費端與必要載入／缺件檢查見hd1_wiring_handoff_20261028。既有F2、攻防返回與保存冷讀收據保持，人工造型與逐場驗證由使用者接手，不重開已驗接線。不是全部HD1美術或原版動態完成聲明。",

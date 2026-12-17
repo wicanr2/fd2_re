@@ -90,6 +90,9 @@ pub(crate) fn exe_dir() -> String {
 /// Go 會在執行期改寫這個套件層變數，Rust 以 `RwLock` 包住。
 pub(crate) static USER_DATA_DIR_CACHED: LazyLock<RwLock<String>> = LazyLock::new(|| RwLock::new(Default::default()));
 
+#[cfg(any(target_os = "android", target_os = "ios", test))]
+pub(crate) static MOBILE_ROOT: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+
 /// userDataDir 回傳(並確保存在)可寫使用者資料夾:$XDG_DATA_HOME/fd2_re/,預設 ~/.local/share/fd2_re/。
 ///
 /// Go：`assets.go:52`，`func userDataDir() string`
@@ -151,6 +154,10 @@ pub(crate) fn mac_bundle_resource_dir() -> String {
 pub(crate) fn asset_path(rel: &str) -> String {
     if Path::new(rel).is_absolute() {
         return rel.to_string();
+    }
+    #[cfg(any(target_os = "android", target_os = "ios", test))]
+    if let Some(root) = MOBILE_ROOT.get() {
+        return root.join(rel).to_string_lossy().into_owned();
     }
     let p = join_path(&[&user_data_dir(), rel]);
     if file_exists(&p) {

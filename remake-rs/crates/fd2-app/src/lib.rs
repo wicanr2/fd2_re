@@ -32,3 +32,20 @@ pub mod video;
 // R7：網頁版入口（wasm32-unknown-unknown）。
 #[cfg(target_arch = "wasm32")]
 pub mod web;
+
+/// 原生 Android 由 NativeActivity 呼叫，與桌面共用 Bevy 外殼。
+#[cfg(target_os = "android")]
+#[bevy::prelude::bevy_main]
+fn main() {
+    let Some(app) = bevy::android::ANDROID_APP.get() else { return };
+    let (Some(root), Some(files)) = (app.internal_data_path(), app.external_data_path()) else {
+        eprintln!("Android 資料目錄無法使用");
+        return;
+    };
+    if let Err(error) = fd2_game::init_mobile_dirs(&root, &files) {
+        eprintln!("{error}");
+        return;
+    }
+    fd2_game::open_run_log(BUILD_VERSION);
+    shell::run();
+}

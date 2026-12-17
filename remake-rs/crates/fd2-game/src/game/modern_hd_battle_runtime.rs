@@ -304,7 +304,7 @@ impl Game {
 
     /// Go：`modern_hd_battle_runtime.go:244`，`func (g *Game) publishModernHDBattlePlan(screen *ebiten.Image, plan modernHDBattlePlan) error`
     ///
-    /// 世界圖放在 `modern_hd_battle_gpu.world`（1920×1200），螢幕清成透明；外殼把世界圖放在 640×400 介面下方
+    /// 世界圖依畫質放在 `modern_hd_battle_gpu.world`，螢幕清成透明。外殼把世界圖放在 640×400 介面下方
     /// （`PlayerRunner::draw_window_layers`）。沒有獨立世界的路徑（章重播的擷取）把世界縮到邏輯畫面。
     pub(crate) fn publish_modern_hd_battle_plan(
         &mut self,
@@ -318,6 +318,7 @@ impl Game {
         }
         self.sync_modern_hd_battle_owner();
         let gpu = self.modern_hd_battle_gpu.as_mut().expect("上面建立過");
+        gpu.set_quality(self.player_hd_quality);
         match max_zoom {
             Some(max_zoom) if plan.camera_ready => plan.camera_zoom = gpu.presentation_zoom(frame, max_zoom),
             _ => gpu.camera_active = false,
@@ -329,7 +330,7 @@ impl Game {
             && let Some(world) = self.modern_hd_battle_gpu.as_ref().and_then(|gpu| gpu.world.clone())
         {
             let mut op = DrawImageOptions::default();
-            op.geo_m.scale(LOGICAL_W as f64 / MODERN_HD_WIDTH as f64, LOGICAL_H as f64 / MODERN_HD_HEIGHT as f64);
+            op.geo_m.scale(LOGICAL_W as f64 / world.width as f64, LOGICAL_H as f64 / world.height as f64);
             screen.draw_image(&world, &op);
         }
         Ok(())

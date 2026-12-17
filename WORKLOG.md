@@ -1,5 +1,11 @@
 # 工作歷程
 
+## 2026-12-17 桌面引擎提前發行與本機完整版
+
+- 使用者授權 `v.2.0.2-20261217` 提前正式發行，僅公開可散布的三平台桌面引擎及檢查清冊。R8 仍待實機驗收，保留 Windows 當機、閃爍、效能與 GPU、音訊、HD 畫面的未驗狀態。網頁、Android、原版與 HD 素材留在本機。
+- Windows 完整包直接執行 `fd2.exe` 時，依同目錄的 `FD2-LOCAL-FULL.json` 找到 `pack` 與 `modern`，保留明確設定的路徑。Android 改用 Release 編譯，沿用本機測試簽章與外附資料夾。
+- 本機網頁啟動器核對完整檔案後提供區段讀取。以新版載入頁及啟動器配合前版 Wasm 抽測，啟動時素材緩衝區 210,752,052 位元組，跨 2 GiB 的 PNG 雜湊相符。實際程序記憶體另含解碼、渲染及 Wasm。
+
 最近週報：[2026-11-02 至 2026-11-07](#2026-11-07-本週進度整理)。
 
 ## 2026-10-19 蓋亞原版導向造型修訂
@@ -6800,3 +6806,92 @@ R4 階段 2 收尾清理子代理 worktree 時，以「路徑含 `agent-`」的�
   - Rust 第 8、19 章原版美術與 HD 都通過（`work/rust-parity-inputs-20261211/`、`work/rust-parity-inputs-hd-20261211/`），結束存檔 `89f3c9fc…`、`3801cb63…` 與原版覆蓋層存檔相同。第 30 章輸入沒變，不重跑。
 - `docs/data/rust-parity-chapters.json` 第 8 章改成加強槽與新原版輸出，第 19 章原版輸出改成 `sample-r3`。各章雜湊見 `docs/data/fd2-go-replay-bisect-344-20261211.json` 的 `fix.remaining_resolved`。
 - 新增教訓 `replay-judge-flags-from-receipt`。
+
+## 2026-12-15 交接與第 27 章增援
+
+- 交接時將既有清理紀錄、工單快照與圖片刪除保存在 `git stash` 的 `024f437f`。待辦依 GitHub 的 28 張開啟中 `worklist` 工單。未覆寫本機快照，未修改遠端。
+- #224 按[事件 64 主契約](docs/data/ida/fd2_ch27_flow_20261016.json) 的 `event64_view_handoff_20261215` 修正 Rust。事件分派時第二名隊長已標死，原版對白選第三名隊長。原版最後一路增援返回到交回控制之間，鏡頭和游標沒有移動。Rust 發布預檢名冊時會還原舊視圖，現保留平移後六欄。Go 重製版未動。
+- `work/handoff-224-before` 留存修正前結果。以原版舊輸出與新版 dosgolem 的 `work/handoff-224-oracle` 各跑一次，`work/handoff-224-fixed`、`work/handoff-224-confirm` 的檢查點逐位元組相同。對白聚焦、交回操作與援軍比對見主契約。含章前強化、鎖血與清敵，限 RUNTIME-E1。亂數差異仍待釐清。
+- #206 依 dosgolem 規格 `docs/spec/450-fd2-deferred-frames.md` 修改原版執行器，本機提交 `8d506b25`。執行器單元測試通過。FD2 新增來源組合核對及 `tools/verify_fd2_deferred_frames.py`，以第 24 章未加等待的 r3 重跑至 `work/handoff-206-r1`。第 162、163 筆都輸出，取樣與完成步數分列。命令、輸入與結束存檔雜湊見[工具鏈收據](docs/data/fd2-remake-toolchain-recovery-20261015.json) 的 `deferred_frame_followup_20261215`。第 27 章也補回第 93 筆截圖。
+- Rust 容器內 `cargo fmt --check` 通過。`cargo test --offline --locked -p fd2-game --release --lib -- --test-threads=2` 通過 1,224 項，預設略過 62 項。Python 的原版輸入、章比較、前綴與 HD 工具測試共 208 項，略過 2 項。
+
+### HD 素材與受控重播
+
+- #201 私人庫本機與遠端 HEAD 同為 `1d8c91f011e95e9ab93b69f1a8f4fbaa4813036e`。核對舊包 39,894 筆記錄不變後，`audit_fd2_player9_map_source.py` 新增明確的清單雜湊。使用私人庫兩個正式包唯讀掛載，沿用原始清冊，不將素材寫入公開庫。
+- `tools/validate_modern_theme_catalog.py --verify-private`、`tools/fd2_dialogue_speaker_inventory.py --check`、`tools/audit_modern_theme_coverage.py --verify-private` 核對 3,565 筆素材、128 名對白說話者及主題覆蓋。舊戰鬥盤點綁定舊清單，改以 `tools/audit_fd2_battle_animation_hd.py` 從目前包在容器暫存區重建，再交給 `tools/audit_fd2_battle_hd_coverage.py`。264 筆可解碼動畫的 2,118 幀均已登錄。另有 144 筆零標頭，編號 408 的原始資源為空，無可比較畫格。
+- 另以 `FD2_TEST_OPENING_CATALOG=/assets/themes/modern/catalog.json`、`FD2_TEST_OPENING_PACK=/hd` 跑 12 項預設略過的實包測試，涵蓋 33 張地圖、戰鬥分段載入與繪製、道具、治療途中 F2、設施及介面。另從一般測試抽出 9 項重跑，確認缺件、損壞、部分載入失敗及切換時保留原狀。均通過。此輪未逐一驗遍所有玩家畫面。
+- #202 沿用事件 64 的 Rust 重播測試命令，另設 `FD2_THEME=modern-handpainted-a` 與 `FD2_MODERN_THEME_PACK=/hd`，種子 4。章輸入見 `docs/data/rust-parity-chapters.json`。第 27 章改由新程序載入 `work/rust-parity-hd-342-all/ch26/rust/FD2.SAV`，與第 27 章輸入逐位元組相同。輸出在 `work/handoff-hd-202/chNN/`。逐章以 `cmp` 比較 `work/rust-parity-all-342/chNN/rust/` 的 `checkpoints.jsonl` 與 `FD2.SAV`，兩者均相同。
+
+| 章 | 檢查點 | 敵方回合返回 | 抽測 | 存檔 SHA-256 前十碼 |
+|---|---:|---:|---|---|
+| 5 | 68 | 2 | 兩次攻擊、賣出、祕密商店 | `af82ccb442` |
+| 14 | 73 | 3 | 攻擊、買賣、祕密商店 | `e67df911a2` |
+| 25 | 41 | 6 | 兩次使用道具、戰後城鎮存檔 | `52984034e9` |
+| 27 | 54 | 8 | 選人、整備存檔、返回選人 | `6955fed52a` |
+
+- 四章都有受控清敵，未擷取 GPU 畫面。第 27 章與 #224 鎖血診斷分開。#202 仍缺目前版本的一般鍵盤與 GPU 驗收。
+- #12 複核 `work/promo-rust-v2-20261209/` 的 `ares-r11`、`yuni-r11`、`middy-r11`、`rodman-r11`。依 `marks.jsonl` 與 `audio/audio-events.jsonl`，從攻擊確認到演出返回分別有 6、10、5、11 筆音效起播紀錄。這是先前的離線錄製，只證明事件有送出。現版未修改的玩家及敵方回合仍須實際操作與聽辨。
+- 已清除本輪失敗測試的空目錄與重複存檔。變更檔與本輪輸出均由使用者擁有。`docs/` 既有 51 個 root 擁有的項目未改動。
+
+### 第 27 章亂數比較與 HD 交接勘誤
+
+- #224 接續上文。先將原版死亡入口、對白返回、三路增援與 Rust 攻擊結算的比較接到 `captain_reinforcements_arrived`，並逐筆比對援軍原始記錄 +8。正式遊戲不變。兩次攻擊結算都與原版死亡入口吻合，第二次的差異出現在原版對白期間。各值與限制見[事件 64 的 rng_boundary](docs/data/ida/fd2_ch27_flow_20261016.json)。沒有將對白後的原版值寫回 Rust。
+- 沿用同節重播命令，`work/handoff-224-rng-final/checkpoints.jsonl` 與上輪 79 筆輸出雜湊一致。反例只在容器暫存複本把 `0x358EA` 第二筆亂數從 36609 改成 36610，測具在 seq570 如期拒收。嘴型測試逐幀確認 200 幀內戰鬥亂數不變。
+- #201 更新[HD1 交接](docs/knowledge-base/61-modern-theme-runtime-spec.md#hd1接線與人工驗證交接)。依 R69、R81 與 Rust 的城鎮游標載入及轉場實作，移除過期缺件說法。城鎮測試使用真實原版資料與測試用 HD 圖。城鎮及原生對白測試共 19 項通過、2 項預設略過，格式檢查通過。未作一般玩家或人工音畫驗收。
+
+### Rust 三段畫質與影像選單（#312）
+
+- Rust 啟動時已讀 `hd_texture_quality`，但選單沒有提供按鈕，兩個世界仍固定 1920×1200。依 [61 貼圖品質選項](docs/knowledge-base/61-modern-theme-runtime-spec.md#貼圖品質選項conformed-scoped使用者已確認) 與 Go 的 `player_hd_quality.go`、`player_poster_controls.go`、`modern_hd_map_gpu.go`、`modern_hd_battle_gpu.go` 接入選擇、保存及繪製。Go 未改。
+- 工具列「影像」提供完整、均衡、輕量，預設均衡。滑鼠與觸控只更新顯示偏好。Bevy 選單標題沿用效能紀錄的後端來源及時鐘。CPU 合成依選擇建立 1920×1200、1280×800、960×600 世界。HD6 計畫、戰役存檔、原始圖源與獨立介面不變。直接使用工作區已鎖定的 `image 0.25.10`。
+- 檢查同一畫面的快取重用、三尺寸往返、負座標裁切、透明度、舊設定及無效值。新增測試直接讀像素欄位觸發 `direct_pix_sites_are_reviewed`，改用 `read_pixels()` 後重驗，不放寬稽核。Rust 外殼與遊戲套件的 `cargo fmt --check`、`cargo clippy --offline --locked --release -p fd2-game -p fd2-app --all-targets -- -D warnings` 通過。
+- 在 Rust 測試容器設 `FD2_TEST_OPENING_CATALOG=/assets/themes/modern/catalog.json`、`FD2_TEST_OPENING_PACK=/hd`，唯讀掛載正式素材包，執行 `cargo test --offline --locked -p fd2-game --release --lib -- --ignored --nocapture --test-threads=1 real_art_hd_interface_ring_and_hud_draw_over_the_hd_world real_art_physical_battle_draws_every_stage`。兩項通過。以相同捲動來源依序選完整、均衡、輕量、完整，兩側回到完整畫質的像素均相同。這是重製端受控測試，未驗證實機幀率、跨引擎縮圖逐像素一致及人工觀感。
+- `cargo test --offline --locked -p fd2-game --release --lib -- --test-threads=2` 通過 1,228 項、失敗 0 項、略過 62 項。上述兩項實包抽驗由略過清單另行執行。
+
+## 2026-12-16 HD1 載入、截圖與整備
+
+- 依 [61 載入與截圖](docs/knowledge-base/61-modern-theme-runtime-spec.md#rust-hd1-載入與邏輯截圖ready)，桌面背景載入依清冊分組回報進度。工具列可看百分比，其他操作訊息保留。正式清冊 3,565 項中有 2,056 項在分類時即可略過，百分比代表已處理項目數，與解碼耗時無固定比例。網頁版仍同步載入。HD-2D 暫緩。
+- `FD2_SHOT` 在有 HD 地圖或戰鬥世界時，依實際畫質做雙線性取樣，疊上邏輯畫面後輸出。測試包含取樣位置、半透明、兩世界優先序、尺寸拒收、PNG 解碼與狀態檔。未比對 Go GPU 的捨入結果。
+- `begin_modern_hd_preparation_text` 原本連同人物與游標圖庫複製名冊，改成暫換狀態字型、圖格與名冊數字，結束後移回原物件。既有整備測試加上圖庫位址檢查。
+- 在 `fd2-rust:1.99.1-r3` 設 `FD2_TEST_OPENING_CATALOG=/assets/themes/modern/catalog.json`、`FD2_TEST_OPENING_PACK=/hd`，執行 `cargo test --offline --locked -p fd2-game --release --lib -- --ignored --nocapture --test-threads=1 real_art_preparation_hd_interface_uses_the_registered_icons`。正式面板與圖示搭配合成的第 50 組人物，量 50 幀 `draw_native_preparation` 加 `window_layers`，修改前後各一次平均 12.119、6.687 ms。修改前另有回歸在跑，共用主機負載不同，不能據此推算實機幀率。
+- `cargo fmt --check`、`cargo clippy --offline --locked --release -p fd2-game -p fd2-app --all-targets -- -D warnings` 通過。`cargo test --offline --locked -p fd2-game --release --lib -- --test-threads=2` 通過 1,230 項，失敗 0 項，略過 63 項。從略過清單另跑上述整備測試，再加設 `FD2_MODERN_THEME_PACK=/hd` 抽驗 `real_art_theme_progress`、`real_art_hd_interface_ring_and_hud_draw_over_the_hd_world`、`real_art_physical_battle_draws_every_stage`，共 4 項通過。列 RUNTIME-E1。
+
+## 2026-12-16 本機網頁完整測試包與 HD1 分幀載入
+
+- 使用者指定網頁版要有本機 HD 包才啟動，另做獨立本機測試包。交付、命令與抽測入口見 [119](docs/goal/119-goal-rust-bevy-rewrite-20261113.md#本機網頁完整測試包)。沿用既有版本的 `full-local/web-test-20261216`，與先前三平台封包分開。無新發行、標籤或公開上傳。
+- 桌面與網頁沿用同一組載入函式。網頁依顯示幀分批，遊戲加速時不會在同一幀重複推進。CPU 畫布裁去外接矩形以外的行列，四通道倍率為 1 時跳過查表。三尺寸與原顯示清單重播相同，未據此宣稱實機效能改善。
+- Rust 格式檢查、桌面 `fd2-app` 與 `fd2-game` 的 Clippy 通過。遊戲套件 release 回歸通過 1,232 項，失敗 0 項，略過 63 項。另抽驗 HD 清冊分組、地圖指令環與 HUD、左右戰鬥演出及整備共 4 項通過。網頁目標以 `cargo build --offline --locked --release --target wasm32-unknown-unknown -p fd2-app --bin fd2` 建成，使用 wasm-bindgen 0.2.130。
+- 基礎包與 HD 包合併時，Chromium 無法配置單塊 2,473,276,615 位元組緩衝。改用 16 MiB 區塊，Rust 只讀標頭、索引和指定檔案。兩包仍須常駐瀏覽器。手動選取路徑依清冊核對 8,443 個檔案，啟動器則在開啟本機埠前核對整包 SHA-256。
+- `bash tools/test_local_web.sh` 指向本機測試目錄。Linux 啟動器無包時停止，未選檔或錯誤檔也不進遊戲。正式 Chromium 測試在標題經工具列切 HD 並讀到設定。探針讀回 `sky-key-ani000-hd6-f041.png` 的 SHA-256 為 `ae28e1f3b4e9d2423034a7cba824261a573b3e6b3cabc5dc8bdbd497892e7b7c`，與包內來源相同。這是容器內軟體繪製，未驗收 Windows 實機與網頁全戰役。
+- `web-test-20261216.zip` 共 2,567,065,143 位元組，逐檔解壓核對雜湊通過。SHA-256 為 `cb79ebb53971497a699970ce32268dd4e584f9f992452379f4ac5c20fef144b3`。
+- 加 `--manual` 重跑，選取相同的 `hd.pak` 後也通過跨 2 GiB 讀回、進入標題、工具列切換和設定保存。
+
+## 2026-12-16 HD 戰鬥、顯示與本機網頁包第二輪
+
+- [HD 主收據](docs/data/fd2-modern-hd-battlefield-20261019.json) 的 `hd_battle_animation` 記錄已解碼 FIGANI 均已登錄。Rust 預備大型戰鬥時，暫存交易只持有要更新的共用畫格狀態和新圖，釋放其他動畫時沿用原有陣列。人物及效果仍在兩邊預備成功後才發布。未變更私人素材。
+- 原版及 HD 的 CPU 貼圖重用同時要求上次寫入來自 CPU、透明模式相同及像素一致。GPU 合成直接寫入同一目標，送出後立即撤銷上次 CPU 的快取狀態。外殼錯誤、顯示卡資訊及選用的幀計時摘要接至 [119](docs/goal/119-goal-rust-bevy-rewrite-20261113.md) 的執行紀錄。尚無 Windows 當機或閃爍的原機重現。
+- 本機測試包 `web-test-20261216-r3.zip` 加入短按保留及逐檔共用。ZIP 共 2,567,053,526 位元組，SHA-256 為 `3efbfc9582c2bf072b890baf28fe504642752ce5ffdb284a9f08818fdce46c7e`。依 [119](docs/goal/119-goal-rust-bevy-rewrite-20261113.md#本機網頁完整測試包) 分別跑 `--touch` 和 `--manual`。兩次均拒收錯檔、讀回跨 2 GiB 圖檔、進入標題並成功切換 HD 和保存設定。觸控由 Chromium 模擬。列 RUNTIME-E1。
+- 舊版常駐資料長度為基礎包長度加 HD 包扣除標頭及索引後的長度，共 2,472,639,251 位元組。新版 `fd2Pak.payloadBytes` 兩次都是 2,012,698,921 位元組，減少 459,940,330 位元組。此處不含索引、瀏覽器物件、解碼暫存、遊戲與顯示卡記憶體。
+- #224 在 `work/ch27-rng-callers/oracle` 重跑 dosgolem。輸入、原始指令、追蹤命令和呼叫端次數見[事件 64](docs/data/ida/fd2_ch27_flow_20261016.json) 的 `dialogue_calls_20261216`。以 `work/handoff-224-oracle` 作原追蹤，另指定 `FD2_PARITY_CH27_RNG_RUN` 載入本次記錄。Rust 79 筆檢查點與 `work/handoff-224-rng-final/checkpoints.jsonl` 相同。容器內複本僅將第二列返回位址改成 `0x16C9F`，在第 4125815796 步如期拒收。遊戲未調整亂數。
+- `cargo fmt --check`、`cargo clippy --locked --offline --release -p fd2-app -p fd2-game --lib --tests -- -D warnings`、Windows x64 的 `cargo check --target x86_64-pc-windows-gnu --locked --offline -p fd2-app --bin fd2` 通過。Linux 登入外殼後以 Xvfb、Vulkan 軟體繪圖 llvmpipe 測 CPU 與 GPU 合成各 120 幀。腳本為 640×400、前 60 幀每幀更新一次、後 60 幀不更新。`FD2_RUN_LOG=1 FD2_FRAME_TIMING=1` 兩次均寫入轉接器及第 120 幀摘要。未驗收實機顯示效能。
+- `cargo test --offline --locked -p fd2-game --release --lib -- --test-threads=2` 通過 1,233 項，略過 63 項。沿本日 HD 抽測環境另跑 `real_art_physical_scene_preflights`、`real_art_battle_art_loads_on_demand`、`real_art_physical_battle_draws_every_stage`、`real_art_theme_progress`、`real_art_battle_assets_pass_the_deferred_checks_when_prepared`、`real_art_battle_status_bar_draws` 均通過。涵蓋兩側捲動、20 筆動畫與效果共 221 格、86 張場景圖。另跑 `fd2-app` 的 `shell::tests` 通過 4 項。
+
+### 手機原生入口與私人測試包
+
+- 使用者定案手機採原生 App，私人完整包另附固定位置的素材目錄。第 27 章則維持嘴型、戰鬥亂數分離及逐次核對。兩項決定分別見 [119 手機啟動](docs/goal/119-goal-rust-bevy-rewrite-20261113.md#r7-手機啟動與觸控) 與[事件 64](docs/data/ida/fd2_ch27_flow_20261016.json)。
+- Android ARM64 首輪通過簽章，但原生函式庫只有 4 KiB 對齊。連結加入 `-Wl,-z,max-page-size=16384`，從最終 APK 抽出函式庫後核對 4 個 LOAD 區段均為 `0x4000`。APK 的 v2、v3 簽章與 zipalign 通過。入口是 `android.app.NativeActivity`，識別碼為 `org.fd2re.local`。APK 不含私人素材。未上機安裝。
+- `mobile-test-20261216-r2.zip` 共 2,609,882,930 位元組，SHA-256 為 `7cc444622cf84f0d16635e8b9b2132d8f190fb06546f581d18ec31c0152da049`。APK、LICENSE、素材共 51,377 筆逐檔核對通過。素材與初版清冊相同，Linux 執行檔指向該素材的 `FD2_PACKAGE_SELF_CHECK=1` 通過。原版和 HD 素材只留在本機。
+- iOS 入口與 `ios-Info.plist` 共享文件及橫向設定已加入。用容器內 `plistlib` 核對設定。現有 `fd2-rust-osxcross:1.99.1-sdk15.5-r1` 僅有 macOS SDK，`xcrun --sdk iphoneos --show-sdk-path` 未取得 iPhoneOS SDK。未建置或簽署 iOS App。
+- 固定路徑實作後再跑格式、Clippy 與 `fd2-game` 測試，通過 1,233 項、略過 63 項。手機測試覆蓋缺件、絕對路徑、重複初始化、單檔與批次讀取、存檔分離。`fd2-app` 的 `shell::tests` 通過 5 項，包含單指按下與放開。
+
+## 2026-12-16 五平台本機完整包
+
+- `v.2.0.1-20261216` 以 `c8503099` 加工作樹未提交修正建置，保留上一版。Windows、Linux、macOS、網頁與 Android 使用同一個 `VERSION`。私人素材只留在本機，未建立標籤或公開發行。
+- 網頁版以離線 Chromium 分別測試手動選包與觸控。未選包、錯包均停止，正確包可讀取跨 2 GiB 的 HD 圖檔、進標題、切換 HD 並保存設定。Android ARM64 測試簽章、原生入口、16 KiB 對齊和 51,377 筆檔案雜湊通過，未上機。
+- Windows ZIP 解壓後，Wine 直接傳入中文路徑時檔名亂碼，改以同一個「開始遊戲.bat」的短檔名呼叫，自檢通過。macOS 通用包只核對雙架構與封包內容，未簽署或公證。iOS 缺少建置環境，本輪未打包。
+- Linux AppImage 在 Xvfb 通過自檢。以 `tools/verify_fd2_full_local.py` 獨立解包，三個桌面平台各核對 54,858 個素材檔及引擎雜湊。完成自檢紀錄後，以 `tools/build_fd2_full_local.py finalize-local` 重算五包 SHA-256，清冊位於 `dist-all/v.2.0.1-20261216/full-local/SHA256SUMS.json`。
+
+## 2026-12-17 隱藏圖層與網頁載入暫存
+
+- HD 世界、人物及疊層隱藏後，外殼釋放來源引用並將貼圖縮成透明的 1×1。CPU 貼圖更新時若取不到目標，下一幀會重傳。GPU 合成失敗退回 CPU 時也寫入執行紀錄。尚未在 Windows 實機確認當機、閃爍或幀率。
+- 在 Rust 容器將測試最佳化等級和除錯資訊設成 0，掛入正式 HD 清冊及私人包後執行 `cargo test --offline --locked -p fd2-app --lib -- --include-ignored --test-threads=2`，58 項通過。外殼格式檢查通過。
+- 網頁載入器逐段比對重複檔，手動選包仍先驗證每種內容的 SHA-256。合成小檔的七項損壞反例均拒收。使用上一版的啟動器副本、素材、Wasm 和新版頁面，在容器暫存目錄重算頁面雜湊。離線 Chromium 以 `local_check.mjs --launcher --require-stream-compare` 分別搭配 `--packs-only --manual` 與 `--switch --touch`，兩者跨 2 GiB 讀回均相符，後者進入標題並保存 HD 設定。累計直接比對 454,184,256 位元組，常駐資料仍為 2,012,698,921 位元組，未量測程序峰值。未更新交付包。

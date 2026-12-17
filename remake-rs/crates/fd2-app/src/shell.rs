@@ -58,6 +58,7 @@ const SCRIPT_WARMUP_FRAMES: u32 = 10;
 
 /// Bevy 的 non-send 資源：`Game` 有不是 `Sync` 的 callback（`indexedmap` 的 `FrameInput`），所有系統都在主執行緒存取。
 struct Shell {
+    pending_taps: PendingTaps,
     runner: PlayerRunner,
     bindings: Bindings,
     clock: EbitenClock,
@@ -71,7 +72,8 @@ struct Shell {
     /// 設施場景、面板與 HD 文字等另外貼的 HD 圖層（`WindowLayer`）用的精靈池。
     layer_sprites: Vec<WindowOverlaySprite>,
     /// 上一幀上傳的原版畫格是否保留透明（HD 世界或下層 HD 圖層要從透明處透出來）。
-    last_frame_transparent: bool,
+    // GPU 直接覆寫同一張貼圖時，上一份 CPU 像素已不能用來判定是否可省略上傳。
+    cpu_texture_alpha: Option<bool>,
     /// r5i：設定面板疊層的貼圖、精靈與目前上傳的面板狀態。
     panel_image: Handle<Image>,
     panel_sprite: Option<Entity>,
@@ -213,7 +215,7 @@ pub fn run() -> AppExit {
         hd_world_source: None,
         hd_portrait: None,
         layer_sprites: Vec::new(),
-        last_frame_transparent: false,
+        cpu_texture_alpha: None,
         panel_image: Handle::default(),
         panel_sprite: None,
         panel_key: None,
@@ -221,6 +223,7 @@ pub fn run() -> AppExit {
         poster_scenery: Handle::default(),
         poster_scenery_source: None,
         script,
+        pending_taps: PendingTaps::default(),
         last_frame: Vec::new(),
         fullscreen: false,
         gpu: None,
@@ -327,14 +330,23 @@ fn platform_window() -> Window {
 
 /// 錯誤訊息：桌面寫 stderr，網頁版寫瀏覽器主控台（wasm32 的 stderr 沒有去處）。
 fn report_error(message: &str) {
+    fd2_game::run_log_printf(message);
     #[cfg(target_arch = "wasm32")]
     crate::web::error(message);
     #[cfg(not(target_arch = "wasm32"))]
     eprintln!("{message}");
 }
 
-fn setup(mut commands: Commands, mut images: ResMut<Assets<Image>>, mut shell: NonSendMut<Shell>) {
+fn setup(
+    mut commands: Commands,
+    mut images: ResMut<Assets<Image>>,
+    mut shell: NonSendMut<Shell>,
+    adapter: Option<Res<bevy::render::renderer::RenderAdapterInfo>>,
+) {
     let shell = &mut *shell;
+    if let Some(info) = adapter {
+        fd2_game::run_log_printf(&format!("display adapter={}", crate::gpu::adapter_json(&info)));
+    }
     commands.spawn(Camera2d);
     let image = Image::new_fill(
         Extent3d { width: LOGICAL_W, height: LOGICAL_H, depth_or_array_layers: 1 },
@@ -577,12 +589,38 @@ fn drive(
             *logical = lb.game_x(physical, *logical);
         }
     }
+    // 短按可能在兩次 Update 之間已放開。保留按下當下的邏輯位置，視窗旋轉不重算。
+    let held_count = raw.touches.len();
+    if shell.script.is_none() && window.focused {
+        for touch in touches.iter_just_pressed() {
+            let p = touch.position() * sf;
+            let (x, y) = lb.to_logical(p.x, p.y);
+            shell.pending_taps.0.insert(touch.id(), (if side == 0 { x } else { lb.game_x(p.x, x) }, y));
+        }
+        for touch in touches.iter_just_canceled() {
+            shell.pending_taps.0.remove(&touch.id());
+        }
+        if updates > 0 {
+            shell.pending_taps.append_released(&mut raw.touches);
+        }
+    } else {
+        shell.pending_taps.0.clear();
+    }
     let runner = &mut shell.runner;
     let t_frame = Instant::now();
+    // 瀏覽器每個顯示幀只處理一組。加速或補跑 Update 時不重複載入。
+    #[cfg(target_arch = "wasm32")]
+    runner.advance_theme_frame();
+    let mouse = (raw.cursor, raw.mouse_left);
     for i in 0..updates {
         // Ebiten `readInputState` 讀完就把滾輪歸零（`internal/ui/input.go`）：同一顯示幀只有第一次 Update 看得到滾輪。
         if i == 1 {
             raw.devices.wheel_y = 0.0;
+            raw.touches.truncate(held_count);
+        }
+        if cfg!(any(target_os = "android", target_os = "ios")) {
+            // 原生手機使用現有指標命中與確認路徑，工具列和海報仍收到觸控座標。
+            (raw.cursor, raw.mouse_left) = mobile_pointer(mouse, &raw.touches);
         }
         // Go `performanceTrace.Update`：之前的寫入失敗就先回報，不再執行遊戲的 Update。
         if let Some(Err(err)) = shell.performance.as_ref().map(PerformanceTrace::pre_update) {
@@ -623,6 +661,7 @@ fn drive(
     let mut hd_world = None;
     let mut layers = Vec::new();
     let (pix, gpu_id) = if use_gpu {
+        shell.cpu_texture_alpha = None;
         let list = display_list::record(LOGICAL_W as i64, LOGICAL_H as i64, |screen| runner.draw(screen));
         let id = shell.gpu.as_mut().unwrap().submit(list, shell.script.is_some());
         (None, Some(id))
@@ -637,11 +676,14 @@ fn drive(
         // HD 世界與介面是兩張貼圖。世界變動時，同一張介面仍可沿用。
         // 進出 HD 的當幀要重傳，因為兩側的 alpha 處理不同。
         let transparent = hd_world.is_some() || layers.iter().any(|layer| layer.band == WindowLayerBand::BelowGame);
-        let reuse_hd_ui = transparent && shell.last_frame_transparent && screen.pix == shell.last_frame;
-        if !reuse_hd_ui && let Some(mut image) = images.get_mut(&shell.image) {
-            image.data = Some(if transparent { straight_alpha(&screen.pix) } else { opaque_rgba(&screen.pix) });
+        if !reuse_texture(shell.cpu_texture_alpha, transparent, &shell.last_frame, &screen.pix) {
+            // last_frame 仍會更新。貼圖暫時取不到時，下一幀即使像素相同也要重傳。
+            shell.cpu_texture_alpha = None;
+            if let Some(mut image) = images.get_mut(&shell.image) {
+                image.data = Some(if transparent { straight_alpha(&screen.pix) } else { opaque_rgba(&screen.pix) });
+                shell.cpu_texture_alpha = Some(transparent);
+            }
         }
-        shell.last_frame_transparent = transparent;
         (Some(screen.pix), None)
     };
     let t_draw = Instant::now();
@@ -741,7 +783,7 @@ impl FrameTiming {
                 })
                 .and_then(|kib| kib.parse::<u64>().ok())
                 .map_or(0, |kib| kib / 1024);
-            eprintln!(
+            let report = format!(
                 "[frame-timing] frames={} hd={}/60 interval avg={:.1} max={:.1} update avg={:.1} max={:.1} draw avg={:.1} max={:.1} place avg={:.1} max={:.1} rss={rss}MiB",
                 self.frames,
                 self.hd,
@@ -754,6 +796,8 @@ impl FrameTiming {
                 p.0,
                 p.1
             );
+            eprintln!("{report}");
+            fd2_game::run_log_printf(&report);
             *self = FrameTiming { frames: self.frames, last_start: self.last_start, ..Default::default() };
         }
     }
@@ -860,6 +904,7 @@ fn collect_gpu_results(shell: &mut Shell) -> Result<(), String> {
         let Some(run) = shell.script.as_mut() else {
             if let Err(e) = result.pix {
                 eprintln!("GPU 合成失敗，改用 CPU 合成：{e}");
+                fd2_game::run_log_printf(&format!("GPU 合成失敗，改用 CPU 合成：{e}"));
             }
             continue;
         };
@@ -999,7 +1044,7 @@ fn place_hd_world(
         if *visibility != Visibility::Hidden {
             *visibility = Visibility::Hidden;
         }
-        shell.hd_world_source = None;
+        release_hidden_image(&mut shell.hd_world_source, images, &shell.hd_world_image);
         return;
     };
     if shell.hd_world_source.as_ref().is_none_or(|source| !Arc::ptr_eq(source, world))
@@ -1065,6 +1110,7 @@ fn place_window_layers(
             if *visibility != Visibility::Hidden {
                 *visibility = Visibility::Hidden;
             }
+            release_hidden_image(&mut target.cached, images, &target.image);
             continue;
         };
         if target.cached.as_ref().is_none_or(|(source, _)| !Arc::ptr_eq(source, &layer.image))
@@ -1093,6 +1139,16 @@ fn place_window_layers(
     }
 }
 
+/// 只在隱藏時清一次。保留把手與取樣器，重新顯示時由來源圖重建貼圖。
+fn release_hidden_image<T>(source: &mut Option<T>, images: &mut Assets<Image>, handle: &Handle<Image>) {
+    if source.take().is_some()
+        && let Some(mut image) = images.get_mut(handle)
+    {
+        image.texture_descriptor.size = Extent3d { width: 1, height: 1, depth_or_array_layers: 1 };
+        image.data = Some(vec![0; 4]);
+    }
+}
+
 fn place_window_overlay(
     target: &mut WindowOverlaySprite,
     overlay: Option<WindowPortrait>,
@@ -1106,6 +1162,7 @@ fn place_window_overlay(
         if *visibility != Visibility::Hidden {
             *visibility = Visibility::Hidden;
         }
+        release_hidden_image(&mut target.cached, images, &target.image);
         return;
     };
     if target
@@ -1143,6 +1200,10 @@ fn place_controls_panel(
     else {
         return;
     };
+    if shell.runner.video_menu_open() {
+        let backend = graphics_library(shell.gpu.as_ref().and_then(|gpu| gpu.adapter.as_deref()));
+        shell.runner.set_video_menu_stats(&backend, shell.clock.actual_fps());
+    }
     let Some((key, surface)) = shell.runner.controls_panel_surface() else {
         if *visibility != Visibility::Hidden {
             *visibility = Visibility::Hidden;
@@ -1210,9 +1271,87 @@ fn place_sprite(
     }
 }
 
+fn mobile_pointer(mouse: ((i64, i64), bool), touches: &[(u64, i64, i64)]) -> ((i64, i64), bool) {
+    match touches {
+        [(_, x, y)] if !mouse.1 => ((*x, *y), true),
+        _ => mouse,
+    }
+}
+
+#[derive(Default)]
+struct PendingTaps(std::collections::BTreeMap<u64, (i64, i64)>);
+
+impl PendingTaps {
+    fn append_released(&mut self, held: &mut Vec<(u64, i64, i64)>) {
+        for &(id, _, _) in held.iter() {
+            self.0.remove(&id);
+        }
+        held.extend(std::mem::take(&mut self.0).into_iter().map(|(id, (x, y))| (id, x, y)));
+    }
+}
+
+fn reuse_texture(previous_alpha: Option<bool>, alpha: bool, previous: &[u8], next: &[u8]) -> bool {
+    previous_alpha == Some(alpha) && previous == next
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mobile_single_touch_uses_pointer_until_release() {
+        let idle = ((-1, -1), false);
+        assert_eq!(mobile_pointer(idle, &[(2, 23, 45)]), ((23, 45), true));
+        assert_eq!(mobile_pointer(idle, &[]), idle);
+        assert_eq!(mobile_pointer(idle, &[(2, 9, 10), (3, 3, 4)]), idle);
+        let mouse = ((20, 30), true);
+        assert_eq!(mobile_pointer(mouse, &[(2, 9, 10)]), mouse);
+    }
+
+    #[test]
+    fn taps_between_updates_are_delivered_once_without_replacing_a_drag() {
+        let mut taps = PendingTaps::default();
+        taps.0.insert(1, (30, 40));
+        taps.0.insert(2, (50, 60));
+        let mut held = vec![(1, 90, 100)];
+        taps.append_released(&mut held);
+        assert_eq!(held, [(1, 90, 100), (2, 50, 60)]);
+        held.clear();
+        taps.append_released(&mut held);
+        assert!(held.is_empty());
+    }
+
+    #[test]
+    fn hidden_image_drops_source_and_pixels_once() {
+        let mut images = Assets::<Image>::default();
+        let handle = images.add(Image::new_fill(
+            Extent3d { width: 32, height: 16, depth_or_array_layers: 1 },
+            TextureDimension::D2,
+            &[255; 4],
+            TextureFormat::Rgba8UnormSrgb,
+            RenderAssetUsages::default(),
+        ));
+        let mut source = Some(Arc::new(42));
+        let weak = Arc::downgrade(source.as_ref().unwrap());
+        release_hidden_image(&mut source, &mut images, &handle);
+        assert!(weak.upgrade().is_none());
+        let image = images.get(&handle).unwrap();
+        assert_eq!((image.width(), image.height()), (1, 1));
+        assert_eq!(image.data.as_deref(), Some([0; 4].as_slice()));
+        images.get_mut(&handle).unwrap().data = Some(vec![255; 4]);
+        release_hidden_image(&mut source, &mut images, &handle);
+        assert_eq!(images.get(&handle).unwrap().data.as_deref(), Some([255; 4].as_slice()));
+    }
+
+    #[test]
+    fn cpu_texture_reuse_requires_same_owner_alpha_and_pixels() {
+        for alpha in [false, true] {
+            assert!(reuse_texture(Some(alpha), alpha, &[1], &[1]));
+            assert!(!reuse_texture(None, alpha, &[1], &[1]));
+            assert!(!reuse_texture(Some(!alpha), alpha, &[1], &[1]));
+            assert!(!reuse_texture(Some(alpha), alpha, &[1], &[2]));
+        }
+    }
 
     /// 繪圖庫名稱：GPU 模式取轉接器 JSON 的 `backend`，其餘（CPU 模式、轉接器還沒就緒、格式不符）寫 `Unknown`。
     #[test]

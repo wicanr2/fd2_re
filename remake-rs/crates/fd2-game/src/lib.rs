@@ -20,4 +20,33 @@ mod go_x_image_font;
 #[allow(dead_code)]
 mod test_support;
 
-pub use game::{Game, PlayerRunner, RunnerStep, open_run_log, package_self_check};
+pub use game::{Game, PlayerRunner, RunnerStep, open_run_log, package_self_check, run_log_printf};
+
+/// 手機版只從指定目錄下的 FD2/assets 載入，不搜尋工作目錄。存檔綁到另一個私人目錄。
+#[cfg(any(target_os = "android", target_os = "ios", test))]
+pub fn init_mobile_dirs(root: &std::path::Path, documents: &std::path::Path) -> std::io::Result<()> {
+    use std::io::{Error, ErrorKind};
+    if !root.is_absolute() || !documents.is_absolute() {
+        return Err(Error::new(ErrorKind::InvalidInput, "手機資料目錄必須是絕對路徑"));
+    }
+    let path = root.join("fd2_re");
+    let bundle = documents.join("FD2");
+    let assets = bundle.join("assets");
+    for rel in ["manifest.json", "music_catalog.json", "themes/modern/catalog.json", "fonts/cjk.ttc"] {
+        let file = assets.join(rel);
+        if !fd2_formats::vfs::metadata(&file).is_ok_and(|m| m.is_file() && m.len() != 0) {
+            return Err(Error::new(ErrorKind::NotFound, format!("找不到手機版素材 {}", file.display())));
+        }
+    }
+    let dir = path.to_str().ok_or_else(|| Error::new(ErrorKind::InvalidInput, "無效的資料目錄"))?;
+    let mut cached = game::USER_DATA_DIR_CACHED.write().unwrap();
+    if !cached.is_empty() && cached.as_str() != dir {
+        return Err(Error::new(ErrorKind::AlreadyExists, "遊戲已使用另一個資料目錄"));
+    }
+    fd2_formats::vfs::create_dir_all(&path)?;
+    if game::MOBILE_ROOT.get_or_init(|| bundle.clone()) != &bundle {
+        return Err(Error::new(ErrorKind::AlreadyExists, "遊戲已使用另一個素材目錄"));
+    }
+    *cached = dir.to_owned();
+    Ok(())
+}

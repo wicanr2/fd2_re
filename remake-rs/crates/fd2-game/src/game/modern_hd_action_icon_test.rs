@@ -287,4 +287,17 @@ fn real_art_hd_interface_ring_and_hud_draw_over_the_hd_world() {
     assert_ne!(before.read_pixels(), after.read_pixels(), "環沒有畫上去");
     let (x, y) = icon_positions(&g, STEADY_OFFSETS)[0];
     assert_eq!(pixel(&after, x * 6 + 84, y * 6 + 78)[3], 255);
+    for (quality, s) in [(HD_TEXTURE_BALANCED, 4), (HD_TEXTURE_LIGHT, 3), (HD_TEXTURE_FULL, 6)] {
+        g.player_hd_quality = quality;
+        draw(&mut g, &mut screen);
+        assert!(g.load_err.is_empty() && g.modern_hd_world_visible, "{}", g.load_err);
+        let world = g.modern_hd_map_gpu.as_ref().unwrap().world.as_ref().unwrap();
+        assert_eq!((world.width, world.height), (320 * s, 200 * s));
+        let shot = g.modern_hd_map_logical_image(&screen).unwrap();
+        assert!(matches!(shot, std::borrow::Cow::Owned(_)));
+        assert_eq!((shot.width, shot.height), (640, 400));
+        assert_eq!(pixel(world, (x + 14) * s, (y + 13) * s)[3], 255);
+        assert_eq!(pixel(world, panel.rect.min.x * s / 6, panel.rect.min.y * s / 6)[3], 255);
+        assert_eq!((screen.width, screen.height), (640, 400));
+    }
 }

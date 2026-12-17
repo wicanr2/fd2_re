@@ -6611,6 +6611,22 @@
       "rule": "為判定工具的 `ui_mode` 補一個直接 PC 之前，先掃 30 章總表所有原版輸出的 checkpoint，列出同一個已閉合迴圈、同 caller 的每個 EIP 與它們在各章報告的節點狀態，一次補齊有 checkpoint 的 PC。仍只補觀察到的 PC，不整段放行函式範圍。",
       "why": "`sub_16C57` 等待迴圈的直接 PC 分三次補：#164 的 16D0A、#195 的 16D05、#345 的 16D00，每次都是某一章重播被 unknown 擋下才發現。",
       "evidence": "docs/data/fd2-chapter-node-comparison-contract.json 的 extensions issue345（limits 列出掃描結果）；tools/dosgolem_oracle_drive.py 的 DIALOGUE_ACTIVE_WAIT_PCS"
+    },
+    {
+      "id": "compare-pan-before-roster-publish",
+      "area": "對拍",
+      "date": "2026-12-15",
+      "rule": "增援後焦點不符時，分開核對說話者查找、每次平移結束、名冊發布及交回操作時的視圖。若預檢名冊早於平移建立，依該事件的原版證據決定發布時要保留哪些欄位。",
+      "why": "#224 第 27 章事件 64 有兩處差異。Rust 對白選到已標死的同身分隊長，發布增援名冊時又還原平移前的視圖。只看終點無法區分兩者。",
+      "evidence": "docs/data/ida/fd2_ch27_flow_20261016.json 的 event64_view_handoff_20261215。Rust 重播的 captain_reinforcements_arrived 比較原版六欄視圖。"
+    },
+    {
+      "id": "keep-deferred-frame-source-and-capture",
+      "area": "對拍",
+      "date": "2026-12-15",
+      "rule": "畫面寫入中連續取樣時，逐筆保留檔名、取樣位址及步數。驗證輸出時分列畫面完成的位址和步數，同一完成畫面不能證明取樣狀態相同。",
+      "why": "#206 第 24 章 r3 兩次取樣只隔一步，中間有清敵注入。只保留最後一個檔名會漏掉第 162 筆。第 27 章同樣漏掉第 93 筆。",
+      "evidence": "docs/data/fd2-remake-toolchain-recovery-20261015.json 的 deferred_frame_followup_20261215 與 tools/verify_fd2_deferred_frames.py"
     }
   ]
 }

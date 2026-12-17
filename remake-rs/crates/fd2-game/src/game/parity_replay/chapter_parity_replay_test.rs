@@ -16,6 +16,40 @@ use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
+// 第 27 章事件 64。對白期間逐筆驗原版亂數，不能將對白結束值灌回遊戲。
+fn verify_dialogue_rng_calls(calls: &[serde_json::Value], death: &serde_json::Value, end: &serde_json::Value) {
+    let first = calls.first().expect("缺死亡入口");
+    let last = calls.iter().position(|row| row["eip"] == "0x35927").expect("缺對白返回");
+    for (actual, expected) in [(first, death), (&calls[last], end)] {
+        for key in ["step", "control_seq", "eip", "rng_word"] {
+            assert_eq!(actual[key], expected[key], "亂數追蹤邊界 {key}");
+        }
+    }
+    let mut word = u16::try_from(first["rng_word"].as_u64().unwrap()).unwrap();
+    let mut rolls = 0;
+    let mut step = first["step"].as_u64().unwrap();
+    for row in &calls[1..=last] {
+        let next = row["step"].as_u64().unwrap();
+        assert!(next > step, "追蹤順序錯誤 {next}");
+        step = next;
+        assert_eq!(row["rng_word"], word, "原版亂數斷點 {step}");
+        match row["eip"].as_str().unwrap() {
+            "0x4E893" => {
+                let expected = if rolls == 0 { "0x16C9E" } else { "0x16D6E" };
+                assert_eq!(row["stack"][0], expected, "對白亂數返回位址 {step}");
+                word = fd2_formats::native_rng::native_rng_step(word);
+                rolls += 1;
+            }
+            "0x16C9E" => assert_eq!(rolls, 1),
+            "0x35927" => assert_eq!(step, end["step"].as_u64().unwrap()),
+            _ => panic!("未登錄的對白追蹤 {row}"),
+        }
+    }
+    // 只約束同一份鎖血輸入的收據。實際玩家等多久就會改變呼叫次數。
+    assert_eq!(rolls, 480);
+    eprintln!("第 27 章對白亂數 {rolls} 次，返回時為 {word}");
+}
+
 /// Go `chapter_parity_replay_test.go:44`：`parityAction`（只解出第一章用到的欄位；其餘欄位存在時拒收的動作種類
 /// 都是 R8）。
 #[derive(Debug, Clone, Default, serde::Deserialize)]
@@ -1184,6 +1218,58 @@ impl ParityReplay {
         g.enter_node();
     }
 
+    // 第 27 章 r3。死亡事件入口早於對白等待，不能用等待後的原版亂數檢查攻擊結算。
+    fn verify_captain_attack_boundaries(&self, final_seq: i64) {
+        let trace = read_jsonl(&self.run.join("eip-trace.jsonl")).expect("原版事件追蹤");
+        let log = read_jsonl(&self.out.join("checkpoints.jsonl")).expect("重播檢查點");
+        let attacks: Vec<_> = log.iter().filter(|r| r["kind"] == "attack_armed").collect();
+        let results: Vec<_> = log.iter().filter(|r| r["kind"] == "attack_result").collect();
+        let deaths: Vec<_> = trace.iter().filter(|r| r["eip"] == "0x358EA").collect();
+        assert_eq!((attacks.len(), results.len(), deaths.len()), (2, 2, 2));
+        let original =
+            |seq| -> serde_json::Value { serde_json::from_slice(&oracle_checkpoint(&self.run, seq).unwrap()).unwrap() };
+        for i in 0..2 {
+            let armed = attacks[i]["oracle_seq"].as_i64().unwrap();
+            let settled = results[i]["oracle_seq"].as_i64().unwrap();
+            let entry = deaths[i]["control_seq"].as_i64().unwrap();
+            assert!(armed < entry && entry <= settled && settled < final_seq);
+            assert_eq!(attacks[i]["rng_synced"], true);
+            assert_eq!(attacks[i]["rng_word"], original(armed)["view"]["rng_word"]);
+            assert_eq!(results[i]["rng_synced"], false);
+            let word = deaths[i]["rng_word"].as_u64().unwrap();
+            assert_eq!(results[i]["rng_word"], word, "死亡事件入口 seq{entry}");
+        }
+        let dialogue = results[1];
+        assert_eq!(dialogue["ui"], "dialogue");
+        let view = &original(dialogue["oracle_seq"].as_i64().unwrap())["view"];
+        for field in ["cursor", "camera"] {
+            assert_eq!(dialogue[field][0], view[format!("{field}_x")]);
+            assert_eq!(dialogue[field][1], view[format!("{field}_y")]);
+        }
+        let returned = original(final_seq);
+        let word = returned["view"]["rng_word"].as_u64().unwrap();
+        assert_eq!(view["rng_word"], word);
+        if let Some(dir) = std::env::var_os("FD2_PARITY_CH27_RNG_RUN") {
+            let dir = PathBuf::from(dir);
+            for file in ["actions.jsonl", "control-history.jsonl"] {
+                assert!(
+                    std::fs::read(self.run.join(file)).unwrap() == std::fs::read(dir.join(file)).unwrap(),
+                    "追蹤輸入不一致 {file}"
+                );
+            }
+            let calls = read_jsonl(&dir.join("eip-trace.jsonl")).expect("第 27 章亂數追蹤");
+            let end = trace.iter().find(|row| row["eip"] == "0x35927").unwrap();
+            verify_dialogue_rng_calls(&calls, deaths[1], end);
+        }
+        let mut tail = trace.iter().skip_while(|r| r["eip"] != "0x35927");
+        for pc in ["0x35927", "0x35822", "0x35935", "0x35822", "0x35943", "0x35822", "0x35992"] {
+            let row = tail.next().expect("缺少三路增援追蹤");
+            assert_eq!(row["eip"], pc);
+            assert_eq!(row["rng_word"], word, "增援 {pc}");
+        }
+        assert_eq!(dialogue["rng_word"], self.d.g.native_rng_state, "增援期間改動戰鬥亂數");
+    }
+
     /// Go `chapter_parity_replay_test.go:1107`：`mark`。
     fn mark(&mut self, action: &ParityAction) {
         match action.label.as_str() {
@@ -1262,7 +1348,45 @@ impl ParityReplay {
                 self.checkpoint(&format!("mark:{}", action.label), action.seq, "ending_terminal", false, &[]);
             }
             "captain_reinforcements_arrived" => {
-                todo!("R8: chapter_parity_replay_test.go:1107 mark {:?}（第一章沒有）", action.label)
+                // #224 只驗 r3 鎖血診斷，不設定游標或鏡頭。
+                assert!(self.d.hp_policy.is_some());
+                verify_parity_preparation_owner(&self.run, action.seq, "0x117F8").expect("原版未交回游標");
+                assert!(self.pump_player_control(JOURNEY_STORY_FRAMES), "增援未交回操作權");
+                self.verify_captain_attack_boundaries(action.seq);
+                let raw = oracle_checkpoint(&self.run, action.seq).unwrap();
+                let oracle: serde_json::Value = serde_json::from_slice(&raw).unwrap();
+                let st = self.d.g.st.as_ref().unwrap();
+                assert_eq!(st.units.len(), 96);
+                assert_eq!(st.native_event_state[16], 2);
+                assert_eq!([24, 25, 26, 0].map(|i: usize| st.units[i].hp), [0, 0, 3200, 30420]);
+                for i in 75..96 {
+                    let u = &st.units[i];
+                    let original = &oracle["units"][i];
+                    assert_eq!(original["index"], i);
+                    let raw = original["raw_hex"].as_str().unwrap();
+                    assert!(u.has_native_record_byte8);
+                    assert_eq!(u.native_record_byte8, u8::from_str_radix(&raw[16..18], 16).unwrap());
+                    assert!(u.on_field && u.hp > 0);
+                    assert_eq!(u.group, 3 + (i as i64 - 75) / 7);
+                    assert_eq!(original["x"], u.x);
+                    assert_eq!(original["y"], u.y);
+                    assert_eq!(original["hp"], u.hp);
+                    assert_eq!(original["camp"], native_camp_code(u.camp));
+                }
+                assert!(st.has_native_map_view_state);
+                let view = st.native_map_view_state;
+                for (name, value) in [
+                    ("camera_x", view.camera_x),
+                    ("camera_y", view.camera_y),
+                    ("cursor_x", view.cursor_x),
+                    ("cursor_y", view.cursor_y),
+                    ("visible_x", view.visible_cursor_x),
+                    ("visible_y", view.visible_cursor_y),
+                ] {
+                    assert_eq!(oracle["view"][name], value, "增援後 {name}");
+                }
+                let ui = self.ui();
+                self.checkpoint(&format!("mark:{}", action.label), action.seq, &ui, false, &["修改路徑 E1".into()]);
             }
             "party_selection" => self.mark_party_selection(action),
             "departure_confirmation" => self.mark_departure_confirmation(action),

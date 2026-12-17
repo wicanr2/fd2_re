@@ -171,7 +171,7 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 
 - 檔案：正式程式碼的讀寫走 `fd2_formats::vfs`。桌面直接重新匯出 `std::fs`；wasm32 從資產包讀，寫入進可寫層並同步存進 `localStorage`，鍵名與 base64 格式與 Go 網頁版（`remake/web/index.html`）相同，同一個瀏覽器來源的存檔互通。
 - 時間與行程編號走 `fd2_formats::platform`，wasm32 用 `web-time`。
-- 執行緒：HD 主題載入、開場預取與 HD 地形、戰鬥主題解碼在 wasm32 改成同步執行，載入期間畫面不動；桌面路徑不變。
+- HD 主題的延後載入依 [61](../knowledge-base/61-modern-theme-runtime-spec.md#rust-hd1-載入與邏輯截圖ready) 分幀執行。每個顯示幀最多處理一組，組內解碼、開場按需解碼仍同步。一般網頁包只含清冊，另選本機 HD 包才啟動。
 - 工具：`tools/build_rust_wasm.sh`（映像 `fd2-rust-web:1.99.1-r1`）建 wasm、跑 wasm-bindgen、打資產包；`tools/rust_web_title.sh` 用 headless Chromium 檢查標題選單、音訊與存讀檔；`tools/rust_web_battle.sh` 在 Xvfb 上開完整 Chromium，從開場走到第一關、存檔、重新載入並讀回。
 
 **驗證**
@@ -205,9 +205,33 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 **未完成**
 - 有 GPU 的瀏覽器沒有量幀率。軟體繪製下 1280x800 約每秒 1.5 個遊戲幀，只能證明流程。
 - 驗證到標題選單、設定檔存讀，以及第一關的快速存檔與標題讀檔；第一關之後的戰鬥、城鎮與存檔槽其他用法沒有在瀏覽器跑過。
-- 手機、觸控、全螢幕與手把在瀏覽器沒有驗證。
-- 資產包 210 MB（gzip 後 115 MB）要整包下載完才啟動，下載量的大頭在這裡。
+- 瀏覽器在離線 Chromium 以模擬短按測過工具列。仍欠手機實機、全螢幕與手把驗收。
+- 網頁啟動前須讀入基礎包及本機 HD 包。HD 圖檔依索引順序逐檔讀入，清冊雜湊相同且內容相符的檔案共用緩衝區。讀取個別檔案才複製進 WebAssembly。仍需容納基礎包、去重後的 HD 素材與遊戲執行所需記憶體。
 - CI 的 `build-wasm.yml` 會建網頁產物（見「R7 CI 改建 Rust 版與 Linux glibc 2.35」），三平台發行包不含網頁版。
+
+#### 本機網頁完整測試包
+
+使用者指定網頁版要提供本機 HD 包才啟動。一般網頁手動選取本機完整包的 `hd.pak`。選檔不會上傳。僅供本機使用的完整包另附 [啟動器](../../tools/rust_web/launcher.go)。
+
+1. 解壓整個資料夾。Windows x86-64 開 `FD2-Web.exe`，Linux x86-64 執行 `./FD2-Web`。保持啟動器視窗開啟。使用者不用另裝開發工具。
+2. 啟動器核對遊戲檔和同目錄的 `hd.pak`，只監聽 `127.0.0.1`。預設網址是 `http://127.0.0.1:19895/?local=1`。可用 `-hd 路徑` 指定相同版本的包。用 `-no-browser` 可手動開啟網址。
+3. 美術經工具列 HD 切換。設定和存檔留在該瀏覽器的本機儲存空間。若用 `-port` 改連接埠，瀏覽器會另建儲存空間。結束時在啟動器按 Ctrl+C。
+
+`v.2.0.2-20261217` 起，本機啟動器驗完整包後以 HTTP Range 按檔供應 HD 資料。瀏覽器留存基礎包與索引，HD 資料快取上限為 64 MiB。啟動後若包的長度或修改時間改變，啟動器會拒絕後續讀取。手動選檔仍逐檔驗證，將不同內容留在記憶體。驗證本機路徑時，給 `tools/test_local_web.sh` 加上 `--require-ranges`，手動選檔則用 `--manual --require-stream-compare`。
+
+建置使用 [build_local_web.sh](../../tools/build_local_web.sh)，從專案根目錄執行。先準備 R7 的 `fd2-rust-web:1.99.1-r1`、離線 Cargo 快取、`work/rust-build/target-r7-web`、`golang:1.24-bookworm`、`python:3.13-slim` 及既有版本的 `full-local` 目錄。`OUT` 指向尚未建立的測試目錄。採用已核准私人清冊，桌面引擎不參與執行。
+
+```bash
+export FD2_MODERN_THEME_PACK="$PWD/../fd2-assets-private/packs/fd2-modern-handpainted-a"
+version="$(<VERSION)"
+OUT="dist-all/$version/full-local/FD2-$version-web-full-local"
+bash tools/build_local_web.sh "$OUT"
+bash tools/test_local_web.sh "$OUT"
+bash tools/test_local_web.sh "$OUT" --manual
+bash tools/test_local_web.sh "$OUT" --touch
+```
+
+[test_local_web.sh](../../tools/test_local_web.sh) 使用離線 Chromium、正式 Linux 啟動器與 [local_check.mjs](../../tools/rust_web/local_check.mjs)。`--manual` 改測手動選檔，`--touch` 以兩次短按操作工具列。測試檢查未選包、選錯檔、跨 2 GiB 素材雜湊、標題和工具列切換。`fd2Pak.payloadBytes` 只計基礎包與唯一 HD 檔案的緩衝區長度。測試包另存自己的雜湊，不取代原三平台封包或發行清單。
 
 **wasm 體積（2026-12-06）**
 
@@ -247,7 +271,7 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 
 **未完成**
 - 現代美術、法術選單開著的地圖畫面沒有在視窗比對 Go。2026-12-06 試過用截圖模式的 `FD2_SHOT_SPELL` 做這個案例，行不通：
-  - 原生地圖的戰場單位沒有 `Spells`，兩版的旁車 `spell_open` 都是 false，選單沒開，HD 世界圖照樣採用；Rust 依 Go 拒絕輸出 HD 世界圖截圖（`shot-hd-world-linear`）。
+  - 原生地圖的戰場單位沒有 `Spells`，兩版的旁車 `spell_open` 都是 false。選單沒開，HD 世界圖照樣採用。當時 Rust 截圖模式拒絕輸出，後續已接入世界圖合成。
   - 同一畫面在原版美術下，指令環停在開環動畫中。要求第 91 幀，Rust 4 次都在 91 擷取、畫面相同；Go 4 次有 2 次延到 94 擷取。Go 在 91 擷取時環少走一步，在 94 擷取的與 Rust 只差 40 個地圖動畫像素。差異來自 Go 連跑兩次 Update 才 Draw，不是 Rust 的邏輯。收據 `work/rust-shot-modern-spell-2`、`work/ring-sweep-1`、`work/ring-sweep-2a`～`2c`，教訓 `shot-compare-no-mid-animation-ring`。
   - 截圖比對腳本沒有加這個案例。
 
@@ -308,7 +332,38 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 - Windows、macOS 的原生執行只有 CI 的封包自檢（見「R7 CI 改建 Rust 版與 Linux glibc 2.35」），實體桌面的輸入與音訊沒有驗（#303～#305）。
 - Windows、macOS 沒有簽署，macOS 沒有公證。
 - CI：使用者 2026-12-06 決定改建 Rust 版、Windows 與 macOS 保留原生 runner，見「R7 CI 改建 Rust 版與 Linux glibc 2.35」。
-- 網頁版在另一個工作樹進行中，手機還沒有開始。
+- 網頁版見[本機網頁完整測試包](#本機網頁完整測試包)。手機原生入口與存檔目錄見下節。
+
+### R7 手機啟動與觸控
+
+- 手機直接使用正式戰役，略過桌面版用來設定環境變數的子行程。Android 的 `fd2-app/src/lib.rs` 經 Bevy 的 `NativeActivity` 進入外殼，存檔目錄是系統提供的內部資料目錄下的 `fd2_re`。iOS 由 `fd2-app/src/bin/fd2.rs` 啟動，使用 App 容器下的 `Library/Application Support/fd2_re`。兩者都在首次讀設定前初始化。目錄無法建立時停止啟動。
+- `fd2-app/src/shell.rs` 在沒有遊戲更新的顯示幀暫存觸控按下位置。手指已離開時只送一次，仍在滑動時保留即時位置。取消或失焦時清除，腳本輸入保持原時序。
+- 原生版單指沿用指標命中與確認，工具列與海報保留既有觸控處理。外接滑鼠已按住時優先使用滑鼠。尚未驗收全戰役的純觸控操作。
+- 私人完整包另附 `FD2/assets`。Android 放到 App 的外部檔案目錄，iOS 放到 App 的 `Documents`。啟動檢查 `manifest.json`、`music_catalog.json`、`themes/modern/catalog.json` 與 `fonts/cjk.ttc` 存在且非空，通過後才讀遊戲設定。單檔與萬用字元查找都使用這個固定目錄。圖檔仍依原載入流程核對。
+
+#### Android 私人測試包
+
+在專案根目錄建置。選擇尚未存在的輸出名稱。[原生函式庫腳本](../../tools/build_rust_android_lib.sh) 使用 `sf-rust-android:1.99.1-ndk27d-r2`、NDK 27.3.13750724 及離線 Cargo 快取。[組包腳本](../../tools/build_local_mobile.sh) 使用平台 35 和建置工具 36.1.0，檢查 ARM64、16 KiB 區段對齊、啟動符號、APK 簽章和素材雜湊。測試金鑰留在 `work/rust-build/target-android-fd2/local-test.p12`，只供本機除錯，不能用來簽發正式版。
+
+```bash
+export FD2_MODERN_THEME_PACK="$PWD/../fd2-assets-private/packs/fd2-modern-handpainted-a"
+version="$(<VERSION)"
+OUT="dist-all/$version/full-local/FD2-$version-android-arm64-full-local"
+bash tools/build_local_mobile.sh "$OUT"
+```
+
+使用 Android 8 以上的 ARM64 裝置。以下是測試者在已授權裝置上使用 Android SDK 平台工具的安裝步驟。先安裝，再複製整個 `FD2` 目錄，最後啟動。若已經有同名素材，複製會覆蓋同名檔案。更新時使用同一把測試金鑰，解除安裝會清除 App 資料。
+
+```sh
+adb install -r FD2-local-arm64.apk
+adb shell mkdir -p /sdcard/Android/data/org.fd2re.local/files
+adb push FD2 /sdcard/Android/data/org.fd2re.local/files/
+adb shell am start -n org.fd2re.local/android.app.NativeActivity
+```
+
+#### iOS 私人測試包
+
+原生入口使用 `fd2-app` 的 `fd2` 執行檔。在 iOS 包裝目標以 [ios-Info.plist](../../remake-rs/packaging/ios-Info.plist) 設定 `INFOPLIST_FILE`，由包裝目標提供執行檔名、套件識別碼和版本。啟用檔案共享和橫向畫面，將相同的 `FD2` 目錄放進 App 的「文件」。目前只有入口與設定範本，仍需要 iPhoneOS SDK、包裝目標、簽章與實機測試。
 
 ### R6 開關前：效能觀測、稽核欄位與啟動降級（RUNTIME-E1，2026-12-05）
 
@@ -328,7 +383,7 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 
 **未完成**
 - HD 介面下的地圖、戰鬥、對白、設施與整備沒有在視窗逐章操作，只有單元測試與 `real_art_*`。
-- 整備畫面每幀 20 到 26 ms（優化加除錯資訊建置）沒有處理。
+- 整備畫面當時每幀 20 到 26 ms。後續已移除 HD 字型切換時的圖庫複製，量測條件與結果見 WORKLOG「HD1 載入、截圖與整備」。
 - GPU 上的效能報告沒有量；軟體繪製下場景只有 `world-or-ui`。
 - 沒有 HD 素材的主題包只用合成的最小圖包測試。
 - 視窗測試受主機負載影響：一分鐘平均負載 20 到 55 時，要加大 `FD2_WINDOW_*` 的等候旋鈕才會通過。
@@ -348,7 +403,7 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 - `tools/rust_shot_compare.sh` 以同一組環境變數分別跑 Rust 與凍結的 Go 版（原版介面、固定時鐘 `FD2_SHOT_DETERMINISTIC=1`）：標題選單、讀檔槽、城鎮、教會、商店 5 種、序章快轉後的戰場、戰場指令環共 11 張 640×400 截圖逐像素相同，沒有遮蔽像素。旁車 JSON 10 份逐欄相同；指令環那份只差 `frame`（Go 91、Rust 90），同一案例 Go 兩次執行分別得 5 與 3，是 Go 的 Update 次數不固定。兩個拒收案例兩邊都不存圖、都以 1 結束。收據 `work/rust-shot-wt-shot-3`。
 
 **與 Go 的差異**
-- HD 世界圖可見時，Go 以線性濾鏡把 1920×1200 世界圖縮成 640×400 再疊畫面；Rust 畫布沒有線性濾鏡，改成失敗即關閉，不輸出近似圖。HD 地圖與 HD 戰鬥畫面因此還不能用截圖模式。
+- HD 地圖與戰鬥截圖已依 [61 的載入與截圖規格](../knowledge-base/61-modern-theme-runtime-spec.md#rust-hd1-載入與邏輯截圖ready)支援三段畫質。Rust 在 CPU 上取樣，尚未比對 Go 的 GPU 捨入差異。
 - 序章快轉開始時虛擬時鐘若是零值，先設成 `VIRTUAL_CLOCK_ORIGIN`（Go 讀的 `time.Now()` 不會是零）。
 
 端對端第 3 次有 2 個 Rust 案例存完圖後在結束階段以 SIGSEGV（139）結束，圖片與旁車完整。原因與修正見「外殼結束階段的崩潰與卡住」。
@@ -374,12 +429,12 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 - `startup-theme-after-campaign`：主題與介面在 `load_game` 最後才套用，因為安裝主題要用到地圖與單位。沒有實測出差異。
 - `startup-hd-assumed`：設定與環境變數都沒指定介面時，Rust 同步載入成功就視為 HD；沒有 HD 素材的圖包在 Rust 啟動失敗，Go 降級成原版介面。下一片已照 Go 改成降級。
 - `keyboard-f2-f11-retired`：鍵盤 F2、F11 依使用者 2026-11-22 決定退役，只能由工具列切換。
-- 背景載入沒有 Go 的進度訊息與「切換前先在背景解碼目前地圖的地形」（`warmModernThemeTerrain`），在這一片之前就是如此。地形暖機在下一片移植，進度訊息仍沒有。
+- 背景載入已補上目前地圖地形預載及清冊進度。桌面由背景執行緒逐組處理，網頁由外殼每幀推進一組。
 
 **未驗證與未完成**
 - HD 介面下的地圖、戰鬥、對白、設施與整備沒有在視窗逐章操作，只有單元測試與 `real_art_*`。
 - 對話外框的實體範圍不是 3 的倍數時，外殼以向外取整近似（#330 第六片所記），沒有核對版面。
-- 整備畫面每幀 20 到 26 ms（優化加除錯資訊建置）與 `prep_prompt_source` 每幀複製 64000 位元組沒有處理，併入 #329。下一片拿掉了複製，每幀時間仍沒有處理。
+- 整備的 `prep_prompt_source` 早已改為共用。HD 字型切換時的整套名冊複製另由「HD1 載入、截圖與整備」處理。
 
 ### R6 視窗測試（2026-12-05）
 
@@ -401,7 +456,7 @@ R1 到 R3 彼此有相依但可以按 crate 平行；R4 之後必須依序。每
 - 點擊按住 2.5 秒，長過量到的最長幀間隔。工具列收起以 180 秒為限等候，標題選單等到相隔一個幀間隔的兩次擷取相同才截圖。
 - 遊戲速度改點速度選單裡的 2 倍，數值設定改成輪詢。
 - Xvfb 加 `-noreset`；控制端開 `set -E`，函式裡的失敗也會印出行號。
-- `FD2_FRAME_TIMING=1` 多記幀間隔 `interval`（`fd2-app/src/shell.rs`）。
+- `FD2_FRAME_TIMING=1` 每 60 幀彙整間隔、更新、繪製及貼圖準備時間。啟用執行紀錄時，`fd2-app/src/shell.rs` 也把摘要、顯示卡與驅動資訊、外殼錯誤寫進 `fd2-run.log`。Windows 預設開啟執行紀錄，其他平台設 `FD2_RUN_LOG=1`。Windows 沒有 Linux 的 `/proc/self/status`，摘要中的 RSS 為 0 時代表沒有量測。
 
 ### R6 開關前：單位登場、切換重新準備與換主題重做（RUNTIME-E1，2026-11-30）
 
@@ -511,7 +566,7 @@ Go 在原版模式也無條件執行下列檢查，失敗就取消演出。Rust 
 
 **與 Go 的差異**
 - `battle-shader-cpu`：著色器改成 CPU 合成，照 Kage 原始碼推出運算順序。沒有 GPU 黃金可對，混色與部分透明可能差 1。
-- `battle-quality-fixed`：材質品質固定。
+- `battle-quality-fixed` 已由 #312 三段畫質接線取代，見 [61 的貼圖品質選項](../knowledge-base/61-modern-theme-runtime-spec.md#貼圖品質選項conformed-scoped使用者已確認)。
 - `physical-sfx-encoded`：撞擊音效保留 Ogg 位元組，不在 fd2-game 解碼。
 - 演出中切換 F2 或 F11 時，Go 會重新準備指令畫格庫（`player_shortcuts.go`），Rust 還沒移植。開關打開前要補上。
 
@@ -545,7 +600,7 @@ Go 在原版模式也無條件執行下列檢查，失敗就取消演出。Rust 
 
 **還沒做**
 - 道具與修飾的地圖演出（`modern_hd_item_map.go`、`modern_hd_modifier_map.go`，含敵方）：依賴複合地圖場景與逐幀重做世界，玩家修飾要對 8 個調色盤相位各做一次穩定世界。HD 美術下目前仍畫原生畫格，沒有 `todo!`。
-- 材質品質（`quality`，balanced 4/6）：世界圖是 CPU 合成的 1920×1200，外殼與所有 HD 圖層都以此為前提，要單獨一片處理。
+- 材質品質後續由 #312 接入。地圖與戰鬥保持 1920×1200 計畫座標，依設定改變世界圖解析度。
 
 **成本**（正式圖包、第一章 map0、13×8 視窗；opt-level 開著的 dev 建置）
 - 索引轉場啟動約 2.3 到 3.2 秒同步，569 張圖格共 45 MB。

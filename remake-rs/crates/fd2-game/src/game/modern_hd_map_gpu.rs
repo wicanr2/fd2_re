@@ -1,7 +1,6 @@
 //! Go 來源：`remake/cmd/fd2/modern_hd_map_gpu.go`（608 行）。
 //!
-//! 骨架：Go 檔的 17 個函式中產生 0 個（階段 0 清單），其餘標 `r8`，見 `PORTING.json`。
-//! HD 檔：型別只保留第一章忠實模式執行到的欄位，其餘欄位與函式在 R6。
+//! 地圖層保留 HD6 計畫座標，繪製時依所選畫質投影到世界圖。
 
 use super::*;
 
@@ -13,6 +12,7 @@ pub(crate) struct ModernHDMapGPU {
     pub(crate) theme: Option<ModernStoryPortraitSet>,
     pub(crate) banner_name: String,
     pub(crate) quality: HdTextureQuality,
+    textures: HdTextureCache,
     pub(crate) world: Option<Arc<Picture>>,
     banner: Option<Arc<Picture>>,
     /// 背景＋地形層與它的輸入，另記這一層涉及的不重複地形圖數。輸入逐像素相同時沿用，每幀只疊其餘圖層。
@@ -53,6 +53,17 @@ pub(crate) const HD_MAP_WIDTH: i64 = 1920;
 pub(crate) const HD_MAP_HEIGHT: i64 = 1200;
 
 impl ModernHDMapGPU {
+    pub(crate) fn set_quality(&mut self, quality: HdTextureQuality) {
+        if self.quality != quality {
+            self.quality = quality;
+            self.world = None;
+            self.last = None;
+            self.base = None;
+            self.textures = HdTextureCache::default();
+            self.clear_banner();
+        }
+    }
+
     /// 上一張世界圖的輸入還有效（Go `frameValid`）。指令環畫在世界圖上之後作廢。
     pub(crate) fn frame_cache_valid(&self) -> bool {
         self.last.is_some()
@@ -109,6 +120,7 @@ impl ModernHDMapGPU {
         }
         self.last = None;
         self.rendered += 1;
+        self.textures.trim();
         let base_key = ModernHDMapBaseKey { background: background.clone(), terrain: frame.terrain.clone(), clip };
         let mut world = match &self.base {
             Some((cached, base, images)) if *cached == base_key => {
@@ -116,9 +128,9 @@ impl ModernHDMapGPU {
                 (**base).clone()
             }
             _ => {
-                let mut base = Picture::new_image(HD_MAP_WIDTH, HD_MAP_HEIGHT);
+                let mut base = self.quality.world();
                 draw_layer(&mut base, background, world_rect(), world_rect(), false);
-                draw_terrain(&mut base, &frame.terrain, clip);
+                draw_terrain(&mut base, &frame.terrain, clip, &mut self.textures);
                 let world = base.clone();
                 let images =
                     frame.terrain.iter().map(|terrain| Arc::as_ptr(&terrain.image)).collect::<BTreeSet<_>>().len()
@@ -132,14 +144,19 @@ impl ModernHDMapGPU {
             draw_layer(&mut world, range, world_rect(), world_rect(), false);
         }
         for ((image, area), unit) in key.units.iter().zip(&frame.units) {
-            draw_layer(&mut world, image, *area, clip, unit.palette_band);
+            let texture = self.textures.texture(self.quality, image);
+            draw_layer(&mut world, &texture, *area, clip, unit.palette_band);
         }
         for foreground in &frame.foreground {
-            let image = foreground.hd_image.as_ref().unwrap_or(&foreground.image);
-            draw_layer(&mut world, image, foreground.rect, clip, false);
+            let image = foreground
+                .hd_image
+                .as_ref()
+                .map(|image| self.textures.texture(self.quality, image))
+                .unwrap_or_else(|| foreground.image.clone());
+            draw_layer(&mut world, &image, foreground.rect, clip, false);
         }
         if !frame.overlays_above_ui {
-            draw_patches(&mut world, &frame.overlays, clip)?;
+            draw_patches(&mut world, &frame.overlays, clip, &mut self.textures)?;
         }
         if let Some((name, step)) = banner {
             if self.banner_name != name || self.banner.is_none() {
@@ -153,12 +170,12 @@ impl ModernHDMapGPU {
         }
         if frame.overlays_above_ui {
             draw_layer(&mut world, ui, world_rect(), world_rect(), false);
-            draw_hud(&mut world, theme, frame, clip)?;
-            draw_patches(&mut world, &frame.hud, clip)?;
-            draw_patches(&mut world, &frame.overlays, clip)?;
+            draw_hud(&mut world, theme, frame, clip, &mut self.textures)?;
+            draw_patches(&mut world, &frame.hud, clip, &mut self.textures)?;
+            draw_patches(&mut world, &frame.overlays, clip, &mut self.textures)?;
         } else {
-            draw_hud(&mut world, theme, frame, clip)?;
-            draw_patches(&mut world, &frame.hud, clip)?;
+            draw_hud(&mut world, theme, frame, clip, &mut self.textures)?;
+            draw_patches(&mut world, &frame.hud, clip, &mut self.textures)?;
         }
         if frame.palette_add6 != 0 {
             let addition = f32::from(frame.palette_add6) / 63.0;
@@ -179,18 +196,19 @@ impl ModernHDMapGPU {
 pub(crate) fn compose_poster_terrain(base: &Picture, terrain: &[ModernHDTerrainDraw], clip: Rectangle) -> Picture {
     let mut world = Picture::new_image(HD_MAP_WIDTH, HD_MAP_HEIGHT);
     draw_layer(&mut world, base, world_rect(), world_rect(), false);
-    draw_terrain(&mut world, terrain, clip);
+    draw_terrain(&mut world, terrain, clip, &mut HdTextureCache::default());
     world
 }
 
-fn draw_terrain(world: &mut Picture, layers: &[ModernHDTerrainDraw], clip: Rectangle) {
+fn draw_terrain(world: &mut Picture, layers: &[ModernHDTerrainDraw], clip: Rectangle, cache: &mut HdTextureCache) {
     for terrain in layers {
         let rect = if terrain.scale_to_rect {
             terrain.rect
         } else {
             at_size(terrain.rect.min, terrain.image.width, terrain.image.height)
         };
-        draw_layer(world, &terrain.image, rect, clip, false);
+        let texture = cache.texture(HdTextureQuality::for_world(world), &terrain.image);
+        draw_layer(world, &texture, rect, clip, false);
     }
 }
 
@@ -203,16 +221,18 @@ fn at_size(origin: Point, width: i64, height: i64) -> Rectangle {
 }
 
 fn draw_layer(world: &mut Picture, image: &Picture, area: Rectangle, clip: Rectangle, dim: bool) {
+    let quality = HdTextureQuality::for_world(world);
     let mut op = DrawImageOptions::default();
     op.geo_m.scale(
         (area.max.x - area.min.x) as f64 / image.width as f64,
         (area.max.y - area.min.y) as f64 / image.height as f64,
     );
     op.geo_m.translate(area.min.x as f64, area.min.y as f64);
+    op.geo_m.scale(quality.density(), quality.density());
     if dim {
         op.color_scale.scale(0.55, 0.55, 0.6, 1.0);
     }
-    world.sub_image_mut(clip).draw_image(image, &op);
+    world.sub_image_mut(quality.raster_rect(clip)).draw_image(image, &op);
 }
 
 /// Go `modernHDMapGPU.drawUnitClipped`（`modern_hd_map_gpu.go:278`）：單位圖縮到 `mapSpriteVisualRect`，在 `clip` 內。
@@ -221,6 +241,7 @@ fn draw_unit(
     theme: &ModernStoryPortraitSet,
     unit: &ModernHDMapUnitDraw,
     clip: Rectangle,
+    cache: &mut HdTextureCache,
 ) -> Result<()> {
     let image = match &unit.colour_image {
         Some(coloured) => coloured,
@@ -231,7 +252,14 @@ fn draw_unit(
             .and_then(Option::as_ref)
             .ok_or_else(|| game_err!("modern HD map: missing unit picture"))?,
     };
-    draw_layer(world, image, theme.map_sprite_visual_rect(unit.group, unit.frame, unit.rect), clip, unit.palette_band);
+    let texture = cache.texture(HdTextureQuality::for_world(world), image);
+    draw_layer(
+        world,
+        &texture,
+        theme.map_sprite_visual_rect(unit.group, unit.frame, unit.rect),
+        clip,
+        unit.palette_band,
+    );
     Ok(())
 }
 
@@ -241,6 +269,7 @@ fn draw_hud_unit_picture(
     theme: Option<&ModernStoryPortraitSet>,
     unit: &ModernHDMapUnitDraw,
     region: Rectangle,
+    cache: &mut HdTextureCache,
 ) -> Result<()> {
     let image = match &unit.colour_image {
         Some(coloured) => coloured,
@@ -250,7 +279,8 @@ fn draw_hud_unit_picture(
             .and_then(Option::as_ref)
             .ok_or_else(|| game_err!("modern HD map: missing HUD unit picture"))?,
     };
-    draw_layer(world, image, at_size(unit.rect.min, 144, 144), region, false);
+    let texture = cache.texture(HdTextureQuality::for_world(world), image);
+    draw_layer(world, &texture, at_size(unit.rect.min, 144, 144), region, false);
     Ok(())
 }
 
@@ -260,9 +290,10 @@ fn draw_hud_unit(
     theme: Option<&ModernStoryPortraitSet>,
     patch: Option<&ModernHDMapHUDUnit>,
     clip: Rectangle,
+    cache: &mut HdTextureCache,
 ) -> Result<()> {
     let Some(patch) = patch else { return Ok(()) };
-    let region = rect_intersect(rect_intersect(patch.unit.rect, clip), world.bounds());
+    let region = rect_intersect(rect_intersect(patch.unit.rect, clip), world_rect());
     if rect_empty(&region) {
         return Ok(());
     }
@@ -271,7 +302,7 @@ fn draw_hud_unit(
     };
     let area = at_size(patch.unit.rect.min, 144, 144);
     draw_layer(world, base, area, region, false);
-    draw_hud_unit_picture(world, theme, &patch.unit, region)?;
+    draw_hud_unit_picture(world, theme, &patch.unit, region, cache)?;
     draw_layer(world, above, area, region, false);
     Ok(())
 }
@@ -283,8 +314,9 @@ pub(crate) fn draw_hud(
     theme: &ModernStoryPortraitSet,
     frame: &ModernHDMapFrame,
     clip: Rectangle,
+    cache: &mut HdTextureCache,
 ) -> Result<()> {
-    draw_hud_parts(world, Some(theme), frame.hud_panel.as_ref(), frame.hud_unit.as_ref(), clip)
+    draw_hud_parts(world, Some(theme), frame.hud_panel.as_ref(), frame.hud_unit.as_ref(), clip, cache)
 }
 
 pub(crate) fn draw_hud_parts(
@@ -293,9 +325,10 @@ pub(crate) fn draw_hud_parts(
     panel: Option<&ModernHDMapHUDPanel>,
     unit: Option<&ModernHDMapHUDUnit>,
     clip: Rectangle,
+    cache: &mut HdTextureCache,
 ) -> Result<()> {
-    let Some(panel) = panel else { return draw_hud_unit(world, theme, unit, clip) };
-    let region = rect_intersect(rect_intersect(panel.rect, clip), world.bounds());
+    let Some(panel) = panel else { return draw_hud_unit(world, theme, unit, clip, cache) };
+    let region = rect_intersect(rect_intersect(panel.rect, clip), world_rect());
     if rect_empty(&region) {
         return Ok(());
     }
@@ -307,7 +340,7 @@ pub(crate) fn draw_hud_parts(
     let slot = Point { x: at.x + 36, y: at.y + 30 };
     draw_layer(world, terrain, at_size(slot, 144, 144), region, false);
     if let Some(h) = unit {
-        draw_hud_unit_picture(world, theme, &h.unit, region)?;
+        draw_hud_unit_picture(world, theme, &h.unit, region, cache)?;
     } else if let Some(native) = &panel.native_unit {
         draw_layer(world, native, at_size(slot, 144, 144), region, false);
     }
@@ -315,30 +348,39 @@ pub(crate) fn draw_hud_parts(
     Ok(())
 }
 
-fn draw_patches(world: &mut Picture, patches: &[ModernHDMapOverlayDraw], clip: Rectangle) -> Result<()> {
+fn draw_patches(
+    world: &mut Picture,
+    patches: &[ModernHDMapOverlayDraw],
+    clip: Rectangle,
+    cache: &mut HdTextureCache,
+) -> Result<()> {
     for patch in patches {
         let Some(image) = &patch.image else { return Err(game_err!("modern HD map: missing overlay picture")) };
         let area = if patch.scale_to_rect { patch.rect } else { at_size(patch.rect.min, image.width, image.height) };
-        draw_layer(world, image, area, clip, false);
+        let texture = cache.texture(HdTextureQuality::for_world(world), image);
+        draw_layer(world, &texture, area, clip, false);
     }
     Ok(())
 }
 
 fn mosaic_world(source: &Picture, step: i64) -> Picture {
-    let block = (indexedmap::phase_banner_block(step) * 6) as usize;
+    let scale = HdTextureQuality::for_world(source).scale() as usize;
+    let block = indexedmap::phase_banner_block(step) as usize * scale;
+    let width = source.width as usize;
+    let inset = 4 * scale;
     let dim = (indexedmap::phase_banner_dim(step) as f32 / 63.0 * 255.0).round_ties_even() as u8;
     let original = source.read_pixels().as_chunks::<4>().0;
     let mut pixels = original.to_vec();
-    for y in 24..1176 {
-        let row = y * HD_MAP_WIDTH as usize;
-        let base = (24 + (y - 24) / block * block) * HD_MAP_WIDTH as usize;
-        for x in 24..1896 {
-            let at = base + 24 + (x - 24) / block * block;
+    for y in inset..source.height as usize - inset {
+        let row = y * width;
+        let base = (inset + (y - inset) / block * block) * width;
+        for x in inset..width - inset {
+            let at = base + inset + (x - inset) / block * block;
             let [r, g, b, a] = original[at];
             pixels[row + x] = [r.saturating_sub(dim), g.saturating_sub(dim), b.saturating_sub(dim), a];
         }
     }
-    let mut world = Picture::new_image(HD_MAP_WIDTH, HD_MAP_HEIGHT);
+    let mut world = Picture::new_image(source.width, source.height);
     world.write_pixels(pixels.as_flattened());
     world
 }
@@ -348,8 +390,9 @@ fn present_hd_world(screen: &mut Picture, renderer: &ModernHDMapGPU, separate_wo
     screen.clear();
     if !separate_world {
         let mut op = DrawImageOptions::default();
-        op.geo_m.scale(LOGICAL_W as f64 / HD_MAP_WIDTH as f64, LOGICAL_H as f64 / HD_MAP_HEIGHT as f64);
-        screen.draw_image(renderer.world.as_ref().unwrap(), &op);
+        let world = renderer.world.as_ref().unwrap();
+        op.geo_m.scale(LOGICAL_W as f64 / world.width as f64, LOGICAL_H as f64 / world.height as f64);
+        screen.draw_image(world, &op);
     }
     if let Some(ui) = ui {
         let mut op = DrawImageOptions::default();
@@ -412,6 +455,7 @@ impl Game {
         }
         let Some(theme) = self.modern_story_portraits.as_ref() else { return false };
         let renderer = self.modern_hd_map_gpu.get_or_insert_with(ModernHDMapGPU::default);
+        renderer.set_quality(self.player_hd_quality);
         let ui = match renderer.compose(frame, theme, None) {
             Ok(ui) => ui,
             Err(err) => {
@@ -469,6 +513,7 @@ impl Game {
         let theme = self.modern_story_portraits.as_ref().ok_or_else(|| game_err!("modern HD map: missing theme"))?;
         let banner = (self.banner_t > 0 && !self.banner.is_empty()).then_some((self.banner.as_str(), step));
         let renderer = self.modern_hd_map_gpu.get_or_insert_with(ModernHDMapGPU::default);
+        renderer.set_quality(self.player_hd_quality);
         let ui = renderer.compose(frame, theme, banner)?;
         present_hd_world(screen, renderer, self.modern_hd_separate_world, ui);
         self.modern_hd_world_visible = true;
@@ -536,8 +581,9 @@ impl Game {
             draws.push(self.modern_action_icon_draw(Some(&icon), rect(x, y, x + 168, y + 156), index, enabled)?);
         }
         let world = Arc::make_mut(r.world.as_mut().ok_or_else(incomplete)?);
-        for (picture, op) in &draws {
-            world.sub_image_mut(viewport).draw_image(picture, op);
+        for (picture, op) in &mut draws {
+            op.geo_m.scale(r.quality.density(), r.quality.density());
+            world.sub_image_mut(r.quality.raster_rect(viewport)).draw_image(picture, op);
         }
         let theme = self.modern_story_portraits.as_ref().ok_or_else(incomplete)?;
         let (hud_panel, hud_unit) = self
@@ -571,14 +617,14 @@ impl Game {
                     ..Default::default()
                 };
                 for plan in build_modern_hd_map_unit_plan(&input, base, &theme.map_sprites_hd)? {
-                    draw_unit(world, theme, &plan, viewport)?;
+                    draw_unit(world, theme, &plan, viewport, &mut r.textures)?;
                 }
-                draw_hud_parts(world, Some(theme), hud_panel, hud_unit, viewport)?;
+                draw_hud_parts(world, Some(theme), hud_panel, hud_unit, viewport, &mut r.textures)?;
                 self.mark_action_overlay_drawn();
                 return Ok(());
             }
         }
-        draw_hud_parts(world, Some(theme), hud_panel, hud_unit, viewport)?;
+        draw_hud_parts(world, Some(theme), hud_panel, hud_unit, viewport, &mut r.textures)?;
         self.mark_action_overlay_drawn();
         Ok(())
     }

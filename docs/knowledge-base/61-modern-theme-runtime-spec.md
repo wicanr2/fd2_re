@@ -679,7 +679,8 @@ HD1 milestone為[GitHub milestone 1](https://github.com/wicanr2/fd2_re/milestone
 - 接線必要檢查保留：正式catalog與私人包一致、真實來源及尺寸／遮罩、完整群組與缺件原子性、可重跑載入／建置，以及受影響的F2與保存相容性。現有充分證據可沿用；未改正式程式時，不重錄各場戰鬥或反覆跑效能校準。
 - 大型私人包反覆冷載的測試按實際成本分批，各程序保持有界預算。整批逾時而前項已有PASS時，保存原批收據，只補未完成項；不為時間預算問題改遊戲或降低品質檢查。
 - 人工交接包含造型自然度、動畫觀感、各章普通操作、音畫感受及實機平台表現。蓋亞手腕與凱麗右腳已接修訂版，待使用者確認，不阻擋其他接線。代理程式目視紀錄保留原有等級，不提升為使用者驗收。
-- 實際缺接線與尚未製作素材保留：未登錄地形、其餘操作介面、城鎮行走人物及HD2／HD-2D。介面／主題獨立控制與完整工具列已接線並通過必要檢查，範圍依下節及主收據`hd1_posters_followup_20261028`。已接線與人工待驗分列，不將缺項改稱人工工作，也不虛稱完整HD1完成。
+- HD1 地形依本檔「R81驗證結果與HD1交接」，操作介面依 R69 與主收據 `hd1_json_load_frame_followup_20261103`。兩者的後續驗證已取代 10 月的缺件清單。介面與美術獨立控制、工具列見 `hd1_posters_followup_20261028`。
+- 城鎮隊首人物游標已接 HD，見 `hd1_town_interface_followup_20261102`。Rust 的 [modern_town_cursor_for](../../remake-rs/crates/fd2-game/src/game/modern_hd_facility_scene.rs) 依隊首圖組與原版節拍選圖並檢查尺寸，[城鎮轉場](../../remake-rs/crates/fd2-game/src/game/modern_hd_town_transition.rs) 共用此路徑。此處只涵蓋隊首游標。人工驗收仍另列，HD2 與 HD-2D 留待後續。
 
 目前可交接範圍、正式圖源與必要檢查集中於[HD主收據](../data/fd2-modern-hd-battlefield-20261019.json)的`hd1_wiring_handoff_20261028`。圖源全量核對沿[覆蓋工具](../../tools/audit_fd2_battle_hd_coverage.py)，正式消費端沿[清冊核對器](../../tools/verify_fd2_battle_hd_consumers.py)，私人檔案沿[清冊驗證器](../../tools/validate_modern_theme_catalog.py)的`--verify-private`。後者依catalog的`private_root`尋檔，容器須將私人包唯讀掛至`/repo/remake/generated-assets/modern-theme-prototypes`；只設`/modern`不會改寫此工具的來源目錄。
 
@@ -6868,6 +6869,23 @@ Windows替換測試包為`dist-all/v.1.1.6-20261111/patch/FD2-v.1.1.6-20261111-w
 另以[貼圖縮圖對照工具](../../tools/build_fd2_hd1_texture_preview.py)產生DRAFT原型，比較完整、寬高2/3與1/2三種同來源貼圖，RGBA先預乘再縮放，最後平滑還原顯示尺寸。傳入`--catalog`正式清冊、`--modern`唯讀私人主題、`--font`既有Noto繁中字型與全新`--out`目錄。該原型僅比較貼圖觀感與原始畫素量，不接正式遊戲；正式三品質消費端依下節，不以畫素量比例換算遊戲fps。使用`--gui <通過的正常GUI收據目錄>`可改編製[實際三品質總覽](../figures/hd1-texture-quality-overview.png)，逐張核對原始PNG與收據SHA；全圖及選單放大來源均保存於唯一現況表。
 
 ### 貼圖品質選項（CONFORMED-SCOPED，使用者已確認）
+
+#### Rust HD1 載入與邏輯截圖（READY）
+
+使用者指定網頁版啟動須有本機 HD 包。本機測試包以 `tools/rust_web/launcher.go` 在 `127.0.0.1` 提供靜態網頁。固定來源讓重新開啟時沿用瀏覽器存檔。啟動器預設指定旁邊的 `hd.pak`，可用 `-hd` 改路徑。一般網頁由使用者選檔。兩者沿用 `tools/build_asset_pak.py` 的 FD2PAK01，HD 只取 `tools/sync_modern_theme_private.py --runtime-only` 核准檔案。清冊、索引與檔案長度核對後才啟動，素材內容仍由原有載入器依清冊雜湊核對。不得覆寫一般資產或存檔。私人包只留本機。
+
+- 依 [119 網頁版](../goal/119-goal-rust-bevy-rewrite-20261113.md) 的虛擬檔案系統與既有延後切換流程，網頁版每個顯示幀最多處理一組主題素材。先分類，再依桌面順序處理八組，最後預載目前地形。一般遊戲更新只收取完成結果，失敗保留原主題與設定。重複要求合併，取消時釋放未發布素材。單組內仍同步。既有網頁包不新增私人素材。
+
+- 地圖與戰鬥共用 `remake-rs/crates/fd2-game/src/game/canvas.rs` 的 `draw_quad`。CPU 可在對齊頂點後先裁去圖層外的整列整欄，保留原有像素中心、來源索引及預乘混色。四通道倍率均為 1 時直接取像素。以未縮小裁切範圍的顯示清單重播比對，涵蓋三種畫質、負座標、非整數縮放、透明與調色。
+
+- 依 `remake/cmd/fd2/player_theme_loader.go:47`、`modern_theme_parallel.go:136`，背景載入以清冊項目總數為分母。Rust 在各組成功後更新整數百分比，略過的項目在清冊分類時記入。工具列顯示進度，訊息列只更新原載入提示。完成地形預載與全部檢查後才發布，失敗保留原主題。
+- 依 `remake/cmd/fd2/modern_hd_map_gpu.go:592`，截圖優先取可見戰鬥世界，其次取地圖。三段畫質均以目的像素中心對應來源，在預乘 RGBA 上做雙線性取樣至 640×400，再疊合邏輯畫面。無 HD 世界沿用原畫面。尺寸或緩衝錯誤時不寫圖與狀態檔。
+- 驗收涵蓋進度不倒退、訊息保留、三段尺寸、半透明疊合、戰鬥優先及錯誤拒收。此處只定義邏輯截圖，不含外殼另繪圖層。
+- 整備畫面沿用 `remake/cmd/fd2/modern_hd_facility_text.go:120`。繪製期間只暫換狀態字型、數字圖格與名冊的兩組數字。保留人物和游標圖庫，繪製結束即還原，轉場仍取原生字模。以圖庫位址不變、字模回呼還原與既有整備圖層測試驗收。
+
+Rust #312 的影像選單沿用下述三個選項、四語標籤及 `fd2_settings.json` 欄位。未指定時採均衡。非空的 `FD2_HD_TEXTURE_QUALITY` 可在啟動時指定 `full`、`balanced` 或 `light`，不接受其他值。選單標題顯示外殼回報的繪圖後端與每秒影格數。無後端資訊時顯示 `Unknown`。
+
+Rust 在 CPU 合成地圖與戰鬥世界，Bevy 以實際尺寸上傳，再線性取樣至原視窗。不同於下文 Go 的 GPU 合成路徑，Rust 在[畫質模組](../../remake-rs/crates/fd2-game/src/game/player_hd_quality.rs)以 `image` 的 Catmull-Rom 縮圖，並限制預乘色不超過透明度。地圖、戰鬥各自保存目前畫質的縮圖，切換時丟棄舊世界、地圖底層、橫幅和戰鬥貼圖，不重置鏡頭進度。獨立介面、文字、海報與開場保持原尺寸。兩個縮圖器的浮點及捨入差異未逐像素核對。
 
 使用者看過三欄原型後，選定「預設均衡，可切完整／輕量」。全域顯示設定增加`hd_texture_quality`，值為`full`、`balanced`、`light`；新設定、缺欄及無效值採`balanced`，不加入戰役save。工具列「影像」選單以三個按鈕直接選擇，切換不重載來源包、不改F2／F11與遊戲速度。字型、獨立UI紋理、原始母稿、PNG來源SHA及正式清冊保持。
 

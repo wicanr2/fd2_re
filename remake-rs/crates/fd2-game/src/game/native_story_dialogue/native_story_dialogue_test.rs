@@ -294,7 +294,10 @@ fn test_native_story_dialogue_input_fails_closed_without_progressive_frames() {
 #[test]
 fn test_story_mouth_rng_is_deterministic_and_separate_from_game_rng() {
     let run = || {
+        // 第 27 章第二名隊長的死亡事件入口值。嘴型不可推進戰鬥亂數。
+        let combat_word = 36609;
         let mut g = Game {
+            native_rng_state: combat_word,
             dialog: vec![native_line(&[&["甲"]])],
             native_dialogue_progress: 1,
             native_dialogue_progressive: vec![vec![vec![0; 1], vec![0; 1]]],
@@ -305,6 +308,7 @@ fn test_story_mouth_rng_is_deterministic_and_separate_from_game_rng() {
         for frame in 0..200 {
             g.frame = frame;
             g.step_dialogue_mouth();
+            assert_eq!(g.native_rng_state, combat_word, "嘴型在第 {frame} 幀改動戰鬥亂數");
             trace.push((g.mouth_open, g.mouth_state.countdown));
         }
         assert!(g.rng.is_none(), "嘴型不得建立或消耗遊戲亂數 rng");

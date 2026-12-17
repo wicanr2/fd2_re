@@ -10216,9 +10216,8 @@ pub(crate) fn load_native_command_labels() -> BTreeMap<i64, String> {
 ///   `late_preparation_shot.rs`、`native_shop_shot_party.rs`）。
 pub(crate) fn load_game() -> Option<Game> {
     fn env(name: &str) -> String {
-        // R7 網頁版：瀏覽器沒有環境變數。Go 的 `applyPackagedPlayerDefaults` 在 `FD2_CAMPAIGN` 沒有設定時把它設成
-        // `canonical`（`bin/fd2` 在桌面以重新啟動補上），網頁版在這裡給同一個預設值；其他變數維持未設定。
-        #[cfg(target_arch = "wasm32")]
+        // 網頁和手機不啟動子行程，直接使用封裝版的正式戰役。
+        #[cfg(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))]
         if name == "FD2_CAMPAIGN" {
             return CANONICAL_CAMPAIGN_REFERENCE.to_string();
         }

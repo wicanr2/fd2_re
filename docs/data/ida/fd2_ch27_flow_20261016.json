@@ -18,6 +18,60 @@
     "path": "work/matching-full-20261008/ida-full-image.json",
     "sha256": "cdaa0581077eabe9ce94c9afbaef01598fea5178eb3008d1441d6f53082248d5"
   },
+  "event64_view_handoff_20261215": {
+    "issue": 224,
+    "rng_boundary": {
+      "status": "CONFORMED-scoped",
+      "level": "RUNTIME-E1",
+      "reproduce": "按同節 verification.replay 執行。captain_reinforcements_arrived 會呼叫 verify_captain_attack_boundaries，讀取同次的原版 eip-trace.jsonl 和 Rust checkpoints.jsonl。重播檔雜湊見 verification.rust_checkpoints_sha256。",
+      "comparison": [
+        {"attack_seq": 533, "attack_word": 11065, "death_entry_seq": 534, "death_entry_word": 34973, "result_seq": 548, "rust_result_word": 34973, "original_result_word": 34973},
+        {"attack_seq": 569, "attack_word": 29178, "death_entry_seq": 570, "death_entry_word": 36609, "result_seq": 584, "rust_result_word": 36609, "original_result_word": 11926}
+      ],
+      "evidence": "同一 r3 的 eip-trace.jsonl，SHA-256 f95bc3a5ef259ad22f30de9424a004068ca7c28931e0484bd82dac85f71e9640。sub_358EA 及 sub_15F84 呼叫點見本節 confirmed。原版在 0x358EA 兩次入口分別讀到 rng_word 34973、36609，第二次於 4124850212 步。對白返回 0x35927 時為 11926，至 0x35992 及 seq586 仍為 11926。",
+      "contract": "僅在第 27 章 r3 增援標記核對兩次攻擊。確認攻擊時承接原版亂數，結算值必須與下一次死亡事件入口一致。另核對第二次結算的對白聚焦、原版對白返回至增援結束的亂數及 Rust 交回時的隔離狀態。保留原始檢查點，不在結算或交回時覆寫亂數。新增援軍同時核對原始記錄 +8。",
+      "dialogue_calls_20261216": {
+        "level": "已證實，限同一份 r3 鎖血輸入",
+        "source": "docs/data/ida/fd2_dialogue_cause_20260908.json probes.mouth，SHA-256 8842fb8b05d472108250ff72e74fd3fa85ba0bfa7a0498b99fe34ee9085842ed。FD2.EXE 雜湊與本檔 input 相同，IDA Pro 9.4 LE 線性位址。",
+        "calls": [
+          {"caller": "sub_16C57", "address": "0x16C99", "bytes": "e8f57b0300", "original": "call sub_4E893", "return": "0x16C9E", "count": 1, "consumer": "0x16CA8 f7fd idiv ebp，0x16CAA 8d6a02 lea ebp, [edx+2]，初始化嘴型倒數。"},
+          {"caller": "sub_16C57", "address": "0x16D69", "bytes": "e8257b0300", "original": "call sub_4E893", "return": "0x16D6E", "count": 479, "consumer": "0x16D61 e8f3f7ffff call sub_16559 選畫格 0 後取值，0x16D78 f7fd idiv ebp，0x16D7A 8d6a02 lea ebp, [edx+2]，重設倒數。"}
+        ],
+        "reproduce": "複製 verification.slot 到新覆蓋層。沿 verification.oracle，去除 FD2_ORACLE_MAP_STATE，改設 FD2_ORACLE_EIP_TRACE=0x358EA,0x16C9E,0x4E893,0x35927,0x35992 FD2_ORACLE_EIP_TRACE_FROM=4124850212 FD2_ORACLE_EIP_TRACE_TO=4267000000。verification.replay 保留原追蹤目錄，另設 FD2_PARITY_CH27_RNG_RUN 指向這次輸出。",
+        "trace_sha256": "6169daa83a10fac1194181448047a2f5450d67345cfde561f2fbaaf78a8b747d",
+        "result": "兩次原版的 actions、control-history、seq570、584、586 狀態檔逐位元組相同。步 4124850212 至 4266460671，逐次依 sub_4E893 的 rol16(word + 0x9014, 3) 推進，36609 經 480 次到 11926。每次入口的 stack[0] 均回到 sub_16C57。"
+      },
+      "limits": "原版對白區間含等待，次數隨輸入改變。Rust 的 story_mouth_rng 依既有契約獨立，未將 480 次寫入正式遊戲，不推論後續戰鬥結果。"
+    },
+    "status": "CONFORMED-scoped",
+    "verification": {
+      "level": "RUNTIME-E1",
+      "dosgolem_commit": "8d506b253637d6eb8d7eac9c43ff26f36d5844e4",
+      "slot": "work/ch27-flow-20261016/resample-lock-20261016/input-ap1000/FD2.SAV",
+      "slot_sha256": "0eb3de0a84fd2907f28d5112380511a2e05d13423b0b04a66db5b96c9b9836ea",
+      "oracle": "將 slot 複製到新覆蓋層。FD2_ORACLE_STATE=<覆蓋層> FD2_ORACLE_ALLOW_HP_LOCK=1 FD2_ORACLE_HEAP_PROFILE=native FD2_ORACLE_MAP_STATE=1 FD2_ORACLE_FORCE_ENEMY_CLEAR=1 FD2_ORACLE_EIP_TRACE=0x35898,0x35935,0x35992,0x35943,0x35822,0x35927,0x13A9F,0x358EA,0x358C7 bash tools/dosgolem_oracle.sh <原版輸出> docs/data/parity-plans/ch27-captain-reinforcement-lock-r3.jsonl",
+      "replay": "在 Rust 測試容器內掛載原版包、語言包及字型，於 remake-rs 執行 FD2_PARITY_CHAPTER=27 FD2_PARITY_SLOT=<slot> FD2_PARITY_ORACLE_RUN=<原版輸出> FD2_PARITY_ENTRY=load FD2_PARITY_CAPTURE_FRAMES=0 FD2_PARITY_OUT=<新目錄> cargo test --offline --locked -p fd2-game --release --lib -- --ignored --exact game::parity_replay::chapter_parity_replay_test::test_chapter_parity_replay",
+      "oracle_comparison": "與 original-r3 的 actions、control-history、eip-trace、587 筆狀態及既有 586 張圖逐位元組一致。另輸出 checkpoint-0093.png，取樣後 2003 步才完成，見 deferred-checkpoint-0093.json。",
+      "rust_checkpoints_sha256": "82ec47fd8bcc84f3fe8509762f8d6ac2949fc3c1ee288cebbe2367b0a1221685",
+      "result": "新舊原版輸入各跑一次，Rust 的 79 筆 checkpoints.jsonl 完全相同。seq584 對白游標由 14,20 修為 16,20，鏡頭由 4,19 修為 5,19。seq586 交回游標 28,10，鏡頭 17,9，可見游標 11,1。兩處與原版相符。第 75 至 95 號援軍座標、陣營及 HP 逐筆吻合。",
+      "limits": "章前 AP 強化、鎖血與清敵。重播種子 4，指定動作承接原版亂數。seq584、586 原版為 11926，Rust 為 36609。修正前 seq584 已有此差異。兩次結算與死亡入口相符，第二次在原版對白區間分開，詳見 rng_boundary。未驗證全狀態、逐像素或未修改玩家路徑。"
+    },
+    "source": "本檔 input、tool、source_export 已重核。下列位址為 IDA 9.4 LE 線性位址，bytes 為 loaded_bytes。動態來源見 docs/data/ui-traces/ch27-captain-reinforcement-resample.json 的 trace_sha256 及 actions_sha256。",
+    "confirmed": [
+      "已證實 sub_358EA 的 0x358F9 0fb64010 讀取狀態 16，0x358FD 83f801、0x35900 755b 選值 1 分支，0x3591F e86006feff call sub_15F84。劇本 ch27 原生 2:64 的 0x35902 使用 FFEF 116。",
+      "已證實身分查找 0x16183 e8d8caffff、0x1626D e8eec9ffff call sub_12C60。0x12C91 0fb64308 讀 [ebx+8]，同身分才在 0x12CA0 e899180200 call sub_3453E。0x3455B 8a440205、0x3455F 2401 取 [edx+eax+5] bit0。0x12CAA 75d9 非零續查，0x12CAC 89f0 回傳符合的索引。sub_165AC 於 0x165D6 e80fc7ffff call sub_12CEA。",
+      "已證實第二次 0x358EA 入口 24、25、26 號記錄 +8 均為 116，+5 依序為 1、1、0。seq569 游標 14,20，seq584 與 0x35927 都是 16,20，鏡頭 5,19。第 25 筆在死亡事件入口已標死，不能以正在分派為由選它。",
+      "已證實 0x3592D e8f0feffff、0x3593B e8e2feffff、0x35949 e8d4feffff call sub_35822，內部 0x35834 e8a4ddfdff call sub_135DD。0x35951 c705831a050001000000 寫 dword_51A83=1，0x3595B eb35 跳到 0x35992，0x35997 fe4010 遞增 [eax+10h]。"
+    ],
+    "boundaries_camera_cursor_count": {
+      "0x35935": [9, 44, 20, 45, 82],
+      "0x35943": [0, 9, 11, 10, 89],
+      "0x35992": [17, 9, 28, 10, 96],
+      "seq586": [17, 9, 28, 10, 96]
+    },
+    "contract": "僅限 Rust 事件 64。身分對白按記錄順序查找 +5 bit0 清除的說話者，缺少聚焦來源時沿原錯誤路徑停止。每次增援以平移完成的六欄視圖更新預檢名冊後才發布，視圖缺失或非法即拒絕。可見游標維持 11,1。不改其他事件、劇本、名冊規則、存檔格式與 Go。",
+    "acceptance": "沿 resample_hp_lock_policy 的 r3 同槽與 seed 4，核對攻擊對白與交回控制的鏡頭、游標、21 筆新增單位及死亡計數。鎖血、清敵、章前強化僅限 RUNTIME-E1。其他死亡事件無存活同身分者的聚焦行為仍未知。"
+  },
   "walkthrough": {
     "path": "references/text/fd2.md",
     "chapter": 27,

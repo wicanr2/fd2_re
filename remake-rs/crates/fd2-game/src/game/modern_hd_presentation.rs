@@ -201,7 +201,14 @@ impl Game {
         params.push(i64::from(patch.is_some()));
         params.extend(patch.iter().flatten().map(|pixel| i64::from(u32::from_le_bytes(*pixel))));
         let image = self.modern_hd_layer_cache.surface(&draws, params, |surface| {
-            let _ = draw_hud_parts(surface, None, Some(panel), None, modern_hd_map_viewport());
+            let _ = draw_hud_parts(
+                surface,
+                None,
+                Some(panel),
+                None,
+                modern_hd_map_viewport(),
+                &mut HdTextureCache::default(),
+            );
             if let Some(pixels) = patch {
                 let mut write = Picture::new_image(8, 2);
                 write.write_pixels(pixels.as_flattened());

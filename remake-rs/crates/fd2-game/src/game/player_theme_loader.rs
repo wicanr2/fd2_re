@@ -1,6 +1,7 @@
 //! 背景驗證 HD 美術。只有遊戲更新能發布主題或保存設定。
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
 
 use super::modern_opening::ModernOpening;
@@ -15,6 +16,9 @@ pub(crate) struct ModernThemeArt {
 
 pub(crate) struct ModernThemeLoad {
     done: Receiver<Result<ModernThemeArt>>,
+    #[cfg(any(target_arch = "wasm32", test))]
+    batch: Option<Box<ThemeBatch>>,
+    percent: Arc<AtomicU8>,
     persist: bool,
     started: fd2_formats::platform::Instant,
     /// 載入完成後要補做的切換（Go `pendingArt`、`pendingInterface`、`pendingInterfaceAuto`）；可以同時有美術與介面。
@@ -35,6 +39,22 @@ pub(crate) struct ModernThemeLoad {
     warming: Option<Receiver<()>>,
 }
 
+impl ModernThemeLoad {
+    pub(super) fn percent(&self) -> u8 {
+        self.percent.load(Ordering::Relaxed)
+    }
+
+    fn update_message(&self, message: &mut String) {
+        let percent = self.percent();
+        if percent > 0 && message.starts_with("HD 主題素材載入中") {
+            let next = format!("HD 主題素材載入中（{percent}%），完成後自動切換……");
+            if *message != next {
+                *message = next;
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 impl ModernThemeLoad {
     /// 測試用：背景載入已經完成（結果已放進通道，不起執行緒、不讀圖包）。`pending` 依序是美術、介面、自動介面。
@@ -47,6 +67,8 @@ impl ModernThemeLoad {
         send.send(result).unwrap();
         Self {
             done,
+            batch: None,
+            percent: Arc::default(),
             persist: false,
             started: fd2_formats::platform::Instant::now(),
             pending_art: pending.0,
@@ -75,12 +97,51 @@ const THEME_LOADING: &str = "HD 主題素材載入中，完成後自動切換…
 
 /// Go：`player_interface.go:63`，`loadPlayerModernTheme`（路徑取 `FD2_MODERN_THEME_PACK` 或 `assets/themes/modern`）。
 pub(crate) fn load_theme_art() -> Result<ModernThemeArt> {
+    load_player_art(None)
+}
+
+fn load_player_art(progress: Option<&AtomicU8>) -> Result<ModernThemeArt> {
+    let (catalog, root, original) = theme_paths();
+    load_theme_art_from(&catalog, &root, &original, progress)
+}
+
+fn theme_paths() -> (PathBuf, PathBuf, PathBuf) {
     let directory = asset_path("assets/themes/modern");
     let catalog = asset_path("assets/themes/modern/catalog.json");
     let root = std::env::var_os("FD2_MODERN_THEME_PACK")
         .filter(|root| !root.is_empty())
         .map_or_else(|| PathBuf::from(directory), PathBuf::from);
-    load_theme_art_from(Path::new(&catalog), &root, Path::new(&separated_asset_path("")))
+    (PathBuf::from(catalog), root, PathBuf::from(separated_asset_path("")))
+}
+
+// 只統計清冊，不重讀素材。分組與下面的載入順序相同，未使用的角色在分類時就已處理。
+fn theme_group_sizes(catalog: &Path) -> Result<[usize; 9]> {
+    #[derive(serde::Deserialize)]
+    struct Entry {
+        role: String,
+    }
+    let mut sizes = [0; 9];
+    for entry in read_theme_catalog::<Entry>(catalog)? {
+        let group = match entry.role.as_str() {
+            "story_portrait_frame" | "story_portrait_hd_frame" => 1,
+            "map_sprite_set" | "map_sprite_hd_set" | "native_terrain_hd_set" | "map_stage_hd" => 2,
+            "map_tileset_set" => 3,
+            "facility_scene_hd" | "facility_success_portrait_hd_set" => 4,
+            "native_ui_icon_hd" | "native_ui_embedded_icon_hd" => 5,
+            "battle_animation_hd_set"
+            | "battle_effect_hd_set"
+            | "battle_surface_hd"
+            | "battle_presentation_profile"
+            | "battle_physical_sfx_hd"
+            | "battle_hud_panel"
+            | "battle_action_icon_set" => 6,
+            "map_overlay_hd_set" => 7,
+            "opening_presentation_hd_set" | "story_animation_hd_set" => 8,
+            _ => 0,
+        };
+        sizes[group] += 1;
+    }
+    Ok(sizes)
 }
 
 /// Go：`modern_story_portrait.go:118`，`loadModernStoryPortraitSetWithProgress`（載入各角色的素材群組）。
@@ -88,18 +149,67 @@ pub(crate) fn load_theme_art() -> Result<ModernThemeArt> {
 /// 照 Go：每一種 HD 素材都是選配，清冊沒有就沒有，只有「某群組有一部分」才算不完整而失敗。主題包完全沒有 HD 素材時
 /// `has_hd` 為假、`opening` 為 `None`，主題照樣載入（介面預設原版，見 [`plan_startup_theme`]）。故事頭像至少要有一張。
 /// `has_hd` 也算 HD 開場：Go 的 `loadModernOpeningHD` 設 `hasHD`。
-pub(crate) fn load_theme_art_from(catalog: &Path, root: &Path, original: &Path) -> Result<ModernThemeArt> {
-    let mut set = ModernStoryPortraitSet::default();
-    set.load_story_portraits(catalog, root)?;
-    set.load_map_art(catalog, root)?;
-    set.load_map_tilesets(catalog, root)?;
-    set.load_facility_art(catalog, root)?;
-    set.load_ui_icon_art(catalog, root)?;
-    set.load_battle_art(catalog, root)?;
-    set.load_map_overlay_art(catalog, root)?;
-    let opening = ModernOpening::load(catalog, root, original)?;
-    set.has_hd |= opening.is_some();
-    Ok(ModernThemeArt { set, opening })
+pub(crate) fn load_theme_art_from(
+    catalog: &Path,
+    root: &Path,
+    original: &Path,
+    progress: Option<&AtomicU8>,
+) -> Result<ModernThemeArt> {
+    let mut batch = ThemeBatch::new((catalog.into(), root.into(), original.into()));
+    while !batch.advance(progress)? {}
+    Ok(batch.art)
+}
+
+/// 桌面在載入執行緒跑完同一份工作。網頁每個顯示幀只進一步，暫存結果不對遊戲公開。
+struct ThemeBatch {
+    paths: (PathBuf, PathBuf, PathBuf),
+    art: ModernThemeArt,
+    counts: [usize; 9],
+    next: usize,
+}
+
+impl ThemeBatch {
+    fn new(paths: (PathBuf, PathBuf, PathBuf)) -> Self {
+        Self {
+            paths,
+            art: ModernThemeArt { set: ModernStoryPortraitSet::default(), opening: None },
+            counts: [0; 9],
+            next: 0,
+        }
+    }
+
+    fn advance(&mut self, progress: Option<&AtomicU8>) -> Result<bool> {
+        let (catalog, root, original) = &self.paths;
+        let set = &mut self.art.set;
+        match self.next {
+            0 => {
+                if progress.is_some() {
+                    self.counts = theme_group_sizes(catalog)?;
+                }
+            }
+            1 => set.load_story_portraits(catalog, root)?,
+            2 => set.load_map_art(catalog, root)?,
+            3 => set.load_map_tilesets(catalog, root)?,
+            4 => set.load_facility_art(catalog, root)?,
+            5 => set.load_ui_icon_art(catalog, root)?,
+            6 => set.load_battle_art(catalog, root)?,
+            7 => set.load_map_overlay_art(catalog, root)?,
+            8 => {
+                self.art.opening = ModernOpening::load(catalog, root, original)?;
+                set.has_hd |= self.art.opening.is_some();
+            }
+            _ => return Ok(true),
+        }
+        self.next += 1;
+        let total = self.counts.iter().sum::<usize>();
+        if let Some(percent) = progress
+            && total > 0
+        {
+            let done = self.counts[..self.next].iter().sum::<usize>();
+            percent.store((done * 100 / total) as u8, Ordering::Relaxed);
+        }
+        Ok(self.next == self.counts.len())
+    }
 }
 
 /// 載入執行緒在送出結果前先解好目前這張地圖的地形：地形圖按需解碼，補做切換的那一幀就不用等（#317 後續）。錯誤留給切換
@@ -129,6 +239,10 @@ fn warm_modern_theme_terrain(load: &mut ModernThemeLoad, assets: Option<&NativeM
             return false;
         };
         if terrain.ready(id, &bank) {
+            return false;
+        }
+        // 網頁版在最後一批已預載地形。若期間換圖，由既有的按需解碼路徑處理。
+        if cfg!(target_arch = "wasm32") {
             return false;
         }
         let (send, warming) = channel();
@@ -203,31 +317,38 @@ impl Game {
                 ModernThemePending::InterfaceAuto => load.pending_interface_auto = true,
             }
             self.msg = THEME_LOADING.into();
+            load.update_message(&mut self.msg);
             return;
         }
-        let current_terrain = self
-            .native_map_assets
-            .as_ref()
-            .and_then(|assets| Some((u8::try_from(assets.map_index).ok()?, assets.terrain.clone()?)));
         let (send, done) = channel();
-        let work = move || {
-            let candidate =
-                load_theme_art().inspect(|candidate| prewarm_current_terrain(candidate, current_terrain.as_ref()));
-            let _ = send.send(candidate);
-        };
+        let percent = Arc::new(AtomicU8::new(0));
         #[cfg(not(target_arch = "wasm32"))]
-        let spawned = std::thread::Builder::new().name("fd2-theme".into()).spawn(work);
-        // wasm32 沒有執行緒（R7 網頁版）：在這裡同步載入，結果已放進通道，下一次 Update 的 `poll_modern_theme_load`
-        // 照桌面的流程取用。載入期間畫面不動，這是網頁版與桌面的已知差異（PORTING.md「R7 網頁版」）。
+        let spawned = {
+            let current_terrain = self
+                .native_map_assets
+                .as_ref()
+                .and_then(|assets| Some((u8::try_from(assets.map_index).ok()?, assets.terrain.clone()?)));
+            let worker_percent = percent.clone();
+            std::thread::Builder::new().name("fd2-theme".into()).spawn(move || {
+                let candidate = load_player_art(Some(&worker_percent))
+                    .inspect(|candidate| prewarm_current_terrain(candidate, current_terrain.as_ref()));
+                let _ = send.send(candidate);
+            })
+        };
         #[cfg(target_arch = "wasm32")]
         let spawned = {
-            work();
+            drop(send);
             Ok::<(), std::io::Error>(())
         };
         match spawned {
             Ok(_) => {
                 self.modern_theme_loading = Some(ModernThemeLoad {
                     done,
+                    #[cfg(target_arch = "wasm32")]
+                    batch: Some(Box::new(ThemeBatch::new(theme_paths()))),
+                    #[cfg(all(test, not(target_arch = "wasm32")))]
+                    batch: None,
+                    percent,
                     persist,
                     started: fd2_formats::platform::Instant::now(),
                     pending_art: pending == ModernThemePending::Art,
@@ -282,6 +403,30 @@ impl Game {
         self.tileset = Some(tileset);
     }
 
+    #[cfg(any(target_arch = "wasm32", test))]
+    pub(super) fn advance_theme_frame(&mut self) {
+        let Some(load) = self.modern_theme_loading.as_mut() else { return };
+        let Some(batch) = load.batch.as_mut() else { return };
+        if batch.next < batch.counts.len() {
+            match batch.advance(Some(&load.percent)) {
+                Ok(_) => load.update_message(&mut self.msg),
+                Err(err) => {
+                    load.batch = None;
+                    load.arrived = Some(Err(err));
+                }
+            }
+            return;
+        }
+        // 取載入完成時的地圖，避免玩家在載入途中換圖後仍預載舊地形。
+        let current = self
+            .native_map_assets
+            .as_ref()
+            .and_then(|assets| Some((u8::try_from(assets.map_index).ok()?, assets.terrain.clone()?)));
+        let art = load.batch.take().unwrap().art;
+        prewarm_current_terrain(&art, current.as_ref());
+        load.arrived = Some(Ok(art));
+    }
+
     pub(crate) fn poll_modern_theme_load(&mut self) {
         let Some(load) = self.modern_theme_loading.as_ref() else {
             return;
@@ -298,9 +443,16 @@ impl Game {
             }
             return;
         }
+        #[cfg(any(target_arch = "wasm32", test))]
+        if load.batch.is_some() {
+            return;
+        }
         if load.arrived.is_none() {
             let candidate = match load.done.try_recv() {
-                Err(TryRecvError::Empty) => return,
+                Err(TryRecvError::Empty) => {
+                    load.update_message(&mut self.msg);
+                    return;
+                }
                 Err(TryRecvError::Disconnected) => Err(game_err!("modern theme: background worker exited")),
                 Ok(candidate) => candidate,
             };
@@ -336,6 +488,9 @@ impl Game {
                             let (_, done) = channel();
                             followup = Some(ModernThemeLoad {
                                 done,
+                                #[cfg(any(target_arch = "wasm32", test))]
+                                batch: None,
+                                percent: Arc::new(AtomicU8::new(100)),
                                 persist,
                                 started: fd2_formats::platform::Instant::now(),
                                 pending_art: false,

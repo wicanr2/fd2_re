@@ -84,6 +84,10 @@ def near_heap_policy(root):
     resample_reviewed = {**irq7_reviewed,
         'apps/fd2/cmd/oracle/main.go': 'cf83cbae83ff1ec41c5fbfbc1d637d2823f0089b03ae8a3ce8e8a14b824d1a92',
         'apps/fd2/cmd/oracle/hp_lock.go': 'e90e339574fedac96564941b6b2ac88cd0e0f06518f0c1cd2273cee30b5b4a8d'}
+    # #206，dosgolem 450-fd2-deferred-frames。沿用鎖血版本的 CPU 與近堆，另核對佇列實作。
+    deferred_reviewed = {**resample_reviewed,
+        'apps/fd2/cmd/oracle/main.go': '3d8942ceadb426a4ee236bd52b8ad8e2dc1882c539321e4042d47c6a3bb332e1',
+        'apps/fd2/cmd/oracle/deferred_frames.go': 'f30978c383fdf142269ab1ee9e828c5081f2a3f58095e6ea97111279b0ff5263'}
     profile = os.environ["FD2_ORACLE_HEAP_PROFILE"]
     sources = []
     for name in reviewed:
@@ -105,12 +109,17 @@ def near_heap_policy(root):
         resample_sources = [{"path": name, "sha256": hashlib.sha256((root/name).read_bytes()).hexdigest()
                             if (root/name).is_file() else None} for name in resample_reviewed]
         known_resample = all(source["sha256"] == resample_reviewed[source["path"]] for source in resample_sources)
-        if not (known_native or known_merged or known_irq7 or known_resample):
+        deferred_sources = [{"path": name, "sha256": hashlib.sha256((root/name).read_bytes()).hexdigest()
+                            if (root/name).is_file() else None} for name in deferred_reviewed]
+        known_deferred = all(source["sha256"] == deferred_reviewed[source["path"]] for source in deferred_sources)
+        if not (known_native or known_merged or known_irq7 or known_resample or known_deferred):
             raise SystemExit("native原生近堆來源未通過已審查清冊")
         if known_irq7:
             native_sources = irq7_sources
         if known_resample:
             native_sources = resample_sources
+        if known_deferred:
+            native_sources = deferred_sources
         return {
             "kind": "original_instructions_with_existing_platform_adapters",
             "status": "reviewed", "profile": "native", "sources": native_sources,

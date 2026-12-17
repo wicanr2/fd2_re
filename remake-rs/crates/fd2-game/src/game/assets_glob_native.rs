@@ -50,6 +50,10 @@ pub(super) fn glob(pattern: &str) -> Vec<String> {
 /// Go：`assets_glob_native.go:12`，`func assetGlob(pattern string) []string`
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn asset_glob(pattern: &str) -> Vec<String> {
+    #[cfg(any(target_os = "android", target_os = "ios", test))]
+    if MOBILE_ROOT.get().is_some() {
+        return glob(&asset_path(pattern));
+    }
     let m = glob(&join_path(&[&user_data_dir(), pattern]));
     if !m.is_empty() {
         return m;

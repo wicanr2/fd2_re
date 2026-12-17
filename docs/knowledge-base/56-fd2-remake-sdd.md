@@ -10204,6 +10204,8 @@ Draw確認後續行，delta0回復baseline，VGA indices不變，等待仍由typ
 
 ### 2026-10-16 第27章選擇性鎖血診斷
 
+2026-12-15 #224 的 Rust 規格見[事件 64 主契約](../data/ida/fd2_ch27_flow_20261016.json) 的 `event64_view_handoff_20261215`。事件 64 的身分對白只聚焦在場記錄。每路增援發布名冊時保留平移後的視圖。下段記錄舊 Go 測具的結果。
+
 既有正式死亡事件與增援consumer已由正常攻擊實際觸發，來源、READY／CONFORMED契約與每筆注入見[第27章主契約](../data/ida/fd2_ch27_flow_20261016.json)的resample_hp_lock_policy。鎖血只在唯一原版oracle選用控制及重製_test.go政策；正式Game、規則及SAV格式不變。章前強化、週期鎖血、HP1與保護清敵如實揭露，限定修改路徑E1。鏡頭回交仍有差異，另列#224；現況與唯一數字見[58](58-fd2-exe-re-coverage.md)，不提升章台帳。
 
 ### 2026-10-16 第28章休眠增援接線

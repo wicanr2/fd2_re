@@ -55,6 +55,36 @@ fn frame(terrain: Vec<ModernHDTerrainDraw>, unit_frame: i64, x: i64) -> ModernHD
 }
 
 #[test]
+fn quality_changes_rebuild_the_map_and_banner_but_keep_the_ui() {
+    let mut gpu = ModernHDMapGPU::default();
+    let mut f = frame(terrain(13), 0, 1800);
+    f.units[0].rect = rect(1800, 1080, 1944, 1224);
+    let color = [9, 21, 203, 255];
+    f.units[0].colour_image = Some(solid(144, 144, color));
+    let theme = ModernStoryPortraitSet::default();
+    for (q, scale) in [(HD_TEXTURE_FULL, 6), (HD_TEXTURE_LIGHT, 3), (HD_TEXTURE_BALANCED, 4), (HD_TEXTURE_FULL, 6)] {
+        gpu.set_quality(q);
+        assert!(!gpu.frame_cache_valid());
+        assert!(gpu.banner.is_none());
+        let ui = gpu.compose(&f, &theme, Some(("phase", -1))).unwrap().unwrap();
+        assert!(Arc::ptr_eq(&ui, f.ui.as_ref().unwrap()));
+        let world = gpu.world.clone().unwrap();
+        assert_eq!((world.width, world.height), (320 * scale, 200 * scale));
+        let at = |x, y| {
+            let offset = ((y * world.width + x) * 4) as usize;
+            &world.read_pixels()[offset..offset + 4]
+        };
+        assert_eq!(at(316 * scale - 1, 196 * scale - 1), color);
+        assert_ne!(at(316 * scale, 196 * scale - 1), color);
+        gpu.compose(&f, &theme, Some(("phase", -1))).unwrap();
+        assert!(Arc::ptr_eq(&world, gpu.world.as_ref().unwrap()));
+        gpu.compose(&f, &theme, Some(("phase", 1))).unwrap();
+        assert_eq!(gpu.world.as_ref().unwrap().bounds(), world.bounds());
+    }
+    assert_eq!((gpu.rendered, gpu.reused), (8, 4));
+}
+
+#[test]
 fn reused_world_matches_fresh_composition() {
     let theme = ModernStoryPortraitSet {
         has_hd: true,

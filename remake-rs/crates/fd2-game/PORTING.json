@@ -25,11 +25,11 @@
     "types_hd": 87,
     "vars": 19,
     "functions_by_status": {
-      "ported": 1663,
-      "r8": 260,
+      "ported": 1680,
+      "r8": 243,
       "r6": 3
     },
-    "status_updated": "2026-11-15 階段 2 整合：本體不是單一 todo!() 的標 ported，整個本體是 todo!(\"R5/R6/R8: …\") 的依標記標 r5／r6／r8；R5 階段 1：開場與第一章執行到的非 HD 繪圖函式標 r5、HD 檔的 r8 改 r6（tools/rust_r5_skeleton.sh）；R5 階段 2：移植完成的 r5 函式改 ported（tools/rust_r5_mark_ported.py）；R5 階段 4：外殼移植的函式改 ported（tools/rust_r5_mark_ported.py --stage4）；R8 逐章重播：章重播用到的函式移植後改 ported，統計重算（2026-11-26）；#330 第一片：HD 設施場景美術層 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第二片：HD 設施名冊 5 個函式移植後改 ported，統計重算（2026-11-29）；#330 第三片：商店、教會、整備與離城轉場的 HD 美術層 27 個函式移植後改 ported，統計重算（2026-11-29）；#330 第四片：HD 文字層核心、設施文字、金幣面板、HD 數字、金幣滾動、服務圖示圖層共 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第五片：設施轉場綁定（服務選單、清單、回覆、確認、成功演出）與 HD 繪製共 29 個函式移植後改 ported，統計重算（2026-11-29）；#330 第六片：HD 圖示載入器、物品列、教會費用、商店比較標籤、整備的人數／狀態／游標／對話框／文字分支，以及對話外框與確認按鈕圖層共 51 個函式移植後改 ported，統計重算（2026-11-29）；#331 第一片：單位狀態與道具面板、狀態到期框、獎勵訊息與完整獎勵的 HD 呈現共 41 個函式移植後改 ported，統計重算（2026-11-29）；#331 第二片：系統確認框、戰場資訊、移動面板、故事對白文字與外框、標題選單與讀檔槽的 HD 介面共 33 個函式移植（含 5 個早已存在、本片補登）後改 ported，統計重算（2026-11-29）；#332 第一片：HD 地圖的金框指令圖示、指令環（原生世界與 HD 世界）、左下 HUD 面板與單位補丁、獨立介面 HUD 圖層、列震動的 HD 幀共 24 個函式移植後改 ported，統計重算（2026-11-30）；#332 第二片：索引轉場、事件 61 與治療演出的 HD 幀（放射狀重新著色、指令穩定世界、事件幀、凍結與驗證）共 24 個函式移植後改 ported，統計重算（2026-11-30）；#333 第一片：主題載入器補戰鬥素材（動畫、效果、場景圖、撞擊音效、呈現設定、狀態欄面板、指令圖示）、HD 戰鬥狀態欄、場景預檢、捲動與出發的 HD 來源、離線候選共 37 個函式移植後改 ported，統計重算（2026-11-30）；#333 第二片：HD 戰鬥世界合成（GPU 合成、鏡頭、打包著色、場景 LUT、火星）、計畫與發布、前奏與本體繪製，以及一般指令、複合指令與分割打擊的 HD 畫格綁定共 73 個函式移植後改 ported，統計重算（2026-11-30）；#334 A 片：複合地圖尾段（場景、凍結輸入、綁定、準備與繪製）、道具與修飾的地圖演出、指令 10 到 12 的 HD 幀與取樣地形、0x2189A 前奏、第 23 章舞台底圖共 38 個函式移植後改 ported，統計重算（2026-11-30）；#334 B 片：地圖覆蓋層載入器、第 28 章死亡、第 20 章天空之鑰、玩家指令 9 的 HD 幀共 20 個函式移植後改 ported（含 7 個早已移植、補上 HD 分支的函式不另計狀態），統計重算（2026-11-30）；#334 A、B 整合：兩片同名移植（modernMapOverlayHDIndices、shadeModernHDImage、shadeModernHDMapFigure、colourModernHDStageFigures）各只留一份，輸入食譜與凍結輸入合成一套，第 23 章死亡與玩家指令 9 接上舞台底圖，統計重算（2026-11-30）；R6 開關前：單位登場的 HD 幀（9 個函式）、換主題與換介面時進行中演出的重新準備（stage* 與 validate*、resources、applyTheme、setInterfaceMode 等 29 個函式）移植後改 ported，統計重算（2026-11-30）；fd2-tools 截圖模式：FD2_SHOT_* 狀態設定、captureShot、旁車、整備路徑與商店、教會、城鎮、讀檔位置的 shot 解析與設定共 35 個函式移植後改 ported，統計重算（2026-12-05）；R6 開關前（效能觀測、稽核欄位與啟動降級）：效能觀測 6 個函式、稽核輔助 2 個函式、loadPlayerModernTheme、validateModernHDMapSpriteParents 改 ported，補登 warmModernThemeTerrain、terrainHDMapReady，統計重算（2026-12-05）"
+    "status_updated": "2026-11-15 階段 2 整合：本體不是單一 todo!() 的標 ported，整個本體是 todo!(\"R5/R6/R8: …\") 的依標記標 r5／r6／r8；R5 階段 1：開場與第一章執行到的非 HD 繪圖函式標 r5、HD 檔的 r8 改 r6（tools/rust_r5_skeleton.sh）；R5 階段 2：移植完成的 r5 函式改 ported（tools/rust_r5_mark_ported.py）；R5 階段 4：外殼移植的函式改 ported（tools/rust_r5_mark_ported.py --stage4）；R8 逐章重播：章重播用到的函式移植後改 ported，統計重算（2026-11-26）；#330 第一片：HD 設施場景美術層 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第二片：HD 設施名冊 5 個函式移植後改 ported，統計重算（2026-11-29）；#330 第三片：商店、教會、整備與離城轉場的 HD 美術層 27 個函式移植後改 ported，統計重算（2026-11-29）；#330 第四片：HD 文字層核心、設施文字、金幣面板、HD 數字、金幣滾動、服務圖示圖層共 23 個函式移植後改 ported，統計重算（2026-11-29）；#330 第五片：設施轉場綁定（服務選單、清單、回覆、確認、成功演出）與 HD 繪製共 29 個函式移植後改 ported，統計重算（2026-11-29）；#330 第六片：HD 圖示載入器、物品列、教會費用、商店比較標籤、整備的人數／狀態／游標／對話框／文字分支，以及對話外框與確認按鈕圖層共 51 個函式移植後改 ported，統計重算（2026-11-29）；#331 第一片：單位狀態與道具面板、狀態到期框、獎勵訊息與完整獎勵的 HD 呈現共 41 個函式移植後改 ported，統計重算（2026-11-29）；#331 第二片：系統確認框、戰場資訊、移動面板、故事對白文字與外框、標題選單與讀檔槽的 HD 介面共 33 個函式移植（含 5 個早已存在、本片補登）後改 ported，統計重算（2026-11-29）；#332 第一片：HD 地圖的金框指令圖示、指令環（原生世界與 HD 世界）、左下 HUD 面板與單位補丁、獨立介面 HUD 圖層、列震動的 HD 幀共 24 個函式移植後改 ported，統計重算（2026-11-30）；#332 第二片：索引轉場、事件 61 與治療演出的 HD 幀（放射狀重新著色、指令穩定世界、事件幀、凍結與驗證）共 24 個函式移植後改 ported，統計重算（2026-11-30）；#333 第一片：主題載入器補戰鬥素材（動畫、效果、場景圖、撞擊音效、呈現設定、狀態欄面板、指令圖示）、HD 戰鬥狀態欄、場景預檢、捲動與出發的 HD 來源、離線候選共 37 個函式移植後改 ported，統計重算（2026-11-30）；#333 第二片：HD 戰鬥世界合成（GPU 合成、鏡頭、打包著色、場景 LUT、火星）、計畫與發布、前奏與本體繪製，以及一般指令、複合指令與分割打擊的 HD 畫格綁定共 73 個函式移植後改 ported，統計重算（2026-11-30）；#334 A 片：複合地圖尾段（場景、凍結輸入、綁定、準備與繪製）、道具與修飾的地圖演出、指令 10 到 12 的 HD 幀與取樣地形、0x2189A 前奏、第 23 章舞台底圖共 38 個函式移植後改 ported，統計重算（2026-11-30）；#334 B 片：地圖覆蓋層載入器、第 28 章死亡、第 20 章天空之鑰、玩家指令 9 的 HD 幀共 20 個函式移植後改 ported（含 7 個早已移植、補上 HD 分支的函式不另計狀態），統計重算（2026-11-30）；#334 A、B 整合：兩片同名移植（modernMapOverlayHDIndices、shadeModernHDImage、shadeModernHDMapFigure、colourModernHDStageFigures）各只留一份，輸入食譜與凍結輸入合成一套，第 23 章死亡與玩家指令 9 接上舞台底圖，統計重算（2026-11-30）；R6 開關前：單位登場的 HD 幀（9 個函式）、換主題與換介面時進行中演出的重新準備（stage* 與 validate*、resources、applyTheme、setInterfaceMode 等 29 個函式）移植後改 ported，統計重算（2026-11-30）；fd2-tools 截圖模式：FD2_SHOT_* 狀態設定、captureShot、旁車、整備路徑與商店、教會、城鎮、讀檔位置的 shot 解析與設定共 35 個函式移植後改 ported，統計重算（2026-12-05）；R6 開關前（效能觀測、稽核欄位與啟動降級）：效能觀測 6 個函式、稽核輔助 2 個函式、loadPlayerModernTheme、validateModernHDMapSpriteParents 改 ported，補登 warmModernThemeTerrain、terrainHDMapReady，統計重算（2026-12-05）。2026-12-15 #312 登記畫質、地圖、戰鬥與影像選單的對應函式，依 files 重算。"
   },
   "excluded_go_files": [
     "assets_glob_js.go",
@@ -5335,7 +5335,7 @@
           "go": "modernHDBattleGPU",
           "rust": "ModernHDBattleGPU",
           "go_line": 43,
-          "note": "HD：CPU 合成，保留 12／15 個欄位（沒有 Kage 著色器、GPU 貼圖表與品質，KNOWN_DIFFERENCES battle-shader-cpu、battle-quality-fixed）"
+          "note": "HD 世界在 CPU 合成，畫質控制來源縮圖與世界圖尺寸。著色器差異見 battle-shader-cpu。"
         }
       ],
       "functions": [
@@ -5343,9 +5343,9 @@
           "name": "setQuality",
           "recv": "modernHDBattleGPU",
           "rust": "fd2_game::game::ModernHDBattleGPU::set_quality",
-          "status": "r8",
+          "status": "ported",
           "go_line": 60,
-          "note": "品質固定 full（1920x1200，密度 1），沒有 setQuality（KNOWN_DIFFERENCES battle-quality-fixed）"
+          "note": "切換時清除舊尺寸世界及貼圖，保持鏡頭進度。"
         },
         {
           "name": "allLayers",
@@ -8483,14 +8483,14 @@
           "name": "setQuality",
           "recv": "modernHDMapGPU",
           "rust": "fd2_game::game::ModernHDMapGPU::set_quality",
-          "status": "r8",
+          "status": "ported",
           "go_line": 43
         },
         {
           "name": "scaleUnitTexture",
           "recv": "modernHDMapGPU",
-          "rust": "fd2_game::game::ModernHDMapGPU::scale_unit_texture",
-          "status": "r8",
+          "rust": "fd2_game::game::modern_hd_map_gpu::draw_layer",
+          "status": "ported",
           "go_line": 70
         },
         {
@@ -8506,7 +8506,7 @@
           "rust": "fd2_game::game::ModernHDMapGPU::draw_hud_unit",
           "status": "ported",
           "go_line": 111,
-          "note": "free function draw_hud_unit；無材質品質（quality）"
+          "note": "draw_hud_unit 依目前世界圖尺寸投影，人物與地圖共用縮圖。"
         },
         {
           "name": "drawHUD",
@@ -8514,13 +8514,13 @@
           "rust": "fd2_game::game::ModernHDMapGPU::draw_hud",
           "status": "ported",
           "go_line": 142,
-          "note": "free function draw_hud／draw_hud_parts；無材質品質（quality）"
+          "note": "draw_hud 與 draw_hud_parts 在世界圖依畫質投影，獨立介面保持原尺寸。"
         },
         {
           "name": "terrainImage",
           "recv": "modernHDMapGPU",
-          "rust": "fd2_game::game::ModernHDMapGPU::terrain_image",
-          "status": "r8",
+          "rust": "fd2_game::game::HdTextureCache::texture",
+          "status": "ported",
           "go_line": 185
         },
         {
@@ -8533,22 +8533,22 @@
         {
           "name": "drawTerrain",
           "recv": "modernHDMapGPU",
-          "rust": "fd2_game::game::ModernHDMapGPU::draw_terrain",
-          "status": "r8",
+          "rust": "fd2_game::game::modern_hd_map_gpu::draw_terrain",
+          "status": "ported",
           "go_line": 227
         },
         {
           "name": "drawTerrainClipped",
           "recv": "modernHDMapGPU",
-          "rust": "fd2_game::game::ModernHDMapGPU::draw_terrain_clipped",
-          "status": "r8",
+          "rust": "fd2_game::game::modern_hd_map_gpu::draw_layer",
+          "status": "ported",
           "go_line": 231
         },
         {
           "name": "drawTerrainRegion",
           "recv": "modernHDMapGPU",
-          "rust": "fd2_game::game::ModernHDMapGPU::draw_terrain_region",
-          "status": "r8",
+          "rust": "fd2_game::game::modern_hd_map_gpu::draw_terrain",
+          "status": "ported",
           "go_line": 235
         },
         {
@@ -8572,7 +8572,7 @@
           "rust": "fd2_game::game::ModernHDMapGPU::draw_unit_clipped",
           "status": "ported",
           "go_line": 278,
-          "note": "free function draw_unit；沒有 ColourImage（第 23 章舞台人物，#334）與材質品質"
+          "note": "draw_unit 讀取 ColourImage 或地圖人物素材，依目前畫質取得縮圖。"
         },
         {
           "name": "drawModernHDMapFrame",
@@ -21141,49 +21141,49 @@
         {
           "name": "numerator",
           "recv": "hdTextureQuality",
-          "rust": "fd2_game::game::HdTextureQuality::numerator",
-          "status": "r8",
+          "rust": "fd2_game::game::HdTextureQuality::scale",
+          "status": "ported",
           "go_line": 40
         },
         {
           "name": "density",
           "recv": "hdTextureQuality",
           "rust": "fd2_game::game::HdTextureQuality::density",
-          "status": "r8",
+          "status": "ported",
           "go_line": 51
         },
         {
           "name": "rasterBounds",
           "recv": "hdTextureQuality",
-          "rust": "fd2_game::game::HdTextureQuality::raster_bounds",
-          "status": "r8",
+          "rust": "fd2_game::game::HdTextureQuality::world",
+          "status": "ported",
           "go_line": 53
         },
         {
           "name": "rasterRect",
           "recv": "hdTextureQuality",
           "rust": "fd2_game::game::HdTextureQuality::raster_rect",
-          "status": "r8",
+          "status": "ported",
           "go_line": 59
         },
         {
           "name": "textureSource",
           "recv": "hdTextureQuality",
-          "rust": "fd2_game::game::HdTextureQuality::texture_source",
-          "status": "r8",
+          "rust": "fd2_game::game::HdTextureCache::texture",
+          "status": "ported",
           "go_line": 81
         },
         {
           "name": "hdTextureQualityLabels",
-          "rust": "fd2_game::game::hd_texture_quality_labels",
-          "status": "r8",
+          "rust": "fd2_game::game::PlayerPosters::draw_menu",
+          "status": "ported",
           "go_line": 99
         },
         {
           "name": "setHDTextureQuality",
           "recv": "Game",
-          "rust": "fd2_game::game::Game::set_hd_texture_quality",
-          "status": "r8",
+          "rust": "fd2_game::game::PlayerPosters::update_menu",
+          "status": "ported",
           "go_line": 112
         }
       ],
@@ -21487,8 +21487,8 @@
         {
           "name": "queuePosterPoint",
           "recv": "modernHDPresentation",
-          "rust": "fd2_game::game::ModernHDPresentation::queue_poster_point",
-          "status": "r8",
+          "rust": "fd2_game::game::PlayerPosters::update_menu",
+          "status": "ported",
           "go_line": 52
         },
         {
@@ -21501,8 +21501,8 @@
         {
           "name": "drawPosterMenu",
           "recv": "modernHDPresentation",
-          "rust": "fd2_game::game::ModernHDPresentation::draw_poster_menu",
-          "status": "r8",
+          "rust": "fd2_game::game::PlayerPosters::draw_menu",
+          "status": "ported",
           "go_line": 144
         }
       ],
@@ -25181,14 +25181,14 @@
         "func": "drawHUDUnit",
         "rust": "fd2_game::game::ModernHDMapGPU::draw_hud_unit",
         "todo_branches": [],
-        "note": "free function draw_hud_unit；無材質品質（quality）"
+        "note": "draw_hud_unit 依目前世界圖尺寸投影，人物與地圖共用縮圖。"
       },
       {
         "go": "modern_hd_map_gpu.go:142",
         "func": "drawHUD",
         "rust": "fd2_game::game::ModernHDMapGPU::draw_hud",
         "todo_branches": [],
-        "note": "free function draw_hud／draw_hud_parts；無材質品質（quality）"
+        "note": "draw_hud 與 draw_hud_parts 在世界圖依畫質投影，獨立介面保持原尺寸。"
       },
       {
         "go": "modern_hd_map_gpu.go:274",
@@ -25202,7 +25202,7 @@
         "func": "drawUnitClipped",
         "rust": "fd2_game::game::ModernHDMapGPU::draw_unit_clipped",
         "todo_branches": [],
-        "note": "free function draw_unit；沒有 ColourImage（第 23 章舞台人物，#334）與材質品質"
+        "note": "draw_unit 讀取 ColourImage 或地圖人物素材，依目前畫質取得縮圖。"
       },
       {
         "go": "modern_hd_map_gpu.go:347",
@@ -25313,7 +25313,7 @@
     ]
   },
   "r6_332_second": {
-    "rule": "#332 第二片（索引轉場、事件 61 與治療演出的 HD 幀）：開關仍固定原版（main.rs 的 interface_mode）；原版（F2、F11 都關）的畫格、狀態、延遲與 ACK 不變，每個新分支都在 HD 守門之後。只開 F2 時索引轉場、事件 61、治療演出都畫 HD 幀，範圍內只開 F2 可達的 todo!(\"r6…\") 為 0。道具與修飾（含 AI 修飾）的地圖演出、材質品質（quality）未移植，原因與現況列在 PORTING.md「#332 第二片」。",
+    "rule": "#332 第二片當時只開 F2 時索引轉場、事件 61、治療演出都畫 HD 幀。原版畫格、狀態、延遲與 ACK 不變。材質品質由 #312 接到地圖與戰鬥世界，見 PORTING.md。",
     "functions": [
       {
         "go": "modern_hd_indexed_transition.go:25",
@@ -27519,7 +27519,7 @@
         "func": "captureShot",
         "rust": "fd2_game::game::Game::capture_shot",
         "todo_branches": [],
-        "note": "逐行移植；可見的 HD 世界（modern_hd_battle_gpu.world、modern_hd_map_gpu.world）失敗即關閉（shot-hd-world-linear），檢查在旁車寫出之前"
+        "note": "可見 HD 地圖與戰鬥世界依實際尺寸線性縮至 640×400，再疊邏輯畫面。檢查在狀態檔寫出之前。"
       },
       {
         "go": "modern_hd_map_gpu.go:592",

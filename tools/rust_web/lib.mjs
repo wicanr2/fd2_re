@@ -247,7 +247,10 @@ export async function openBrowser({ root, width, height, headed = false, chromeP
     return Buffer.from(shot.data, "base64");
   }
 
-  const loadPage = () => send("Page.navigate", { url: `http://127.0.0.1:${port}/index.html` });
+  const loadPage = () => {
+    if (!fs.existsSync(path.join(root, "hd.pak"))) throw Error("請提供含 hd.pak 的本機網頁測試包");
+    return send("Page.navigate", { url: `http://127.0.0.1:${port}/index.html?local=1` });
+  };
 
   return { port, send, evalJs, state, waitFor, pressKey, skipToMenu, screenshot, loadPage, consoleLog, inputs, shutdown };
 }

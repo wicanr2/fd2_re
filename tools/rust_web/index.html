@@ -11,16 +11,29 @@
   #status { position: fixed; left: 0; right: 0; top: 40%; text-align: center; color: #ccc;
             font: 16px/1.6 sans-serif; pointer-events: none; }
   #status.error { color: #f88; white-space: pre-wrap; }
+  #choose { position:fixed; inset:0; display:grid; place-content:center; text-align:center;
+            font:16px/1.6 sans-serif; background:#091426; color:#f0e7d1; }
+  #choose[hidden] { display:none }
+  #choose label { margin:auto; border:1px solid #cfa561; padding:.6rem 1.5rem; cursor:pointer; }
+  #choose:focus-within label { outline:2px solid white }
+  #hd { position:absolute; opacity:0; width:1px; height:1px }
+  #notice { color:#ffbdb0; max-width:90vw; overflow-wrap:anywhere }
 </style>
 </head>
 <body>
 <div id="stage"><canvas id="fd2-canvas" tabindex="0"></canvas></div>
 <div id="status">載入中…</div>
+<div id="choose" hidden>
+  <h1>炎龍騎士團 2</h1>
+  <p>請選取本機完整包中的 hd.pak。素材只在瀏覽器內讀取。</p>
+  <label>選擇 HD 素材包<input type="file" id="hd" accept=".pak"></label>
+  <p id="notice" role="alert"></p>
+</div>
 <script type="module">
 // 網頁版啟動（R7，docs/goal/119；說明見 remake-rs/PORTING.md「R7 網頁版：虛擬檔案系統」）。
 //
 // 順序：
-//   1. 抓 assets.pak（tools/build_asset_pak.py 的 FD2PAK01 格式），放進全域 fd2Pak（Uint8Array）。
+//   1. 檢查本機 hd.pak，將核准的檔案併入 assets.pak 的記憶體索引，放進全域 fd2Pak。
 //      Rust 端的虛擬檔案系統（fd2_formats::vfs）從這裡讀；寫入（存檔、設定）走 localStorage，
 //      鍵名與編碼同 Go 網頁版（remake/web/index.html 的 writableFS：fd2fs:<路徑>，base64）。
 //   2. 載入 fd2.js／fd2_bg.wasm；wasm 的 main 自動執行，進入 Bevy 外殼。
@@ -110,8 +123,216 @@ async function loadPak(url) {
   return bytes;
 }
 
-try {
-  globalThis.fd2Pak = await loadPak("assets.pak");
+// 兩包共用 FD2PAK01。只在記憶體合併索引，不把選取的本機路徑傳給伺服器。
+const decoder = new TextDecoder("utf-8", {fatal:true});
+function indexSize(head) {
+  if (head.length < 12 || decoder.decode(head.subarray(0, 8)) !== "FD2PAK01") throw Error("無效的素材包");
+  const n = new DataView(head.buffer, head.byteOffset).getUint32(8, true);
+  if (!n || n > 16 * 1024 * 1024) throw Error("素材包索引長度錯誤");
+  return 12 + n;
+}
+function unpackIndex(bytes, total) {
+  const start = indexSize(bytes);
+  const {files} = JSON.parse(decoder.decode(bytes.subarray(12, start)));
+  if (!files || Array.isArray(files) || typeof files !== "object") throw Error("缺少素材索引");
+  let end = 0;
+  for (const record of Object.values(files)) {
+    if (!Array.isArray(record) || record.length !== 2 || record[0] !== end ||
+        !Number.isSafeInteger(record[1]) || record[1] < 0) throw Error("素材包索引錯誤");
+    end += record[1];
+  }
+  if (end + start !== total) throw Error("素材包長度不符");
+  return {files, start};
+}
+
+// wasm 檔案介面同步讀取。只有通過整包驗證的本機啟動器提供區段讀取。
+function localRanges(url, digest, total) {
+  const cache = new Map();
+  const limit = 64 * 1024 * 1024;
+  let bytes = 0, reads = 0;
+  return {
+    get bytes() { return bytes; },
+    get reads() { return reads; },
+    read(offset, n) {
+      if (cache.has(offset)) {
+        const data = cache.get(offset);
+        cache.delete(offset);
+        cache.set(offset, data);
+        return data;
+      }
+      const end = offset + n - 1;
+      const req = new XMLHttpRequest();
+      req.open("GET", url, false);
+      req.setRequestHeader("Range", "bytes=" + offset + "-" + end);
+      // 主執行緒同步請求不能指定 arraybuffer。逐位元組還原，不經 UTF-8 解碼。
+      req.overrideMimeType("text/plain; charset=x-user-defined");
+      req.send();
+      if (req.status !== 206 || req.getResponseHeader("X-FD2-Verified") !== digest ||
+          req.getResponseHeader("Content-Range") !== "bytes " + offset + "-" + end + "/" + total ||
+          req.responseText.length !== n) throw Error("本機 HD 包區段讀取失敗，請重啟");
+      const raw = req.responseText;
+      const data = new Uint8Array(n);
+      for (let i = 0; i < n; i++) data[i] = raw.charCodeAt(i) & 255;
+      reads++;
+      if (n <= limit) {
+        while (bytes + n > limit) {
+          const oldest = cache.keys().next().value;
+          bytes -= cache.get(oldest).length;
+          cache.delete(oldest);
+        }
+        cache.set(offset, data);
+        bytes += n;
+      }
+      return data;
+    }
+  };
+}
+
+async function openPacks(source) {
+  // 本機啟動器走同源串流，手動選取走 File.stream()。分段讀取，避免單次 arrayBuffer 超過 2 GiB。
+  const total = source instanceof File ? source.size : Number(source.headers.get("content-length"));
+  if (!Number.isSafeInteger(total) || total < 12 || total > 0xffffffff) throw Error("HD 包大小錯誤");
+  const reader = (source instanceof File ? source.stream() : source.body).getReader();
+  let chunk = new Uint8Array();
+  // 重複檔逐段比對已驗證的第一份，跳過的檔案直接消耗串流。
+  async function consume(length, dest, compareName) {
+    let at = 0;
+    while (at < length) {
+      if (!chunk.length) {
+        const part = await reader.read();
+        if (part.done) throw Error("HD 包不完整");
+        chunk = part.value;
+      }
+      const n = Math.min(chunk.length, length - at);
+      if (compareName) {
+        for (let i = 0; i < n; i++) {
+          if (chunk[i] !== dest[at + i]) throw Error("重複素材內容不符 " + compareName);
+        }
+      } else if (dest) {
+        dest.set(chunk.subarray(0, n), at);
+      }
+      chunk = chunk.subarray(n);
+      at += n;
+    }
+  }
+  const fill = dest => consume(dest.length, dest);
+  try {
+    const head = new Uint8Array(12);
+    await fill(head);
+    const header = new Uint8Array(indexSize(head));
+    header.set(head);
+    await fill(header.subarray(12));
+    const hd = unpackIndex(header, total);
+    const manual = source instanceof File;
+    const digest = !manual && source.headers.get("X-FD2-Verified");
+    const disk = !manual && location.hostname === "127.0.0.1" &&
+      source.url === new URL("hd.pak", location.href).href &&
+      source.headers.get("Accept-Ranges") === "bytes" && /^[0-9a-f]{64}$/.test(digest)
+      ? localRanges(source.url, digest, total) : null;
+    if (disk) await reader.cancel();
+    const base = await loadPak("assets.pak");
+    const {files, start} = unpackIndex(base, base.length);
+    const prefix = "assets/themes/modern/";
+    const [offset, length] = files[prefix + "catalog.json"];
+    const catalog = JSON.parse(decoder.decode(base.subarray(start + offset, start + offset + length)));
+    if (catalog.theme_id !== "modern-handpainted-a") throw Error("HD 主題不符");
+    const wanted = new Map();
+    for (const item of catalog.assets) {
+      if (item.status !== "runtime_candidate") continue;
+      if (item.file) wanted.set(item.file, item.sha256);
+      for (const [i, name] of (item.files || []).entries()) wanted.set(name, item.frame_sha256[i]);
+      for (const [i, name] of (item.source_files || []).entries()) {
+        if (item.role === "opening_presentation_hd_set" ||
+            (item.role === "story_animation_hd_set" && name.endsWith(".json"))) wanted.set(name, item.source_sha256[i]);
+      }
+    }
+    const size = base.length - start;
+    for (const name of wanted.keys()) {
+      const path = prefix + name;
+      const entry = hd.files[path];
+      if (!entry || !entry[1]) throw Error("缺少 HD 素材 " + name);
+      files[path] = [size + entry[0], entry[1]];
+    }
+    const index = new TextEncoder().encode(JSON.stringify({files}));
+    const lengthAll = 12 + index.length + size + total - hd.start;
+    if (lengthAll > 0xffffffff) throw Error("素材超過網頁版可定址範圍");
+    new DataView(head.buffer).setUint32(8, index.length, true);
+    const first = 12 + index.length + size;
+    // 依封包順序讀取，保留虛擬位址。只讓逐檔確認過的相同內容共用緩衝區。
+    if (manual && !crypto.subtle) throw Error("請使用本機啟動器或 HTTPS 網頁以驗證圖檔");
+    const ranges = new Map(), unique = new Map();
+    let resident = base.length, progress = -1, comparedBytes = 0;
+    for (const [path, [offset, n]] of Object.entries(hd.files)) {
+      const name = path.slice(prefix.length);
+      if (!path.startsWith(prefix) || !wanted.has(name)) {
+        // 清冊及私人包中不在執行清單內的項目只消耗串流。
+        if (!disk) await consume(n);
+        continue;
+      }
+      const expected = wanted.get(name);
+      if (!/^[0-9a-f]{64}$/.test(expected)) throw Error("素材清冊缺少雜湊 " + name);
+      if (disk) {
+        ranges.set(first + offset, {offset:hd.start + offset, length:n});
+        continue;
+      }
+      const shared = unique.get(expected);
+      if (shared && shared.length !== n) throw Error("素材長度不符 " + name);
+      const data = shared || new Uint8Array(n);
+      if (shared) {
+        await consume(n, shared, path);
+        comparedBytes += n;
+      } else {
+        await fill(data);
+      }
+      if (manual && !shared) {
+        const digest = await crypto.subtle.digest("SHA-256", data);
+        const hex = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+        if (hex !== expected) throw Error("素材雜湊不符 " + name);
+      }
+      if (!shared) {
+        unique.set(expected, data);
+        resident += n;
+      }
+      ranges.set(first + offset, data);
+      const percent = Math.floor((offset + n) * 100 / (total - hd.start));
+      if (percent !== progress) {
+        progress = percent;
+        status.textContent = (manual ? "核對 HD 素材… " : "載入本機 HD 包… ") + percent + "%";
+      }
+    }
+    if (!disk && (chunk.length || !(await reader.read()).done)) throw Error("HD 包含額外資料");
+    // Rust PakBytes 每次只讀標頭、索引或一個完整檔案。
+    const pak = {
+      length: lengthAll,
+      get payloadBytes() { return resident + (disk?.bytes || 0); },
+      get rangeReads() { return disk?.reads; },
+      comparedBytes,
+      subarray(lo, hi) {
+        if (lo === 0 && hi === 12) return head;
+        if (lo === 12 && hi === 12 + index.length) return index;
+        if (lo < first) return base.subarray(start + lo - 12 - index.length, start + hi - 12 - index.length);
+        const bytes = ranges.get(lo);
+        if (!bytes || bytes.length !== hi - lo) throw Error("HD 素材範圍錯誤");
+        return disk ? disk.read(bytes.offset, bytes.length) : bytes;
+      }
+    };
+    return pak;
+  } finally {
+    await reader.cancel();
+  }
+}
+
+const choose = document.getElementById("choose");
+async function start(source) {
+  choose.hidden = true;
+  status.textContent = "檢查本機 HD 包…";
+  try {
+    globalThis.fd2Pak = await openPacks(source);
+  } catch (error) {
+    document.getElementById("notice").textContent = "無法載入，請重新選取。 " + error.message;
+    choose.hidden = false;
+    return;
+  }
   status.textContent = "載入遊戲…";
   const { default: init } = await import("./fd2.js");
   try {
@@ -122,8 +343,18 @@ try {
   }
   status.textContent = "";
   canvas.focus();
-} catch (error) {
-  fail("啟動失敗：" + (error && error.message || error));
+}
+document.getElementById("hd").onchange = async (event) => {
+  const file = event.target.files[0];
+  event.target.value = "";
+  if (file) await start(file);
+};
+if (location.hostname === "127.0.0.1" && new URLSearchParams(location.search).get("local") === "1") {
+  const hd = await fetch("hd.pak", {redirect:"error", mode:"same-origin"});
+  if (!hd.ok) fail("本機啟動器找不到 hd.pak");
+  else await start(hd);
+} else {
+  choose.hidden = false;
 }
 </script>
 </body>

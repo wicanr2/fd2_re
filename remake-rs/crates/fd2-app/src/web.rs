@@ -2,8 +2,7 @@
 //!
 //! 啟動順序（`tools/build_rust_wasm.sh` 產生的 `index.html`）：
 //!
-//! 1. 網頁抓 `assets.pak`（`tools/build_asset_pak.py` 的格式，路徑前綴 `assets/` 與 `pack/`），設到全域 `fd2Pak`
-//!    （`Uint8Array`）。
+//! 1. 網頁將 `assets.pak` 與本機 `hd.pak` 的索引合併，設到全域分段資料來源 `fd2Pak`。
 //! 2. 載入 wasm；`bin/fd2` 的 `main` 呼叫 [`start`]。
 //! 3. [`start`] 解析資產包索引（`fd2_formats::vfs`），再進入與桌面相同的 Bevy 外殼 [`crate::shell::run`]。
 //!

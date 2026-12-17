@@ -221,35 +221,46 @@ impl Game {
     /// Go 複製 `nativePreparationUI`，只換複本的狀態資產（字型與十進位）與名冊的數字；Rust 就地換、收尾換回原本。
     pub(crate) fn begin_modern_hd_preparation_text(
         &mut self,
-    ) -> (Option<ModernHDIndexedText>, Option<Box<dyn FnMut(&mut Game) + Send>>) {
+    ) -> (Option<ModernHDIndexedText>, Option<Box<dyn FnOnce(&mut Game) + Send>>) {
         if self.native_preparation_ui.is_none() {
             return (None, Some(Box::new(|_: &mut Game| {})));
         }
         let (capture, mut restore_class) = self.begin_modern_hd_facility_text();
         let Some(capture) = capture else {
-            return (None, restore_class);
+            return (None, restore_class.map(|restore| restore as Box<dyn FnOnce(&mut Game) + Send>));
         };
         let previous = self.font.as_ref().and_then(|f| f.indexed_hd.clone());
         self.font.as_mut().expect("beginModernHDFacilityText 保證 g.font 非 nil").indexed_hd = Some(capture.clone());
-        let original = self.native_preparation_ui.as_ref().unwrap();
-        let (original_status, original_roster) = (original.status.clone(), original.roster.clone());
-        let status = self.modern_hd_church_item_assets(original_status.clone());
-        let roster = original_roster.clone().map(|mut roster| {
-            for digit in 0..10usize {
-                roster.quota_digits[digit] = self.modern_hd_decimal_sprite(&roster.quota_digits[digit], digit as i64);
-                roster.remaining_digits[digit] =
-                    self.modern_hd_decimal_sprite(&roster.remaining_digits[digit], digit as i64);
-            }
-            roster
+        // 只移出有 HD 替代物的欄位。名冊的 units、cursor 都是含多組像素的圖庫。
+        let ui = self.native_preparation_ui.as_mut().unwrap();
+        let font = ui.status.font.take();
+        let frames = ui.status.frames.take();
+        let digits = ui
+            .roster
+            .as_mut()
+            .map(|roster| (std::mem::take(&mut roster.quota_digits), std::mem::take(&mut roster.remaining_digits)));
+        let adapted_font = self.modern_hd_facility_font(font.as_ref(), Some(&capture));
+        let adapted_frames = frames.as_ref().map(|frames| self.modern_hd_decimal_frames(frames));
+        let adapted_digits = digits.as_ref().map(|(quota, remaining)| {
+            (
+                std::array::from_fn(|i| self.modern_hd_decimal_sprite(&quota[i], i as i64)),
+                std::array::from_fn(|i| self.modern_hd_decimal_sprite(&remaining[i], i as i64)),
+            )
         });
         let ui = self.native_preparation_ui.as_mut().unwrap();
-        (ui.status, ui.roster) = (status, roster);
+        (ui.status.font, ui.status.frames) = (adapted_font, adapted_frames);
+        if let (Some(roster), Some(adapted)) = (ui.roster.as_mut(), adapted_digits) {
+            (roster.quota_digits, roster.remaining_digits) = adapted;
+        }
         let restore = Box::new(move |g: &mut Game| {
             if let Some(ui) = g.native_preparation_ui.as_mut() {
-                (ui.status, ui.roster) = (original_status.clone(), original_roster.clone());
+                (ui.status.font, ui.status.frames) = (font, frames);
+                if let (Some(roster), Some(original)) = (ui.roster.as_mut(), digits) {
+                    (roster.quota_digits, roster.remaining_digits) = original;
+                }
             }
             if let Some(font) = g.font.as_mut() {
-                font.indexed_hd = previous.clone();
+                font.indexed_hd = previous;
             }
             if let Some(mut restore_class) = restore_class.take() {
                 restore_class(g);

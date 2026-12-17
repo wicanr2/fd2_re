@@ -443,9 +443,10 @@ impl Game {
         }
         let mut candidate = self.native_turn_staging.as_ref().unwrap().states[call].clone();
         // PAN已透過battleEvent owner發布六全域；roster預檢不能回滾視圖。
-        // #141、#226、#228 READY分別見第23／28／29章主契約。
+        // 事件 64 的三次平移同樣保留視圖。範圍選擇器另由對白收尾設為 1。
+        // 見第 27 章 event64_view_handoff_20261215 與第 23、28、29 章主契約。
         let retains = retains_pan_range(event_id);
-        if event_id == 52 || retains {
+        if matches!(event_id, 52 | 64) || retains {
             let st = self.st.as_ref().unwrap();
             if !st.has_native_map_view_state {
                 self.fail_native_turn_staging("completed pan has no native view");

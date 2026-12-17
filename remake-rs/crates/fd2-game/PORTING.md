@@ -3623,7 +3623,7 @@ Rust 新增：系統確認框忠實模式不建立 `hd`、只開 F2 的凍結世
 - Rust 的 `NativeFrameInput` 借用素材，不能存進工作（同第一片）。列震動不保存凍結來源與簽章：HD 幀在 `start_native_24b4d` 內以同一份借用輸入直接準備，`validateModernHDRowShake` 的三項重新推導比對（凍結來源、暫存緩衝、原生視窗）比對的就是剛算出來的值，不做；只保留製作端檢查（調色盤長度、HD 人物組數）。`stageModernHDRowShake` 不移植：工作持有建立時的主題序號（`TransitionRevealJob.hd_theme`，`modern_theme_token()`），換主題後序號不符，`draw_native_24b4d` 退回原生索引畫格（同 Go `job.hdTheme == g.modernStoryPortraits` 不成立的分支）。 這幾個函式已在「R6 開關前：單位登場、切換重新準備與 restage」移植，凍結來源與簽章也已補上。
 - `freeze_modern_hd_command_geometry` 回傳與輸入同生命週期的 `NativeFrameInput`，不是 `'static`：Go 的深複製在 Rust 是 `clone`（`controls`、`lut` 是唯讀借用）。
 - `prepareModernHDMapHUDPanel`、`prepareModernHDMapHUDUnit` 多一個 `theme` 參數（Go 以 `view := *g; view.modernStoryPortraits = set` 換候選主題）。面板底圖快取（`Game.modernHDMapHUDArt`）改放 `ModernHDMapHUDArtCache`（`Mutex`，準備函式是 `&self`），同時保留上一幀的地形格與單位格圖：內容相同就沿用同一個 `Arc`，圖層快取與外殼以位址辨認，面板沒變時不重畫、不重傳貼圖。快取鍵是 Rust 自己的 SHA-256 位元組序列，字型身分（Go 的 `*Font` 指標）是「同一份 TTF 的 `Arc`、基準尺寸與字級倍率」。
-- 材質品質（`quality`、`rasterRect`、`density`）不移植（不在這一片）：HD 世界圖一律 1920×1200，HUD 與指令環以 6 倍座標畫。`drawUnitClipped` 的 `ColourImage`（第 23 章舞台人物）屬 #334。
+- 地圖、HUD 與指令環依 #312「貼圖品質選項」投影，保留 6 倍計畫座標。`drawUnitClipped` 的 `ColourImage`（第 23 章舞台人物）屬 #334。
 - 指令環畫在 `ModernHDMapGPU.world`（`Arc<Picture>`）上：用 `Arc::make_mut` 就地改寫（外殼持有舊圖時複製一份），並把 `last` 清掉（Go `frameValid = false`），下一幀的 `compose` 重畫整張世界（背景與地形層沿用快取）。非獨立世界模式（`modern_hd_separate_world = false`，只有診斷用）世界在環之前已縮到邏輯畫面，畫面上沒有環；外殼與正式路徑用獨立世界，環在世界圖上。
 - `drawIndependentInterfaceHUD` 在 Go 把面板畫進 1920×1200 的世界圖再以 1/3 最近鄰縮放貼上；Rust 是一個外殼圖層（線性濾鏡，KNOWN_DIFFERENCES `layer-linear-filter`），圖依面板的三張底圖與位置快取。Go 在事件 61 的原生生產者之後補畫的 8×2 色塊（`nativeFieldEvent61` 的 HD 呈現）沒有移植（#334，`native_field_event61.rs` 的 `todo!` 仍在）。
 - 備用環的圖示（`ringIcons`）在 Go 是 `ebiten.Image`，Rust 是 `Arc<Picture>`；`drawModernActionIcon` 只核對它不是空的，畫出來的是金框圖示。
@@ -3712,7 +3712,7 @@ Go 側這幾個檔沒有單元測試（只有 GPU 與截圖收據），沒有移
 |---|---|---|
 | 道具的地圖演出 | `modern_hd_item_map.go`（`colourModernHDMapLMI`、`bindModernHDItemDamage`、`prepareModernHDItemDamage`） | 依賴複合地圖場景（`modernHDCompoundMapScene`、`bindModernHDCompoundMap`、`stageModernHDCompoundMap`，`modern_hd_compound_map*.go`），要對每一幀以凍結的 `NativeFrameInput` 重新準備世界。Rust 的場景型別帶 `NativeFrameInput<'static>`，借用素材做不到。現況：敵方道具演出（`native_ai_item_presentation.rs`）在 HD 美術開著時仍畫原生畫格，沒有 `todo!`。 |
 | 修飾的地圖演出 | `modern_hd_modifier_map.go`（`freezeModernHDModifierScene`、`bindModernHDModifierPalette`、`bindModernHDModifierFrames`） | 同上，且玩家修飾的 8 個相位以各自的調色盤（DAC 第 0 色）重新準備穩定世界，需要穩定畫格的完整輸入。現況：玩家修飾與敵方修飾（`native_command_modifier_presentation.rs`、`native_ai_modifier_presentation.rs`）在 HD 美術開著時仍畫原生畫格，沒有 `todo!`。 |
-| 材質品質 | `modernHDMapGPU.quality`、`rasterRect`、`density`、`textureSource`（`modern_hd_map_gpu.go`、`modern_hd_battle_gpu.go`） | Go 的 `balanced` 以 4/6 密度繪製世界圖。Rust 的世界圖是 CPU 合成的 1920×1200 `Picture`，外殼（`present_hd_world`、`WindowLayer`）與所有 HD 圖層都以這個尺寸為前提；改密度要同時改合成尺寸、所有繪製的縮放與外殼的貼圖縮放，範圍遠大於一個欄位的讀取端，單獨一片處理。`ModernHDMapGPU::quality` 仍沒有讀取端。 |
+| 材質品質 | `HdTextureQuality`、`HdTextureCache` | Rust 以 CPU 合成 6、4、3 倍世界。來源貼圖以 `image` 的 Catmull-Rom 重採樣，預乘色限制在透明度以內。Bevy 依實際尺寸上傳，文字及獨立介面保持原尺寸。兩套縮圖器的浮點與捨入可能不同。 |
 | 換主題時重做幀 | `stageModernHDIndexedTransition`、`stageModernHDFieldEvent61`、治療的 `hdCached` | 見「偏離 Go 的地方」，工作持有建立時的主題序號。已在「R6 開關前：單位登場、切換重新準備與 restage」移植。 |
 | 凍結場景與簽章 | `freezeModernHDHealScene`、`modernHealSourceDigest`、`validateModernHDHealSource`、`freezeHealHDInput`、`modernHDSignature` | 見「偏離 Go 的地方」，來源就是剛算出來的，沒有可變動的空間。 |
 | 第 23 章舞台底圖 | `prepareModernHDRadialStage`、`prepareModernHDMapStage` | #334。 |
@@ -3922,7 +3922,7 @@ Go 在原版模式也執行，Rust 之前沒有；第二片依 Go 無條件執�
 | 名稱 | 差異 | 影響 |
 |---|---|---|
 | `battle-shader-cpu` | 世界在 CPU 合成：著色器的填色、減色、混色先對貼圖逐像素套用，再以 `draw_image` 畫（`f32`，用 llvmpipe 的 8 位元換算） | 沒有 GPU 的黃金可對；不透明像素與 Go 的 CPU 後端模擬一致，部分透明像素與混色在最後一位元可能差 1 |
-| `battle-quality-fixed` | 品質固定 full（1920×1200，密度 1），沒有 `setQuality` | 與地圖世界相同 |
+| `battle-quality-fixed` | #312 已補 `set_quality`，原先固定完整尺寸的差異解除 | 縮圖器差異與地圖相同 |
 | `hd-job-frame-take` | 畫格由工作持有，繪製時暫時取出；面板文字的 raster 快取跟著畫格存放 | 沒有可觀察的差異 |
 | `hd-before-native-check` | 指令 2、3、5、6、7、8、9 AI 的 `present_native_commandN` 在取原生畫格之前先試 HD（Go：原生畫格存在才試）；指令 0、24、28、29、32 到 35 與 Go 同序 | 只影響原生畫格與 HD 畫格不成對的損壞工作 |
 | `ack-scratch-canvas` | 沒有畫面的呈現回報（章重播）在要畫 HD 時畫到丟棄的 640×400 畫布 | 原版模式不建畫布 |
@@ -4459,7 +4459,7 @@ Go `DrawFinalScreen`（`modern_hd_presentation.go:182`）的順序是：HUD 與�
 - 鍵盤 F2、F11 仍退役（`b330e787`），Go 的 `keyJustPressed(F2/F11)`（`main.go:8445`～`8450`）沒有對應。
 - 啟動決定的差異見上節 `startup-theme-after-campaign`。
 - HD 介面下的地圖、戰鬥、對白、設施與整備畫面沒有經真實視窗逐章操作，只有單元測試與 `real_art_*`。
-- 整備畫面每幀 20 到 26 ms（優化加除錯資訊建置）沒有處理；Go 的對應數字沒有量。
+- 當時整備每幀 20 到 26 ms。後續已移除 HD 文字替換時的名冊圖庫複製，見 WORKLOG「HD1 載入、截圖與整備」。
 
 ### R6 開關前：效能觀測、稽核欄位與啟動降級
 
@@ -4503,7 +4503,7 @@ Go `loadGame`（`main.go:11683`～`11731`）與 `loadModernStoryPortraitSetWithP
 
 | 項目 | 作法 |
 |---|---|
-| 載入 | `load_theme_art` 拆出 `load_theme_art_from(catalog, root, original)`（可測）；拿掉 `has_hd` 檢查；`ModernThemeArt::opening` 改 `Option<ModernOpening>`，`has_hd` 併入「有 HD 開場」（Go `loadModernOpeningHD` 設 `hasHD`） |
+| 載入 | `load_theme_art_from(catalog, root, original, progress)` 以清冊項目數計算進度。背景載入完成各組時更新工具列與原有載入訊息。同步載入可不統計。主題包不必含 HD 素材，`ModernThemeArt::opening` 為 `Option<ModernOpening>` |
 | 地圖人物 | `load_map_art` 只在有 HD 小人物時檢查父層與 HD 層涵蓋每一個有像素的來源組（Go `validateModernHDMapSpriteParents` 的 `len(mapSpritesHD) == 0` 提前返回）；24 像素父層可以是任何子集 |
 | 啟動決定 | `plan_startup_theme` 多一個參數 `sync_has_hd`：沒有指定介面、美術同步載入時，有 HD 素材才是 HD。`load_game` 改成先載入、決定介面模式、最後才安裝（`install_startup_modern_theme`；安裝要用地圖與單位，見 `startup-theme-after-campaign`） |
 | 換回忠實美術 | `cycle_theme_art_inner` 一律把舊主題連同它的開場（可能沒有）放進快取並重新準備進行中的演出；之前只在有 HD 開場時才做，沒有開場的主題包會把整個主題丟掉 |
@@ -4584,7 +4584,7 @@ Go `warmModernThemeTerrain`（`player_theme_loader.go:180`）與 `terrainHDMapRe
 - 鍵盤 F2、F11 仍退役（`b330e787`），Go 的 `keyJustPressed(F2/F11)`（`main.go:8445`～`8450`）沒有對應。
 - `FD2_PERFORMANCE_CPU_PROFILE` 沒有對應（`perf-cpu-profile`）。
 - HD 介面下的地圖、戰鬥、對白、設施與整備畫面沒有經真實視窗逐章操作，只有單元測試與 `real_art_*`。
-- 整備畫面每幀 20 到 26 ms（優化加除錯資訊建置）沒有處理；Go 的對應數字沒有量。
+- HD 整備只暫換狀態字型、圖格與名冊數字。人物與游標圖庫不複製，原欄位在繪製結束後移回。
 - 視窗測試在軟體繪製的幀間隔超過約 2 秒時，工具列收起（90 個 Update）的 180 秒上限不夠，要空一點的主機或加大 `FD2_WINDOW_WAIT_SCALE`。
 - 沒有 HD 素材的主題包只用合成的最小圖包測試，沒有用真實的非 HD 圖包驗證；介面、地圖與戰鬥在這種圖包下的畫面沒有逐章操作。
 
@@ -4598,7 +4598,7 @@ Go `warmModernThemeTerrain`（`player_theme_loader.go:180`）與 `terrainHDMapRe
 |---|---|---|
 | `main.go:8640`～`8920` `Update` 內 `!g.shotSetup && g.frame >= g.shotFrame-1` 區塊 | `Game::apply_shot_state_setup`（`shot_mode.rs`） | 任一 `FD2_SHOT_*_STATE` 被拒就回錯誤，遊戲結束；共用的環境變數讀取是 `shot_env` |
 | `main.go:10214` `captureShot` | `Game::capture_shot`（`shot_mode.rs`） | 寫圖用 `save_shot`（不透明畫面存 RGB，否則 RGBA） |
-| `modern_hd_map_gpu.go:592` `modernHDMapLogicalImage` | `Game::modern_hd_map_logical_image` | 沒有可見的 HD 世界時回邏輯畫面；有時失敗即關閉（`shot-hd-world-linear`） |
+| `modern_hd_map_gpu.go:592` `modernHDMapLogicalImage` | `Game::modern_hd_map_logical_image` | 無可見世界時借用邏輯畫面。可見時依三段畫質合成截圖 |
 | `shot_state_trace.go`（389 行） | `shot_state_trace.rs`：`ScreenshotStateTrace` 與子結構、`Game::write_shot_state_trace` | 欄位名、順序與 `omitempty` 逐欄照 Go 標籤；兩格縮排與結尾換行；整數鍵 map 依字串排序；nil 切片寫 `null`（`battle::NilableVec`） |
 | `main.go:1625` `fastForwardShotCampaign` | `Game::fast_forward_shot_campaign` | 上限 200000 步；Go 的每個阻塞工作用同一組正式逐幀方法推進 |
 | `main.go:12074` `FD2_CAMP_CLASS_FIXTURE` | `Game::shot_camp_class_fixture` | 在 `load_game` 內 |
@@ -4654,7 +4654,7 @@ Go `warmModernThemeTerrain`（`player_theme_loader.go:180`）與 `terrainHDMapRe
 
 | 名稱 | 差異 | 影響 |
 |---|---|---|
-| `shot-hd-world-linear` | Go 在 HD 世界圖可見（`modern_hd_battle_gpu.world` 或 `modern_hd_map_gpu.world`，1920x1200）時，把世界圖以 `FilterLinear` 縮成 640x400 疊在邏輯畫面下面再存檔。Rust 的 CPU 畫布沒有線性濾鏡 | 該情形回錯誤並拒絕輸出，不產生近似圖。檢查在旁車寫出之前（Go 先寫旁車再縮圖），所以被拒時圖與旁車都不留下。一般（原版）介面的截圖不受影響 |
+| `shot-hd-world-linear` | Go 用 `FilterLinear`，Rust 依目的像素中心對預乘 RGBA 做雙線性取樣，再疊上邏輯畫面 | Rust 先檢查尺寸與緩衝長度，失敗時不寫狀態檔或圖片。未比對 GPU 捨入差異 |
 | `shot-fast-forward-virtual-clock` | Go 的 `gameNow()` 讀 `time.Now()`，載入階段就是非零時間；Rust 的 `virtual_now` 由驅動端每幀推進，`load_game` 時是零值，零值使 `nativeBIOSClock` 的 `last` 當成未設定，第一次對白合成回 `native map frame: auxiliary timing unavailable` | `fast_forward_shot_campaign` 開頭把零值的 `virtual_now` 設成虛擬時鐘起點 `VIRTUAL_CLOCK_ORIGIN`。Go 每次呼叫之間的牆鐘差遠小於一個 BIOS tick（54.9 ms），Rust 以零差取代；驅動端的第一幀時間不小於起點 |
 | `shot-no-game-clone` | 見上節 `Game` 複本 | 預檢失敗時商店欄位逐欄還原，沒有涵蓋的欄位不會還原。快照涵蓋這些函式與其呼叫的 `setup`／`open`／`apply` 動到的全部欄位 |
 | `shot-equip-panel-frame0` | 見上節裝備面板 | 畫面由 CPU 合成而非獨立面板；`Game` 沒有 `nativeItemPanel*` 三個欄位，旁車也不記錄它們 |
@@ -4694,12 +4694,11 @@ Go `warmModernThemeTerrain`（`player_theme_loader.go:180`）與 `terrainHDMapRe
 
 - 11 個畫面都是原版介面的 FD2 點陣字，沒有 TTF 文字，所以沒有用到 `ttf-raster-coverage` 的允許範圍，差異是 0 個像素。沒有遮蔽任何像素。
 - 收據：`work/rust-shot-wt-shot-1`、`-2`、`-3`（每個案例的圖片、旁車、記錄、結束碼與 `compare.log`、`summary.json`、`binary.txt`）。第 1 次沒有設 `FD2_SHOT_DETERMINISTIC`，兩張戰場圖各有 9388 個像素不同（單位與樹的動畫相位隨牆鐘），所以腳本改成兩邊都固定虛擬時鐘；第 2 次起戰場圖相同。第 1、2 次的旁車差異都只有 `frame`（Go 5 對 Rust 3、Go 92 對 Rust 90），見 `shot-go-frame-count`。
-- `HD` 主題包沒有掛，所以沒有走到 `shot-hd-world-linear` 的拒絕路徑；該路徑由單元測試 `capture_shot_rejects_visible_hd_world` 驗證。
+- 當時沒有掛 HD 主題包。後續由 `capture_shot_rejects_invalid_hd_world_then_writes_valid_world` 核對尺寸拒收、狀態檔與 PNG 像素。
 - 第 3 次有兩個 Rust 案例（`title_menu`、`shop_equip_panel`）在存完圖後以 139（SIGSEGV）結束，圖片與旁車都完整；第 1、2 次與另跑的 10 次 `title_menu` 都是 0。崩潰發生在 `screenshot ->` 那行之後的結束階段，原因與修正見下節「外殼結束階段的崩潰與卡住」。收據 `work/rust-shot-wt-shot-segv`。
 
 #### 仍未完成
 
-- 可見 HD 世界圖的截圖（`shot-hd-world-linear`）：Rust 沒有線性濾鏡，要等 CPU 畫布或 GPU 擷取提供同一個縮小法才能移植；現在失敗即關閉。
 - HD 介面下的 F2、F11 截圖沒有端對端比對（沒有掛 HD 主題包）。
 - `battle_snapshot_test.go` 的整合測試與其他 `fastForwardShotCampaign` 使用者沒有移植，原因見上表。
 - 需要 `FD2_LATE_CHAPTER_SLOT_SAVE` 的晚期整備測試，本機沒有外部審查存檔，兩項略過。
@@ -4796,7 +4795,7 @@ Rust 之前 `map_tilesets` 一直是空的：`load_map` 會讀它，但沒有載
 | 桌面（非 wasm32） | `vfs` 直接 `pub use std::fs::{…}`（`read`、`read_to_string`、`write`、`create_dir_all`、`rename`、`remove_file`、`metadata`、`canonicalize`、`read_dir`、`File`、`OpenOptions`、`Metadata`、`ReadDir`、`DirEntry`）。型別與函式就是標準函式庫本身，`std::io::Error` 的種類與訊息文字不可能不同 |
 | wasm32 | `vfs::web`：全域 `MemVfs`。讀取先查可寫層再查資產包；寫入進可寫層並同步存進 `localStorage` |
 | 可攜核心 | `vfs::mem`（`MemVfs`、`MemFile`）與 `vfs::pak`（`FD2PAK01` 解析）所有目標都編譯，桌面單元測試直接測（14 項） |
-| 資產包 | `tools/build_asset_pak.py` 的格式，路徑前綴 `assets/`（`remake/assets`）與 `pack/`（`FD2_ASSET_PACK`）。位元組留在 JavaScript 端的全域 `fd2Pak`（`Uint8Array`），讀到某個檔案才複製那一段進 wasm 記憶體。解析時檢查魔術字、索引與每一段的範圍，任何一項不符就拒收整個包 |
+| 資產包 | `assets.pak`、`hd.pak` 沿用 FD2PAK01。網頁只併入正式清冊的執行期項目。全域 `fd2Pak` 提供 `length` 與 `subarray`。HD 依虛擬起點及檔案長度讀取整個檔案，內容相同的檔案共用緩衝區。Rust 解析索引並核對範圍 |
 | 可寫層 | 與 Go 相同：`localStorage` 的 key 是 `fd2fs:` 加去掉開頭斜線的路徑，值是 base64（`btoa` 標準，含補位）。與 Go 網頁版同一個瀏覽器來源的存檔互通。第一次用到檔案系統時把所有 `fd2fs:` 項目讀進記憶體，無法解碼的項目忽略 |
 | 路徑 | 去掉開頭斜線並消去 `.`、`..`、空段：`./.local/share/fd2_re/x` 與 `/.local/share/fd2_re/x` 都是 `.local/share/fd2_re/x` |
 | 目錄與 glob | 目錄由檔案路徑推得（資產包與可寫層）；`read_dir` 與 `asset_glob` 用資產包的檔案清單。Go 的 `assets_glob_js.go`、`separated_asset_path_js.go` 在 wasm32 以 `assets_glob_js.rs`、`separated_asset_path_js.rs` 移植（非 wasm32 仍用 `assets_glob_native.rs` 與 `separated_asset_path_native`） |
@@ -4804,11 +4803,11 @@ Rust 之前 `map_tilesets` 一直是空的：`load_map` 會讀它，但沒有載
 
 ### 執行緒
 
-wasm32 沒有 `std::thread`。四處在 wasm32 改成同步執行，非 wasm32 的路徑行為不變：
+網頁目標沒有背景執行緒。HD 主題依顯示幀分組載入，組內維持同步。
 
 | 位置 | wasm32 的做法 | 非 wasm32 |
 |---|---|---|
-| `player_theme_loader.rs` 背景載入主題 | 同一個閉包直接在呼叫端執行，結果已放進通道，下一次 `Update` 的 `poll_modern_theme_load` 照原流程取用 | 同一個閉包交給同一個 `std::thread::Builder::spawn` |
+| `player_theme_loader.rs` 延後載入主題 | `shell.rs` 在每幀的更新迴圈前呼叫 `advance_theme_frame`。先統計清冊，接著逐幀載入八組，最後預載目前地形。成功或失敗都交給 `poll_modern_theme_load` 處理 | 背景執行緒依同一個 `ThemeBatch` 的順序載入，通道傳回結果 |
 | `modern_opening.rs` 預取下一格 | 不預取，要用時才同步解碼 | `OpeningPrefetch` 包住同一個 `JoinHandle`，新增的 `join` 方法呼叫同一個 `JoinHandle::join` |
 | `modern_hd_terrain.rs`、`modern_hd_battle_theme.rs` 的 `thread::scope` 解碼 | 工作者數固定為 1，同一執行緒依序解碼（原本就有 `workers > 1` 才開執行緒的分支） | 工作者數公式不變 |
 
@@ -4833,7 +4832,7 @@ wasm32 沒有 `std::thread`。四處在 wasm32 改成同步執行，非 wasm32 �
 |---|---|
 | `tools/docker/fd2-rust-web.Dockerfile` | 映像 `fd2-rust-web:1.99.1-r1`（3.15 GB），以 `fd2-rust:1.99.1-r3` 為底，`cargo install --locked` 裝 `wasm-bindgen-cli` 0.2.130（等於 `Cargo.lock` 的 `wasm-bindgen`）。建置要網路 |
 | `tools/build_rust_wasm.sh` | 在映像內建 `fd2-app` 的 wasm32 release、跑 `wasm-bindgen --target web`、打資產包（`tools/build_asset_pak.py --with-music`，含 TTF 字型 `assets/fonts/cjk.ttc`），輸出 `index.html`、`fd2.js`、`fd2_bg.wasm`、`assets.pak` 與 `BUILD.json`（各檔大小與 SHA-256）到 `work/` 底下。指令列工具版本與 `Cargo.lock` 不同時失敗 |
-| `tools/rust_web/index.html` | 載入頁：抓資產包放進 `fd2Pak`、載入 wasm、包 `AudioContext` 建構子並在第一次輸入時 `resume()` |
+| `tools/rust_web/index.html` | 一般網頁要求手動選取本機 HD 包。本機啟動器經同源回環位址提供已核對的 HD 包。兩者都先檢查索引，然後啟動引擎 |
 | `tools/rust_web_title.sh`、`tools/rust_web/title_check.mjs` | Playwright 映像的 headless Chromium（直接用 DevTools 協定，映像沒有 playwright 的 npm 套件）載入產物，等標題選單，截圖與桌面外殼的視窗截圖逐像素比較，收集 console 訊息；`--persist` 做存檔讀檔驗證 |
 | `tools/rust_web_battle.sh`、`tools/rust_web/battle_check.mjs` | 第一關玩家路徑：容器內以 `xvfb-run`（`docker run --init`）開完整 Chromium，確認頁面在前景，從開場只按一般鍵走到第一關可操作、移動游標、F5 存檔、重新載入、標題 LOAD 讀回。預設視窗 640x400 |
 | `tools/rust_web/lib.mjs` | 兩支檢查共用：內建 HTTP 伺服器、啟動 Chromium 與 CDP 連線、PNG 解碼與比較、按鍵與略過開場 |
@@ -4855,8 +4854,8 @@ wasm32 沒有 `std::thread`。四處在 wasm32 改成同步執行，非 wasm32 �
 | 項目 | 說明 |
 |---|---|
 | 沒有環境變數 | 瀏覽器沒有 `FD2_*`。`FD2_CAMPAIGN` 在 `load_game` 的 `env()` 固定回 `canonical`（Go `applyPackagedPlayerDefaults` 的結果），其餘變數都是未設定：截圖模式、播放腳本、`FD2_RENDERER=gpu`、`FD2_MUTE`、`FD2_SEED` 等都不能用 |
-| 單執行緒 | HD 主題載入、開場預取、HD 地形與戰鬥主題解碼都同步在主執行緒執行，載入期間畫面不更新 |
-| 啟動 | 先抓完整個資產包（210 MB）才載入 wasm。wasm 本體 141 MB（Rust release，沒有跑 `wasm-opt`，映像沒有 binaryen） |
+| 單執行緒 | HD 載入可在各組之間處理輸入與繪圖。單組解碼及開場按需解碼仍會占用主執行緒 |
+| 啟動 | 讀完基礎包與本機 HD 包後才載入 wasm。兩包仍須常駐瀏覽器記憶體。[本機網頁完整測試包](../../../docs/goal/119-goal-rust-bevy-rewrite-20261113.md#本機網頁完整測試包) |
 | 儲存 | 存檔與設定走 `localStorage`，上限約 5 MB（依瀏覽器）。寫入失敗回 `StorageFull` 並回復成寫入前的內容 |
 | 沒有逐檔回退 | Go 的轉接層在檔案不在資產包時退回同步 XHR 逐檔取用（Go 的包不含音樂目錄）。Rust 沒有這一層，資產包是唯一來源，所以包含音樂目錄與 TTF 字型 |
 | 音訊 | Bevy 的音訊（cpal 的 WebAudio 後端），沒有略過。瀏覽器在第一次使用者操作之前不讓 `AudioContext` 出聲，`index.html` 在第一次按鍵、點擊或觸控時 `resume()`。出聲只以送進瀏覽器的取樣峰值與 `currentTime` 前進驗證，沒有人耳聽過 |
@@ -4872,7 +4871,7 @@ wasm32 沒有 `std::thread`。四處在 wasm32 改成同步執行，非 wasm32 �
 | `web-pak-readonly` | Go 的 `unlink` 對資產包內的檔案靜默成功卻沒有效果。Rust 的 `remove_file`、`rename` 對包內檔案回 `PermissionDenied` | 呼叫端把它當一般失敗處理 |
 | `web-storage-full-rollback` | Go 的 `put` 先更新記憶體快取再回報配額失敗，快取與儲存不一致。Rust 回復成寫入前的內容並回 `StorageFull` | 配額滿時讀回的是舊內容 |
 | `web-commit-on-flush` | Go 在 `close` 時才落地，`fsync` 是空操作。Rust 的檔案控制代碼持有工作副本，`flush`、`sync_all`、`sync_data` 或丟棄時寫回；以 `create`、`create_new`、`truncate` 開檔會立刻在可寫層建立（或清空）檔案 | 讓 `create_new` 能擋下同名暫存檔；`sync_all` 比 Go 早落地 |
-| `web-sync-theme-load` | 見「執行緒」 | HD 主題載入期間畫面停住，桌面是背景載入 |
+| `web-sync-theme-load` | 延後載入已改為分幀處理，見「執行緒」 | 沒有單幀時間上限。未選本機 HD 包時不啟動 |
 | `web-no-opening-prefetch` | 見「執行緒」 | HD 開場每格同步解碼 |
 | `web-single-thread-decode` | 見「執行緒」 | HD 地形與戰鬥主題解碼變慢，結果相同 |
 | `web-pak-with-music` | Go 的資產包不含 `music`、`music_fm`、`music_mt32`，音樂走同步 XHR 逐檔取用。Rust 的包含這三個目錄 | 包多約 52 MB（三個音樂目錄共 52,447,353 位元組）；標題音樂的取樣有送進瀏覽器（峰值 0.89） |
@@ -4893,7 +4892,7 @@ wasm32 沒有 `std::thread`。四處在 wasm32 改成同步執行，非 wasm32 �
 - `performance_trace.rs`（效能觀測）：`Instant` 改用 `fd2_formats::platform`，輸出檔的 `OpenOptions` 改用 `fd2_formats::vfs`。
 - `bin/fd2.rs`：`BUILD_VERSION` 的 `use` 只在非 wasm32 編譯（網頁版的 `main` 不用它）。
 - `shell.rs`：保留主線的同步管線編譯與視窗標題，視窗的其餘欄位改用 `platform_window()`；效能觀測的 `Update` 錯誤也改用 `report_error`。
-- `player_theme_loader.rs`：背景載入的閉包本體用主線的 `prewarm_current_terrain`，外面照網頁版的 `cfg` 分支。地形暖機（`warm_modern_theme_terrain`）的執行緒在 wasm32 起不來時，照原本的處理當作不必等；主題閉包已同步暖過目前地圖的地形。
+- `player_theme_loader.rs` 在最後一批以當前地圖呼叫 `prewarm_current_terrain`。若正式安裝前又換圖，網頁版交由既有按需解碼路徑處理，不啟動地形執行緒。
 
 ### 驗證
 
@@ -4964,5 +4963,5 @@ wasm32 沒有 `std::thread`。四處在 wasm32 改成同步執行，非 wasm32 �
 
 - 在有 GPU 的瀏覽器上量幀率；目前只在 SwiftShader 軟體繪製下驗證。
 - 第一關之後在瀏覽器遊玩（戰鬥結束、城鎮、存檔槽的其他用法）沒有驗證；目前驗證到標題選單、設定檔存讀，以及第一關的快速存檔與標題讀檔。
-- 手機與觸控、全螢幕、手把在瀏覽器的行為沒有驗證。
+- Chromium 模擬短按已測到工具列切換 HD 和設定保存。手機實機、全螢幕與手把仍待驗收。原生手機版進度見 [119](../../../docs/goal/119-goal-rust-bevy-rewrite-20261113.md#r7-手機啟動與觸控)。
 - `PORTING.json` 的 `excluded_go_files` 沒有重產（`web-porting-json`）。

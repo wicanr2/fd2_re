@@ -80,7 +80,103 @@ fn visible_group() -> i64 {
 }
 
 fn load(catalog: &Path, root: &Path) -> Result<ModernThemeArt> {
-    load_theme_art_from(catalog, root, &root.join("no-original-pack"))
+    load_theme_art_from(catalog, root, &root.join("no-original-pack"), None)
+}
+
+#[test]
+fn web_batches_wait_for_render_frames_and_publish_only_after_success() {
+    for valid in [true, false] {
+        let (catalog, root) = pack(|root| {
+            let mut entries = vec![portrait(root, 0, 80), portrait(root, 0, 480)];
+            if !valid {
+                entries.push(static_hd_child(0));
+            }
+            entries
+        });
+        let mut load = ModernThemeLoad::finished_for_test((false, false, false), None, Err(game_err!("unused")));
+        load.done = channel().1;
+        load.batch = Some(Box::new(ThemeBatch::new((catalog, root.clone(), root))));
+        let mut game = Game {
+            modern_theme_loading: Some(load),
+            msg: THEME_LOADING.into(),
+            interface_mode: PLAYER_INTERFACE_HD.into(),
+            ..Default::default()
+        };
+        game.request_modern_theme(false, ModernThemePending::InterfaceAuto);
+        for frame in 0..if valid { 9 } else { 2 } {
+            for _ in 0..4 {
+                game.poll_modern_theme_load();
+            }
+            let load = game.modern_theme_loading.as_ref().unwrap();
+            assert!(load.pending_interface_auto);
+            assert_eq!(load.batch.as_ref().unwrap().next, frame);
+            game.advance_theme_frame();
+            assert!(game.modern_theme_cache.is_none() && game.modern_story_portraits.is_none());
+        }
+        game.advance_theme_frame();
+        let load = game.modern_theme_loading.as_ref().unwrap();
+        assert!(load.batch.is_none());
+        assert_eq!(load.arrived.as_ref().unwrap().is_ok(), valid);
+        if valid {
+            assert_eq!(load.percent(), 100);
+        }
+        game.poll_modern_theme_load();
+        assert!(game.modern_theme_loading.is_none());
+        assert_eq!(game.modern_theme_cache.is_some(), valid);
+        if !valid {
+            assert!(game.msg.starts_with("現代主題不可用"), "{}", game.msg);
+        }
+    }
+}
+
+#[test]
+#[ignore = "需要正式 HD 圖包與原版素材"]
+fn real_art_theme_progress_reaches_completion() {
+    let catalog = std::env::var("FD2_TEST_OPENING_CATALOG").unwrap();
+    let counts = theme_group_sizes(Path::new(&catalog)).unwrap();
+    assert!(counts.iter().all(|&n| n > 0));
+    let percent = AtomicU8::new(0);
+    let mut batch = ThemeBatch::new(theme_paths());
+    let mut previous = 0;
+    for group in 0..counts.len() {
+        assert_eq!(batch.advance(Some(&percent)).unwrap(), group + 1 == counts.len());
+        let now = percent.load(Ordering::Relaxed);
+        assert!(now >= previous);
+        previous = now;
+    }
+    let art = batch.art;
+    assert!(art.set.has_hd && art.opening.is_some());
+    assert_eq!(percent.load(Ordering::Relaxed), 100);
+    eprintln!("清冊各組項目數 {counts:?}");
+}
+
+#[test]
+fn theme_progress_counts_only_completed_groups_and_preserves_messages() {
+    let (catalog, root) = pack(|root| vec![portrait(root, 0, 80), static_hd_child(0)]);
+    let percent = AtomicU8::new(0);
+    assert!(load_theme_art_from(&catalog, &root, &root, Some(&percent)).is_err());
+    assert_eq!(percent.load(Ordering::Relaxed), 50);
+    let (catalog, root) = pack(|root| vec![portrait(root, 0, 80), portrait(root, 0, 480)]);
+    let art = load_theme_art_from(&catalog, &root, &root, Some(&percent)).unwrap();
+    assert_eq!(percent.load(Ordering::Relaxed), 100);
+    let mut load = ModernThemeLoad::finished_for_test((true, false, false), None, Ok(art));
+    let (send, done) = channel();
+    load.done = done;
+    let progress = load.percent.clone();
+    let mut g = Game { modern_theme_loading: Some(load), msg: THEME_LOADING.into(), ..Default::default() };
+    assert_eq!(g.toolbar_labels()[1], "載入中");
+    progress.store(67, Ordering::Relaxed);
+    g.poll_modern_theme_load();
+    assert_eq!(g.toolbar_labels()[1], "67%");
+    assert_eq!(g.msg, "HD 主題素材載入中（67%），完成後自動切換……");
+    g.msg = "其他訊息".into();
+    progress.store(92, Ordering::Relaxed);
+    g.poll_modern_theme_load();
+    assert_eq!(g.msg, "其他訊息");
+    assert_eq!(g.toolbar_labels()[1], "92%");
+    drop(send);
+    g.poll_modern_theme_load();
+    assert!(g.modern_theme_loading.is_none() && g.msg.contains("background worker exited"));
 }
 
 /// Go `loadModernStoryPortraitSet`：清冊只有 80 像素頭像時載入成功，沒有 HD 素材（`hasHD` 假），也沒有 HD 開場。

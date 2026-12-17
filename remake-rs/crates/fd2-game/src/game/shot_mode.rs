@@ -10,8 +10,9 @@
 //!
 //! 截圖是證據產物：失敗即關閉（`load_err` 非空就不輸出檔案），不輸出近似圖。
 //!
-//! 與 Go 的差異：Go 的 `captureShot` 在 HD 世界圖可見時，把 1920x1200 的世界圖以 `FilterLinear` 縮成 640x400 再疊上
-//! 邏輯畫面。Rust 的 CPU 畫布沒有線性濾鏡，所以這個情形回錯誤並拒絕輸出（`shot-hd-world-linear`，見 `PORTING.md`）。
+//! HD 世界圖依實際畫質線性縮至 640×400，再疊上邏輯畫面。
+
+use std::borrow::Cow;
 
 use super::*;
 
@@ -33,11 +34,43 @@ fn scan_int_pair(v: &str) -> (Option<i64>, Option<i64>) {
     (Some(x), y)
 }
 
+fn logical_world(world: &Picture) -> Result<Picture> {
+    let quarters = match (world.width, world.height) {
+        (1920, 1200) => 12,
+        (1280, 800) => 8,
+        (960, 600) => 6,
+        _ => return Err(game_err!("HD 世界圖截圖尺寸錯誤")),
+    };
+    let src = world.read_pixels();
+    let stride = world.width as usize * 4;
+    if src.len() != stride * world.height as usize {
+        return Err(game_err!("HD 世界圖截圖緩衝長度錯誤"));
+    }
+    // 來源座標為 (目的座標 + 0.5) × 倍率 − 0.5。三種倍率都能以四分之一像素精確表示。
+    let sample = |i: usize| {
+        let q = i * quarters + quarters / 2 - 2;
+        (q / 4, (q % 4) as u32)
+    };
+    let mut out = Picture::new_image(640, 400);
+    for (y, row) in out.pixels_mut().as_chunks_mut::<{ 640 * 4 }>().0.iter_mut().enumerate() {
+        let (sy, fy) = sample(y);
+        for (x, pixel) in row.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+            let (sx, fx) = sample(x);
+            let pos = sy * stride + sx * 4;
+            for (c, channel) in pixel.iter_mut().enumerate() {
+                let horizontal = |i: usize| u32::from(src[i]) * (4 - fx) + u32::from(src[i + 4]) * fx;
+                *channel = ((horizontal(pos + c) * (4 - fy) + horizontal(pos + c + stride) * fy + 8) / 16) as u8;
+            }
+        }
+    }
+    Ok(out)
+}
+
 impl Game {
     /// Go：`modern_hd_map_gpu.go:592`，`func (g *Game) modernHDMapLogicalImage(screen *ebiten.Image) *ebiten.Image`
     ///
-    /// 沒有 HD 世界圖時回傳邏輯畫面本身。有世界圖時 Go 以線性濾鏡縮小再疊畫面；Rust 沒有線性濾鏡，回錯誤。
-    pub(crate) fn modern_hd_map_logical_image<'a>(&self, screen: &'a Picture) -> Result<&'a Picture> {
+    /// 沒有 HD 世界圖時直接借用邏輯畫面。
+    pub(crate) fn modern_hd_map_logical_image<'a>(&self, screen: &'a Picture) -> Result<Cow<'a, Picture>> {
         let world = if self.modern_hd_battle_visible && self.modern_hd_battle_gpu.is_some() {
             self.modern_hd_battle_gpu.as_ref().and_then(|gpu| gpu.world.as_ref())
         } else if self.modern_hd_world_visible && self.modern_hd_map_gpu.is_some() {
@@ -45,10 +78,13 @@ impl Game {
         } else {
             None
         };
-        if world.is_some() {
-            return Err(game_err!("HD 世界圖截圖需要線性縮小到 640x400，Rust 畫布沒有線性濾鏡，不輸出近似圖"));
+        let Some(world) = world else { return Ok(Cow::Borrowed(screen)) };
+        if (screen.width, screen.height) != (640, 400) || screen.read_pixels().len() != 640 * 400 * 4 {
+            return Err(game_err!("HD 截圖邏輯畫面尺寸錯誤"));
         }
-        Ok(screen)
+        let mut out = logical_world(world)?;
+        out.draw_image(screen, &DrawImageOptions::default());
+        Ok(Cow::Owned(out))
     }
 
     /// 存下目前畫面（`FD2_SHOT`）。`FD2_SHOT_STATE` 另寫同狀態旁車 JSON。
@@ -65,11 +101,14 @@ impl Game {
             eprintln!("shot rejected: {}", self.load_err);
             return;
         }
-        if let Err(err) = self.modern_hd_map_logical_image(screen) {
-            self.load_err = err.message().to_string();
-            eprintln!("shot rejected: {}", self.load_err);
-            return;
-        }
+        let image = match self.modern_hd_map_logical_image(screen) {
+            Ok(image) => image,
+            Err(err) => {
+                self.load_err = err.message().to_string();
+                eprintln!("shot rejected: {}", self.load_err);
+                return;
+            }
+        };
         let trace_path = shot_env("FD2_SHOT_STATE");
         if !trace_path.is_empty()
             && let Err(err) = self.write_shot_state_trace(&trace_path)
@@ -78,7 +117,7 @@ impl Game {
             eprintln!("shot trace rejected: {}", self.load_err);
             return;
         }
-        save_shot(screen, &self.shot_path);
+        save_shot(&image, &self.shot_path);
     }
 
     /// `Update` 在 `shotFrame-1` 幀做一次的截圖狀態設定。任何 `FD2_SHOT_*_STATE` 被拒絕時回錯誤，讓遊戲結束而不是

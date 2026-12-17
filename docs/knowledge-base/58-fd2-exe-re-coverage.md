@@ -78,7 +78,7 @@ Rust R6 原生劇情古金對白框達皇城抽樣 RUNTIME-E1。由工具列控�
 
 Rust R6 美術啟用達 RUNTIME-E1。既有 Linux Bevy 視窗收據涵蓋首次啟用、保存 HD 美術後冷啟動、缺包回退，以及標題與普通 START 後皇城首句對白的美術來回切換。完整主題清冊仍由 #312 追蹤。[119 的美術啟用驗證](../goal/119-goal-rust-bevy-rewrite-20261113.md#r6-hd1-美術啟用與背景載入runtime-e12026-11-22)
 
-Rust R6 戰場合成及圖源接線達 RUNTIME-E1。正式人物 1,455 對圖格與 Go 一致，人物和按需地形已通過兩張受控戰場的繪製入口。兩種覆蓋順序已通過 Go 世界及介面全畫布差分。天空之鑰共用圖庫為 DATA-READY。F11、衍生畫質及第二十章演出仍待接入。[119 的 R6 進度](../goal/119-goal-rust-bevy-rewrite-20261113.md#r6-hd1-戰場圖源接線runtime-e12026-11-22)
+Rust R6 戰場合成及圖源接線達 RUNTIME-E1。正式人物 1,455 對圖格與 Go 一致，人物和按需地形已通過兩張受控戰場的繪製入口。兩種覆蓋順序已通過 Go 世界及介面全畫布差分。天空之鑰共用圖庫為 DATA-READY。[119 的 R6 進度](../goal/119-goal-rust-bevy-rewrite-20261113.md#r6-hd1-戰場圖源接線runtime-e12026-11-22)保留當時的接線範圍，三段畫質見下節。
 
 Rust R6 HD 開場合成達 RUNTIME-E1。原生排程和共用 ANI #0 已接到獨立高解析畫布，開始選單保留原介面圖層。比較 Go 的 12 張最終畫格，八張相同，四張的單一色彩通道最大差為 1。[119 的開場合成驗證](../goal/119-goal-rust-bevy-rewrite-20261113.md#r6-hd1-開場視窗合成runtime-e12026-11-22)
 
@@ -97,6 +97,14 @@ Rust R6 戰場計時對白達 RUNTIME-E1。受控升級的 13 張開框、分頁
 首關兩批出場已修正角色名冊與繪圖載體不同步的重製端缺陷。私有候選、原生／HD移動、完整GPU及F2通過；普通START經皇城切換、後續全HD到第一關、F5與新程序LOAD／普通攻擊通過。章界保存重新建構位置與出場旗標，僅核身份／能力及正常讀取，不宣稱完整戰場續存。此項為CONFORMED-SCOPED／RUNTIME-E1及正常GUI，沒有新原版對拍或整章PLAYER-E2。主收據沿[HD1回饋](../data/fd2-hd1-feedback-20261104.json)的`promo_refresh_20261111`；交易與重跑入口見[61](61-modern-theme-runtime-spec.md)「HD1首關出場名冊同步修正」。
 
 ## HD1畫質與繪製效能
+
+Rust HD1 的背景載入進度、地圖與戰鬥邏輯截圖、整備字型暫換列 RUNTIME-E1。依 [61 載入與截圖](61-modern-theme-runtime-spec.md#rust-hd1-載入與邏輯截圖ready)，截圖以三段實際世界尺寸合成，不含外殼額外圖層。整備保留人物與游標圖庫，受控量測見 WORKLOG「HD1 載入、截圖與整備」。網頁版延後載入已改為分幀處理，單組內仍同步。
+
+[本機網頁完整測試包](../goal/119-goal-rust-bevy-rewrite-20261113.md#本機網頁完整測試包)列 RUNTIME-E1。Linux 啟動器只監聽本機。Chromium 141 透過遊戲的虛擬檔案系統讀回 HD 包 2 GiB 以後的圖檔，雜湊相符。正常鍵盤輸入略過開場到標題，再由工具列切換 HD 並確認瀏覽器設定已保存。未驗收 Windows 實機、全戰役或硬體幀率。
+
+[手機原生入口與私人測試包](../goal/119-goal-rust-bevy-rewrite-20261113.md#r7-手機啟動與觸控)的 Android ARM64 封包列 DATA-READY。可重建 APK 和獨立的 `FD2/assets`。固定路徑及存檔隔離在容器測試，工具列短按在 Chromium 模擬，未作 Android 實機驗收。iOS 封裝列 BLOCKED，目前缺 iPhoneOS SDK 與簽署環境。
+
+Rust #312 的三段畫質已接至「影像」選單、偏好設定與地圖及大型戰鬥世界，列 RUNTIME-E1。真實 HD 包抽驗了指令環、資訊窗及兩側戰鬥捲動，完整畫質往返的同一戰鬥畫面逐位元組相同。範圍見[貼圖品質選項](61-modern-theme-runtime-spec.md#貼圖品質選項conformed-scoped使用者已確認)。Rust 以 CPU 合成，未驗證 Windows 實機效能、一般玩家操作或 Go 與 Rust 縮圖逐像素一致。下段為 Go 版的既有收據。
 
 完整／均衡／輕量、預設均衡的地圖與戰鬥GPU貼圖／畫布已接入，文字與獨立介面保持；相同地圖畫面及海報乾淨地形依內容重用。三品質GPU、工具列實際點選、普通攻擊返回、F2、保存與新程序LOAD達CONFORMED-SCOPED／RUNTIME-E1／NORMAL-GUI。來源槽具有建構祖先，不新增完整章節PLAYER-E2或原版parity。Windows／i7-9700K的顯卡及60fps仍待實機核對，依[#298](https://github.com/wicanr2/fd2_re/issues/298)保持開啟。唯一現況為[效能收據](../data/fd2-hd1-performance-20261105.json)，範圍與重跑入口見[61](61-modern-theme-runtime-spec.md#hd1繪製效能與60fps量測)。HD2依使用者指示延後。
 
@@ -544,7 +552,8 @@ dosgolem由合併後 `main` 的 `81c85be` 建立 `fd2-followup-20261015`，
 已推送該分支，遠端HEAD一致；共用main保持。工具恢復批次當時接續同源第23章實際SAV，尚未提高章分級；該輪第24章收據保留；目前章接續以上表正式台帳為準。
 短鏈原版211份狀態與PNG齊全，16筆AI入口零順序分岔；主收據的`chapter24_followup`保存四gate及完整SAV雜湊。
 原r3計畫的連續延後截圖覆寫已登記[#206](https://github.com/wicanr2/fd2_re/issues/206)，
-正常等待版r4取得必要原始圖片，但通用工具缺陷未修；不補圖或放寬閘門。
+當時以等待版 r4 取得圖片。2026-12-15 dosgolem 本機提交 `8d506b25` 改為逐筆保留截圖請求。
+以原 r3 重跑，第 162、163 筆均在同一個完整畫面邊界輸出，各自保留取樣步數。原有狀態、圖片與存檔比對見[工具鏈收據](../data/fd2-remake-toolchain-recovery-20261015.json) 的 `deferred_frame_followup_20261215`。
 
 排程見[91](91-worklist.md)，HD契約見[61](61-modern-theme-runtime-spec.md)。
 下列日期化紀錄保留先前證據；排程衝突時以上述現況及遠端Issue為準。
@@ -4020,6 +4029,10 @@ IDA9.4直接bytes更正caller定位：1D3FF在sub_1CFF0的玩家指令確認成�
 正式章收據未觸發64；追加修改路徑補抽見下節。缺鑰匙結局及寶箱／買賣未驗。frames advisory與白／黑VGA memset限制照實保留。
 
 ## 2026-10-16 第27章隊長死亡增援補抽 #223
+
+2026-12-15 #224 的原版回交邊界與 Rust 重播見[事件 64 主契約](../data/ida/fd2_ch27_flow_20261016.json) 的 `event64_view_handoff_20261215`。原版第二名隊長死亡時，對白聚焦第三名隊長。第三路增援返回時與交回控制時的鏡頭、游標相同。Rust 修正說話者查找與名冊發布後，對白和交回操作時的視圖、21 筆援軍的座標、陣營、HP 與原始記錄 +8 均吻合。
+
+兩次攻擊結算的亂數值都與原版死亡事件入口相符。2026-12-16 補追第二次對白的每次亂數呼叫。依同一主契約的 `rng_boundary.dialogue_calls_20261216`，原版 `sub_16C57` 初始化嘴型倒數 1 次、重設 479 次，逐步由 36609 變為 11926，三路增援到交回操作都維持 11926。Rust 嘴型另用獨立亂數，戰鬥亂數維持 36609。次數受對白等待影響，不能固定套用。鎖血診斷限 RUNTIME-E1。以下保留舊 Go 差異。
 
 唯一現況為[診斷收據](../data/ui-traces/ch27-captain-reinforcement-resample.json)與[主契約](../data/ida/fd2_ch27_flow_20261016.json)的resample_hp_lock_policy。既有event64正式consumer已由實際Game正常攻擊觸發；原版與重製均追加前波12筆及隊長死亡三路21筆，最終runtime96筆、敵軍存活22筆。270筆AI完整消費，零順序分歧；新增21筆位置、HP與raw+8逐筆相同。第三隊長HP3200、索爾HP30420保持存活。
 

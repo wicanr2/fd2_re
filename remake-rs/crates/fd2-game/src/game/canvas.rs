@@ -451,6 +451,14 @@ fn draw_quad(dst: &mut Picture, clip: Rectangle, src: &Picture, src_r: Rectangle
     let y0 = adjust_destination_pixel(ty);
     let y1 = adjust_destination_pixel(dy + ty);
     let clip = rect_intersect(clip, dst.bounds());
+    // 小圖層只需走訪對齊後的外接矩形。保留 x0..y1 供 axis_map 依原頂點取樣，
+    // 避免裁切改變像素中心。顯示清單維持原本的座標範圍。
+    let recording = display_list::is_target(dst);
+    let clip = if recording {
+        clip
+    } else {
+        rect_intersect(clip, rect(x0.floor() as i64, y0.floor() as i64, x1.ceil() as i64, y1.ceil() as i64))
+    };
     if rect_empty(&clip) || x1 <= x0 || y1 <= y0 {
         return;
     }
@@ -458,21 +466,23 @@ fn draw_quad(dst: &mut Picture, clip: Rectangle, src: &Picture, src_r: Rectangle
     let ys = axis_map(clip.min.y, clip.max.y, y0, y1, src_r.min.y, src_r.max.y - src_r.min.y);
     // 來源每通道乘 ColorScale：f2u(u2f(v)*k)。
     let k = op.color_scale.factors();
+    // f2u(u2f(v)) == v（blend_shortcuts_are_exact）。只有顯示清單必須存下恆等表。
+    let identity = k == [1.0; 4];
     let mut lut = [[0u8; 256]; 4];
-    for (ch, table) in lut.iter_mut().enumerate() {
-        for (v, out) in table.iter_mut().enumerate() {
-            let f: f32 = u2f(v as u8) * k[ch];
-            *out = f2u(f);
+    if recording || !identity {
+        for (ch, table) in lut.iter_mut().enumerate() {
+            for (v, out) in table.iter_mut().enumerate() {
+                let f: f32 = u2f(v as u8) * k[ch];
+                *out = f2u(f);
+            }
         }
     }
-    if display_list::is_target(dst) {
+    if recording {
         display_list::record_draw(src, clip, &xs, &ys, &lut);
         return;
     }
     // 來源 x 的位元組偏移（`usize::MAX` 表示這一欄沒有來源），列迴圈不再重複換算。
     let xmap: Vec<usize> = xs.iter().map(|sx| sx.map_or(usize::MAX, |sx| sx as usize * 4)).collect();
-    // ColorScale 為 1 時查表是恆等（`f2u(u2f(v)) == v`，測試 `blend_shortcuts_are_exact`）。
-    let identity = (0..4).all(|ch| (0..256).all(|v| lut[ch][v] == v as u8));
     let src_stride = src.width as usize * 4;
     let dst_stride = dst.width as usize * 4;
     for (j, sy) in ys.iter().enumerate() {

@@ -277,7 +277,7 @@ impl Game {
         // Go `capture, restore := g.beginModernHDPreparationText(); defer restore()`。
         let (capture, restore) = self.begin_modern_hd_preparation_text();
         let ok = self.draw_native_preparation_body(screen, capture.as_ref());
-        if let Some(mut restore) = restore {
+        if let Some(restore) = restore {
             restore(self);
         }
         ok

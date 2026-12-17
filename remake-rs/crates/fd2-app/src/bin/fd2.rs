@@ -19,6 +19,28 @@ fn main() {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> ExitCode {
+    // Windows 完整包也允許直接開 fd2.exe。只認執行檔旁的完整包標記，保留明確指定的路徑。
+    #[cfg(target_os = "windows")]
+    if let Ok(exe) = std::env::current_exe()
+        && let Some(root) = exe.parent()
+        && root.join("FD2-LOCAL-FULL.json").is_file()
+    {
+        let mut child = std::process::Command::new(&exe);
+        let mut restart = false;
+        for (key, dir) in [("FD2_ASSET_PACK", "pack"), ("FD2_MODERN_THEME_PACK", "modern")] {
+            if std::env::var_os(key).is_none() && root.join(dir).is_dir() {
+                child.env(key, root.join(dir));
+                restart = true;
+            }
+        }
+        if restart {
+            if std::env::var_os("FD2_CAMPAIGN").is_none() {
+                child.env("FD2_CAMPAIGN", "canonical");
+            }
+            let status = child.args(std::env::args_os().skip(1)).status().expect("啟動本機完整版");
+            return ExitCode::from(status.code().unwrap_or(1).clamp(0, 255) as u8);
+        }
+    }
     // Go `main` 的第一步（`main.go:13499`）：FD2_PACKAGE_SELF_CHECK=1 時只驗封包資料，不開視窗。
     if std::env::var("FD2_PACKAGE_SELF_CHECK").as_deref() == Ok("1") {
         return match fd2_game::package_self_check() {
@@ -32,6 +54,18 @@ fn main() -> ExitCode {
             }
         };
     }
+    #[cfg(target_os = "ios")]
+    {
+        let home = std::env::var_os("HOME").expect("iOS App 容器");
+        let home = std::path::PathBuf::from(home);
+        if let Err(error) =
+            fd2_game::init_mobile_dirs(&home.join("Library/Application Support"), &home.join("Documents"))
+        {
+            eprintln!("{error}");
+            return ExitCode::FAILURE;
+        }
+    }
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     if std::env::var_os("FD2_CAMPAIGN").is_none() {
         let exe = std::env::current_exe().expect("取得執行檔路徑");
         let status = std::process::Command::new(exe)

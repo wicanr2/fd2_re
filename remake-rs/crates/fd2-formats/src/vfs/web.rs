@@ -1,6 +1,6 @@
 //! wasm32 後端：全域的 [`MemVfs`]，可寫層存進 `localStorage`，唯讀層是 JavaScript 端交來的資產包。
 //!
-//! 啟動順序：網頁先把資產包（`tools/build_asset_pak.py` 的格式）抓成 `Uint8Array`，設到全域變數 `fd2Pak`，再載入
+//! 啟動順序：網頁將基礎包和本機 HD 包組成分段唯讀的 `fd2Pak`，再載入
 //! wasm；wasm 的 `main` 呼叫 [`install_js_pak`] 解析索引。包的位元組留在 JavaScript 端，只在讀到某個檔案時才複製那一段，
 //! 不把整個包搬進 wasm 記憶體。可寫層在第一次用到檔案系統時從 `localStorage` 全部讀進記憶體。
 
@@ -13,7 +13,7 @@ use wasm_bindgen::{JsCast, JsValue};
 use super::mem::{MemDirEntry, MemFile, MemFileType, MemMetadata, MemOpenOptions, MemReadDir, MemVfs, Store};
 use super::pak::{Pak, PakBytes};
 
-/// 網頁設定資產包位元組的全域變數名稱（`Uint8Array`）。
+/// 網頁設定資產包的全域變數名稱（提供 length 與 subarray）。
 pub const PAK_GLOBAL: &str = "fd2Pak";
 
 /// 可寫層的持久儲存：`window.localStorage`。不持有任何 JavaScript 物件，每次操作重新取得，所以可以放進全域的檔案系統。
@@ -48,24 +48,26 @@ impl Store for LocalStorage {
 }
 
 /// 留在 JavaScript 端的資產包（全域 `fd2Pak`）。
-struct JsPak;
+struct JsPak(usize);
 
 impl JsPak {
-    fn array() -> Option<js_sys::Uint8Array> {
-        let value = js_sys::Reflect::get(&js_sys::global(), &JsValue::from_str(PAK_GLOBAL)).ok()?;
-        value.dyn_into().ok()
+    fn source() -> Option<JsValue> {
+        js_sys::Reflect::get(&js_sys::global(), &JsValue::from_str(PAK_GLOBAL)).ok()
     }
 }
 
 impl PakBytes for JsPak {
     fn len(&self) -> usize {
-        Self::array().map_or(0, |array| array.length() as usize)
+        self.0
     }
 
     fn read(&self, start: usize, len: usize) -> Option<Vec<u8>> {
-        let array = Self::array()?;
-        let end = start.checked_add(len).filter(|end| *end <= array.length() as usize)?;
-        Some(array.subarray(u32::try_from(start).ok()?, u32::try_from(end).ok()?).to_vec())
+        let end = start.checked_add(len).filter(|end| *end <= self.0)?;
+        let source = Self::source()?;
+        let slice: js_sys::Function = js_sys::Reflect::get(&source, &"subarray".into()).ok()?.dyn_into().ok()?;
+        let bytes: js_sys::Uint8Array =
+            slice.call2(&source, &(start as u32).into(), &(end as u32).into()).ok()?.dyn_into().ok()?;
+        (bytes.length() as usize == len).then(|| bytes.to_vec())
     }
 }
 
@@ -73,7 +75,13 @@ static VFS: LazyLock<MemVfs> = LazyLock::new(|| MemVfs::new(Some(Box::new(LocalS
 
 /// 解析全域 `fd2Pak` 並掛成唯讀層，回傳包內檔案數。魔術字、索引或任何一段超出範圍都回錯誤（失敗即關閉）。
 pub fn install_js_pak() -> Result<usize, String> {
-    let pak = Pak::open(Box::new(JsPak))?;
+    let source = JsPak::source().ok_or("找不到網頁資產包")?;
+    let size = js_sys::Reflect::get(&source, &"length".into())
+        .ok()
+        .and_then(|n| n.as_f64())
+        .filter(|n| n.fract() == 0.0 && (12.0..=u32::MAX as f64).contains(n))
+        .ok_or("網頁資產包長度錯誤")?;
+    let pak = Pak::open(Box::new(JsPak(size as usize)))?;
     Ok(VFS.set_pak(pak))
 }
 

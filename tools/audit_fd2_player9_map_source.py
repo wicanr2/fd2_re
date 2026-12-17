@@ -24,8 +24,11 @@ def audit(pack, ranges=None):
     # pinned revision changes only church14 service PNGs/metadata; FDOTHER5/6,
     # raw archives and palette are byte-identical. Evidence: HD ledger
     # hd1_church_service_codec_followup_20261102 and canonical service-codec IDA.
+    # 私人庫 4ed8eb72 只新增 FDOTHER 64 的六段音效與描述檔。
+    # 與 0b5916e3 逐路徑核對，原有 39894 筆資產記錄不變。
     known_manifests = {inventory['pack_manifest_sha256'],
-                       '1da52e497f09486216c57eb7f630b9df4974bef0702fe15fe2aa26f1212e405e'}
+                       '1da52e497f09486216c57eb7f630b9df4974bef0702fe15fe2aa26f1212e405e',
+                       '2ce1a39d2bc7e283aff5984dfa93730fc6dc28e5095de1ba28550e7c497eadd3'}
     if digest(pack/'manifest.json') not in known_manifests:
         raise ValueError('固定原包manifest不同')
     manifest = json.loads((pack/'manifest.json').read_text())

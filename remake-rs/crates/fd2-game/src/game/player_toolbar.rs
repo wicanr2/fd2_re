@@ -174,7 +174,11 @@ impl Game {
         };
         [
             pick("Original", "原版", "原版", "原版").into(),
-            if self.modern_theme_loading.is_some() { "載入中".into() } else { "HD".into() },
+            match self.modern_theme_loading.as_ref().map(ModernThemeLoad::percent) {
+                None => "HD".into(),
+                Some(0) => "載入中".into(),
+                Some(percent) => format!("{percent}%"),
+            },
             match locale {
                 "en" => format!("UI {}", if hd_interface { "HD" } else { "Original" }),
                 "ja" => format!("UI {interface}"),
@@ -211,11 +215,12 @@ impl Game {
 
     pub(crate) fn toolbar_render_key(&self) -> String {
         format!(
-            "toolbar {:?} {} {} {} {} {} {} {}",
+            "toolbar {:?} {} {} {} {} {} {} {} {}",
             self.toolbar_labels(),
             self.modern_story_portraits.is_some(),
             self.modern_hd_interface_enabled(),
             self.posters.render_key(),
+            self.player_hd_quality.0,
             self.speed_menu_open,
             self.player_speed,
             self.player_battle_speed,
@@ -253,7 +258,7 @@ impl Game {
             font.draw(surface, &label, x, 18.0, scale, ColorRgba { r: 245, g: 245, b: 245, a: 255 });
         }
         if self.posters.menu_open() {
-            self.posters.draw_menu(surface, &mut font, &self.locale_id);
+            self.posters.draw_menu(surface, &mut font, &self.locale_id, self.player_hd_quality);
         }
         self.draw_speed_menu(surface);
     }

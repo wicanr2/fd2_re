@@ -39,6 +39,29 @@ fn hd_layer(r: Rectangle, picture: Arc<Picture>, key: &str) -> ModernHDBattleLay
 }
 
 #[test]
+fn quality_changes_rebuild_battle_with_clipped_fixed_layers() {
+    let mut gpu = ModernHDBattleGPU::default();
+    let mut p = plan(7);
+    let red = [245, 23, 10, 255];
+    let mut layer = hd_layer(rect(1740, 1080, 1860, 1200), solid_hd(120, 120, red), "quality");
+    layer.clip = Some(rect(1800, 1080, 1860, 1200));
+    layer.screen_fixed = true;
+    p.layers.push(layer);
+    for (q, s) in [(HD_TEXTURE_FULL, 6), (HD_TEXTURE_BALANCED, 4), (HD_TEXTURE_LIGHT, 3), (HD_TEXTURE_FULL, 6)] {
+        gpu.set_quality(q);
+        gpu.draw(&p).unwrap();
+        let world = gpu.world.clone().unwrap();
+        assert_eq!((world.width, world.height), (320 * s, 200 * s));
+        assert_eq!(pixel(&world, 300 * s - 1, 190 * s), rgb(7));
+        assert_eq!(pixel(&world, 300 * s, 190 * s), red);
+        assert_eq!(pixel(&world, 310 * s - 1, 200 * s - 1), red);
+        gpu.draw(&p).unwrap();
+        assert!(Arc::ptr_eq(&world, gpu.world.as_ref().unwrap()));
+    }
+    assert_eq!((gpu.rendered, gpu.reused), (4, 4));
+}
+
+#[test]
 fn base_is_the_native_plane_scaled_six_times_in_the_palette() {
     let mut gpu = ModernHDBattleGPU::default();
     let mut p = plan(7);
@@ -354,7 +377,7 @@ fn base_fast_path_equals_the_generic_draw() {
     let palette_bytes = modern_hd_battle_palette(&palette()).unwrap();
     let base: Vec<u8> = (0..64000u32).map(|i| (i.wrapping_mul(2654435761) >> 11) as u8).collect();
     let mut fast = Picture::new_image(MODERN_HD_WIDTH, MODERN_HD_HEIGHT);
-    fill_base_six_times(&mut fast, &base, &palette_bytes);
+    fill_scaled_base(&mut fast, &base, &palette_bytes);
     let mut source = Picture::new_image(320, 200);
     for (dst, &pixel) in source.pixels_mut().as_chunks_mut::<4>().0.iter_mut().zip(&base) {
         dst.copy_from_slice(&palette_bytes[pixel as usize * 4..pixel as usize * 4 + 4]);

@@ -683,13 +683,20 @@ fn hd_text_standalone_preparation_captures_text_and_restores_the_assets() {
     assert!(roster_digits.iter().all(|&b| !b));
 
     // `begin_modern_hd_preparation_text`：狀態字型換成呈現器、名冊數字換成佔位字模、字型的擷取指到同一份。
+    let banks = |game: &Game| {
+        let roster = game.native_preparation_ui.as_ref().unwrap().roster.as_ref().unwrap();
+        (roster.units.sprites.as_ptr(), roster.cursor.sprites.as_ptr())
+    };
+    let original_banks = banks(&game);
     let (capture, restore) = game.begin_modern_hd_preparation_text();
+    assert_eq!(banks(&game), original_banks);
     let capture = capture.expect("擷取");
     let ui = game.native_preparation_ui.as_ref().unwrap();
     assert!(ui.roster.as_ref().unwrap().quota_digits.iter().all(|d| d.has_blit_callback()));
     assert!(ui.roster.as_ref().unwrap().remaining_digits.iter().all(|d| d.has_blit_callback()));
     assert!(game.font.as_ref().unwrap().indexed_hd.as_ref().unwrap().same(&capture));
     restore.unwrap()(&mut game);
+    assert_eq!(banks(&game), original_banks);
     assert!(game.font.as_ref().unwrap().indexed_hd.is_none());
     let ui = game.native_preparation_ui.as_ref().unwrap();
     assert!(ui.roster.as_ref().unwrap().quota_digits.iter().all(|d| !d.has_blit_callback()));
